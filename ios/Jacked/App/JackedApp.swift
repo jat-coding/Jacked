@@ -6,6 +6,20 @@ struct JackedApp: App {
     @StateObject private var lock = AppLock()
     @Environment(\.scenePhase) private var scenePhase
 
+    init() {
+        // Search fields (.searchable) default to a brownish/translucent system tint; pin them to
+        // the app's dark surfaces (--bg3 field on --bg bar) like every other input.
+        let field = UISearchTextField.appearance(whenContainedInInstancesOf: [UISearchBar.self])
+        field.backgroundColor = UIColor(red: 0x1E/255, green: 0x1E/255, blue: 0x26/255, alpha: 1)
+        let nav = UINavigationBarAppearance()
+        nav.configureWithOpaqueBackground()
+        nav.backgroundColor = .black
+        nav.shadowColor = .clear
+        UINavigationBar.appearance().standardAppearance = nav
+        UINavigationBar.appearance().scrollEdgeAppearance = nav
+        UINavigationBar.appearance().compactAppearance = nav
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
