@@ -559,6 +559,7 @@ struct ExercisePickerSheet: View {
             }
             .scrollContentBackground(.hidden).background(Theme.bg2)
             .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search exercises")
+            .toolbarBackground(Theme.bg, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
             .navigationTitle("Add Exercise").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
         }

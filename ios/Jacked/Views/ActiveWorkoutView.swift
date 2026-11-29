@@ -655,6 +655,7 @@ struct AddExerciseSheet: View {
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
             .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search exercises")
+            .toolbarBackground(Theme.bg, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
             .navigationTitle(replacing == nil ? "Add Exercise" : "Switch Exercise").navigationBarTitleDisplayMode(.inline)
             .alert("Already in workout", isPresented: $already) { Button("OK", role: .cancel) {} }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
