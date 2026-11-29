@@ -13,6 +13,7 @@ struct ActiveWorkoutView: View {
     @State private var confirmCancel = false
     @State private var finishing = false
     @State private var tileBottom: CGFloat = 1000   // LiveStats' bottom edge in the scroll view's space
+    @State private var topInset: CGFloat = 0        // nav-bar height the scroll view extends under (0 if its frame starts below the bar)
 
     var body: some View {
         let settings = store.backup.settings
@@ -43,8 +44,18 @@ struct ActiveWorkoutView: View {
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.bg.ignoresSafeArea())
             // wMini: once the big lifted / sets tile scrolls off the top, a slim bar keeps the two numbers in view.
+            // The scroll space's origin is the top of the scroll view, which sits UNDER the nav bar, so "scrolled off"
+            // means the tile's bottom passed the nav bar's bottom edge (topInset), not 0; the bar is pushed down by it too.
             .overlay(alignment: .top) {
-                if tileBottom < 24, let a = session.active { LiveMiniBar(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"])) }
+                GeometryReader { g in
+                    Color.clear.onAppear { topInset = g.safeAreaInsets.top }
+                        .onChange(of: g.safeAreaInsets.top) { _, v in topInset = v }
+                }.allowsHitTesting(false)
+            }
+            .overlay(alignment: .top) {
+                if tileBottom < topInset + 4, let a = session.active {
+                    LiveMiniBar(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"])).padding(.top, topInset)
+                }
             }
             .safeAreaInset(edge: .bottom) { RestBar() }
             .overlay(alignment: .top) { ToastView(text: $session.toast) }

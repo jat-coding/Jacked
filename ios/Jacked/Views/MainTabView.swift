@@ -8,6 +8,9 @@ struct MainTabView: View {
     @StateObject private var catalog = ExerciseCatalog()
     @StateObject private var friends = FriendsStore()
     @State private var barH: CGFloat = 40
+    /// Measured height of the floating bottom stack (resume bar spacer + capsule); tab scroll content is inset by it.
+    @State private var stackH: CGFloat = 0
+    @State private var bottomSafe: CGFloat = 0
     @State private var tab: Tab = Tab(rawValue: DevHooks.tab ?? "") ?? .home
     @Environment(\.scenePhase) private var scenePhase
     /// PULL ON FOCUS throttle (_lastFocusPull): at most one cloud pull a minute.
@@ -23,7 +26,12 @@ struct MainTabView: View {
             MetricsView().toolbar(.hidden, for: .tabBar).tag(Tab.metrics)
             FriendsView().toolbar(.hidden, for: .tabBar).tag(Tab.friends)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        // Tab content runs full-bleed under the floating stack (like the PWA); each ScrollView's content margin
+        // is the stack height minus the home-indicator inset it already clears, so the last row ends just above it.
+        .contentMargins(.bottom, max(0, stackH - bottomSafe), for: .scrollContent)
+        .contentMargins(.bottom, max(0, stackH - bottomSafe), for: .scrollIndicators)
+        .background(GeometryReader { g in Color.clear.onAppear { bottomSafe = g.safeAreaInsets.bottom }.onChange(of: g.safeAreaInsets.bottom) { _, v in bottomSafe = v } })
+        .overlay(alignment: .bottom) {
             // The resume bar is an overlay on the capsule, not part of the inset: overlays add no layout
             // height, so the tab bar sits at the same y with or without an open workout. The bar's bottom
             // edge is lifted by its own measured height so it floats just above the capsule.
@@ -48,9 +56,9 @@ struct MainTabView: View {
                     }
                 }
             }
-            // Solid floor under the return bar + tab bar: lists end at its top edge instead of scrolling behind it.
-            .background(Theme.bg.ignoresSafeArea(edges: .bottom))
+            .background(GeometryReader { g in Color.clear.preference(key: BottomStackHKey.self, value: g.size.height) })
         }
+        .onPreferenceChange(BottomStackHKey.self) { stackH = $0 }
         .ignoresSafeArea(.keyboard)
         .overlay(alignment: .top) { ToastView(text: $session.toast) }
         .confirmationDialog("Resume your unfinished workout?", isPresented: $session.askResume, titleVisibility: .visible) {
@@ -118,6 +126,11 @@ struct MainTabView: View {
             }
         }
     }
+}
+
+private struct BottomStackHKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 extension MainTabView {
