@@ -9,6 +9,15 @@ system libs on the desktop host — resolved 2026-09-15
 
 ## Every build on this project runs
 
+0. **Any fix for typing/tap lag (set weight/reps boxes, the check mark) must pass the timed
+   gate, not a code read:** `PW=<playwright path> JK_PORT=8791 node tests/e2e/input-latency.mjs`.
+   It types into a set and taps the check in a 30-exercise workout and fails over 50 ms
+   (median of 7), with a negative control that injects 150 ms to prove it can fail. Paste the
+   MEASURED line in the report. This is the PWA half only; the iPhone-app half (XCUITest in
+   the TestFlight workflow) is NOT built yet -- an iPhone lag fix is still unmeasured until it is
+   (2026-11-29, nightly-lessons slug 2026-11-28-jacked-input-lag-3-rounds). Also confirm WHICH
+   platform his recording shows (PWA vs iOS app) before touching code.
+
 1. `node tests/e2e/run.mjs` (or whatever the current suite entry point is — check for a
    newer runner before assuming this path is still current) — full suite must pass, 0
    failures. Note the pass count (e.g. "247/247") in the report back to him, not just
