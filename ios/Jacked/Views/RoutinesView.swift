@@ -158,7 +158,7 @@ struct TrustedPrograms: View {
         } else { content }
     }
 
-    private var content: some View {
+    @ViewBuilder private var content: some View {
         let raw = store.backup.raw
         let pick = MetricsMath(raw: raw, lib: ExLib(db: catalog.db, raw: raw)).todaysCuratedPick(today: JackedDate.dayKey(Date())).pick
         VStack(alignment: .leading, spacing: 10) {
