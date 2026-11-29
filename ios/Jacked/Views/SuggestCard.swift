@@ -24,7 +24,7 @@ struct SuggestCard: View {
                     }
                     .buttonStyle(.plain).accessibilityLabel("Dismiss")
                 }
-                .padding(.bottom, 8)
+                .padding(.bottom, Theme.cardTitleGap)
                 Text(sug == nil ? "Pick a routine, or start an empty workout." : "A few good options \u{2014} mix it up.")
                     .font(Theme.body(12)).foregroundStyle(Theme.text2).padding(.bottom, 2)
                 ForEach(sug ?? []) { s in

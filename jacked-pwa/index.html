@@ -55,7 +55,7 @@ if(navigator.standalone!==true&&!mm('(display-mode: standalone)')&&!mm('(display
      recompute with: curl -s <url> | openssl dgst -sha384 -binary | openssl base64 -A -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous"></script>
 <style>
-:root{
+:root{--title-gap:16px;
   --bg:#000;--bg2:#16161c;--bg3:#1e1e26;--bg4:#292932;
   --border:#26262f;--border2:#363642;
   --accent:#20d3c2;--accent2:#14a99b;--accent-bright:#5ce9da;--on-accent:#04140a;
@@ -618,11 +618,11 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 /* ===== Hybrid layout (2026-09-21 test): big titles, one soft card per section, dark stat wells, hairline rows ===== */
 .sec,.metric-card,.cw{background:linear-gradient(180deg,#1a1a21,#131318);border:0;border-radius:20px;padding:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 30px -14px rgba(0,0,0,.8);margin:0 0 22px}
 .sub-t{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:2px 0 6px}
-.blk-t{font-family:var(--fh);font-size:24px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--text);line-height:1;margin:0 0 12px;padding:0;border:0}
+.blk-t{font-family:var(--fh);font-size:24px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--text);line-height:1;margin:0 0 var(--title-gap,16px);padding:0;border:0}
 /* Type and spacing rulebook (artifacts/jacked-type-and-spacing-rules.md, Home is the standard): ONE block-title class (.blk-t),
    one title row (.blk-head), 22px between any two blocks (margin on the block, never also a container gap). */
 .blk-t:not(:first-child){margin-top:22px}
-.blk-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:24px;margin-bottom:12px}
+.blk-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:24px;margin-bottom:var(--title-gap,16px)}
 .blk-head>.blk-t{margin:0}
 .blk-head>:not(.blk-t){margin-top:-12px;margin-bottom:-12px}   /* actions up to 48px tall (44px tap targets) keep the row at title height */
 .blk-head+*{margin-top:0!important}
@@ -7717,7 +7717,7 @@ function cardBadges(){
   // Just one tappable bar: badges earned / total, opens the achievements screen (Mr. Roni, 2026-09-24).
   const v=achView();
   const list=v.visible.filter(b=>b.name!=='Coward-Maxing'), got=list.filter(b=>b.earned).length;
-  const html=`<div class="agrow" style="border-top:0;padding:4px 0" onclick="openAch()"><span style="display:flex">${uic('medal','#ffca4d',20)}</span><div class="agt" style="flex:1">Badges earned</div><div class="agc">${got} / ${list.length}</div><span class="agx">&#8250;</span></div>`;
+  const html=`<div class="agrow" style="border-top:0;padding:0" onclick="openAch()"><span style="display:flex">${uic('medal','#ffca4d',20)}</span><div class="agt" style="flex:1">Badges earned</div><div class="agc">${got} / ${list.length}</div><span class="agx">&#8250;</span></div>`;
   return {id:'badges',title:'Achievements',html};
 }
 function achPageHtml(){

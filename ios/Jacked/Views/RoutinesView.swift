@@ -26,6 +26,7 @@ struct RoutinesView: View {
                         Button("Reorder") { showOrder = true }.buttonStyle(HeaderPillStyle())
                     }
                 }
+                .padding(.bottom, -12)   // the 12pt stack spacing must not add to the shared title gap
                 if blocks.isEmpty {
                     EmptyState(title: "No routines", subtitle: "Create your first routine.")
                 }

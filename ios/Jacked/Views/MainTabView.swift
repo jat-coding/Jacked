@@ -249,7 +249,7 @@ struct BlockTitle: View {
             .tracking(0.6)
             .foregroundStyle(Theme.text)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, 12)
+            .padding(.bottom, Theme.cardTitleGap)
     }
 }
 

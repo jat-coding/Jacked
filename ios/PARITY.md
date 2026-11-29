@@ -37,6 +37,10 @@ Updated 2026-11-18 (rows 17, 25, 28, 40, 42, 43, 45, 55 built or closed; counts 
 | n/a | 20 |
 | **total** | **303** |
 
+## Card title spacing 2026-11-28
+
+One shared title-to-content gap on every card on every tab: iPhone `Theme.cardTitleGap` (16pt, used by `BlockTitle`, Suggested Today, Friends Pending, Library) and PWA `--title-gap` (16px, `.blk-t` margin and `.blk-head` margin). Value = Metrics' (12 title margin + 4 row inset). Library's first row inset and Routines' stack spacing are cancelled so they do not add on top; the Achievements row's own 4pt inset moved into the gap. Status: present on both. Checked from the three screenshots plus code only; not seen on a device.
+
 ## Design audit 2026-11-19 (iPhone vs the PWA, cosmetic only)
 
 Method: every screen enumerated from `Jacked/Views`, tokens compared with the PWA CSS (`:root`, `.cw`/`.sec` at index.html:619, `.md` :257, `.es` :450, `.btn.sm`), simulator screenshots of Home, Routines, Library, Metrics, Friends, My Profile and a workout detail after the change. Behaviour unchanged.

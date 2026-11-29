@@ -30,16 +30,18 @@ struct LibraryView: View {
                     HStack(alignment: .firstTextBaseline) {
                         BlockTitle(text: "Exercises")
                         Spacer()
-                        if all.count <= PWATables.builtIns.count { ProgressView().tint(Theme.accent).padding(.bottom, 12) }
+                        if all.count <= PWATables.builtIns.count { ProgressView().tint(Theme.accent).padding(.bottom, Theme.cardTitleGap) }
                         else { Text("\(all.count) loaded \u{2713}").font(Theme.body(13)).foregroundStyle(Theme.muted) }
                     }
                     if shown.isEmpty {
                         EmptyState(title: "No results")
                     }
+                    VStack(alignment: .leading, spacing: 0) {
                     ForEach(shown) { e in
                         Button { info = e } label: { LibraryRow(e: e, fav: fav.contains(e.id)) }.buttonStyle(.plain)
                         Divider().overlay(Theme.border)
                     }
+                    }.padding(.top, -9)   // first row's own 9pt inset must not add to the shared title gap
                     }
                     .padding(18).background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))
                 }

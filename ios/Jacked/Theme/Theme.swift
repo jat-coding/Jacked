@@ -41,6 +41,8 @@ enum Theme {
     /// Card inner padding (.cw padding:18) and the gap between two blocks (22).
     static let cardPad: CGFloat = 18
     static let blockGap: CGFloat = 22
+    /// Title-to-first-content gap inside every card on every tab (Metrics reference: 12 title margin + 4 row inset = 16). PWA: --title-gap.
+    static let cardTitleGap: CGFloat = 16
 
     /// --fh: Barlow Condensed (bundled, OFL). Falls back to the system font if missing.
     static func heading(_ size: CGFloat, _ weight: HeadingWeight = .bold) -> Font {

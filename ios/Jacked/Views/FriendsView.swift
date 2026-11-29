@@ -65,7 +65,7 @@ struct FriendsView: View {
                     .cwCard()
                     if !pending.isEmpty {
                         VStack(alignment: .leading, spacing: 0) {
-                            HStack(spacing: 6) { JIcon("hourglass", 16).foregroundStyle(Theme.text).padding(.bottom, 12); BlockTitle(text: "Pending") }
+                            HStack(spacing: 6) { JIcon("hourglass", 16).foregroundStyle(Theme.text).padding(.bottom, Theme.cardTitleGap); BlockTitle(text: "Pending") }
                             ForEach(pending) { p in
                                 reqRow(p, note: nil) {
                                     Button("Accept") { Task { await friends.accept(p.code, auth: auth) } }.buttonStyle(SmallPill(fill: Theme.accent, fg: Theme.onAccent))

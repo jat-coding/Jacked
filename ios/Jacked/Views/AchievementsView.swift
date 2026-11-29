@@ -88,7 +88,7 @@ struct BadgesCardRow: View {
                 Text("\(list.filter(\.earned).count) / \(list.count)").font(Theme.heading(18, .extraBold)).foregroundStyle(Theme.accent)
                 SFIcon("chevron.right").foregroundStyle(Theme.muted)
             }
-            .padding(.vertical, 4).contentShape(Rectangle())
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
