@@ -10,6 +10,9 @@ enum Haptics {
     private static let mediumGen = UIImpactFeedbackGenerator(style: .medium)
     static func light() { lightGen.impactOccurred(); lightGen.prepare() }
     static func medium() { mediumGen.impactOccurred(); mediumGen.prepare() }
-    static func warning() { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
-    static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    private static let notifGen = UINotificationFeedbackGenerator()
+    static func warning() { notifGen.notificationOccurred(.warning); notifGen.prepare() }
+    static func success() { notifGen.notificationOccurred(.success); notifGen.prepare() }
+    /// Call when a screen with hot taps appears: builds and arms every generator before the first tap.
+    static func warm() { lightGen.prepare(); mediumGen.prepare(); notifGen.prepare() }
 }

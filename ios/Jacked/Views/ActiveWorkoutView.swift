@@ -75,6 +75,7 @@ struct ActiveWorkoutView: View {
         .padding(.top, 14)   // room between the sheet grabber and the title
         .background(Theme.bg2.ignoresSafeArea())
         .sheet(isPresented: $showAdd) { AddExerciseSheet().popup() }
+        .onAppear { Haptics.warm() }
         #if DEBUG
         .task { if DevHooks.picker == "add" { try? await Task.sleep(nanoseconds: 1_200_000_000); showAdd = true } }
         #endif
@@ -287,7 +288,7 @@ struct ExerciseCard: View {
                 }
             }
             HStack(spacing: 8) {
-                Button { session.addSet(ei); Haptics.light() } label: { Label("Add Set", systemImage: "plus") }
+                Button { Haptics.light(); session.addSet(ei) } label: { Label("Add Set", systemImage: "plus") }
                     .buttonStyle(GhostButtonStyle())
                 if ex.sets.count > 1 {
                     Button { session.removeSet(ei, ex.sets.count - 1) } label: { Text("− Set") }
@@ -385,6 +386,9 @@ struct SetRow: View {
     let set: LogSet
     let settings: Settings
     let star: Bool
+    /// The check's own look, flipped synchronously in the tap; the model write follows a runloop turn later.
+    @State private var localDone: Bool?
+    private var shownDone: Bool { localDone ?? set.done }
 
     var body: some View {
         let sug = WorkoutMath.suggestion(ex, si, raw: store.backup.raw)
@@ -425,13 +429,23 @@ struct SetRow: View {
             }
             .padding(.vertical, 2)
             .background(set.done ? Theme.accent.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
-            Button { session.toggle(ei, si, raw: store.backup.raw, settings: settings) } label: {
+            Button {
+                // Haptic first, then the local flip; everything heavy (flush, suggestion, PR line, rest timer,
+                // autosave, other rows' re-render) runs after the tap has been drawn.
+                let target = !shownDone
+                if target { Haptics.medium() } else { Haptics.light() }
+                localDone = target
+                let raw = store.backup.raw, ei = ei, si = si, settings = settings
+                DispatchQueue.main.async { session.toggle(ei, si, raw: raw, settings: settings, to: target) }
+            } label: {
                 JIcon("tick", 14)
-                    .foregroundStyle(set.done ? Theme.onAccent : Theme.muted)
+                    .foregroundStyle(shownDone ? Theme.onAccent : Theme.muted)
                     .frame(width: 40, height: 34)
-                    .background(set.done ? Theme.accent : Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
+                    .background(shownDone ? Theme.accent : Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
             }
-            .accessibilityLabel(set.done ? "Set \(si + 1) done" : "Mark set \(si + 1) done")
+            .transaction { $0.animation = nil }
+            .onChange(of: set.done) { _, d in if localDone == d { localDone = nil } }
+            .accessibilityLabel(shownDone ? "Set \(si + 1) done" : "Mark set \(si + 1) done")
         }
         .frame(maxWidth: .infinity)
         .contextMenu { Button("Delete set", role: .destructive) { session.removeSet(ei, si) } }
@@ -525,7 +539,7 @@ struct NumberField: View {
     /// after the last key, on blur, or the instant anything else needs it (tick, finish: InputFlush).
     @State private var pending: Task<Void, Never>?
     @State private var flushKey = UUID()
-    private func scheduleCommit() {
+    @MainActor private func scheduleCommit() {
         pending?.cancel()
         InputFlush.shared.register(flushKey) { commitNow() }
         pending = Task { @MainActor in
@@ -533,7 +547,7 @@ struct NumberField: View {
             if !Task.isCancelled { commitNow() }
         }
     }
-    private func commitNow() {
+    @MainActor private func commitNow() {
         pending?.cancel(); pending = nil
         guard InputFlush.shared.unregister(flushKey) else { return }
         commit(value(text))

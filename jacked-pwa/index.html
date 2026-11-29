@@ -4482,12 +4482,12 @@ function togSet(ei,si) {
   [ei,si]=wsAt(ei,si); if(ei<0||si<0) return;
   const ex=aw.exercises[ei], set=ex.sets[si];
   set.done=!set.done;
+  haptic(set.done?'medium':'light');   // first thing, before the suggestion/PR work below
   if (set.done) {
     // Adopt the greyed suggestion (cascaded from the previous set) if left blank.
     const sug=setSuggestion(ex,si);
     if (!(set.weight>0)) set.weight=sug.w;
     if (!(set.reps>0))   set.reps  =sug.r;
-    haptic('medium');
     // PRs are NOT committed mid-workout — only the visual ★ via beatsPR() in renderWS.
     if (gSet().autoRest!==false) startRest(gSet().restDefault||90);
   }

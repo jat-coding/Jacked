@@ -278,9 +278,12 @@ final class WorkoutSession: ObservableObject {
     }
 
     /// togSet: checking a blank set adopts the greyed suggestion; starts the rest timer if auto rest is on.
-    func toggle(_ ei: Int, _ si: Int, raw: [String: JSONValue], settings: Settings) {
+    /// `to`: the state the tap already showed (and buzzed for); nil flips whatever is stored. No haptic here: the
+    /// tap handler fires it first, before any of this runs.
+    func toggle(_ ei: Int, _ si: Int, raw: [String: JSONValue], settings: Settings, to: Bool? = nil) {
         InputFlush.shared.flushAll()
         guard var a = active, a.exercises.indices.contains(ei), a.exercises[ei].sets.indices.contains(si) else { return }
+        if let to, a.exercises[ei].sets[si].done == to { return }
         a.exercises[ei].sets[si].done.toggle()
         let nowDone = a.exercises[ei].sets[si].done
         if nowDone {
@@ -289,8 +292,7 @@ final class WorkoutSession: ObservableObject {
             if !(a.exercises[ei].sets[si].reps > 0) { a.exercises[ei].sets[si].reps = sug.r }
             if settings.autoRest { a.restEndsAt = Double(Self.nowMs) + Double(settings.restDefault) * 1000 }
         }
-        active = a          // state first, so the check fill renders before the haptic
-        if nowDone { Haptics.medium() } else { Haptics.light() }
+        active = a
     }
 
     func startRest(_ seconds: Int) { active?.restEndsAt = Double(Self.nowMs) + Double(seconds) * 1000 }
