@@ -35,6 +35,7 @@ struct RoutinesView: View {
                 }
                 let collapsed = Set((raw["jk_collapsedSections"]?.array ?? []).compactMap(\.string))
                 ForEach(blocks, id: \.id) { b in
+                    VStack(spacing: 0) {
                     // sectionBlockHtml: the whole header toggles collapse (saved, like the web app); the name is
                     // renamed from a long press here instead of the web app's inline edit. Auto-filed groups are read-only.
                     let isCollapsed = collapsed.contains(b.id)
@@ -49,7 +50,7 @@ struct RoutinesView: View {
                         .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 1) }
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain).padding(.top, 4)
+                    .buttonStyle(.plain)
                     .contextMenu {
                         if !b.id.isEmpty && !b.id.hasPrefix("auto:") {
                             Button { renameDraft = b.name; renaming = b } label: { Label("Rename section", image: "ic-pencil") }
@@ -64,6 +65,8 @@ struct RoutinesView: View {
                         RoutineRow(r: r, first: i == 0) { editing = RoutineDraft(r) }
                     }
                     }
+                    }
+                    .padding(.top, 4)
                 }
                 }
                 .padding(18).background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))

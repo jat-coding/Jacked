@@ -639,7 +639,9 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
    shared .blk-t (24px -- see the rulebook comment above; Home/Metrics/etc. must stay untouched)
    with a thin rule under the row. Scoped to .rsec so no other .blk-t is affected. Size matches
    .rosec-name (~5147), the same section label's look in the Reorder modal. */
-.rsec .blk-head{border-bottom:1px solid var(--border);padding-bottom:8px}
+.rsec .blk-head{border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:0}
+/* the header's own rule is the only line above the first routine: no second top rule, no gap band */
+.rsec>.blk-head+.rc,.sec .rsec>.blk-head+.rc{border-top:0}
 .rsec .blk-head>.blk-t{font-size:13px;font-weight:700;letter-spacing:.4px}
 .blk-t[contenteditable]{cursor:text;outline:none;border-bottom:1px dashed transparent}
 .blk-t[contenteditable]:focus{border-bottom-color:var(--border)}

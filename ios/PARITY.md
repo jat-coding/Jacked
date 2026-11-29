@@ -332,7 +332,7 @@ Updated 2026-11-18 (row 65 added, present); 2026-11-17 (parity backlog pass, the
 | Routines never added without asking | 9dbce00 | present | ios/Jacked/Views/SuggestCard.swift:109-113 | |
 | Sections, alphabetical default | f4b7bc2 | present | ios/Jacked/Views/RoutinesView.swift:318-350 | See row 54 |
 | Collapsible sections, saved | 97937c0 | present | ios/Jacked/Views/RoutinesView.swift:41-52, 122-128 | |
-| Smaller section headers with a line | c10c747 | present | ios/Jacked/Views/RoutinesView.swift:43-49 | |
+| Smaller section headers with a line | c10c747 | present | ios/Jacked/Views/RoutinesView.swift:43-49 | 2026-11-28: one rule under the header only, no gap band or second line before the first routine (PWA index.html .rsec>.blk-head+.rc; iOS section VStack spacing 0) |
 | Rename a section, duplicates refused | 309681e | present | ios/Jacked/Views/RoutinesView.swift:53-57, 131-143 | Long-press |
 | + Section in the Reorder popup | 9b93ecb | present | ios/Jacked/Views/RoutinesView.swift:619-626 | |
 | Reorder sections and routines by dragging | 64af965 | present | ios/Jacked/Views/RoutinesView.swift:582-631 | |
