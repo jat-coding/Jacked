@@ -3466,8 +3466,9 @@ function awIsStale() { return aw && awStart && ((awTouch && Date.now()-awTouch>S
 
 // Persist the in-progress workout so a reload/crash/screen-lock doesn't lose it.
 let _awFromTab=false;   // true while showing another tab's write: rendering it must not write it back (they'd ping-pong)
-function saveAW() { if(aw&&!_awFromTab){ awTouch=Date.now(); if(liveStamp()) liveSchedule(); S.s('activeWorkout',{aw,awStart,awTouch}); } }
-function clearAW() { try{ localStorage.removeItem('jk_activeWorkout'); }catch(e){} closeWorkoutModals(); }
+let _awSaveT=null;
+function saveAW() { if(_awSaveT){ clearTimeout(_awSaveT); _awSaveT=null; } if(aw&&!_awFromTab){ awTouch=Date.now(); if(liveStamp()) liveSchedule(); S.s('activeWorkout',{aw,awStart,awTouch}); } }
+function clearAW() { if(_awSaveT){ clearTimeout(_awSaveT); _awSaveT=null; } try{ localStorage.removeItem('jk_activeWorkout'); }catch(e){} closeWorkoutModals(); }
 // Every way a workout ends goes through clearAW(). Its own pickers must go with it: ended on the
 // watch / auto-finished / discarded while Reorder Exercises was open left that list over Home, and
 // dragging a row threw (adversarial pass 2, 2026-10-13).
@@ -4481,12 +4482,20 @@ function moveEx(ei,dir) {
 // number pad has a minus key) was stored as is, shown in history as "-135 lb x 5" and offered as next time's number,
 // while the CSV import already clamps the same value to 0 (totals were safe: effWeight clamps) (adversarial pass 4).
 function setVal(ex,v,conv){ return Math.max(0, conv==='dur' ? fromDispDur(v,durUnit(ex)) : conv==='clock' ? clockToMin(v) : conv ? fromDisp(v) : (parseFloat(v)||0)) || 0; }
+// Per-keystroke saveAW() diffed every set (liveStamp) and rewrote the whole workout to localStorage
+// synchronously inside the input event, delaying the keypad. Coalesce while typing; any other saveAW,
+// blur, or backgrounding flushes at once so nothing is lost.
+function saveAWSoon(){ if(_awSaveT) clearTimeout(_awSaveT); _awSaveT=setTimeout(()=>{ _awSaveT=null; saveAW(); },350); }
+function flushAW(){ if(_awSaveT) saveAW(); }
+window.addEventListener('pagehide',flushAW);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) flushAW(); });
+document.addEventListener('focusout',flushAW);
 function uSet(ei,si,f,v,conv) {
   if(!aw) return;
   [ei,si]=wsAt(ei,si); if(ei<0||si<0) return;
   const ex=aw.exercises[ei];
   ex.sets[si][f] = setVal(ex,v,conv);
-  saveAW();
+  saveAWSoon();   // typing: state is updated now, the heavy save (full-workout diff + localStorage write) trails the keystrokes
   if(isCardio(ex)) updPaceLine(ei,si);
 }
 // Live min/mile pace under a cardio set as the user types miles + minutes.
