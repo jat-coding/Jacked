@@ -465,6 +465,16 @@ struct SetRow: View {
     }
 }
 
+/// Typed-but-not-yet-committed set fields. toggle()/finish() flush these first so a tick right after typing
+/// sees the number.
+@MainActor final class InputFlush {
+    static let shared = InputFlush()
+    private var pending: [UUID: () -> Void] = [:]
+    func register(_ k: UUID, _ f: @escaping () -> Void) { pending[k] = f }
+    @discardableResult func unregister(_ k: UUID) -> Bool { pending.removeValue(forKey: k) != nil }
+    func flushAll() { for f in Array(pending.values) { f() } }
+}
+
 struct NumberField: View {
     let value: Double
     let placeholder: Double
@@ -495,15 +505,38 @@ struct NumberField: View {
             .onChange(of: focused) { _, f in
                 if f {
                     if !text.isEmpty { held = text; skipClear = true; text = "" }
-                } else if let h = held {
-                    held = nil
-                    if text.isEmpty { text = h; commit(value(h)) }
+                } else {
+                    if let h = held {
+                        held = nil
+                        if text.isEmpty { text = h }
+                    }
+                    commitNow()
                 }
             }
             .onChange(of: text) { _, t in
                 if skipClear { skipClear = false; return }
-                if focused { commit(value(t)) }
+                if focused { scheduleCommit() }
             }
+    }
+
+    /// Typing only touches this field's own @State. Pushing every keystroke into the shared workout
+    /// republished it to ActiveWorkoutView, every ExerciseCard and every SetRow (suggestions, PR walk,
+    /// chips, stats) before the keypad could draw the next digit. Now the workout hears about it 350ms
+    /// after the last key, on blur, or the instant anything else needs it (tick, finish: InputFlush).
+    @State private var pending: Task<Void, Never>?
+    @State private var flushKey = UUID()
+    private func scheduleCommit() {
+        pending?.cancel()
+        InputFlush.shared.register(flushKey) { commitNow() }
+        pending = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            if !Task.isCancelled { commitNow() }
+        }
+    }
+    private func commitNow() {
+        pending?.cancel(); pending = nil
+        guard InputFlush.shared.unregister(flushKey) else { return }
+        commit(value(text))
     }
 
     private func value(_ t: String) -> Double { parse?(t) ?? (Double(t.replacingOccurrences(of: ",", with: ".")) ?? 0) }

@@ -279,6 +279,7 @@ final class WorkoutSession: ObservableObject {
 
     /// togSet: checking a blank set adopts the greyed suggestion; starts the rest timer if auto rest is on.
     func toggle(_ ei: Int, _ si: Int, raw: [String: JSONValue], settings: Settings) {
+        InputFlush.shared.flushAll()
         guard var a = active, a.exercises.indices.contains(ei), a.exercises[ei].sets.indices.contains(si) else { return }
         a.exercises[ei].sets[si].done.toggle()
         let nowDone = a.exercises[ei].sets[si].done
@@ -307,6 +308,7 @@ final class WorkoutSession: ObservableObject {
     /// saves through the merge + compare-and-swap path. Offline it stays on the phone and goes out
     /// on the next sync (BackupStore keeps it dirty on disk).
     func finish(store: BackupStore, auth: AuthStore, endMs: Double? = nil) async {
+        InputFlush.shared.flushAll()
         guard let a = active else { return }
         // Already in history (a double tap): nothing more to commit.
         if store.backup.history.contains(where: { $0.id == a.id }) { active = nil; presented = false; return }
