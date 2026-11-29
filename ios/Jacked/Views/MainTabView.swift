@@ -123,7 +123,9 @@ struct MainTabView: View {
                 await session.resolveOnLaunch(store: store, auth: auth)
                 await catalog.load()
                 await runDevLog()
+                #if DEBUG
                 if DevHooks.tapBench { await runTapBench() }
+                #endif
             }
         }
     }
