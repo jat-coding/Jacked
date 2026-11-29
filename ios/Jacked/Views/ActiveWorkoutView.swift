@@ -59,8 +59,12 @@ struct ActiveWorkoutView: View {
                         ElapsedClock(start: session.active?.startedAt ?? 0)
                     }
                 }
-                ToolbarItemGroup(placement: .topBarTrailing) {
+                // Separate items so Finish gets its own pill and its label is centered in it
+                // (inside a shared group it sat off-center next to the plate icon).
+                ToolbarItem(placement: .topBarTrailing) {
                     Button { showPlates = true } label: { SFIcon("circle.circle") }.accessibilityLabel("Plate calculator")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button("Finish") { confirmFinish = true }.font(Theme.body(15, .bold)).disabled(finishing)
                 }
             }
