@@ -27,6 +27,9 @@ struct MainTabView: View {
             // The resume bar is an overlay on the capsule, not part of the inset: overlays add no layout
             // height, so the tab bar sits at the same y with or without an open workout. The bar's bottom
             // edge is lifted by its own measured height so it floats just above the capsule.
+            VStack(spacing: 0) {
+            // Reserve the resume bar's height so list content ends above it instead of sliding under it.
+            if session.active != nil && !session.presented { Color.clear.frame(height: barH + 8) }
             NavCapsule(tab: $tab, requests: friends.friends.filter(\.pending).count)
                 .overlay(alignment: .top) {
                     if session.active != nil && !session.presented {
@@ -44,6 +47,7 @@ struct MainTabView: View {
                         .offset(y: -(barH + 8))
                     }
                 }
+            }
         }
         .ignoresSafeArea(.keyboard)
         .overlay(alignment: .top) { ToastView(text: $session.toast) }

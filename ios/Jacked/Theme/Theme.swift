@@ -93,6 +93,7 @@ struct AccentButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity)
             .padding(.vertical, vertical)
             .accentFill(RoundedRectangle(cornerRadius: Theme.radius), pressed: configuration.isPressed)
+            .contentShape(RoundedRectangle(cornerRadius: Theme.radius))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.18), value: configuration.isPressed)
     }
@@ -113,6 +114,7 @@ struct OutlinedButtonStyle: ButtonStyle {
             .background(configuration.isPressed ? pressedFill : Color.clear,
                         in: RoundedRectangle(cornerRadius: Theme.radius))
             .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(border, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.radius))
     }
 }
 
@@ -142,6 +144,7 @@ struct DestructiveFilledButtonStyle: ButtonStyle {
             .padding(.vertical, 13)
             .background(Theme.red.opacity(armed ? (configuration.isPressed ? 0.8 : 1) : 0.35),
                         in: RoundedRectangle(cornerRadius: Theme.radius))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.radius))
     }
 }
 
@@ -170,6 +173,7 @@ struct ChipButtonStyle: ButtonStyle {
             .padding(.horizontal, 13).padding(.vertical, 6)
             .background(on ? Theme.accent : Color.clear, in: Capsule())
             .overlay(Capsule().stroke(on ? Theme.accent : Theme.border, lineWidth: 1))
+            .contentShape(Capsule())
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
@@ -179,7 +183,7 @@ struct SmallPill: ButtonStyle {
     let fill: Color; let fg: Color
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(Theme.body(12, .bold)).foregroundStyle(fg).padding(.horizontal, 10).padding(.vertical, 6)
-            .background(fill, in: RoundedRectangle(cornerRadius: 8)).opacity(configuration.isPressed ? 0.7 : 1)
+            .background(fill, in: RoundedRectangle(cornerRadius: 8)).contentShape(RoundedRectangle(cornerRadius: 8)).opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
 
@@ -189,6 +193,7 @@ struct SmallAccentButtonStyle: ButtonStyle {
         configuration.label.font(Theme.body(12, .bold)).foregroundStyle(Theme.onAccent)
             .padding(.horizontal, 12).padding(.vertical, 6)
             .accentFill(RoundedRectangle(cornerRadius: 8), pressed: configuration.isPressed)
+            .contentShape(RoundedRectangle(cornerRadius: 8))
     }
 }
 

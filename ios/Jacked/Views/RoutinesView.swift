@@ -148,14 +148,26 @@ struct TrustedPrograms: View {
     @EnvironmentObject private var store: BackupStore
     @EnvironmentObject private var catalog: ExerciseCatalog
     @State private var added: String?
+    /// Mr. Roni's TestFlight ask: the suggested programs strip can be removed (and brought back).
+    @AppStorage("jk_hideTrusted") private var hidden = false
 
     var body: some View {
+        if hidden {
+            Button { hidden = false } label: { Text("Show trusted programs").font(Theme.body(12, .semibold)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity).padding(.vertical, 6) }
+                .buttonStyle(.plain)
+        } else { content }
+    }
+
+    private var content: some View {
         let raw = store.backup.raw
         let pick = MetricsMath(raw: raw, lib: ExLib(db: catalog.db, raw: raw)).todaysCuratedPick(today: JackedDate.dayKey(Date())).pick
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 SFIcon("star.fill").foregroundStyle(Theme.gold)
                 Text("TRUSTED PROGRAMS").font(Theme.heading(24, .extraBold)).foregroundStyle(Theme.text)
+                Spacer(minLength: 0)
+                Button { Haptics.light(); hidden = true } label: { SFIcon("xmark", 13).foregroundStyle(Theme.muted).frame(width: 36, height: 36).contentShape(Rectangle()) }
+                    .accessibilityLabel("Hide trusted programs")
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 10) {

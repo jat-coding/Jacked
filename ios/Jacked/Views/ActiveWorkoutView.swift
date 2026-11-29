@@ -44,7 +44,7 @@ struct ActiveWorkoutView: View {
             .background(Theme.bg.ignoresSafeArea())
             // wMini: once the big lifted / sets tile scrolls off the top, a slim bar keeps the two numbers in view.
             .overlay(alignment: .top) {
-                if tileBottom < 0, let a = session.active { LiveMiniBar(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"])) }
+                if tileBottom < 24, let a = session.active { LiveMiniBar(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"])) }
             }
             .safeAreaInset(edge: .bottom) { RestBar() }
             .overlay(alignment: .top) { ToastView(text: $session.toast) }
@@ -62,7 +62,7 @@ struct ActiveWorkoutView: View {
                 // Separate items so Finish gets its own pill and its label is centered in it
                 // (inside a shared group it sat off-center next to the plate icon).
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { showPlates = true } label: { SFIcon("circle.circle") }.accessibilityLabel("Plate calculator")
+                    Button { showPlates = true } label: { SFIcon("plus.forwardslash.minus") }.accessibilityLabel("Plate calculator")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Finish") { confirmFinish = true }.font(Theme.body(15, .bold)).disabled(finishing)
@@ -248,7 +248,7 @@ struct ExerciseCard: View {
                                 .background(c.color.opacity(0.12), in: Capsule())
                                 .overlay(Capsule().stroke(c.color.opacity(0.4), lineWidth: 1))
                         }
-                        .buttonStyle(.plain).disabled(c.info == nil)
+                        .buttonStyle(.plain).allowsHitTesting(c.info != nil)   // not .disabled: that dimmed the gold PR chip to bronze
                     }
                 }
             }
@@ -634,8 +634,16 @@ struct AddExerciseSheet: View {
                         .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12)).listRowBackground(Color.clear)
                     if replacing == nil {
                         // aeModal's "+ Create new exercise": it goes straight into the workout once saved.
-                        Button { showCreate = true } label: { Text("+ Create new exercise").font(Theme.body(14, .semibold)) }
-                            .listRowBackground(Theme.bg2)
+                        Button { showCreate = true } label: {
+                            HStack(spacing: 10) {
+                                SFIcon("plus").foregroundStyle(Theme.accent)
+                                    .frame(width: 44, height: 44)
+                                    .background(Theme.bg3, in: RoundedRectangle(cornerRadius: 10))
+                                Text("Create new exercise").font(Theme.body(14, .semibold)).foregroundStyle(Theme.accent)
+                                Spacer(minLength: 0)
+                            }
+                        }
+                        .listRowBackground(Theme.bg2)
                     }
                 }
                 if !l.recent.isEmpty {
@@ -653,12 +661,14 @@ struct AddExerciseSheet: View {
                 } header: { if !l.recent.isEmpty { groupTitle("All exercises") } }
             }
             .scrollContentBackground(.hidden)
+            .listSectionSpacing(.compact)
+            .environment(\.defaultMinListHeaderHeight, 0)
+            .contentMargins(.top, 0, for: .scrollContent)
             .background(Theme.bg)
             .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search exercises")
             .toolbarBackground(Theme.bg, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
             .navigationTitle(replacing == nil ? "Add Exercise" : "Switch Exercise").navigationBarTitleDisplayMode(.inline)
             .alert("Already in workout", isPresented: $already) { Button("OK", role: .cancel) {} }
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
             .overlay { if all.count <= PWATables.builtIns.count { ProgressView().tint(Theme.accent) } }
         }
         .onAppear {

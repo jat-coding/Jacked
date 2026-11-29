@@ -508,6 +508,18 @@ struct MetricsMath {
         Self.MGROUPS.forEach { score[$0] = strengthScore($0, ratio[$0]!) }
         score["triceps"] = triStrength()
         for g in Self.MGROUPS { if let c = cred[g], c > score[g]! { score[g] = c } }
+        // TestFlight 11/28: bodyweight / 0-lb core work (crunches, ab circuits) has no weight ratio to score, so Core
+        // read "Untrained" despite recent ab workouts. Any logged core set in the window counts as trained.
+        if (score["core"] ?? 0) <= 0 {
+            let trained = inWindow.contains { h in
+                h.exercises.contains { ex in
+                    (logGroup(ex) == "core" || exGroups(ex).contains("core")) && ex.log.sets.contains(where: counts)
+                }
+            }
+            if trained {
+                score["core"] = Self.TIER_CUT[0] / 2
+            }
+        }
         return ("strength", score)
     }
 

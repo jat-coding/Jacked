@@ -64,11 +64,11 @@ struct DaySheet: View {
                 ForEach(workouts) { w in
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 1) {
+                            VStack(alignment: .leading, spacing: 6) {
                                 Text(w.name).font(Theme.heading(18, .extraBold)).foregroundStyle(Theme.accent)
                                 if w.prCount > 0 {
                                     Text("\u{2605} \(w.prCount) PR\(w.prCount > 1 ? "s" : "")")
-                                        .font(Theme.body(11, .bold)).foregroundStyle(Theme.gold)
+                                        .font(Theme.body(11, .bold)).foregroundStyle(Theme.gold).padding(.bottom, 4)
                                 }
                             }
                             Spacer()

@@ -766,9 +766,10 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 <div class="page" id="page-routines">
   <div class="ph"><div class="pt">Routines</div><button class="btn bg sm" onclick="openCR()">+ New</button></div>
   <div id="curatedWrap" class="sec">
-    <div class="blk-t"><svg viewBox='0 0 24 24' width='18' height='18' fill='#ffd700' stroke='#ffd700' stroke-width='1' style='vertical-align:-2px'><path d='M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245'/></svg> Trusted Programs</div>
+    <div class="blk-t"><svg viewBox='0 0 24 24' width='18' height='18' fill='#ffd700' stroke='#ffd700' stroke-width='1' style='vertical-align:-2px'><path d='M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245'/></svg> Trusted Programs<button class="btn bg xs" style="float:right" aria-label="Hide trusted programs" onclick="localStorage.setItem('jk_hideTrusted','1');renderCuratedVis()">&#10005;</button></div>
     <div class="chips" id="curatedList" style="gap:10px"></div>
   </div>
+  <div id="curatedShow" style="display:none;text-align:center;margin:6px 0"><button class="btn bg xs" onclick="localStorage.removeItem('jk_hideTrusted');renderCuratedVis()">Show trusted programs</button></div>
   <div class="sec"><div class="blk-head"><div class="blk-t">My routines</div><div style="display:flex;gap:6px"><button class="btn bg sm" onclick="openRoutineOrder()">Reorder</button></div></div><div id="routinesList"></div></div>
 </div>
 
@@ -2661,7 +2662,13 @@ function openExInfo(exId){
 // ============================================================
 // CURATED PROGRAMS (top of Library)
 // ============================================================
+function renderCuratedVis(){
+  const h=localStorage.getItem('jk_hideTrusted')==='1';
+  const w=document.getElementById('curatedWrap'), b=document.getElementById('curatedShow');
+  if(w) w.style.display=h?'none':''; if(b) b.style.display=h?'':'none';
+}
 function renderCurated() {
+  renderCuratedVis();
   const el=document.getElementById('curatedList'); if(!el) return;
   const pick=todaysCuratedPick(dayKey(new Date()));
   el.innerHTML=CURATED.map((p,i)=>{
@@ -7363,6 +7370,12 @@ function musclePerf(){
   const ratio=muscleStrengthRatio(), cred=creditStrength(); const score={}; MGROUPS.forEach(g=>score[g]=strengthScore(g,ratio[g]));
   score.triceps=triStrength().score;
   MGROUPS.forEach(g=>{ if(cred[g]&&cred[g].score>score[g]) score[g]=cred[g].score; });   // stronger of direct and credited, never an average
+  // Bodyweight / 0-lb core work has no weight ratio to score; any logged core set in the window counts as trained.
+  if(!(score.core>0)){
+    const since=Date.now()-STR_WINDOW_DAYS*864e5;
+    const trained=gH().some(w=>+new Date(w.date)>=since&&(w.exercises||[]).some(ex=>(strGroup(ex)==='core'||exGroups(ex).includes('core'))&&(ex.sets||[]).some(s=>s.done||+s.weight>0)));
+    if(trained) score.core=TIER_CUT[0]/2;
+  }
   return {mode:'strength',score};
 }
 
