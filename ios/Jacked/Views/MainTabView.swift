@@ -69,7 +69,7 @@ struct MainTabView: View {
             if let t = (n.object as? String).flatMap(Tab.init(rawValue:)) { tab = t }
         }
         .sheet(isPresented: $session.presented) {
-            ActiveWorkoutView()
+            ActiveWorkoutView(live: session.live)
                 .environmentObject(auth).environmentObject(store).environmentObject(session).environmentObject(catalog)
                 .preferredColorScheme(.dark)
                 .presentationDetents([.large]).popup()   // minimize = swipe down; the workout lives in WorkoutSession, nothing is lost
@@ -123,6 +123,7 @@ struct MainTabView: View {
                 await session.resolveOnLaunch(store: store, auth: auth)
                 await catalog.load()
                 await runDevLog()
+                if DevHooks.tapBench { await runTapBench() }
             }
         }
     }
@@ -351,3 +352,48 @@ struct NavCapsule: View {
         .padding(.horizontal, 12).padding(.bottom, 4)
     }
 }
+
+#if DEBUG
+import QuartzCore
+extension MainTabView {
+    /// JACKED_DEV_TAPBENCH=1: a 6 x 4 workout, then every set's check is tapped the way SetRow's button does it
+    /// (the deferred session.toggle). Prints the main-thread time of the toggle itself, the time until the last
+    /// runloop turn that still rendered anything, and body evaluations per view type.
+    func runTapBench() async {
+        guard store.loadedCode != nil else { return }
+        if session.active != nil { session.cancel() }
+        let raw = store.backup.raw
+        let cats = catalog.all(custom: raw).filter { $0.tracking == "weight_reps" && !$0.name.isEmpty }.prefix(6)
+        session.startEmpty()
+        for c in cats { session.add(c, raw: raw) }
+        for ei in 0..<(session.active?.exercises.count ?? 0) { while (session.active?.exercises[ei].sets.count ?? 0) < 4 { session.addSet(ei) } }
+        session.presented = true
+        try? await Task.sleep(nanoseconds: 3_000_000_000)
+        DevHooks.log("tapbench: \((raw["jk_hist"]?.array ?? []).count) history workouts, \(session.active?.exercises.count ?? 0) exercises")
+        var lastRender: CFAbsoluteTime = 0
+        let obs = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, Int.max) { _, _ in
+            if Perf.total > 0 { lastRender = CFAbsoluteTimeGetCurrent(); Perf.total = 0 }
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), obs, .commonModes)
+        var rows: [(sync: Double, frame: Double, counts: [String: Int])] = []
+        var ei = 0, si = 0
+        let nEx = session.active?.exercises.count ?? 0
+        for k in 0..<(nEx * 4) {
+            ei = k / 4; si = k % 4
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            Perf.reset(); lastRender = 0
+            let t0 = CFAbsoluteTimeGetCurrent()
+            let s = store.backup.settings
+            session.toggle(ei, si, raw: store.backup.raw, settings: s, to: true)
+            let t1 = CFAbsoluteTimeGetCurrent()
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            rows.append(((t1 - t0) * 1000, lastRender > 0 ? (lastRender - t0) * 1000 : -1, Perf.counts))
+            DevHooks.log(String(format: "tapbench tap %d: toggle() %.1f ms, tap-to-last-render %.1f ms | bodies %@", k, (t1 - t0) * 1000, lastRender > 0 ? (lastRender - t0) * 1000 : -1, Perf.counts.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")))
+        }
+        CFRunLoopRemoveObserver(CFRunLoopGetMain(), obs, .commonModes)
+        let syncs = rows.map(\.sync).sorted(), frames = rows.map(\.frame).sorted()
+        DevHooks.log(String(format: "tapbench SUMMARY n=%d toggle() median %.1f max %.1f ms; tap-to-last-render median %.1f max %.1f ms",
+                            rows.count, syncs[syncs.count / 2], syncs.last ?? 0, frames[frames.count / 2], frames.last ?? 0))
+    }
+}
+#endif

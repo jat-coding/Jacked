@@ -7,7 +7,33 @@ import os
 /// once, through BackupStore's merge + compare-and-swap save.
 @MainActor
 final class WorkoutSession: ObservableObject {
-    @Published var active: ActiveWorkout? { didSet {
+    /// Every change to the open workout (each check, each number) publishes on `live`, which only the workout sheet
+    /// observes. `objectWillChange` of the session itself fires only when something the OTHER screens show changes
+    /// (a workout opened/closed, its name or start, whether any set is done yet): checking a set no longer makes
+    /// Home, Metrics, Routines, the suggestion card etc. rebuild behind the sheet.
+    let live = WorkoutLive()
+    private struct Coarse: Equatable { let open: Bool; let anyDone: Bool; let name: String; let startedAt: Double; let date: String }
+    private static func coarse(_ a: ActiveWorkout?) -> Coarse {
+        Coarse(open: a != nil, anyDone: a?.exercises.contains { $0.sets.contains(where: \.done) } ?? false,
+               name: a?.name ?? "", startedAt: a?.startedAt ?? 0, date: a?.date ?? "")
+    }
+    var active: ActiveWorkout? {
+        willSet {
+            live.objectWillChange.send()
+            let was = Self.coarse(active), now = Self.coarse(newValue)
+            if was != now {
+                var w = was; w = Coarse(open: w.open, anyDone: now.anyDone, name: w.name, startedAt: w.startedAt, date: w.date)
+                if w == now {
+                    // Only "the first set got checked": Home's live-today flag. Let the tap's frame commit first
+                    // (rebuilding Home's suggestion card behind the sheet cost ~150 ms on the first check).
+                    Task { @MainActor [weak self] in
+                        try? await Task.sleep(nanoseconds: 1_000_000_000)
+                        self?.objectWillChange.send()
+                    }
+                } else { objectWillChange.send() }
+            }
+        }
+        didSet {
         if active != oldValue {
             if !loading { touchedAt = Double(Self.nowMs) }   // saveAW's awTouch: the last input of any kind
             save()
@@ -411,6 +437,9 @@ final class WorkoutSession: ObservableObject {
         ActiveFileWriter.write(active) { Self.fileURL(code) }
     }
 }
+
+/// Fires on every change to the open workout; observed by the workout sheet only (see WorkoutSession.live).
+final class WorkoutLive: ObservableObject {}
 
 /// One serial queue writes the newest snapshot (older ones queued behind it are dropped), in order, so a
 /// later nil (finish / cancel removes the file) can never be overtaken by an earlier write.

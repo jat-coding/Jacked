@@ -9,6 +9,7 @@ struct SuggestCard: View {
     @EnvironmentObject private var catalog: ExerciseCatalog
 
     var body: some View {
+        let _ = Perf.hit("SuggestCard")
         let raw = store.backup.raw, today = JackedDate.dayKey(Date())
         let m = MetricsMath(raw: raw, lib: ExLib(db: catalog.db, raw: raw))
         if raw["jk_suggestDismiss"]?.string != today {

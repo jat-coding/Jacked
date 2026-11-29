@@ -429,3 +429,7 @@ Not changed, on purpose: the floating nav is dark glass here, solid bg2 in the P
 
 iPhone-only, not in the PWA (not counted): Delete Account, Face ID lock, Apple Health write, rest
 timer Live Activity, workout share card on the finish screen, 21 rotating rest-day lines.
+
+Set-check speed (iOS only, no behavior change): the open workout publishes on its own channel
+(WorkoutLive) that only the workout sheet observes, and exercise cards / set rows redraw only when their
+own data changed. The PWA edits one DOM row on a check, so it has no equivalent problem and needs no change.

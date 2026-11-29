@@ -76,6 +76,7 @@ enum DevHooks {
         return (i, String(r[r.index(after: bar)...]))
     }
     static var casDelay: Double { Double(env["JACKED_DEV_CAS_DELAY"] ?? "") ?? 0 }
+    static var tapBench: Bool { env["JACKED_DEV_TAPBENCH"] == "1" }
     static var logScript: String? { env["JACKED_DEV_LOG"].flatMap { $0.isEmpty ? nil : $0 } }
     static var routine: String? { env["JACKED_DEV_ROUTINE"].flatMap { $0.isEmpty ? nil : $0 } }
     static var finish: Bool { env["JACKED_DEV_FINISH"] == "1" }
@@ -153,6 +154,7 @@ enum DevHooks {
     static var open: String? { nil }
     static var rename: (index: Int, name: String)? { nil }
     static var logScript: String? { nil }
+    static var tapBench: Bool { false }
     static var routine: String? { nil }
     static var finish: Bool { false }
     static var restDemo: Int? { nil }
@@ -171,5 +173,17 @@ enum DevHooks {
     static var logWeight: Double? { nil }
     static var hideCard: String? { nil }
     static var cardOrder: String? { nil }
+    #endif
+}
+
+/// Render counters: every view body of interest calls Perf.hit("Name"). DEBUG only; Release is a no-op.
+enum Perf {
+    #if DEBUG
+    static var counts: [String: Int] = [:]
+    static var total = 0
+    static func hit(_ n: String) { counts[n, default: 0] += 1; total += 1 }
+    static func reset() { counts = [:]; total = 0 }
+    #else
+    @inline(__always) static func hit(_ n: String) {}
     #endif
 }

@@ -3,6 +3,7 @@ import SwiftUI
 /// The PWA's #page-active: running clock, exercise cards with set rows (weight / reps / done),
 /// the rest bar, the plate calculator, add exercise, cancel and finish.
 struct ActiveWorkoutView: View {
+    @ObservedObject var live: WorkoutLive
     @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var store: BackupStore
     @EnvironmentObject private var session: WorkoutSession
@@ -16,6 +17,7 @@ struct ActiveWorkoutView: View {
     @State private var topInset: CGFloat = 0        // nav-bar height the scroll view extends under (0 if its frame starts below the bar)
 
     var body: some View {
+        let _ = Perf.hit("ActiveWorkoutView")
         let settings = store.backup.settings
         NavigationStack {
             ScrollView {
@@ -24,7 +26,7 @@ struct ActiveWorkoutView: View {
                         LiveStats(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
                             .background(GeometryReader { g in Color.clear.preference(key: TileBottomKey.self, value: g.frame(in: .named("awScroll")).maxY) })
                         ForEach(Array(a.exercises.enumerated()), id: \.element.uid) { ei, ex in
-                            ExerciseCard(ei: ei, ex: ex, settings: settings)
+                            ExerciseCard(ei: ei, ex: ex, settings: settings, partner: session.supersetPartner(ei)).equatable()
                         }
                         if a.exercises.isEmpty {
                             Text("No exercises yet. Add one to start logging.")
@@ -57,7 +59,7 @@ struct ActiveWorkoutView: View {
                     LiveMiniBar(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"])).padding(.top, topInset)
                 }
             }
-            .safeAreaInset(edge: .bottom) { RestBar() }
+            .safeAreaInset(edge: .bottom) { RestBar(live: live) }
             .overlay(alignment: .top) { ToastView(text: $session.toast) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -129,6 +131,7 @@ struct LiveMiniBar: View {
     let settings: Settings
     let bw: Double
     var body: some View {
+        let _ = Perf.hit("MiniStatBar")
         let t = liveTotals(workout, bw: bw)
         HStack(spacing: 10) {
             (Text(HomeMath.fmtV(settings.display(t.vol))).fontWeight(.bold) + Text(" \(settings.unitLabel) lifted"))
@@ -149,6 +152,7 @@ struct LiveStats: View {
     let settings: Settings
     let bw: Double
     var body: some View {
+        let _ = Perf.hit("LiveStats")
         let (done, vol) = liveTotals(workout, bw: bw)
         HStack(spacing: 0) {
             stat(HomeMath.fmtV(settings.display(vol)), "\(settings.unitLabel) lifted")
@@ -197,7 +201,8 @@ struct ElapsedClock: View {
 }
 
 /// One exercise and its sets (renderWS).
-struct ExerciseCard: View {
+struct ExerciseCard: View, Equatable {
+    static func == (a: ExerciseCard, b: ExerciseCard) -> Bool { a.ei == b.ei && a.ex == b.ex && a.settings == b.settings && a.partner == b.partner }
     @EnvironmentObject private var store: BackupStore
     @EnvironmentObject private var session: WorkoutSession
     @EnvironmentObject private var catalog: ExerciseCatalog
@@ -205,19 +210,22 @@ struct ExerciseCard: View {
     let ei: Int
     let ex: LogExercise
     let settings: Settings
+    /// The superset partner's name, read by the parent (so this card needs no live workout of its own).
+    let partner: String
     @State private var confirmRemove = false
     @State private var showSwitch = false
     @State private var showReorder = false
     @State private var info: String?
 
     var body: some View {
+        let _ = Perf.hit("ExerciseCard")
         let prIdx = WorkoutMath.prIndex(ex, raw: store.backup.raw)
         let paired = ex.supersetId != nil, picking = session.pairFrom == ei
         VStack(alignment: .leading, spacing: 8) {
             if paired {
                 HStack(spacing: 6) {
                     JIcon("link", 11)
-                    Text("Superset with \(session.supersetPartner(ei))").font(Theme.body(11, .bold))
+                    Text("Superset with \(partner)").font(Theme.body(11, .bold))
                     Spacer()
                     Button { session.unlinkSuperset(ei) } label: { SFIcon("xmark.circle") }
                         .accessibilityLabel("Unlink")
@@ -291,7 +299,7 @@ struct ExerciseCard: View {
             }
             .font(Theme.body(10, .bold)).foregroundStyle(Theme.muted)
             ForEach(Array(ex.sets.enumerated()), id: \.offset) { si, s in
-                SetRow(ei: ei, si: si, ex: ex, set: s, settings: settings, star: prIdx == si)
+                SetRow(ei: ei, si: si, ex: ex, set: s, settings: settings, star: prIdx == si).equatable()
                 if ex.tracking == "distance" && s.weight > 0 && s.reps > 0 {
                     Text("Pace \(WorkoutMath.fmtPace(WorkoutMath.pacePerMile(s.weight, s.reps)))")
                         .font(Theme.body(11)).foregroundStyle(Theme.accent)
@@ -312,7 +320,7 @@ struct ExerciseCard: View {
         .overlay(alignment: .leading) {
             if paired { RoundedRectangle(cornerRadius: 2).fill(Theme.blue).frame(width: 3).padding(.vertical, 10) }
         }
-        .sheet(isPresented: $showReorder) { ReorderSheet().popup() }
+        .sheet(isPresented: $showReorder) { ReorderSheet(live: session.live).popup() }
         .confirmationDialog(removePrompt, isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { Haptics.warning(); session.removeExercise(ei) }
         }
@@ -389,7 +397,10 @@ struct ExerciseCard: View {
 }
 
 /// One set: number fields in the display unit, greyed with the suggestion, and the done check.
-struct SetRow: View {
+struct SetRow: View, Equatable {
+    static func == (a: SetRow, b: SetRow) -> Bool {
+        a.ei == b.ei && a.si == b.si && a.ex == b.ex && a.set == b.set && a.settings == b.settings && a.star == b.star
+    }
     @EnvironmentObject private var store: BackupStore
     @EnvironmentObject private var session: WorkoutSession
     let ei: Int, si: Int
@@ -402,6 +413,7 @@ struct SetRow: View {
     private var shownDone: Bool { localDone ?? set.done }
 
     var body: some View {
+        let _ = Perf.hit("SetRow")
         let sug = WorkoutMath.suggestion(ex, si, raw: store.backup.raw)
         HStack {
             HStack {
@@ -576,9 +588,11 @@ struct NumberField: View {
 
 /// #restBar: counts down, -15 / +15 / skip.
 struct RestBar: View {
+    @ObservedObject var live: WorkoutLive
     @EnvironmentObject private var session: WorkoutSession
 
     var body: some View {
+        let _ = Perf.hit("RestBar")
         if let end = session.active?.restEndsAt {
             TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
                 let left = max(0, Int(((end / 1000) - ctx.date.timeIntervalSince1970).rounded()))
@@ -609,6 +623,7 @@ struct NoteField: View {
     let exId: String
     @State private var text = ""
     var body: some View {
+        let _ = Perf.hit("NoteField")
         let note = store.backup.raw["jk_exNotes"]?[exId]?.string ?? ""
         TextField(note.isEmpty ? "Add note (remembered next time)…" : note, text: $text)
             .font(Theme.body(13)).foregroundStyle(Theme.text)
@@ -626,6 +641,7 @@ struct NoteField: View {
 
 /// #reorderModal: drag exercises into a new order.
 struct ReorderSheet: View {
+    @ObservedObject var live: WorkoutLive
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var session: WorkoutSession
     var body: some View {

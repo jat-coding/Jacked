@@ -27,7 +27,7 @@ struct Backup: Equatable {
 }
 
 /// `jk_settings`, with the PWA's gSet() defaults.
-struct Settings {
+struct Settings: Equatable {
     var wUnit: String
     var restDefault: Int
     var autoRest: Bool
