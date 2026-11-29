@@ -50,8 +50,8 @@ struct ActiveWorkoutView: View {
             .overlay(alignment: .top) { ToastView(text: $session.toast) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { session.presented = false } label: { SFIcon("chevron.down") }
-                        .accessibilityLabel("Minimize")
+                    Button { confirmCancel = true } label: { SFIcon("xmark") }
+                        .accessibilityLabel("Cancel workout")
                 }
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 0) {
@@ -82,7 +82,7 @@ struct ActiveWorkoutView: View {
         .alert(session.notice ?? "", isPresented: Binding(get: { session.notice != nil }, set: { if !$0 { session.notice = nil } })) {
             Button("OK", role: .cancel) {}
         }
-        .sheet(isPresented: $showPlates) { PlateCalcSheet(settings: settings).presentationDetents([.medium]).popup() }
+        .sheet(isPresented: $showPlates) { PlateCalcSheet(settings: settings).presentationDetents([.large]).popup() }
         .confirmationDialog(finishPrompt, isPresented: $confirmFinish, titleVisibility: .visible) {
             Button("Finish and save") { Task { finishing = true; await session.finish(store: store, auth: auth); finishing = false } }
         }
@@ -679,19 +679,23 @@ struct AddExerciseSheet: View {
                 Section {
                     MuscleChipRow(chip: $chip)
                         .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12)).listRowBackground(Color.clear)
-                    if replacing == nil {
-                        // aeModal's "+ Create new exercise": it goes straight into the workout once saved.
+                }
+                if replacing == nil {
+                    // aeModal's "+ Create new exercise": a small card of its own, set apart from the chips; it goes
+                    // straight into the workout once saved.
+                    Section {
                         Button { showCreate = true } label: {
-                            HStack(spacing: 10) {
-                                SFIcon("plus").foregroundStyle(Theme.accent)
-                                    .frame(width: 44, height: 44)
-                                    .background(Theme.bg3, in: RoundedRectangle(cornerRadius: 10))
-                                Text("Create new exercise").font(Theme.body(14, .semibold)).foregroundStyle(Theme.accent)
+                            HStack(spacing: 8) {
+                                SFIcon("plus", 14).foregroundStyle(Theme.accent)
+                                Text("Create new exercise").font(Theme.body(13, .semibold)).foregroundStyle(Theme.accent)
                                 Spacer(minLength: 0)
                             }
+                            .contentShape(Rectangle())
                         }
-                        .listRowBackground(Theme.bg2)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14))
+                        .listRowBackground(RoundedRectangle(cornerRadius: 14).fill(Theme.bg2))
                     }
+                    .listSectionSpacing(14)
                 }
                 if !l.recent.isEmpty {
                     Section { ForEach(l.recent) { row($0) } } header: { groupTitle("\u{21BA} Used before") }
@@ -787,52 +791,63 @@ struct MuscleChipRow: View {
     }
 }
 
-/// #pcModal: plates per side for a target weight, in the user's unit.
+/// #pcModal: tap plates to load one side of the bar; the total is the bar plus both sides.
 struct PlateCalcSheet: View {
     let settings: Settings
-    /// openPlate: the numbers stay between opens, and reset only when the unit changes.
-    @AppStorage("jk_plateTarget") private var target = ""
     @AppStorage("jk_plateBar") private var bar = ""
     @AppStorage("jk_plateUnit") private var plateUnit = ""
+    @State private var perSide: [Double] = []
 
     var body: some View {
         let lb = settings.isLb, u = settings.unitLabel
-        let t = Double(target) ?? 0, b = Double(bar) ?? (lb ? 45 : 20)
-        VStack(spacing: 14) {
+        let b = Double(bar) ?? (lb ? 45 : 20)
+        let plates: [Double] = lb ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25]
+        let side = perSide.reduce(0, +)
+        VStack(spacing: 16) {
             Text("PLATE CALCULATOR").font(Theme.heading(22, .extraBold)).foregroundStyle(Theme.text)
-            HStack {
-                field("Target (\(u))", $target, "0")
-                field("Bar (\(u))", $bar, lb ? "45" : "20")
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Bar (\(u))").font(Theme.body(11, .bold)).foregroundStyle(Theme.muted)
+                TextField(lb ? "45" : "20", text: $bar).keyboardType(.decimalPad).modifier(JackedFieldStyle(focused: false))
             }
-            if t <= 0 {
-                Text("Enter a target weight.").font(Theme.body(13)).foregroundStyle(Theme.muted)
-            } else if t < b {
-                Text("Target is below the bar weight.").font(Theme.body(13)).foregroundStyle(Theme.orange)
-            } else {
-                let r = WorkoutMath.plates(target: t, bar: b, isLb: lb)
-                let groups = Dictionary(grouping: r.perSide, by: { $0 }).sorted { $0.key > $1.key }
-                Text("EACH SIDE").font(Theme.body(11, .bold)).foregroundStyle(Theme.muted)
-                if groups.isEmpty { Text("Just the bar").font(Theme.body(13)).foregroundStyle(Theme.muted) }
-                HStack { ForEach(groups, id: \.key) { p, n in
-                    Text("\(n.count) × \(WorkoutMath.n(p))").font(Theme.body(14, .semibold)).padding(.horizontal, 12).padding(.vertical, 8)
-                        .background(Theme.accent.opacity(0.15), in: Capsule()).foregroundStyle(Theme.accent)
-                } }
-                let loaded = b + r.perSide.reduce(0, +) * 2
-                Text("\(WorkoutMath.n(loaded)) \(u) loaded" + (r.leftover > 0.001 ? " · \(WorkoutMath.n(r.leftover)) \(u) short" : ""))
+            // The bar, one side: the plates tapped so far, heaviest nearest the middle.
+            HStack(spacing: 3) {
+                RoundedRectangle(cornerRadius: 3).fill(Theme.muted).frame(width: 46, height: 10)
+                ForEach(Array(perSide.enumerated()), id: \.offset) { _, p in
+                    RoundedRectangle(cornerRadius: 4).fill(Theme.accent)
+                        .frame(width: 12, height: 34 + min(46, CGFloat(p / (plates.first ?? 1)) * 46))
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(height: 84).padding(.horizontal, 12)
+            .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+            Text("TAP PLATES TO ADD TO EACH SIDE").font(Theme.body(11, .bold)).foregroundStyle(Theme.muted)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 8)], spacing: 8) {
+                ForEach(plates, id: \.self) { p in
+                    Button { Haptics.light(); perSide.append(p); perSide.sort(by: >) } label: {
+                        Text(WorkoutMath.n(p)).font(Theme.heading(20, .bold)).foregroundStyle(Theme.accent)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(Theme.accent.opacity(0.15), in: RoundedRectangle(cornerRadius: Theme.radius))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            VStack(spacing: 2) {
+                Text("\(WorkoutMath.n(b + side * 2)) \(u)").font(Theme.heading(34, .extraBold)).foregroundStyle(Theme.text)
+                Text(perSide.isEmpty ? "Just the bar" : "\(WorkoutMath.n(side)) \(u) each side")
                     .font(Theme.body(13)).foregroundStyle(Theme.text2)
+            }
+            HStack(spacing: 10) {
+                Button { if !perSide.isEmpty { perSide.removeLast() } } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
+                    .buttonStyle(GhostButtonStyle()).disabled(perSide.isEmpty)
+                Button { perSide = [] } label: { Text("Clear") }
+                    .buttonStyle(GhostButtonStyle()).disabled(perSide.isEmpty)
             }
             Spacer()
         }
         .padding(20)
         .background(Theme.bg2.ignoresSafeArea())
-        .onAppear { if plateUnit != u { target = ""; bar = ""; plateUnit = u } }
-    }
-
-    private func field(_ label: String, _ v: Binding<String>, _ ph: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label).font(Theme.body(11, .bold)).foregroundStyle(Theme.muted)
-            TextField(ph, text: v).keyboardType(.decimalPad).modifier(JackedFieldStyle(focused: false))
-        }
+        .onAppear { if plateUnit != u { bar = ""; plateUnit = u } }
     }
 }
 

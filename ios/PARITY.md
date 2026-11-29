@@ -129,7 +129,7 @@ Not changed, on purpose: the floating nav is dark glass here, solid bg2 in the P
 | 60 | Watch heart rate / calories line under the workout clock | pwa.html:3816 liveShowStats | missing | not found in ios/Jacked | Comes with row 1. Not built this round: comes with row 1. | 2 |
 | 61 | Supersets: "Paired as a superset" confirmation | 042673d; pwa.html:4403 tapSuperset | present | ios/Jacked/Data/WorkoutSession.swift:241 toast | Built 2026-11-17 | 1 |
 | 62 | Sync now reports "Synced ✓ / Sync incomplete" | 6e5a4d2; pwa.html:9112 syncNow | present | ios/Jacked/Views/ProfileSheet.swift:123-140 | Built 2026-11-17 | 1 |
-| 63 | Plate calculator keeps its numbers until the unit changes | pwa.html:6363 openPlate | present | ios/Jacked/Views/ActiveWorkoutView.swift:673-676 AppStorage, cleared on unit change | Built 2026-11-17 | 1 |
+| 63 | Plate calculator: tap plates onto the bar; bar weight kept until the unit changes | pwa.html:6363 openPlate | present | ios/Jacked/Views/ActiveWorkoutView.swift:673-676 AppStorage, cleared on unit change | Built 2026-11-17 | 1 |
 | 64 | Rest timer bar floats over every page, not just the workout screen | pwa.html:6351 restTick | partial | ios/Jacked/Views/ActiveWorkoutView.swift:423 RestBar | iOS adds a Lock Screen Live Activity instead (ios/Jacked/Features/RestLiveActivity.swift) | 1 |
 
 ---

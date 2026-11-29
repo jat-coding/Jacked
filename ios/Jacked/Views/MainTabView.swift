@@ -48,6 +48,8 @@ struct MainTabView: View {
                     }
                 }
             }
+            // Solid floor under the return bar + tab bar: lists end at its top edge instead of scrolling behind it.
+            .background(Theme.bg.ignoresSafeArea(edges: .bottom))
         }
         .ignoresSafeArea(.keyboard)
         .overlay(alignment: .top) { ToastView(text: $session.toast) }
