@@ -1,4 +1,24 @@
 import Foundation
+import UserNotifications
+
+/// Home-screen icon badge = number of pending friend requests (PWA: navigator.setAppBadge). Local only:
+/// no push, no server. The permission is the plain notification "Badges" one and is asked for the first
+/// time there is actually something to show, never at launch with nothing pending.
+enum AppBadge {
+    static func set(_ n: Int) {
+        Task {
+            let c = UNUserNotificationCenter.current()
+            var st = await c.notificationSettings().authorizationStatus
+            if st == .notDetermined && n > 0 {
+                _ = try? await c.requestAuthorization(options: [.badge])
+                st = await c.notificationSettings().authorizationStatus
+            }
+            guard st == .authorized || st == .provisional || st == .ephemeral else { return }
+            try? await c.setBadgeCount(n)
+            DevHooks.log("app icon badge set to \(n)")
+        }
+    }
+}
 
 /// The Friends tab's server side (index.html refreshFriends, acceptFr, rmFr, doAF, syncMe): the
 /// friend_requests rows, the friend_profiles() RPC for accepted friends and requests, the stranger-safe
@@ -22,7 +42,7 @@ final class FriendsStore: ObservableObject {
         q("or", "(and(from_code.eq.\(a),to_code.eq.\(b)),and(from_code.eq.\(b),to_code.eq.\(a)))")
     }
 
-    func signedOut() { friends = []; sent = []; loaded = false; lastPublished = nil }
+    func signedOut() { friends = []; sent = []; loaded = false; lastPublished = nil; AppBadge.set(0) }
 
     // MARK: jk_friendsCache: the last good list, per account, painted at launch before the network answers.
 
@@ -34,6 +54,7 @@ final class FriendsStore: ObservableObject {
         let mk: (String, Bool) -> Person? = { code, p in Person(row: c.rows[code] ?? ["code": .string(code)], pending: p) }
         friends = c.accepted.compactMap { mk($0, false) } + c.pendingIn.compactMap { mk($0, true) }
         sent = c.sentOut.compactMap { mk($0, false) }
+        AppBadge.set(c.pendingIn.count)
     }
 
     /// Shows the cached list for this account straight away (only while nothing fresher is on screen).

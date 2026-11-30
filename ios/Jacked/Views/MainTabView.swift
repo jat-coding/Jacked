@@ -102,7 +102,8 @@ struct MainTabView: View {
                 lastFocusPull = Date()
                 Task { await store.refresh(auth: auth) }
             }
-            if tab == .friends { Task { await friends.refresh(auth: auth) } }
+            // Every return to the front refreshes friends so the icon badge stays current (not only on the tab).
+            Task { await friends.refresh(auth: auth) }
         }
         .task(id: auth.session?.code) {
             if let code = auth.session?.code {
@@ -115,6 +116,7 @@ struct MainTabView: View {
                 await session.resolveOnLaunch(store: store, auth: auth)
                 await catalog.load()
                 await runDevLog()
+                if let n = DevHooks.fakeBadge { try? await Task.sleep(nanoseconds: 5_000_000_000); AppBadge.set(n) }
             }
         }
     }

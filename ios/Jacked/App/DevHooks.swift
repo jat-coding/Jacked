@@ -68,6 +68,8 @@ enum DevHooks {
         return (u, p)
     }
     static var tab: String? { env["JACKED_DEV_TAB"] }
+    /// JACKED_DEV_FAKEBADGE=<n>: after a 5 s settle, forces the app icon badge to n (simulator check).
+    static var fakeBadge: Int? { env["JACKED_DEV_FAKEBADGE"].flatMap { Int($0) } }
     /// "add" opens the workout's Add Exercise picker, "switch" the Switch picker on exercise 0.
     static var picker: String? { env["JACKED_DEV_PICKER"].flatMap { $0.isEmpty ? nil : $0 } }
     static var open: String? { env["JACKED_DEV_OPEN"] }
@@ -163,6 +165,7 @@ enum DevHooks {
     static func log(_ s: String) {}
     static var login: (user: String, pass: String)? { nil }
     static var tab: String? { nil }
+    static var fakeBadge: Int? { nil }
     static var open: String? { nil }
     static var rename: (index: Int, name: String)? { nil }
     static var logScript: String? { nil }
