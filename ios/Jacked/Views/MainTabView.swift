@@ -143,6 +143,16 @@ extension MainTabView {
         guard store.loadedCode != nil else { return }
         let raw = store.backup.raw
         if DevHooks.cancel, session.active != nil { session.cancel() }
+        // TEST MODE (JACKED_DEV_SEEDWORKOUT=<n>): a ready n-exercise workout for the tap-speed test.
+        if let n = DevHooks.seedWorkout, session.active == nil {
+            session.startEmpty()
+            for c in catalog.all(custom: raw).filter({ $0.tracking == "weight_reps" && !$0.custom }).prefix(n) { session.add(c, raw: raw) }
+            for ei in 0..<(session.active?.exercises.count ?? 0) {
+                while (session.active?.exercises[ei].sets.count ?? 0) < 3 { session.addSet(ei) }
+            }
+            session.presented = true
+            DevHooks.log("dev seeded workout: \(session.active?.exercises.count ?? 0) exercises")
+        }
         if let script = DevHooks.logScript, session.active == nil {
             if let rid = DevHooks.routine,
                let r = (raw["jk_routines"]?.array ?? []).compactMap(\.object).first(where: { $0["name"]?.string == rid }) {

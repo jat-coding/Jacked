@@ -427,6 +427,7 @@ struct SetRow: View {
                         NumberField(value: shown(set.weight, weightLike: true), placeholder: shown(sug.w, weightLike: true)) {
                             session.set(ei, si, weight: stored($0, weightLike: true))
                         }
+                        .accessibilityIdentifier("set-weight-\(ei)-\(si)")
                     }
                 } else { Text("—").frame(maxWidth: .infinity).foregroundStyle(Theme.muted) }
                 if ex.tracking != "duration" {
@@ -449,6 +450,7 @@ struct SetRow: View {
                     .contentShape(RoundedRectangle(cornerRadius: 9))
             }
             .accessibilityLabel(set.done ? "Set \(si + 1) done" : "Mark set \(si + 1) done")
+            .accessibilityIdentifier("set-check-\(ei)-\(si)")
         }
         .frame(maxWidth: .infinity)
         .contextMenu { Button("Delete set", role: .destructive) { session.removeSet(ei, si) } }
