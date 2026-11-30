@@ -405,12 +405,11 @@ struct NavCapsule: View {
                     .foregroundStyle(on ? hue : Theme.muted)
                     .padding(.top, 8).padding(.bottom, 7).frame(maxWidth: .infinity)
                     .background {
-                        // iPhone-style selection: a smaller, softer pill that slides on a spring. It is inset from the
-                        // button on every side so it reads as a highlight behind the icon, not a second capsule.
+                        // Same as the PWA's #navInd: fills the whole button (no inset), radius 24, so the pill is as wide
+                        // and as tall as the tab. Teal .16 fill with a .28 teal inner border.
                         if on {
-                            Capsule().fill(hue.opacity(0.16))   // PWA #navInd rgba(32,211,194,.16) + 1px rgba(32,211,194,.28)
-                                .overlay { Capsule().strokeBorder(gold.held ? Theme.gold.opacity(0.5) : hue.opacity(0.28), lineWidth: 1) }
-                                .padding(.horizontal, 7).padding(.vertical, 3)
+                            RoundedRectangle(cornerRadius: 24, style: .circular).fill(hue.opacity(0.16))
+                                .overlay { RoundedRectangle(cornerRadius: 24, style: .circular).strokeBorder(gold.held ? Theme.gold.opacity(0.5) : hue.opacity(0.28), lineWidth: 1) }
                                 .matchedGeometryEffect(id: "ind", in: ind)
                         }
                     }
