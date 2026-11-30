@@ -14,6 +14,7 @@ struct ActiveWorkoutView: View {
     @State private var confirmCancel = false
     @State private var finishing = false
     @State private var tileBottom: CGFloat = 1000   // LiveStats' bottom edge in the scroll view's space
+    private var miniShown: Bool { session.active != nil && tileBottom < topInset + 4 }
     @State private var topInset: CGFloat = 0        // nav-bar height the scroll view extends under (0 if its frame starts below the bar)
 
     var body: some View {
@@ -53,11 +54,27 @@ struct ActiveWorkoutView: View {
                         .onChange(of: g.safeAreaInsets.top) { _, v in topInset = v }
                 }.allowsHitTesting(false)
             }
+            .animation(.easeOut(duration: 0.15), value: miniShown)
             .overlay(alignment: .top) {
-                if tileBottom < topInset + 4, let a = session.active {
-                    LiveMiniBar(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
+                // PWA .wmini: floating card, 16pt side inset, 10pt below the header (header 125 -> mini top 135 at sat 59).
+                if miniShown {   // not mounted while hidden: no per-set recompute of the totals
+                    LiveMiniBar(workout: session.active, settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
+                        .padding(.horizontal, 16).padding(.top, 10)   // overlay already starts at the nav bar's bottom edge
+                        .transition(.opacity.combined(with: .offset(y: -6)))
                 }
             }
+            // PWA .ab border-bottom: 1px --border2 under the header.
+            // The global UINavigationBarAppearance (pure black) beats toolbarBackground(color), so this bar's own
+            // fill is drawn here instead: the system bar background is hidden and this strip (rgba(10,10,11,.96) =
+            // sampled 10,10,11) covers the nav bar's height, with the 1px --border2 line at its bottom edge.
+            .overlay(alignment: .top) {
+                Theme.navBar.frame(height: topInset)
+                    .overlay(alignment: .bottom) { Rectangle().fill(Theme.border2).frame(height: 1) }
+                    .offset(y: -topInset)
+                    .allowsHitTesting(false)
+            }
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .safeAreaInset(edge: .bottom) { RestBar(live: live) }
             .overlay(alignment: .top) { ToastView(text: $session.toast) }
             .toolbar {
@@ -82,7 +99,7 @@ struct ActiveWorkoutView: View {
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
-        }.blackNavBar()
+        }
         .padding(.top, 14)   // room between the sheet grabber and the title
         .background(Theme.bg.ignoresSafeArea())
         .sheet(isPresented: $showAdd) { AddExerciseSheet().presentationDetents([.fraction(0.9), .large]).popup() }
@@ -131,21 +148,23 @@ private func liveTotals(_ workout: ActiveWorkout, bw: Double) -> (done: Int, vol
 
 /// #wMini: the slim stat bar shown while the big tile is scrolled away.
 struct LiveMiniBar: View {
-    let workout: ActiveWorkout
+    let workout: ActiveWorkout?
     let settings: Settings
     let bw: Double
     var body: some View {
         let _ = Perf.hit("MiniStatBar")
-        let t = liveTotals(workout, bw: bw)
-        HStack(spacing: 10) {
-            (Text(HomeMath.fmtV(settings.display(t.vol))).fontWeight(.bold) + Text(" \(settings.unitLabel) lifted"))
+        let t = workout.map { liveTotals($0, bw: bw) } ?? (done: 0, vol: 0)
+        // PWA .wmini: 11pt muted text, 12pt/800 accent numbers, 14 gap, 1x12 --border divider,
+        // padding 5x14, radius 10, 1px --border2, bg rgba(10,10,11,.96).
+        HStack(spacing: 14) {
+            (Text("\(HomeMath.fmtV(settings.display(t.vol))) \(settings.unitLabel)").font(Theme.body(12, .heavy)).foregroundColor(Theme.accent) + Text(" lifted"))
             Rectangle().fill(Theme.border).frame(width: 1, height: 12)
-            (Text("\(t.done)").fontWeight(.bold) + Text(" sets done"))
+            (Text("\(t.done)").font(Theme.body(12, .heavy)).foregroundColor(Theme.accent) + Text(" sets done"))
         }
-        .font(Theme.body(12)).foregroundStyle(Theme.text2)
-        .frame(maxWidth: .infinity).padding(.vertical, 7)
-        .background(Theme.bg)
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 1) }
+        .font(Theme.body(11)).foregroundStyle(Theme.muted)
+        .frame(maxWidth: .infinity).padding(.horizontal, 14).padding(.vertical, 5)
+        .background(Theme.navBar, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border2, lineWidth: 1))
         .allowsHitTesting(false)
     }
 }

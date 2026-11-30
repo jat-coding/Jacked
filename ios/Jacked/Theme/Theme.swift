@@ -4,6 +4,7 @@ import SwiftUI
 /// Change colors there and here together.
 enum Theme {
     static let bg = Color(hex: 0x000000)          // --bg
+    static let navBar = Color(hex: 0x0A0A0B)      // PWA .ab / .wmini background rgba(10,10,11,.96) over #000 (sampled 10,10,11)
     static let bg2 = Color(hex: 0x16161C)         // --bg2
     static let bg3 = Color(hex: 0x1E1E26)         // --bg3  (inputs)
     static let bg4 = Color(hex: 0x292932)         // --bg4

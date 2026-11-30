@@ -565,7 +565,7 @@ private struct DiscardGuard: ViewModifier {
 extension View {
     /// Pure black nav bar like the PWA header: opaque, no material/blur, no tint, dark scheme.
     func blackNavBar() -> some View {
-        toolbarBackground(Theme.bg, for: .navigationBar)
+        toolbarBackground(Theme.navBar, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
     }
