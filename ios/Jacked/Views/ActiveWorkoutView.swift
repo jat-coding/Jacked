@@ -299,28 +299,26 @@ struct ExerciseCard: View, Equatable {
             }
             .font(Theme.body(10, .bold)).foregroundStyle(Theme.muted)
             ForEach(Array(ex.sets.enumerated()), id: \.offset) { si, s in
-                SetRow(ei: ei, si: si, ex: ex, set: s, settings: settings, star: prIdx == si).equatable()
-                if ex.tracking == "distance" && s.weight > 0 && s.reps > 0 {
-                    Text("Pace \(WorkoutMath.fmtPace(WorkoutMath.pacePerMile(s.weight, s.reps)))")
-                        .font(Theme.body(11)).foregroundStyle(Theme.accent)
-                        .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 44)
+                Group {
+                    SetRow(ei: ei, si: si, ex: ex, set: s, settings: settings, star: prIdx == si).equatable()
+                    if ex.tracking == "distance" && s.weight > 0 && s.reps > 0 {
+                        Text("Pace \(WorkoutMath.fmtPace(WorkoutMath.pacePerMile(s.weight, s.reps)))")
+                            .font(Theme.body(11)).foregroundStyle(Theme.accent)
+                            .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 44)
+                    }
                 }
+                .transition(SetCountMotion.rowTransition)
             }
-            HStack(spacing: 8) {
-                Button { Haptics.light(); session.addSet(ei) } label: { Label("Add Set", systemImage: "plus") }
-                    .buttonStyle(GhostButtonStyle())
-                if ex.sets.count > 1 {
-                    Button { session.removeSet(ei, ex.sets.count - 1) } label: { Text("− Set") }
-                    .buttonStyle(GhostButtonStyle()).frame(width: 90)
-                    .accessibilityLabel("Remove last set")
-                }
-            }
+            SetCountButtons(canRemove: ex.sets.count > 1, add: tapAddSet, remove: tapRemoveSet)
         }
         .cwCard()
         .overlay(alignment: .leading) {
             if paired { RoundedRectangle(cornerRadius: 2).fill(Theme.blue).frame(width: 3).padding(.vertical, 10) }
         }
         .sheet(isPresented: $showReorder) { ReorderSheet(live: session.live).popup() }
+        #if DEBUG
+        .task { await DevHooks.driveSetButtons(ei: ei, add: tapAddSet, remove: tapRemoveSet) }
+        #endif
         .confirmationDialog(removePrompt, isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { Haptics.warning(); session.removeExercise(ei) }
         }
@@ -334,6 +332,9 @@ struct ExerciseCard: View, Equatable {
         #endif
         .sheet(item: $infoEx) { ExerciseInfoSheet(ex: $0).popup() }
     }
+
+    private func tapAddSet() { SetCountMotion.perform { session.addSet(ei) } }
+    private func tapRemoveSet() { SetCountMotion.perform { session.removeSet(ei, ex.sets.count - 1) } }
 
     private var removePrompt: String {
         let n = ex.sets.filter(\.done).count
@@ -472,7 +473,7 @@ struct SetRow: View, Equatable {
             .accessibilityLabel(shownDone ? "Set \(si + 1) done" : "Mark set \(si + 1) done")
         }
         .frame(maxWidth: .infinity)
-        .contextMenu { Button("Delete set", role: .destructive) { session.removeSet(ei, si) } }
+        .contextMenu { Button("Delete set", role: .destructive) { SetCountMotion.perform { session.removeSet(ei, si) } } }
     }
 
     /// The PREV column: last session's numbers for this set, else the PR, else a dash.
@@ -1013,4 +1014,36 @@ struct LogThumb: View {
     let muscle: String
     var size: CGFloat = 40
     var body: some View { ExPhoto(url: url, muscle: muscle, size: size) }
+}
+
+/// The one behaviour of the Add Set / minus Set pair, in both directions and in both places that have
+/// the pair (the live workout card and the Edit Workout sheet): the same light haptic, the same press
+/// style, and the same animation for the layout and for the set row coming in or going out.
+enum SetCountMotion {
+    static let animation = Animation.easeInOut(duration: 0.22)
+    /// Symmetric: a row fades and scales in from the top edge on add and does the reverse on remove.
+    static let rowTransition = AnyTransition.opacity.combined(with: .scale(scale: 0.96, anchor: .top))
+    @MainActor static func perform(_ change: () -> Void) {
+        Haptics.light()
+        withAnimation(animation) { change() }
+    }
+}
+
+/// The Add Set / minus Set pair. Both buttons come from one function, so label, style, size and
+/// dimming cannot drift apart; the minus button is always laid out and dimmed at one set.
+struct SetCountButtons: View {
+    let canRemove: Bool
+    let add: () -> Void
+    let remove: () -> Void
+    var body: some View {
+        HStack(spacing: 8) {
+            button("Add Set", "plus", enabled: true, add)
+            button("Remove Set", "minus", enabled: canRemove, remove)
+        }
+    }
+    private func button(_ title: String, _ icon: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) { Label(title, systemImage: icon) }
+            .buttonStyle(GhostButtonStyle())
+            .disabled(!enabled).opacity(enabled ? 1 : 0.35)
+    }
 }
