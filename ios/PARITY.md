@@ -215,7 +215,7 @@ Not changed, on purpose: the floating nav is dark glass here, solid bg2 in the P
 | Monthly recap card on Home, days 1-7 | 36dbb18 | present | ios/Jacked/Views/MetricsView.swift:561-596; ios/Jacked/Views/HomeView.swift:31 | |
 | Full recap page with tiered badge grid | 36dbb18 | present | ios/Jacked/Views/MetricsView.swift:464-555 | See rows 16, 50 |
 | Recap chips: crown, Challenge done, Comeback | a69cb7d | present | ios/Jacked/Views/MetricsView.swift:480-484, 510-523 | |
-| Workout detail 3-dot menu: Edit / Save as Routine / Delete | 6af01e4 | present | ios/Jacked/Views/WorkoutSheets.swift:153-162 | |
+| Workout detail 3-dot menu: Edit / Save as Routine / Delete | 6af01e4 | present | ios/Jacked/Views/WorkoutSheets.swift:153-162 | 2026-11-29: Save as Routine gets the ic-clipboard icon (PWA openActMenu row has no icon, so iOS picked one; PWA row left as-is, icon-less = a small PWA gap). Menu audit: also added icons to "Remove exercise" (ActiveWorkoutView, ic-trash) and "Hide from Library" (LibraryView, ic-eyeoff); all other menus are uniformly icon-less or icon-complete. Simulator compile only, nothing verified on a device |
 | Delete workout: confirm, stays deleted, records rebuilt | 6af01e4, 34a8960 | present | ios/Jacked/Views/WorkoutSheets.swift:208-231; ios/Jacked/Data/HistRepair.swift:55-62 | |
 | Save workout as routine | pwa.html:6563 | present | ios/Jacked/Views/WorkoutSheets.swift:190-194, 234-248 | |
 | Edit workout: name, date, sets, ticks, add/remove set, remove exercise | pwa.html:6470-6561 | present | ios/Jacked/Views/WorkoutSheets.swift:263-427; ios/Jacked/Data/HistRepair.swift:23-52 | |

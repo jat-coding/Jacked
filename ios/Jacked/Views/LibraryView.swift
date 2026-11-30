@@ -213,7 +213,7 @@ struct ExerciseInfoSheet: View {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
                         Button { editing = true } label: { Label("Edit", image: "ic-pencil") }
-                        if !ex.custom { Button("Hide from Library", role: .destructive) { confirmHide = true } }
+                        if !ex.custom { Button(role: .destructive) { confirmHide = true } label: { Label("Hide from Library", image: "ic-eyeoff") } }
                         // deleteEx: your own custom exercise can be deleted outright.
                         if CreateExerciseSheet.isUserCustom(ex.id, raw: store.backup.raw) {
                             Button(role: .destructive) { confirmDelete = true } label: { Label("Delete exercise", image: "ic-trash") }
