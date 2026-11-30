@@ -423,12 +423,11 @@ struct EditWorkoutSheet: View {
                             .foregroundStyle(st.done ? Color(hex: 0x4DFF91) : Theme.muted).frame(width: 40, height: 32)
                     }
                 }
+                .transition(SetCountMotion.rowTransition)
             }
-            HStack(spacing: 8) {
-                Button("+ Add Set") { mutateSets(ei) { $0.append(.object(["weight": .number(0), "reps": .number(0), "done": .bool(true)])) } }
-                    .buttonStyle(GhostButtonStyle())
-                if ex.sets.count > 1 { Button("\u{2212} Set") { mutateSets(ei) { _ = $0.popLast() } }.buttonStyle(GhostButtonStyle()).frame(width: 90) }
-            }
+            SetCountButtons(canRemove: ex.sets.count > 1,
+                            add: { SetCountMotion.perform { mutateSets(ei) { $0.append(.object(["weight": .number(0), "reps": .number(0), "done": .bool(true)])) } } },
+                            remove: { SetCountMotion.perform { mutateSets(ei) { _ = $0.popLast() } } })
         }
         .padding(12)
         .card(fill: Theme.bg3, radius: Theme.radius)

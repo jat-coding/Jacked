@@ -8,9 +8,14 @@ enum Haptics {
     // thread right in the tap handler (the set check-mark lag). prepare() re-arms it for the next tap.
     private static let lightGen = UIImpactFeedbackGenerator(style: .light)
     private static let mediumGen = UIImpactFeedbackGenerator(style: .medium)
-    static func light() { lightGen.impactOccurred(); lightGen.prepare() }
-    static func medium() { mediumGen.impactOccurred(); mediumGen.prepare() }
+    static func light() { dbg("light"); lightGen.impactOccurred(); lightGen.prepare() }
+    static func medium() { dbg("medium"); mediumGen.impactOccurred(); mediumGen.prepare() }
     private static let notifGen = UINotificationFeedbackGenerator()
+    private static func dbg(_ k: String) {
+        #if DEBUG
+        DevHooks.log("[haptic] t=\(Date().timeIntervalSince1970) \(k)")
+        #endif
+    }
     static func warning() { notifGen.notificationOccurred(.warning); notifGen.prepare() }
     static func success() { notifGen.notificationOccurred(.success); notifGen.prepare() }
     /// Call when a screen with hot taps appears: builds and arms every generator before the first tap.

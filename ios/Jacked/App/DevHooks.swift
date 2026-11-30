@@ -123,6 +123,19 @@ enum DevHooks {
     /// True while the IMPORT hook drives the import itself (it answers the questions, no alert is shown).
     static var headless: Bool { importFile != nil }
     static func log(_ s: String) { print("[jacked-sync] " + s); fflush(stdout) }
+    /// JACKED_DEV_SETBTN="add,remove,...": after a 4 s settle, runs the Add Set / minus Set button actions on
+    /// exercise 0, 2.5 s apart, logging "[setbtn] t=<s> <step>" (and every Haptics call, see Haptics.swift).
+    static var setBtn: [String] { (env["JACKED_DEV_SETBTN"] ?? "").split(separator: ",").map(String.init) }
+    static func driveSetButtons(ei: Int, add: @MainActor () -> Void, remove: @MainActor () -> Void) async {
+        guard ei == 0, !setBtn.isEmpty else { return }
+        try? await Task.sleep(nanoseconds: 4_000_000_000)
+        for step in setBtn {
+            log("[setbtn] t=\(Date().timeIntervalSince1970) \(step)")
+            await MainActor.run { step == "add" ? add() : remove() }
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+        }
+        log("[setbtn] done")
+    }
     #else
     static var importFile: String? { nil }
     static var importUnit: String? { nil }
