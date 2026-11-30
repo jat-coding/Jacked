@@ -57,6 +57,7 @@ import Foundation
 ///   SIMCTL_CHILD_JACKED_DEV_FINISH        1: finish the open workout through the real save path
 ///   SIMCTL_CHILD_JACKED_DEV_REST          <seconds>: with LOG, start the rest timer (drives the Live Activity)
 ///   SIMCTL_CHILD_JACKED_DEV_SHARECARD     <png path on the Mac>: render a SAMPLE finished-workout share card there (nothing is finished or shared)
+///   SIMCTL_CHILD_JACKED_DEV_GOLD          1 | 0: force the gold "holding Jacked" look on / off (screenshots; not saved)
 ///   SIMCTL_CHILD_JACKED_DEV_LOCK          1: show the Face ID lock screen and stay on it (no prompt, setting not saved)
 /// Compiled out of Release builds entirely. Never point these at a real person's account
 /// (ios/REWRITE_BUILD_BRIEF.md guardrail 2).
@@ -88,6 +89,8 @@ enum DevHooks {
     static var restDemo: Int? { env["JACKED_DEV_REST"].flatMap { Int($0) } }
     static var shareCardOut: String? { env["JACKED_DEV_SHARECARD"].flatMap { $0.isEmpty ? nil : $0 } }
     static var lockDemo: Bool { env["JACKED_DEV_LOCK"] == "1" }
+    /// 1 / 0: force the gold "holding Jacked" look on / off for a screenshot (not saved, badge math skipped).
+    static var gold: Bool? { env["JACKED_DEV_GOLD"].flatMap { $0 == "1" ? true : $0 == "0" ? false : nil } }
     static var cancel: Bool { env["JACKED_DEV_CANCEL"] == "1" }
     static var search: String? { env["JACKED_DEV_SEARCH"].flatMap { $0.isEmpty ? nil : $0 } }
     static var fav: String? { env["JACKED_DEV_FAV"].flatMap { $0.isEmpty ? nil : $0 } }
@@ -181,6 +184,7 @@ enum DevHooks {
     static var restDemo: Int? { nil }
     static var shareCardOut: String? { nil }
     static var lockDemo: Bool { false }
+    static var gold: Bool? { nil }
     static var cancel: Bool { false }
     static var search: String? { nil }
     static var fav: String? { nil }
