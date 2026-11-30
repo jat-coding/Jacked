@@ -2115,7 +2115,7 @@ function thumbH(ex, sz=52) {
   const u = imgUrl(ex);
   const fb = `<div class="etp" style="width:${sz}px;height:${sz}px">${exIcon(ex.muscle,sz)}</div>`;
   if (!u) return fb;
-  return `<img src="${u}" style="width:${sz}px;height:${sz}px;border-radius:8px;object-fit:cover;flex-shrink:0;background:var(--bg4)" loading="lazy" onerror="this.outerHTML=\`${fb.replace(/`/g,"'")}\`">`;
+  return `<img src="${u}" style="width:${sz}px;height:${sz}px;border-radius:8px;object-fit:cover;flex-shrink:0;background:var(--bg4)" loading="lazy" onerror="this.outerHTML=\`${fb.replace(/`/g,"'").replace(/&/g,'&amp;').replace(/"/g,'&quot;')}\`">`;
 }
 
 // ============================================================
@@ -2882,6 +2882,7 @@ function openCE(fromAe) {
   document.getElementById('ceEquip').value='barbell';
   document.getElementById('ceMuscle').value='Chest';
   document.getElementById('ceTracking').value='weight_reps';
+  document.getElementById('ceCategory').value='strength';
   document.getElementById('ceDurUnit').value='sec';
   document.getElementById('trkWR').textContent=`Weight + Reps (e.g. ${wUnit()==='lb'?'135 lb':'60 kg'} × 8)`;
   document.getElementById('ceBodyweightTog').classList.remove('on');
@@ -10222,7 +10223,7 @@ const APP_VERSION = 'v1.0.0';
   if (stored !== APP_VERSION) {
     // Clear all previous Jacked data so every user starts fresh
     Object.keys(localStorage)
-      .filter(k => k.startsWith('jk_'))
+      .filter(k => k.startsWith('jk_') && k !== 'jk_pendingAdd') // keep invite captured earlier this load
       .forEach(k => localStorage.removeItem(k));
     localStorage.setItem('jk_appVersion', APP_VERSION);
   }
