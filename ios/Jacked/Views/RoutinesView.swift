@@ -102,6 +102,10 @@ struct RoutinesView: View {
                 DevHooks.log("dev section \(spec) toast=\(toast ?? "-")")
             }
             if DevHooks.open == "order" { showOrder = true }
+            if DevHooks.open == "routineedit" {   // capture hook: open the first routine in the editor
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                if let r = (store.backup.raw["jk_routines"]?.array ?? []).compactMap(\.object).first { editing = RoutineDraft(r) }
+            }
             if let spec = DevHooks.newRoutine {
                 await catalog.load()
                 let parts = spec.split(separator: "|", maxSplits: 1).map(String.init)

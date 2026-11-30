@@ -571,7 +571,7 @@ extension View {
     }
     /// A card that floats above the page with the page showing around it (D062): no full-height sheet, swipe down to close.
     func floatingCardSheet() -> some View {
-        presentationDetents([.fraction(0.82), .large]).presentationBackground(.clear)
+        presentationDetents([.fraction(0.62), .large]).presentationBackground(.clear)
             .presentationDragIndicator(.hidden).presentationCornerRadius(24)
     }
     /// Same, but with unsaved input a swipe-down asks before discarding.
