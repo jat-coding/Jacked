@@ -37,7 +37,7 @@ struct LibraryView: View {
                     if shown.isEmpty {
                         EmptyState(title: "No results")
                     }
-                    VStack(alignment: .leading, spacing: 0) {
+                    LazyVStack(alignment: .leading, spacing: 0) {   // lazy: ~900 rows (each with a photo) were all built at once
                     ForEach(shown) { e in
                         Button { info = e } label: { LibraryRow(e: e, fav: fav.contains(e.id)) }.buttonStyle(.plain)
                         Divider().overlay(Theme.border)

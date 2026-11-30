@@ -7,6 +7,7 @@ struct ExLib {
     private var lib: [String: CatalogExercise] = [:]
     private var dbRows: [String: CatalogExercise] = [:]
     private let renames: [String: JSONValue]
+    var dbCount: Int { dbRows.count }
 
     init(db: [CatalogExercise], raw: [String: JSONValue]) {
         renames = raw["jk_exRename"]?.object ?? [:]

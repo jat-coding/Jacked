@@ -433,3 +433,10 @@ timer Live Activity, workout share card on the finish screen, 21 rotating rest-d
 Set-check speed (iOS only, no behavior change): the open workout publishes on its own channel
 (WorkoutLive) that only the workout sheet observes, and exercise cards / set rows redraw only when their
 own data changed. The PWA edits one DOM row on a check, so it has no equivalent problem and needs no change.
+
+App-wide tap lag (iOS only, no behavior change): the exercise list (custom + built-ins + exercise-db, ~900 rows) was
+rebuilt on every `all(custom:)` / `byId` call, which Routines/Library/Home/Metrics bodies make per row, so tab switches
+stalled the main thread 400-500 ms. It is now memoized (list + id index), computeBadges() is memoized too, the exercise
+JSON decode and photo disk-read/decode run off the main thread, and Library's row list is lazy. The PWA has a plain
+in-memory array and DOM, so it has no equivalent problem and needs no change. DEBUG-only: JACKED_DEV_APPBENCH=1 /
+JACKED_DEV_HANG=1 (runloop stall watchdog).
