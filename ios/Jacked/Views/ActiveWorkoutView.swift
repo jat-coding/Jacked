@@ -330,6 +330,7 @@ struct ExerciseCard: View, Equatable {
         .sheet(isPresented: $showSwitch) { AddExerciseSheet(replacing: ei).popup() }
         #if DEBUG
         .task { if DevHooks.picker == "switch" && ei == 0 { try? await Task.sleep(nanoseconds: 1_200_000_000); showSwitch = true } }
+        .task { if DevHooks.picker == "reorder" && ei == 0 { try? await Task.sleep(nanoseconds: 1_200_000_000); showReorder = true } }
         #endif
         .sheet(item: $infoEx) { ExerciseInfoSheet(ex: $0).popup() }
     }
@@ -648,14 +649,14 @@ struct ReorderSheet: View {
         NavigationStack {
             List {
                 ForEach(session.active?.exercises ?? []) { e in
-                    Text(e.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text).listRowBackground(Theme.bg2)
+                    Text(e.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
                 }
                 .onMove { session.moveExercises(from: $0, to: $1) }
+                .sheetRowCard()
             }
             .environment(\.editMode, .constant(.active))
-            .scrollContentBackground(.hidden).background(Theme.bg2)
-            .navigationTitle("Reorder").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .sheetList()
+            .sheetScreen("Reorder") { SheetButton(title: "Done", primary: true) { dismiss() } }
         }
     }
 }
@@ -719,8 +720,7 @@ struct AddExerciseSheet: View {
                             }
                             .contentShape(Rectangle())
                         }
-                        .listRowInsets(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14))
-                        .listRowBackground(RoundedRectangle(cornerRadius: 14).fill(Theme.bg2))
+                        .sheetRowCard()
                     }
                     .listSectionSpacing(14)
                 }
@@ -738,14 +738,11 @@ struct AddExerciseSheet: View {
                     }
                 } header: { if !l.recent.isEmpty { groupTitle("All exercises") } }
             }
-            .scrollContentBackground(.hidden)
+            .sheetList()
             .listSectionSpacing(.compact)
-            .environment(\.defaultMinListHeaderHeight, 0)
             .contentMargins(.top, 0, for: .scrollContent)
-            .background(Theme.bg)
-            .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search exercises")
-            .toolbarBackground(Theme.bg, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
-            .navigationTitle(replacing == nil ? "Add Exercise" : "Switch Exercise").navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .top, spacing: 0) { SearchBox(text: $q, prompt: "Search exercises").padding(.horizontal, 18).padding(.bottom, 8) }
+            .sheetScreen(replacing == nil ? "Add Exercise" : "Switch Exercise") { SheetButton(title: "Close") { dismiss() } }
             .alert("Already in workout", isPresented: $already) { Button("OK", role: .cancel) {} }
             .overlay { if all.count <= PWATables.builtIns.count { ProgressView().tint(Theme.accent) } }
         }
@@ -769,7 +766,7 @@ struct AddExerciseSheet: View {
     }
 
     private func groupTitle(_ t: String) -> some View {
-        Text(t).font(Theme.body(11, .bold)).foregroundStyle(Theme.muted).textCase(nil)
+        SheetSectionTitle(text: t)
     }
 
     private func row(_ e: CatalogExercise) -> some View {
@@ -787,7 +784,7 @@ struct AddExerciseSheet: View {
                 }
             }
         }
-        .listRowBackground(Theme.bg2)
+        .sheetRowCard()
     }
 }
 

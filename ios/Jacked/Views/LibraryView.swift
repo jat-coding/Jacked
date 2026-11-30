@@ -79,11 +79,12 @@ struct LibraryView: View {
 
 struct SearchBox: View {
     @Binding var text: String
+    var prompt = "Search exercises\u{2026}"
     @FocusState private var focused: Bool
     var body: some View {
         HStack(spacing: 8) {
             SFIcon("magnifyingglass").foregroundStyle(Theme.muted)
-            TextField("Search exercises\u{2026}", text: $text).font(Theme.body(15)).foregroundStyle(Theme.text)
+            TextField(prompt, text: $text).font(Theme.body(15)).foregroundStyle(Theme.text)
                 .autocorrectionDisabled().textInputAutocapitalization(.never)
                 .focused($focused)
                 #if DEBUG
@@ -207,11 +208,7 @@ struct ExerciseInfoSheet: View {
                 }
                 .padding(16)
             }
-            .background(Theme.bg2.ignoresSafeArea())
-            .navigationTitle(ex.name).navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
-                ToolbarItem(placement: .primaryAction) {
+            .sheetScreen(ex.name) {
                     Menu {
                         Button { editing = true } label: { Label("Edit", image: "ic-pencil") }
                         if !ex.custom { Button("Hide from Library", role: .destructive) { confirmHide = true } }
@@ -219,8 +216,11 @@ struct ExerciseInfoSheet: View {
                         if CreateExerciseSheet.isUserCustom(ex.id, raw: store.backup.raw) {
                             Button(role: .destructive) { confirmDelete = true } label: { Label("Delete exercise", image: "ic-trash") }
                         }
-                    } label: { SFIcon("ellipsis") }
-                }
+                    } label: {
+                        SFIcon("ellipsis").foregroundStyle(Theme.text2)
+                            .frame(width: 32, height: 32).background(Theme.bg4, in: Circle())
+                    }
+                    SheetButton(title: "Close") { dismiss() }
             }
             .alert("Reset PR", isPresented: Binding(get: { resetText != nil }, set: { if !$0 { resetText = nil } })) {
                 Button("Reset PR", role: .destructive) { Task { await Self.resetPR(ex.id, store: store, auth: auth); toast = "PR reset" } }
@@ -443,7 +443,7 @@ struct CreateExerciseSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section { TextField("Exercise name", text: $name) }
+                Section { TextField("Exercise name", text: $name) }.sheetRowCard()
                 if fullForm {
                     // #cePhotoRow: your own exercises only; the photo stays on this phone.
                     Section {
@@ -461,7 +461,8 @@ struct CreateExerciseSheet: View {
                                 Button("Remove", role: .destructive) { photo = nil; photoRemoved = true }.buttonStyle(.borderless)
                             }
                         }
-                    } footer: { Text("Kept on this phone only.").font(Theme.body(11)) }
+                    } footer: { Text("Kept on this phone only.").font(Theme.body(11)).foregroundStyle(Theme.muted) }
+                    .sheetRowCard()
                     .onChange(of: photoItem) { _, item in
                         Task { if let d = try? await item?.loadTransferable(type: Data.self), let img = UIImage(data: d) { photo = img; photoRemoved = false } }
                     }
@@ -479,10 +480,16 @@ struct CreateExerciseSheet: View {
                         Toggle("Add assist/band weight?", isOn: $assist).tint(Theme.accent)
                     }
                 }
-                Section { TextField("Notes (optional)", text: $notes, axis: .vertical) }
+                .pickerStyle(.menu).sheetRowCard()
+                Section { TextField("Notes (optional)", text: $notes, axis: .vertical) }.sheetRowCard()
             }
-            .scrollContentBackground(.hidden).background(Theme.bg2)
-            .navigationTitle(editing == nil ? "Create Exercise" : "Edit Exercise").navigationBarTitleDisplayMode(.inline)
+            .sheetList()
+            .sheetScreen(editing == nil ? "Create Exercise" : "Edit Exercise") {
+                SheetButton(title: "Cancel") { dismiss() }
+                SheetButton(title: editing == nil ? "Add" : "Save", primary: true, disabled: name.trimmingCharacters(in: .whitespaces).isEmpty || saving) {
+                    Task { saving = true; await save(); onSaved(); dismiss() }
+                }
+            }
             .onAppear { if !loaded { loaded = true; prefill(); baseName = name; baseMuscle = muscle } }
             // updateEquipFields / updateMuscleFields: sensible tracking defaults while creating
             // (never clobbering a distance or duration choice).
@@ -494,13 +501,6 @@ struct CreateExerciseSheet: View {
                 if ["barbell", "dumbbell", "ez_bar", "trap_bar"].contains(equip) { equip = "other" }
             }
             .popup(dirty: loaded && !saving && (name != baseName || muscle != baseMuscle || photo != nil || !notes.isEmpty && editing == nil))
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(editing == nil ? "Add" : "Save Changes") { Task { saving = true; await save(); onSaved(); dismiss() } }
-                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || saving)
-                }
-            }
         }
     }
 

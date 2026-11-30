@@ -87,6 +87,7 @@ struct MetricsView: View {
             // Unstructured, like the buttons: a view's own .task is cancelled with the view, and its write with it.
             let (st, au) = (store, auth)
             if let kg = DevHooks.logWeight { Task { DevHooks.log("dev weight logged=\(await Self.logWeight(kg, store: st, auth: au))") } }
+            if DevHooks.open == "order" { showOrder = true }
             if let o = DevHooks.cardOrder {
                 _ = await st.edit(auth: au) { raw in
                     var s = raw["jk_settings"]?.object ?? [:]
@@ -420,26 +421,25 @@ private struct CardOrderSheet: View {
         NavigationStack {
             List {
                 Section {
-                    ForEach(ids, id: \.self) { Text(MetricsMath.cardTitles[$0] ?? $0).font(Theme.body(14, .semibold)) }
+                    ForEach(ids, id: \.self) { Text(MetricsMath.cardTitles[$0] ?? $0).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text) }
                         .onMove { ids.move(fromOffsets: $0, toOffset: $1); save() }
-                        .listRowBackground(Theme.bg3)
+                        .sheetRowCard()
                 }
                 if !hidden.isEmpty {
-                    Section("Hidden sections") {
+                    Section {
                         ForEach(hidden, id: \.self) { id in
                             Button("+ " + (MetricsMath.cardTitles[id] ?? id)) {
                                 Task { await MetricsView.toggleCard(id, store: store, auth: auth); reload() }
                             }
                             .foregroundStyle(Theme.accent)
                         }
-                        .listRowBackground(Theme.bg3)
-                    }
+                        .sheetRowCard()
+                    } header: { SheetSectionTitle(text: "Hidden sections") }
                 }
             }
             .environment(\.editMode, .constant(.active))
-            .scrollContentBackground(.hidden).background(Theme.bg2)
-            .navigationTitle("Reorder Sections").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .sheetList()
+            .sheetScreen("Reorder Sections") { SheetButton(title: "Done", primary: true) { dismiss() } }
         }
         .onAppear(perform: reload)
     }

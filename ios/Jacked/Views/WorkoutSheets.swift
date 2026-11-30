@@ -606,3 +606,73 @@ struct SheetScaffold<Content: View>: View {
     }
 }
 
+// MARK: - Shared sheet chrome for NavigationStack-hosted screens (lists, forms, pickers)
+// One look for every secondary screen: no system nav bar, title in the heading face at the left,
+// actions at the right in the shared button styles (accent = Done/Save, outlined = Cancel/Close),
+// bg2 page, bg3 bordered row cards instead of system hairline rows. New screens must use this
+// (see ios/SCREEN-AUDIT.md).
+
+/// A header action: `primary` is the solid accent pill (Done / Save / Add), otherwise the outlined header pill.
+struct SheetButton: View {
+    let title: String
+    var primary = false
+    var disabled = false
+    let action: () -> Void
+    var body: some View {
+        Group {
+            if primary { Button(title, action: action).buttonStyle(SmallAccentButtonStyle()) }
+            else { Button(title, action: action).buttonStyle(HeaderPillStyle()) }
+        }
+        .disabled(disabled).opacity(disabled ? 0.4 : 1)
+    }
+}
+
+struct SheetHeaderBar<Actions: View>: View {
+    let title: String
+    @ViewBuilder var actions: () -> Actions
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(title).font(Theme.heading(24, .extraBold)).foregroundStyle(Theme.text)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 8)
+            actions()
+        }
+        .padding(.horizontal, 18).padding(.top, 22).padding(.bottom, 12)
+    }
+}
+
+extension View {
+    /// Wrap the content of a NavigationStack-in-sheet: header bar on top, bg2 page, system nav bar hidden, sheet chrome.
+    func sheetScreen<A: View>(_ title: String, @ViewBuilder actions: @escaping () -> A) -> some View {
+        VStack(spacing: 0) {
+            SheetHeaderBar(title: title, actions: actions).zIndex(1)
+            self
+        }
+        .background(Theme.bg2.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .tint(Theme.accent)
+        .sheetChrome()
+    }
+    /// A List/Form on the sheet page: transparent system background, hairline-free, page inset like a card column.
+    func sheetList() -> some View {
+        scrollContentBackground(.hidden).background(Theme.bg2)
+            .listSectionSpacing(14).listRowSeparator(.hidden)
+            .environment(\.defaultMinListHeaderHeight, 0)
+    }
+    /// Row card for a List/Form row: bg3 fill, 1px border, the shared 12pt radius. Apply to a Section's content.
+    func sheetRowCard() -> some View {
+        listRowBackground(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.bg3)
+            .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
+            .padding(.vertical, 2))
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14))
+    }
+}
+
+/// Section title inside a sheet list: the small muted caps used for block titles on the tabs.
+struct SheetSectionTitle: View {
+    let text: String
+    var body: some View {
+        Text(text.uppercased()).font(Theme.body(11, .bold)).tracking(0.4).foregroundStyle(Theme.muted).textCase(nil)
+    }
+}

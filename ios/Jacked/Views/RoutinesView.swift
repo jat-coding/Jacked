@@ -101,6 +101,7 @@ struct RoutinesView: View {
                 }
                 DevHooks.log("dev section \(spec) toast=\(toast ?? "-")")
             }
+            if DevHooks.open == "order" { showOrder = true }
             if let spec = DevHooks.newRoutine {
                 await catalog.load()
                 let parts = spec.split(separator: "|", maxSplits: 1).map(String.init)
@@ -496,11 +497,13 @@ struct RoutineEditorSheet: View {
                         ForEach(Array(secs.enumerated()), id: \.offset) { _, s in Text(s["name"]?.string ?? "").tag(s["id"]?.string ?? "") }
                         Text("+ New section\u{2026}").tag("__new__")
                     }
+                    .pickerStyle(.menu)
                     .onChange(of: draft.sectionId) { old, new in
                         if new == "__new__" { draft.sectionId = old; newSectionName = ""; newSectionAsk = true }
                     }
                 }
-                Section("Exercises") {
+                .sheetRowCard()
+                Section {
                     if draft.exercises.isEmpty { Text("No exercises yet. Tap Add Exercises.").font(Theme.body(12)).foregroundStyle(Theme.muted) }
                     ForEach(Array(draft.exercises.enumerated()), id: \.offset) { i, id in
                         let ex = catalog.byId(id, raw: raw)
@@ -516,11 +519,17 @@ struct RoutineEditorSheet: View {
                             } label: { SFIcon("ellipsis.circle").foregroundStyle(Theme.text2) }
                         }
                     }
-                    Button { picking = -1 } label: { Label("Add Exercises", systemImage: "plus") }
+                    Button { picking = -1 } label: { Label("Add Exercises", systemImage: "plus").foregroundStyle(Theme.accent) }
+                } header: { SheetSectionTitle(text: "Exercises") }
+                .sheetRowCard()
+            }
+            .sheetList()
+            .sheetScreen(draft.id == nil ? "New Routine" : "Edit Routine") {
+                SheetButton(title: "Cancel") { dismiss() }
+                SheetButton(title: "Save", primary: true, disabled: draft.name.trimmingCharacters(in: .whitespaces).isEmpty || saving) {
+                    Task { saving = true; _ = await RoutineMath.save(draft, store: store, auth: auth, catalog: catalog); dismiss() }
                 }
             }
-            .scrollContentBackground(.hidden).background(Theme.bg2)
-            .navigationTitle(draft.id == nil ? "New Routine" : "Edit Routine").navigationBarTitleDisplayMode(.inline)
             .onAppear { if initial == nil { initial = draft } }
             .alert("New section name:", isPresented: $newSectionAsk) {
                 TextField("Name", text: $newSectionName)
@@ -528,13 +537,6 @@ struct RoutineEditorSheet: View {
                 Button("Add") { Task { await findOrCreateSection(newSectionName) } }
             }
             .popup(dirty: initial != nil && initial != draft && !saving)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { Task { saving = true; _ = await RoutineMath.save(draft, store: store, auth: auth, catalog: catalog); dismiss() } }
-                        .disabled(draft.name.trimmingCharacters(in: .whitespaces).isEmpty || saving)
-                }
-            }
             .sheet(item: Binding(get: { picking.map { PickSlot(i: $0) } }, set: { picking = $0?.i })) { slot in
                 ExercisePickerSheet { id in
                     if slot.i < 0 { draft.exercises.append(id) } else if draft.exercises.indices.contains(slot.i) { draft.exercises[slot.i] = id }
@@ -572,13 +574,11 @@ struct ExercisePickerSheet: View {
                         }
                     }
                 }
-                .listRowBackground(Theme.bg2)
+                .sheetRowCard()
             }
-            .scrollContentBackground(.hidden).background(Theme.bg2)
-            .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search exercises")
-            .toolbarBackground(Theme.bg, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
-            .navigationTitle("Add Exercise").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .sheetList()
+            .safeAreaInset(edge: .top, spacing: 0) { SearchBox(text: $q, prompt: "Search exercises").padding(.horizontal, 18).padding(.bottom, 8) }
+            .sheetScreen("Add Exercise") { SheetButton(title: "Close") { dismiss() } }
         }
     }
 }
@@ -646,28 +646,27 @@ struct RoutineOrderSheet: View {
                         Text(b.name.uppercased()).font(Theme.body(13, .bold)).tracking(0.4).foregroundStyle(Theme.text)
                     }
                     .onMove { f, t in Task { await RoutineMath.moveSection(from: f, to: t, store: store, auth: auth) } }
+                    .sheetRowCard()
                 } header: {
                     Text("Drag a section's grip to reorder sections. Drag a routine's grip to reorder it within its section.")
                         .font(Theme.body(12)).foregroundStyle(Theme.muted).textCase(nil)
                 }
                 ForEach(blocks, id: \.id) { b in
-                    Section(b.name.uppercased()) {
+                    Section {
                         if b.routines.isEmpty { Text("No routines yet").font(Theme.body(13)).foregroundStyle(Theme.muted) }
                         ForEach(Array(b.routines.enumerated()), id: \.offset) { _, r in
                             Text(r["name"]?.string ?? "").font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
                         }
                         .onMove { f, t in Task { await RoutineMath.moveRoutine(in: b, from: f, to: t, store: store, auth: auth) } }
-                    }
+                        .sheetRowCard()
+                    } header: { SheetSectionTitle(text: b.name) }
                 }
             }
             .environment(\.editMode, .constant(.active))
-            .scrollContentBackground(.hidden)
-            .background(Theme.bg2)
-            .navigationTitle("Reorder Sections & Routines")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("+ Section") { newName = ""; adding = true } }
-                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.bold() }
+            .sheetList()
+            .sheetScreen("Reorder") {
+                SheetButton(title: "+ Section") { newName = ""; adding = true }
+                SheetButton(title: "Done", primary: true) { dismiss() }
             }
             .alert("New section name:", isPresented: $adding) {
                 TextField("Section name", text: $newName)

@@ -440,3 +440,6 @@ stalled the main thread 400-500 ms. It is now memoized (list + id index), comput
 JSON decode and photo disk-read/decode run off the main thread, and Library's row list is lazy. The PWA has a plain
 in-memory array and DOM, so it has no equivalent problem and needs no change. DEBUG-only: JACKED_DEV_APPBENCH=1 /
 JACKED_DEV_HANG=1 (runloop stall watchdog).
+
+## Sheet chrome (2026-11-29)
+All NavigationStack-hosted secondary screens (reorder x3, routine editor, pickers, exercise info, create/edit exercise) now use the shared sheet chrome. See SCREEN-AUDIT.md.
