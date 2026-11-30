@@ -70,7 +70,7 @@ struct ActiveWorkoutView: View {
                     VStack(spacing: 0) {
                         Text(session.active?.name ?? "Workout").font(Theme.heading(20, .extraBold)).foregroundStyle(Theme.text)
                         ElapsedClock(start: session.active?.startedAt ?? 0)
-                        LiveStatsLine(live: session.live)
+                        LiveStatsLine(live: session.share)
                     }
                 }
                 // Separate items so Finish gets its own pill and its label is centered in it

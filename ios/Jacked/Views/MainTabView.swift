@@ -111,7 +111,7 @@ struct MainTabView: View {
                 .environmentObject(auth).environmentObject(store).environmentObject(session).environmentObject(catalog)
                 .floatingCardSheet()
         }
-        .modifier(LivePromptModifier(live: session.live))
+        .modifier(LivePromptModifier(live: session.share))
         .environmentObject(store)
         .environmentObject(session)
         .environmentObject(catalog)
@@ -150,7 +150,7 @@ struct MainTabView: View {
         }
         .onChange(of: scenePhase) { _, p in
             guard p == .active, auth.session != nil else { return }
-            session.live.becameActive()   // visibilitychange: reconcile with the other device, settle finishes made offline
+            session.share.becameActive()   // visibilitychange: reconcile with the other device, settle finishes made offline
             // Coming back to the app (the PWA's visibilitychange handlers): unsent changes go out
             // again (drainSync), and outside a workout the cloud copy is pulled, at most once a
             // minute, so a workout logged on the watch or the web shows up (PULL ON FOCUS).
@@ -166,7 +166,7 @@ struct MainTabView: View {
             if tab == .friends { Task { await friends.refresh(auth: auth) } }
         }
         .task(id: auth.session?.code) {
-            session.live.attach(session: session, store: store, auth: auth, catalog: catalog)
+            session.share.attach(session: session, store: store, auth: auth, catalog: catalog)
             if let code = auth.session?.code {
                 session.load(code: code)
                 // onAuthed: friends + request dot ready before the Friends tab is ever opened.
@@ -175,14 +175,14 @@ struct MainTabView: View {
                 Task { await f.refresh(auth: a) }
                 await store.start(for: code, auth: auth)
                 await session.resolveOnLaunch(store: store, auth: auth)
-                session.live.boot()   // liveBoot: Realtime on this account's row, flush an offline finish, reconcile once
+                session.share.boot()   // liveBoot: Realtime on this account's row, flush an offline finish, reconcile once
                 await catalog.load()
                 await runDevLog()
                 #if DEBUG
                 if DevHooks.tapBench { await runTapBench() }
                 if DevHooks.appBench { await runAppBench() }
                 #endif
-            } else { session.live.shutdown() }
+            } else { session.share.shutdown() }
         }
     }
 }

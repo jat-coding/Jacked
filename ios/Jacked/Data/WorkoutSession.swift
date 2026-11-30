@@ -38,10 +38,10 @@ final class WorkoutSession: ObservableObject {
             if !loading && !quiet {
                 touchedAt = Double(Self.nowMs)   // saveAW's awTouch: the last input of any kind
                 // saveAW -> liveStamp: whatever changed gets its change stamp, then the shared copy is scheduled.
-                if oldValue?.id != active?.id { live.shadow = nil }
-                if var a = active, live.stamp(&a) { active = a; live.schedule() }
+                if oldValue?.id != active?.id { share.shadow = nil }
+                if var a = active, share.stamp(&a) { active = a; share.schedule() }
             }
-            if active == nil { live.reset() }
+            if active == nil { share.reset() }
             save()
             // Live Activity request/update is ActivityKit IPC: let the tap's render commit first.
             let end = active?.restEndsAt, name = active?.name ?? "Workout"
@@ -51,7 +51,7 @@ final class WorkoutSession: ObservableObject {
         }
     } }
     /// The live shared workout (D011): phone <-> watch, the other devices' copy of what is open here.
-    let live = LiveSync()
+    let share = LiveSync()
     /// True while a change that came from ANOTHER device is applied: it is neither activity here nor something to re-stamp.
     private var quiet = false
     /// awTouch (ms): when the open workout was last changed. Kept beside the workout on disk.
@@ -89,7 +89,7 @@ final class WorkoutSession: ObservableObject {
     // MARK: live shared workout (D011) hooks
 
     /// liveStamp() on demand (before a read / write / finish), applied without counting as input.
-    func restamp() { if var a = active, live.stamp(&a) { applyQuiet(a) } }
+    func restamp() { if var a = active, share.stamp(&a) { applyQuiet(a) } }
     /// Set the open workout without it counting as input here or being re-stamped.
     func applyQuiet(_ a: ActiveWorkout) { quiet = true; active = a; quiet = false }
     /// liveAdopt: another device's change merged in. Its activity is not activity HERE (the idle clock follows liveTouch).
@@ -115,11 +115,11 @@ final class WorkoutSession: ObservableObject {
     }
     /// finishUnsaved(): the phone could not store the finished workout.
     func finishUnsaved() {
-        live.finLock = nil
+        share.finLock = nil
         toast = "Couldn't save the workout on this phone. It is still open: try Finish again."
     }
     /// Finish lock: one commit per workout, whichever trigger or device gets there first (PWA _finLock).
-    var finishing: Bool { live.finLock != nil }
+    var finishing: Bool { share.finLock != nil }
 
     // MARK: forgotten workouts (awIsStale / autoFinishStale / maybeResumeAW)
 
@@ -146,13 +146,13 @@ final class WorkoutSession: ObservableObject {
         guard !finishing, let id = active?.id else { return }
         // Shared with another device: re-read the live row first, so its newest sets count and its activity can show the
         // workout is not idle after all (Phil's review, BOARD.md cd9895b 2a/2d).
-        if live.on, !live.isSolo(id) {
-            await live.sync()
+        if share.on, !share.isSolo(id) {
+            await share.sync()
             guard let now = active, now.id == id, !finishing, isStale() else { return }
         }
         guard var a = active else { return }
         // Lock in only sets typed HERE: on a shared workout the watch's pre-filled rows are not his (2c).
-        let me = live.device
+        let me = share.device
         let shared = a.exercises.contains { ($0.ud != nil && $0.ud != me) || $0.sets.contains { $0.ud != nil && $0.ud != me } }
         for i in a.exercises.indices {
             for j in a.exercises[i].sets.indices where !a.exercises[i].sets[j].done
@@ -167,7 +167,7 @@ final class WorkoutSession: ObservableObject {
         } else {
             let id = a.id
             active = nil; presented = false
-            Task { await live.discard(id) }
+            Task { await share.discard(id) }
             toast = "Inactive workout discarded"
         }
     }
@@ -399,7 +399,7 @@ final class WorkoutSession: ObservableObject {
         guard !finishing else { return }
         let id = active?.id
         active = nil; presented = false; askResume = false
-        if let id { Task { await live.discard(id) } }
+        if let id { Task { await share.discard(id) } }
     }
 
     // MARK: finish (_commitFinish)
@@ -417,22 +417,22 @@ final class WorkoutSession: ObservableObject {
         guard var a = active else { return }
         let id = a.id
         // Already in history (a double tap): nothing more to commit.
-        if store.backup.history.contains(where: { $0.id == id }) { live.noteDuplicateFinish(); active = nil; presented = false; return }
-        live.finLock = id
-        defer { live.finLock = nil }
-        live.cancelPush()
+        if store.backup.history.contains(where: { $0.id == id }) { share.noteDuplicateFinish(); active = nil; presented = false; return }
+        share.finLock = id
+        defer { share.finLock = nil }
+        share.cancelPush()
         var rev = 0
-        if live.on, !live.isSolo(id) {
+        if share.on, !share.isSolo(id) {
             // Finish nonce (doc.finishedBy): if the winning CAS's reply is lost, the retry recognises its own win in the row.
-            var meta = a.live ?? LiveMeta(); meta.finishedBy = live.device + ":" + String(UUID().uuidString.lowercased().prefix(8)); a.live = meta
+            var meta = a.live ?? LiveMeta(); meta.finishedBy = share.device + ":" + String(UUID().uuidString.lowercased().prefix(8)); a.live = meta
             applyQuiet(a)
-            await live.settleInFlight()
+            await share.settleInFlight()
             guard let still = active, still.id == id else { return }   // a sync that was in flight closed it (ended on the other device)
             a = still
-            switch await live.claimFinish(LiveWire.doc(a)) {
+            switch await share.claimFinish(LiveWire.doc(a)) {
             case .lost:
-                live.finLock = nil
-                await live.sync()   // already finished elsewhere: close here, merging in any sets it lacks
+                share.finLock = nil
+                await share.sync()   // already finished elsewhere: close here, merging in any sets it lacks
                 return
             case .won(let doc, let r):
                 guard active?.id == id else { return }
