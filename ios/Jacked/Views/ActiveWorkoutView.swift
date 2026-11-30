@@ -253,9 +253,9 @@ struct ExerciseCard: View, Equatable {
                 Menu {
                     Button { showReorder = true } label: { Label("Reorder exercises", image: "ic-sort") }
                     Button { showSwitch = true } label: { Label("Switch exercise", image: "ic-replace") }
-                    Button("Remove exercise", role: .destructive) {
+                    Button(role: .destructive) {
                         if ex.sets.contains(where: \.done) { confirmRemove = true } else { session.removeExercise(ei) }
-                    }
+                    } label: { Label("Remove exercise", image: "ic-trash") }
                 } label: { SFIcon("ellipsis").foregroundStyle(Theme.text2).frame(width: 32, height: 32) }
             }
             let chips = makeChips(prIdx: prIdx)

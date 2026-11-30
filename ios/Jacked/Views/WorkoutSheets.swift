@@ -168,7 +168,7 @@ struct WorkoutDetailSheet: View {
                 .tint(Theme.accent)
                 Menu {
                     Button { editing = true } label: { Label("Edit Workout", image: "ic-pencil") }
-                    Button { routineName = workout.name; savingRoutine = true } label: { Text("Save as Routine") }
+                    Button { routineName = workout.name; savingRoutine = true } label: { Label("Save as Routine", image: "ic-clipboard") }
                     Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Workout", image: "ic-trash") }
                 } label: {
                     JIcon("dots", 14).foregroundStyle(Theme.text2)
