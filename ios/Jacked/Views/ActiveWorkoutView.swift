@@ -57,6 +57,7 @@ struct ActiveWorkoutView: View {
                     VStack(spacing: 0) {
                         Text(session.active?.name ?? "Workout").font(Theme.heading(20, .extraBold)).foregroundStyle(Theme.text)
                         ElapsedClock(start: session.active?.startedAt ?? 0)
+                        LiveStatsLine(live: session.live)
                     }
                 }
                 // Separate items so Finish gets its own pill and its label is centered in it
@@ -173,6 +174,17 @@ struct LiveStats: View {
     }
 }
 
+/// awLive: the watch's heart rate / calories under the timer, while fresh (< 30 s old).
+struct LiveStatsLine: View {
+    @ObservedObject var live: LiveSync
+    var body: some View {
+        if let s = live.stats, !s.text.isEmpty {
+            HStack(spacing: 4) { JIcon("heart", 11); Text(s.text).font(Theme.body(11, .semibold)) }
+                .foregroundStyle(Color(hex: 0xFF5D6C))
+        }
+    }
+}
+
 struct ElapsedClock: View {
     let start: Double
     var color: Color = Theme.accent
@@ -184,6 +196,30 @@ struct ElapsedClock: View {
         }
     }
 }
+
+/// metricBadgeInfo(): the tap popup on a live tier chip. Tier, badge, which exercise, the exact number that crossed the line, the rule.
+struct LiveTierSheet: View {
+    let tier: LiveTier
+    let exName: String
+    let m: MetricsMath
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        let i = m.liveTierInfo(tier, exName: exName), c = BadgeUI.tierColor[tier.tier] ?? Theme.gold
+        VStack(spacing: 8) {
+            JIcon(tier.key == "cardio" ? "heart" : "dumbbell", 48).foregroundStyle(c).padding(.top, 8)
+            Text(tier.tier.prefix(1).uppercased() + tier.tier.dropFirst()).font(Theme.heading(26, .extraBold)).foregroundStyle(c)
+            Text(i.title).font(Theme.heading(22, .bold)).foregroundStyle(Theme.text)
+            if !i.forLine.isEmpty { Text(i.forLine).font(Theme.body(12)).foregroundStyle(Theme.muted) }
+            (Text(i.achieved).bold().foregroundColor(c) + Text(" \u{2014} that's what just crossed the \(tier.tier.capitalized) line."))
+                .font(Theme.body(13)).foregroundStyle(Theme.text).multilineTextAlignment(.center).padding(.top, 6)
+            Text(i.rule).font(Theme.body(12)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+            Spacer(minLength: 0)
+            Button("OK") { dismiss() }.buttonStyle(AccentButtonStyle())
+        }
+        .padding(20).frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.bg2.ignoresSafeArea())
+    }
+}
+extension LiveTier: Identifiable { var id: String { key + tier } }
 
 /// One exercise and its sets (renderWS).
 struct ExerciseCard: View {
@@ -198,6 +234,7 @@ struct ExerciseCard: View {
     @State private var showSwitch = false
     @State private var showReorder = false
     @State private var info: String?
+    @State private var liveTierInfo: LiveTier?
 
     var body: some View {
         let prIdx = WorkoutMath.prIndex(ex, raw: store.backup.raw)
@@ -243,13 +280,17 @@ struct ExerciseCard: View {
             if !chips.isEmpty {
                 HStack(spacing: 6) {
                     ForEach(chips, id: \.text) { c in
-                        Button { if let m = c.info { info = m } } label: {
-                            Text(c.text).font(Theme.body(11, .bold)).foregroundStyle(c.color)
+                        Button { if let t = c.tier { liveTierInfo = t } else if let m = c.info { info = m } } label: {
+                            HStack(spacing: 3) {
+                                if c.tier != nil { JIcon("trophy", 11) }
+                                Text(c.text)
+                            }
+                            .font(Theme.body(11, .bold)).foregroundStyle(c.color)
                                 .padding(.horizontal, 8).padding(.vertical, 3)
                                 .background(c.color.opacity(0.12), in: Capsule())
                                 .overlay(Capsule().stroke(c.color.opacity(0.4), lineWidth: 1))
                         }
-                        .buttonStyle(.plain).allowsHitTesting(c.info != nil)   // not .disabled: that dimmed the gold PR chip to bronze
+                        .buttonStyle(.plain).allowsHitTesting(c.info != nil || c.tier != nil)   // not .disabled: that dimmed the gold PR chip to bronze
                     }
                 }
             }
@@ -313,6 +354,10 @@ struct ExerciseCard: View {
         .task { if DevHooks.picker == "switch" && ei == 0 { try? await Task.sleep(nanoseconds: 1_200_000_000); showSwitch = true } }
         #endif
         .sheet(item: $infoEx) { ExerciseInfoSheet(ex: $0).popup() }
+        .sheet(item: $liveTierInfo) { t in
+            LiveTierSheet(tier: t, exName: ex.name, m: MetricsMath(raw: store.backup.raw, lib: ExLib(db: catalog.db, raw: store.backup.raw)))
+                .presentationDetents([.height(330)]).popup()
+        }
     }
 
     private var removePrompt: String {
@@ -320,7 +365,7 @@ struct ExerciseCard: View {
         return "Remove \(ex.name) and its \(n) logged set\(n != 1 ? "s" : "") from this workout?"
     }
 
-    private struct Chip { let text: String; let color: Color; let info: String? }
+    private struct Chip { let text: String; let color: Color; let info: String?; var tier: LiveTier? = nil }
 
     /// The badge row: ★ PR once a set beats the record, then Go up / Lighter from saved history
     /// (never tonight's numbers). A PR tonight hides Lighter, like the PWA.
@@ -329,6 +374,10 @@ struct ExerciseCard: View {
         let gotPR = prIdx != nil
         var out: [Chip] = []
         if gotPR { out.append(Chip(text: "★ PR", color: Theme.gold, info: nil)) }
+        // D019 mTierBadge: the Maxing tier this exercise's ticked sets just pushed up (Bronze / Silver / Gold).
+        if let t = LiveTierCache.shared.tier(for: ex, raw: raw, db: catalog.db) {
+            out.append(Chip(text: t.tier.prefix(1).uppercased() + t.tier.dropFirst(), color: BadgeUI.tierColor[t.tier] ?? Theme.gold, info: nil, tier: t))
+        }
         guard WorkoutMath.progressTrackable(ex.tracking) else { return out }
         let p = ProgressCache.shared.progress(exId: ex.exId, raw: raw, settings: settings)
         if p.up {

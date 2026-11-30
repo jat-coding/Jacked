@@ -118,16 +118,7 @@ struct AchievementsSheet: View {
                 }
                 .padding(.bottom, 14)
                 if let jk {
-                    Button { openBadge = jk } label: {
-                        HStack(spacing: 10) {
-                            JIcon("crown", 24).foregroundStyle(jk.earned ? Theme.gold : BadgeUI.lockedGrey)
-                            Text("Jacked").font(Theme.heading(26, .extraBold)).foregroundStyle(jk.earned ? Theme.gold : Theme.muted)
-                        }
-                        .frame(maxWidth: .infinity).padding(.vertical, 14)
-                        .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
-                        .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.gold.opacity(jk.earned ? 0.8 : 0.25), lineWidth: 1.5))
-                        .opacity(jk.earned ? 1 : 0.6)
-                    }
+                    Button { openBadge = jk } label: { JackedBanner(earned: jk.earned) }
                     .buttonStyle(.plain).padding(.bottom, 6)
                 }
                 ForEach(0..<BadgeUI.groups.count, id: \.self) { gi in
@@ -338,5 +329,46 @@ extension MetricsView {
             let r = MetricsMath(raw: raw, lib: ExLib(db: db, raw: raw)).computeBadges()
             if r.dirty { raw["jk_monthBadges"] = .object(r.monthBadges) }
         }
+    }
+}
+
+/// `.jh`: the Jacked box. Crown + name, gold gradient outline, gold glow and a light glint that sweeps across (jhSweep 3.6s,
+/// jhTxt 3.6s). Locked (not held) it is the plain grey box. Reduce Motion: no sweep, no text drift.
+struct JackedBanner: View {
+    let earned: Bool
+    @Environment(\.accessibilityReduceMotion) private var still
+    private static let goldEdge = LinearGradient(stops: [.init(color: Color(hex: 0xFFF6C2), location: 0), .init(color: Theme.gold, location: 0.28),
+        .init(color: Color(hex: 0xB8860B), location: 0.52), .init(color: Color(hex: 0xFFE680), location: 0.74), .init(color: Color(hex: 0xC99700), location: 1)],
+        startPoint: .topLeading, endPoint: .bottomTrailing)
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 16)
+        TimelineView(.animation(paused: still || !earned)) { ctx in
+            let p = (ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.6)) / 3.6
+            // jhSweep: rests for the first 55%, then the glint runs from -45% to 130% of the width.
+            let sweep = still || !earned ? -1.0 : (p < 0.55 ? -0.45 : -0.45 + (p - 0.55) / 0.45 * 1.75)
+            // jhTxt: the text gradient drifts down and back, ease-in-out.
+            let drift = still || !earned ? 0.0 : 0.5 - 0.5 * cos(p * 2 * .pi)
+            HStack(spacing: 12) {
+                JIcon("crown", 26).foregroundStyle(earned ? Theme.gold : BadgeUI.lockedGrey)
+                    .shadow(color: earned ? Theme.gold.opacity(0.6) : .clear, radius: 6)
+                Text("JACKED").font(Theme.heading(30, .extraBold)).tracking(2)
+                    .foregroundStyle(earned ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0xFFF6C2), Theme.gold, Color(hex: 0xC99700)],
+                                                                          startPoint: UnitPoint(x: 0.5, y: -drift * 0.6), endPoint: UnitPoint(x: 0.5, y: 1 + (1 - drift) * 0.6)))
+                                            : AnyShapeStyle(Color(hex: 0x70707F)))
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 12).padding(.horizontal, 16)
+            .background(earned ? Color(hex: 0x26241D) : Theme.bg3, in: shape)
+            .overlay {
+                if earned {
+                    GeometryReader { g in
+                        LinearGradient(colors: [.clear, Color(hex: 0xFFF6C2).opacity(0.55), .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: g.size.width * 0.38).offset(x: g.size.width * sweep).transformEffect(CGAffineTransform(a: 1, b: 0, c: -0.32, d: 1, tx: 0, ty: 0))
+                    }.clipShape(shape).allowsHitTesting(false)
+                }
+            }
+            .overlay(shape.strokeBorder(earned ? AnyShapeStyle(Self.goldEdge) : AnyShapeStyle(Color(hex: 0x363642)), lineWidth: 2))
+            .shadow(color: earned ? Theme.gold.opacity(0.35) : .clear, radius: 10)
+        }
+        .opacity(earned ? 1 : 0.85)
     }
 }
