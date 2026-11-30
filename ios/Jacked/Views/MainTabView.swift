@@ -40,7 +40,7 @@ struct MainTabView: View {
             VStack(spacing: 0) {
             // #restBar floats over every page while resting (the PWA's restTick); on the workout screen itself
             // the workout's own copy shows instead, so this one hides while that sheet is up.
-            if session.active?.restEndsAt != nil && !session.presented { RestBar() }
+            GlobalRestBar(live: session.live)
             // Reserve the resume bar's height so list content ends above it instead of sliding under it.
             if session.active != nil && !session.presented { Color.clear.frame(height: barH + 8) }
             NavCapsule(tab: $tab, requests: friends.friends.filter(\.pending).count)

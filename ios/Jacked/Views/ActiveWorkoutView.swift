@@ -588,6 +588,17 @@ struct NumberField: View {
     }
 }
 
+/// D034: #restBar floats over every page while resting (the PWA's restTick). The tabs are deliberately not rebuilt
+/// on every workout change, so this small view alone watches the workout's own channel; it shows only while a rest
+/// is running and the workout sheet is closed (the sheet carries its own copy).
+struct GlobalRestBar: View {
+    @ObservedObject var live: WorkoutLive
+    @EnvironmentObject private var session: WorkoutSession
+    var body: some View {
+        if session.active?.restEndsAt != nil && !session.presented { RestBar(live: live) }
+    }
+}
+
 /// #restBar: counts down, -15 / +15 / skip.
 struct RestBar: View {
     @ObservedObject var live: WorkoutLive
