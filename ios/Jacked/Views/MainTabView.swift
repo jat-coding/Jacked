@@ -16,6 +16,8 @@ struct MainTabView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// PULL ON FOCUS throttle (_lastFocusPull): at most one cloud pull a minute.
     @State private var lastFocusPull = Date.distantPast
+    /// Hidden on-device bench (long-press the version line in Profile).
+    @StateObject private var deviceBench = DeviceBench()
 
     enum Tab: String, Hashable { case routines, library, home, metrics, friends }
 
@@ -92,6 +94,17 @@ struct MainTabView: View {
             Button("Discard & start", role: .destructive) { Haptics.warning(); let f = session.busyStart; session.busyStart = nil; f?() }
             Button("Keep it", role: .cancel) { session.busyStart = nil }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .jackedDeviceBench)) { _ in
+            let (st, se, ca) = (store, session, catalog)
+            Task { await deviceBench.run(store: st, session: se, catalog: ca) { t in withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) { tab = t } } }
+        }
+        .overlay(alignment: .top) {
+            if let s = deviceBench.status {
+                Text(s + " \u{2014} please don't touch the screen").font(Theme.body(12, .bold)).foregroundStyle(Theme.onAccent)
+                    .padding(.horizontal, 12).padding(.vertical, 6).background(Theme.accent, in: Capsule()).padding(.top, 4).allowsHitTesting(false)
+            }
+        }
+        .sheet(item: $deviceBench.report) { r in DeviceBenchReportSheet(report: r) }
         .sheet(item: $session.summary) { s in
             FinishSummarySheet(s: s)
                 .environmentObject(auth).environmentObject(store).environmentObject(session).environmentObject(catalog)

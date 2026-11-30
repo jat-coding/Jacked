@@ -169,6 +169,11 @@ struct ProfileSheet: View {
                         .buttonStyle(DestructiveGhostButtonStyle())
                     Text("Jacked for iPhone " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""))
                         .font(Theme.body(11)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity).padding(.top, 4)
+                        .contentShape(Rectangle())
+                        .onLongPressGesture(minimumDuration: 2) {   // hidden: on-device speed measurement
+                            Haptics.medium(); dismiss()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { NotificationCenter.default.post(name: .jackedDeviceBench, object: nil) }
+                        }
                 }
                 .id("bottom")
             }

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5D1E0A7B4C2F4E9A8B3C6D02 /* DeviceBench.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D1E0A7B4C2F4E9A8B3C6D01 /* DeviceBench.swift */; };
 		07AC3D53BB0D93BD457BCC6B /* BodyArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC402D334E27BD7AD83D1BBE /* BodyArt.swift */; };
 		0B7170E70CE1CF65DA155847 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AB40B1222749C0710F5794F2 /* Assets.xcassets */; };
 		0BFCF441D3A64F8167DCD709 /* ProfileSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D226DB47C0EFF500E11B22CE /* ProfileSheet.swift */; };
@@ -107,6 +108,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		5D1E0A7B4C2F4E9A8B3C6D01 /* DeviceBench.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceBench.swift; sourceTree = "<group>"; };
 		00D2BC627629DD8C07B452B6 /* RestLiveActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RestLiveActivity.swift; sourceTree = "<group>"; };
 		CC7B9E4DC3E8E3C26B6100E6 /* RestNotifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestNotifier.swift; sourceTree = "<group>"; };
 		0221DA0560DC99BDB5189717 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
@@ -258,6 +260,7 @@
 			children = (
 				00D2BC627629DD8C07B452B6 /* RestLiveActivity.swift */,
 				CC7B9E4DC3E8E3C26B6100E6 /* RestNotifier.swift */,
+				5D1E0A7B4C2F4E9A8B3C6D01 /* DeviceBench.swift */,
 				BC16951CA1E42960E55AFC36 /* HealthLog.swift */,
 				028E9C5C7A29E92614F1E09F /* AppLock.swift */,
 				EAFA7EA39837A362C0CA221E /* WorkoutShareCard.swift */,
@@ -583,6 +586,7 @@
 				DFAD9D8399ACA01EAE4DC6BF /* AuthView.swift in Sources */,
 				64B9FBD78259A3D76BF9B89E /* RestLiveActivity.swift in Sources */,
 				3A3F5C68C29F00F85EE1BD9C /* RestNotifier.swift in Sources */,
+				5D1E0A7B4C2F4E9A8B3C6D02 /* DeviceBench.swift in Sources */,
 				42C4921DDD870DCBD629A986 /* HealthLog.swift in Sources */,
 				87FF2AA5AD9D7A27F2445D5F /* AppLock.swift in Sources */,
 				A2D3E749187CBFABB89CD5E8 /* WorkoutShareCard.swift in Sources */,
