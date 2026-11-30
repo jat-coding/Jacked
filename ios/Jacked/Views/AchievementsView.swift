@@ -348,3 +348,44 @@ extension MetricsView {
         }
     }
 }
+
+/// `.jh`: the Jacked box. Crown + name, gold gradient outline, gold glow and a light glint that sweeps across (jhSweep 3.6s,
+/// jhTxt 3.6s). Locked (not held) it is the plain grey box. Reduce Motion: no sweep, no text drift.
+struct JackedBanner: View {
+    let earned: Bool
+    @Environment(\.accessibilityReduceMotion) private var still
+    private static let goldEdge = LinearGradient(stops: [.init(color: Color(hex: 0xFFF6C2), location: 0), .init(color: Theme.gold, location: 0.28),
+        .init(color: Color(hex: 0xB8860B), location: 0.52), .init(color: Color(hex: 0xFFE680), location: 0.74), .init(color: Color(hex: 0xC99700), location: 1)],
+        startPoint: .topLeading, endPoint: .bottomTrailing)
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 16)
+        TimelineView(.animation(paused: still || !earned)) { ctx in
+            let p = (ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.6)) / 3.6
+            // jhSweep: rests for the first 55%, then the glint runs from -45% to 130% of the width.
+            let sweep = still || !earned ? -1.0 : (p < 0.55 ? -0.45 : -0.45 + (p - 0.55) / 0.45 * 1.75)
+            // jhTxt: the text gradient drifts down and back, ease-in-out.
+            let drift = still || !earned ? 0.0 : 0.5 - 0.5 * cos(p * 2 * .pi)
+            HStack(spacing: 12) {
+                JIcon("crown", 26).foregroundStyle(earned ? Theme.gold : BadgeUI.lockedGrey)
+                    .shadow(color: earned ? Theme.gold.opacity(0.6) : .clear, radius: 6)
+                Text("JACKED").font(Theme.heading(30, .extraBold)).tracking(2)
+                    .foregroundStyle(earned ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0xFFF6C2), Theme.gold, Color(hex: 0xC99700)],
+                                                                          startPoint: UnitPoint(x: 0.5, y: -drift * 0.6), endPoint: UnitPoint(x: 0.5, y: 1 + (1 - drift) * 0.6)))
+                                            : AnyShapeStyle(Color(hex: 0x70707F)))
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 12).padding(.horizontal, 16)
+            .background(earned ? Color(hex: 0x26241D) : Theme.bg3, in: shape)
+            .overlay {
+                if earned {
+                    GeometryReader { g in
+                        LinearGradient(colors: [.clear, Color(hex: 0xFFF6C2).opacity(0.55), .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: g.size.width * 0.38).offset(x: g.size.width * sweep).transformEffect(CGAffineTransform(a: 1, b: 0, c: -0.32, d: 1, tx: 0, ty: 0))
+                    }.clipShape(shape).allowsHitTesting(false)
+                }
+            }
+            .overlay(shape.strokeBorder(earned ? AnyShapeStyle(Self.goldEdge) : AnyShapeStyle(Color(hex: 0x363642)), lineWidth: 2))
+            .shadow(color: earned ? Theme.gold.opacity(0.35) : .clear, radius: 10)
+        }
+        .opacity(earned ? 1 : 0.85)
+    }
+}

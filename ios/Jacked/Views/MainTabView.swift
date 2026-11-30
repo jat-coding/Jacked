@@ -67,6 +67,7 @@ struct MainTabView: View {
         }
         .onPreferenceChange(BottomStackHKey.self) { stackH = $0 }
         .ignoresSafeArea(.keyboard)
+        .overlay { GoldEdgeGlow() }
         .overlay(alignment: .top) { ToastView(text: $session.toast) }
         .overlay {
             // D078: the app's own confirm card (teal Resume), not the grey system action sheet.
@@ -110,6 +111,7 @@ struct MainTabView: View {
                 .environmentObject(auth).environmentObject(store).environmentObject(session).environmentObject(catalog)
                 .floatingCardSheet()
         }
+        .modifier(LivePromptModifier(live: session.live))
         .environmentObject(store)
         .environmentObject(session)
         .environmentObject(catalog)
@@ -139,8 +141,16 @@ struct MainTabView: View {
             let (f, a, cols) = (friends, auth, m.publishColumns(badges: m.computeBadges().list))
             Task { await f.publish(cols, auth: a) }
         }
+        .task(id: "gold|\(store.updatedAt ?? "")|\(catalog.db.count)|\(store.backup.history.count)") {
+            // computeBadges flips data-jacked in the PWA: the gold look follows the Jacked badge, re-checked on every landed save.
+            guard let code = auth.session?.code, store.loadedCode == code, !catalog.db.isEmpty else { return }
+            let raw = store.backup.raw
+            if let g = DevHooks.gold { GoldState.shared.preview(g); return }
+            GoldState.shared.set(MetricsMath(raw: raw, lib: ExLib(db: catalog.db, raw: raw)).computeBadges().list.last { $0.name == "Jacked" }?.earned ?? false)
+        }
         .onChange(of: scenePhase) { _, p in
             guard p == .active, auth.session != nil else { return }
+            session.live.becameActive()   // visibilitychange: reconcile with the other device, settle finishes made offline
             // Coming back to the app (the PWA's visibilitychange handlers): unsent changes go out
             // again (drainSync), and outside a workout the cloud copy is pulled, at most once a
             // minute, so a workout logged on the watch or the web shows up (PULL ON FOCUS).
@@ -156,6 +166,7 @@ struct MainTabView: View {
             if tab == .friends { Task { await friends.refresh(auth: auth) } }
         }
         .task(id: auth.session?.code) {
+            session.live.attach(session: session, store: store, auth: auth, catalog: catalog)
             if let code = auth.session?.code {
                 session.load(code: code)
                 // onAuthed: friends + request dot ready before the Friends tab is ever opened.
@@ -164,13 +175,14 @@ struct MainTabView: View {
                 Task { await f.refresh(auth: a) }
                 await store.start(for: code, auth: auth)
                 await session.resolveOnLaunch(store: store, auth: auth)
+                session.live.boot()   // liveBoot: Realtime on this account's row, flush an offline finish, reconcile once
                 await catalog.load()
                 await runDevLog()
                 #if DEBUG
                 if DevHooks.tapBench { await runTapBench() }
                 if DevHooks.appBench { await runAppBench() }
                 #endif
-            }
+            } else { session.live.shutdown() }
         }
     }
 }
@@ -264,6 +276,7 @@ struct PlaceholderTab: View {
 
 /// `.ph` / `.pt`: the big condensed page title at the top of every tab.
 struct PageHeader<Trailing: View>: View {
+    @ObservedObject private var gold = GoldState.shared
     let title: String
     /// Only Home's "JACKED." carries the teal dot (index.html:744); every other tab title is plain.
     var accentDot = false
@@ -271,10 +284,12 @@ struct PageHeader<Trailing: View>: View {
 
     var body: some View {
         HStack {
-            (Text(title) + Text(accentDot ? "." : "").foregroundColor(Theme.accent))
+            // Held Jacked: the whole title incl. the dot is shimmering gold (`.pt` / `.pt span`).
+            (Text(title) + Text(accentDot ? "." : "").foregroundColor(gold.held ? Theme.gold : Theme.accent))
                 .font(Theme.heading(36, .black))
                 .tracking(1)
                 .foregroundStyle(Theme.text)
+                .titleGoldShimmer()
             Spacer()
             trailing()
         }
@@ -333,6 +348,7 @@ struct BlockTitle: View {
 /// #1a1a21 -> #131318, 20pt radius, no border, a 1px top highlight and a deep drop shadow.
 /// Pass `fill` for a flat inner card (stat well, list row) instead; those keep a 1px border.
 struct CardBackground: ViewModifier {
+    @ObservedObject private var gold = GoldState.shared
     var fill: Color? = nil
     var radius: CGFloat = Theme.radiusCard
     func body(content: Content) -> some View {
@@ -348,6 +364,8 @@ struct CardBackground: ViewModifier {
                         .shadow(color: .black.opacity(0.55), radius: 15, x: 0, y: 12)
                 )
                 .overlay(shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(0.05), .clear], startPoint: .top, endPoint: .center), lineWidth: 1))
+                // :root[data-jacked] .sec/.cw/...: gold outline inside the radius, adds no layout.
+                .overlay { if gold.held { shape.strokeBorder(Color(hex: 0xFFD700).opacity(0.5), lineWidth: 1.5) } }
         }
     }
 }
@@ -364,6 +382,7 @@ extension View {
 /// The PWA's floating bottom nav: a frosted capsule (nav, index.html:99/535), five buttons, and a teal pill
 /// (#navInd) that glides to the selected one. Icons 20pt, labels 9pt semibold uppercase.
 struct NavCapsule: View {
+    @ObservedObject private var gold = GoldState.shared
     @Binding var tab: MainTabView.Tab
     let requests: Int
     @Namespace private var ind
@@ -375,26 +394,33 @@ struct NavCapsule: View {
         HStack(spacing: 0) {
             ForEach(items, id: \.0) { it in
                 let on = tab == it.0
+                let hue = gold.held ? Theme.gold : Theme.accent   // :root[data-jacked] .nb.active / #navInd
                 Button { Haptics.light(); withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) { tab = it.0 } } label: {
                     VStack(spacing: 3) {
-                        JIcon(it.1, 20).shadow(color: on ? Theme.accent.opacity(0.7) : .clear, radius: 5)
+                        JIcon(it.1, 20).shadow(color: on ? hue.opacity(0.7) : .clear, radius: gold.held ? 9 : 5)
                         Text(it.2.uppercased()).font(Theme.body(9, .semibold)).tracking(0.3).lineLimit(1)
                     }
-                    .foregroundStyle(on ? Theme.accent : Theme.muted)
+                    .foregroundStyle(on ? hue : Theme.muted)
                     .padding(.top, 8).padding(.bottom, 7).frame(maxWidth: .infinity)
                     .background {
                         // iPhone-style selection: a smaller, softer pill that slides on a spring. It is inset from the
                         // button on every side so it reads as a highlight behind the icon, not a second capsule.
                         if on {
-                            Capsule().fill(Theme.accent.opacity(0.12))
+                            Capsule().fill(hue.opacity(gold.held ? 0.16 : 0.12))
+                                .overlay { if gold.held { Capsule().strokeBorder(Theme.gold.opacity(0.5), lineWidth: 1) } }
                                 .padding(.horizontal, 7).padding(.vertical, 3)
                                 .matchedGeometryEffect(id: "ind", in: ind)
                         }
                     }
                     .overlay(alignment: .top) {
                         if it.0 == .friends && requests > 0 {
-                            Circle().fill(Theme.alert).frame(width: 8, height: 8)
-                                .overlay(Circle().stroke(Theme.bg, lineWidth: 2)).offset(x: 12, y: 5)
+                            Text(requests > 99 ? "99+" : "\(requests)")
+                                .font(.system(size: 10, weight: .heavy)).foregroundStyle(.white)
+                                .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16)
+                                .background(Theme.alert, in: Capsule())
+                                .overlay(Capsule().stroke(Theme.bg, lineWidth: 2))
+                                .offset(x: 14, y: 2)
+                                .accessibilityLabel("\(requests) friend requests")
                         }
                     }
                     .contentShape(Capsule())
@@ -407,7 +433,7 @@ struct NavCapsule: View {
         .background(.ultraThinMaterial, in: Capsule())
         .environment(\.colorScheme, .dark)
         .background(Color.black.opacity(0.6), in: Capsule())   // near-black tint: dark frosted glass, no blue-grey
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+        .overlay(Capsule().strokeBorder(gold.held ? Theme.gold.opacity(0.5) : Color.white.opacity(0.10), lineWidth: 1))
         .shadow(color: .black.opacity(0.6), radius: 15, x: 0, y: 10)
         .padding(.horizontal, 12).padding(.bottom, 4)
     }
