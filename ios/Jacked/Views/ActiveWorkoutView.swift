@@ -79,9 +79,10 @@ struct ActiveWorkoutView: View {
             .overlay(alignment: .top) { ToastView(text: $session.toast) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { confirmCancel = true } label: { SFIcon("xmark") }
-                        .accessibilityLabel("Cancel workout")
+                    Button { confirmCancel = true } label: { SFIcon("xmark").foregroundStyle(Theme.text).frame(width: 36, height: 36).flatGlass(Circle()) }
+                        .buttonStyle(.plain).accessibilityLabel("Cancel workout")
                 }
+                .noSystemGlass()
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 0) {
                         Text(session.active?.name ?? "Workout").font(Theme.heading(20, .extraBold)).foregroundStyle(Theme.text)
@@ -92,11 +93,15 @@ struct ActiveWorkoutView: View {
                 // Separate items so Finish gets its own pill and its label is centered in it
                 // (inside a shared group it sat off-center next to the plate icon).
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { showPlates = true } label: { SFIcon("plus.forwardslash.minus") }.accessibilityLabel("Plate calculator")
+                    Button { showPlates = true } label: { SFIcon("plus.forwardslash.minus").foregroundStyle(Theme.text).frame(width: 44, height: 36).flatGlass(Capsule()) }
+                        .buttonStyle(.plain).accessibilityLabel("Plate calculator")
                 }
+                .noSystemGlass()
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Finish") { confirmFinish = true }.font(Theme.body(15, .bold)).disabled(finishing)
+                    Button { confirmFinish = true } label: { Text("Finish").font(Theme.body(15, .bold)).foregroundStyle(Theme.text).padding(.horizontal, 16).frame(height: 36).flatGlass(Capsule()) }
+                        .buttonStyle(.plain).disabled(finishing)
                 }
+                .noSystemGlass()
             }
             .navigationBarTitleDisplayMode(.inline)
         }
@@ -1120,5 +1125,19 @@ struct SetCountButtons: View {
             .buttonStyle(OutlinedButtonStyle(fontSize: 14, vertical: 8))
             .accessibilityLabel(a11y)
             .disabled(!enabled).opacity(enabled ? 1 : 0.35)
+    }
+}
+
+
+// Header buttons used to be iOS 26 system glass, which samples the content behind it and went warm gray. These are
+// the flat PWA glass colors (Theme.glassFill / glassBorder) instead, with the system pill switched off.
+extension View {
+    func flatGlass<S: InsettableShape>(_ shape: S) -> some View {
+        background(Theme.glassFill, in: shape).overlay(shape.strokeBorder(Theme.glassBorder, lineWidth: 1)).contentShape(shape)
+    }
+}
+extension ToolbarContent {
+    @ToolbarContentBuilder func noSystemGlass() -> some ToolbarContent {
+        if #available(iOS 26.0, *) { self.sharedBackgroundVisibility(.hidden) } else { self }
     }
 }

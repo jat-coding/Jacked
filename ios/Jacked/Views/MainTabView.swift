@@ -408,8 +408,8 @@ struct NavCapsule: View {
                         // iPhone-style selection: a smaller, softer pill that slides on a spring. It is inset from the
                         // button on every side so it reads as a highlight behind the icon, not a second capsule.
                         if on {
-                            Capsule().fill(hue.opacity(gold.held ? 0.16 : 0.12))
-                                .overlay { if gold.held { Capsule().strokeBorder(Theme.gold.opacity(0.5), lineWidth: 1) } }
+                            Capsule().fill(hue.opacity(0.16))   // PWA #navInd rgba(32,211,194,.16) + 1px rgba(32,211,194,.28)
+                                .overlay { Capsule().strokeBorder(gold.held ? Theme.gold.opacity(0.5) : hue.opacity(0.28), lineWidth: 1) }
                                 .padding(.horizontal, 7).padding(.vertical, 3)
                                 .matchedGeometryEffect(id: "ind", in: ind)
                         }
@@ -432,10 +432,11 @@ struct NavCapsule: View {
             }
         }
         .padding(5)
-        .background(.ultraThinMaterial, in: Capsule())
+        // PWA nav: rgba(22,22,30,.62) fill + 1px rgba(255,255,255,.12) border. Solid sampled values, no system
+        // material: the blur picked up warm content behind the bar and read brownish (Mr. Roni, 2026-11-30).
+        .background(Theme.glassFill, in: Capsule())
         .environment(\.colorScheme, .dark)
-        .background(Color.black.opacity(0.6), in: Capsule())   // near-black tint: dark frosted glass, no blue-grey
-        .overlay(Capsule().strokeBorder(gold.held ? Theme.gold.opacity(0.5) : Color.white.opacity(0.10), lineWidth: 1))
+        .overlay(Capsule().strokeBorder(gold.held ? Theme.gold.opacity(0.5) : Theme.glassBorder, lineWidth: 1))
         .shadow(color: .black.opacity(0.6), radius: 15, x: 0, y: 10)
         .padding(.horizontal, 12).padding(.bottom, 4)
     }
