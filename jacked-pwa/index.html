@@ -998,8 +998,8 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
         <button class="cb" onclick="closeAE()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div class="sw" style="margin-bottom:8px"><span class="sw-ic"><svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0'/><path d='M21 21l-6 -6'/></svg></span><input type="text" id="aeSearch" placeholder="Search exercises..." oninput="renderAEList()"></div>
-      <button class="btn bg sm wf" style="margin-bottom:8px" onclick="openCE(true)">+ Create new exercise</button>
       <div class="chips" id="aeChips" style="margin-bottom:6px"></div>
+      <button class="btn bg xs wf" style="margin:10px 0 12px;border-radius:14px;color:var(--accent);justify-content:flex-start;padding:9px 14px" onclick="openCE(true)">+ Create new exercise</button>
       <div id="aeLoadNote" style="display:none;font-size:11px;color:var(--muted);margin-bottom:8px;text-align:center"></div>
     </div>
     <div id="aeList" class="ae-list"></div>
@@ -1073,10 +1073,9 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 <div class="mo ctr" id="pcModal">
   <div class="md">
     <div class="mh"><div class="mt">Plate Calculator</div><button class="cb" onclick="cm('pcModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="fr" style="margin-bottom:12px">
-      <div class="fg"><label id="pcTargetLbl">Target Weight</label><input type="number" id="pcTarget" inputmode="decimal" min="0" step="0.5" oninput="calcPlates()"></div>
-      <div class="fg"><label id="pcBarLbl">Bar Weight</label><input type="number" id="pcBar" inputmode="decimal" min="0" step="0.5" oninput="calcPlates()"></div>
-    </div>
+    <div class="fg" style="margin-bottom:12px"><label id="pcBarLbl">Bar Weight</label><input type="number" id="pcBar" inputmode="decimal" min="0" step="0.5" oninput="calcPlates()"></div>
+    <div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px;text-align:center;margin-bottom:8px">Tap plates to add to each side</div>
+    <div id="pcPlates" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px"></div>
     <div id="pcResult"></div>
   </div>
 </div>
@@ -6383,37 +6382,37 @@ function skipRest() { if(aw&&aw.rest&&aw.rest.endsAt>Date.now()){ aw.rest={...aw
 // ============================================================
 // PLATE CALCULATOR (works in the user's chosen unit)
 // ============================================================
+let pcSide=[];
 function openPlate() {
   const lb=wUnit()==='lb';
-  document.getElementById('pcTargetLbl').textContent='Target ('+uL()+')';
   document.getElementById('pcBarLbl').textContent='Bar ('+uL()+')';
-  const bar=document.getElementById('pcBar'), tgt=document.getElementById('pcTarget');
-  // The boxes keep their numbers between opens. After a unit switch the 45 lb bar stayed "45" and was read as
-  // 45 kg (adversarial pass 4): start both over in the new unit.
-  if(!bar.value||bar.dataset.u!==uL()){ if(bar.dataset.u&&bar.dataset.u!==uL()) tgt.value=''; bar.value = lb?45:20; bar.dataset.u=uL(); }
+  const bar=document.getElementById('pcBar');
+  // The bar keeps its number between opens; a unit switch starts both the bar and the loaded plates over.
+  if(!bar.value||bar.dataset.u!==uL()){ if(bar.dataset.u&&bar.dataset.u!==uL()) pcSide=[]; bar.value = lb?45:20; bar.dataset.u=uL(); }
   calcPlates();
   om('pcModal');
 }
+function pcAdd(p){ haptic(); pcSide.push(p); pcSide.sort((a,b)=>b-a); calcPlates(); }
+function pcUndo(){ pcSide.pop(); calcPlates(); }
+function pcClear(){ pcSide=[]; calcPlates(); }
 function calcPlates() {
   const lb=wUnit()==='lb';
   const plates = lb?[45,35,25,10,5,2.5]:[25,20,15,10,5,2.5,1.25];
-  const target=parseFloat(document.getElementById('pcTarget').value)||0;
   const bar=parseFloat(document.getElementById('pcBar').value); const barW=isNaN(bar)?(lb?45:20):bar;
-  const el=document.getElementById('pcResult');
-  if(target<=0){ el.innerHTML='<div style="color:var(--muted);font-size:13px;text-align:center;padding:8px">Enter a target weight.</div>'; return; }
-  if(target<barW){ el.innerHTML='<div style="color:var(--orange);font-size:13px;text-align:center;padding:8px">Target is below the bar weight.</div>'; return; }
-  let perSide=(target-barW)/2; const used=[];
-  plates.forEach(p=>{ const n=Math.floor(perSide/p+1e-9); if(n>0){ used.push({p,n}); perSide-=n*p; } });
-  const rem=Math.round(perSide*100)/100;
-  const loaded=Math.round((used.reduce((a,u)=>a+u.p*u.n*2,0)+barW)*100)/100;
-  el.innerHTML=`
-    <div style="text-align:center;margin-bottom:12px">
-      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Each side</div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px">
-        ${used.length?used.map(u=>`<span class="badge baccent" style="font-size:14px;padding:8px 12px">${u.n} × ${u.p}</span>`).join(''):'<span style="color:var(--muted);font-size:13px">Just the bar</span>'}
-      </div>
+  document.getElementById('pcPlates').innerHTML=plates.map(p=>`<button class="btn bg" style="min-width:76px;height:48px;font-size:18px;font-weight:700;color:var(--accent)" onclick="pcAdd(${p})">${p}</button>`).join('');
+  const side=Math.round(pcSide.reduce((a,p)=>a+p,0)*100)/100;
+  const loaded=Math.round((barW+side*2)*100)/100;
+  const top=plates[0];
+  document.getElementById('pcResult').innerHTML=`
+    <div style="display:flex;align-items:center;gap:3px;height:84px;padding:0 12px;background:var(--bg3);border-radius:12px;margin-bottom:12px">
+      <div style="width:46px;height:10px;border-radius:3px;background:var(--muted)"></div>
+      ${pcSide.map(p=>`<div style="width:12px;border-radius:4px;background:var(--accent);height:${34+Math.min(46,p/top*46)}px"></div>`).join('')}
     </div>
-    <div class="sc"><div class="sv" style="font-size:20px">${loaded} ${uL()}</div><div class="sl">Loaded total${rem>0?` · ${rem} ${uL()} short`:''}</div></div>`;
+    <div style="text-align:center;margin-bottom:12px">
+      <div style="font-size:34px;font-weight:800;font-family:var(--fh)">${loaded} ${uL()}</div>
+      <div style="font-size:13px;color:var(--muted)">${pcSide.length?side+' '+uL()+' each side':'Just the bar'}</div>
+    </div>
+    <div style="display:flex;gap:10px"><button class="btn bg wf" onclick="pcUndo()" ${pcSide.length?'':'disabled'}>Undo</button><button class="btn bg wf" onclick="pcClear()" ${pcSide.length?'':'disabled'}>Clear</button></div>`;
 }
 
 // ============================================================
