@@ -21,9 +21,6 @@ struct LibraryView: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    PageHeader(title: "Library") {
-                        Button("+ Custom") { showCreate = true }.buttonStyle(HeaderPillStyle())
-                    }
                     SearchBox(text: $q).padding(.bottom, 10)
                     MuscleChipRow(chip: $chip)
                     .padding(.bottom, 16)
@@ -49,6 +46,9 @@ struct LibraryView: View {
                 .padding(.horizontal, 16).padding(.bottom, 30)
             }
             .scrollDismissesKeyboard(.interactively)
+            .pinnedPageHeader("Library") {
+                Button("+ Custom") { showCreate = true }.buttonStyle(HeaderPillStyle())
+            }
             .background(Theme.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
         }

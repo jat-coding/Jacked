@@ -14,10 +14,6 @@ struct RoutinesView: View {
         let blocks = RoutineMath.sections(raw, catalog: catalog)
         ScrollView {
             VStack(spacing: 12) {
-                PageHeader(title: "Routines") {
-                    Button("+ New") { editing = RoutineDraft(id: nil, name: "", desc: "", sectionId: "", exercises: []) }
-                        .buttonStyle(HeaderPillStyle())
-                }
                 TrustedPrograms()
                 VStack(spacing: 12) {
                 HStack {
@@ -69,7 +65,11 @@ struct RoutinesView: View {
                 }
                 .padding(18).background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))
             }
-            .padding(.horizontal, 16).padding(.bottom, 30)
+            .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 30)
+        }
+        .pinnedPageHeader("Routines") {
+            Button("+ New") { editing = RoutineDraft(id: nil, name: "", desc: "", sectionId: "", exercises: []) }
+                .buttonStyle(HeaderPillStyle())
         }
         .background(Theme.bg.ignoresSafeArea())
         .sheet(item: $editing) { RoutineEditorSheet(draft: $0) }

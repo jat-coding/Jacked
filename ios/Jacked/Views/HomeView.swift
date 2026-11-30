@@ -22,12 +22,6 @@ struct HomeView: View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(spacing: 0) {
-                PageHeader(title: "JACKED", accentDot: true) {
-                    Button { showAccount = true } label: {
-                        AvatarBadge(name: store.backup.profileName, url: store.backup.avatarURL)
-                    }
-                    .accessibilityLabel("Profile")
-                }
                 syncLine
                 HomeRecapCard()
                 StreakBanner(history: h).padding(.bottom, Theme.blockGap)
@@ -49,6 +43,12 @@ struct HomeView: View {
             .padding(.horizontal, 16)
         }
         .scrollIndicators(.hidden)
+        .pinnedPageHeader("JACKED", accentDot: true) {
+            Button { showAccount = true } label: {
+                AvatarBadge(name: store.backup.profileName, url: store.backup.avatarURL)
+            }
+            .accessibilityLabel("Profile")
+        }
         .task(id: store.lastSynced) {
             #if DEBUG
             if DevHooks.open == "suggest", store.lastSynced != nil { try? await Task.sleep(nanoseconds: 800_000_000); proxy.scrollTo("suggest", anchor: .center) }

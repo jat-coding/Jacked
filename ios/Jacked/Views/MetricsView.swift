@@ -26,9 +26,6 @@ struct MetricsView: View {
           ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    PageHeader(title: "Metrics") {
-                        Button("Reorder") { showOrder = true }.buttonStyle(HeaderPillStyle())
-                    }
                     ForEach(cards, id: \.self) { id in
                         VStack(alignment: .leading, spacing: 0) {
                             HStack(alignment: .top) {
@@ -44,7 +41,10 @@ struct MetricsView: View {
                         .cwCard().id(id)
                     }
                 }
-                .padding(.horizontal, 16).padding(.bottom, 30)
+                .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 30)
+            }
+            .pinnedPageHeader("Metrics") {
+                Button("Reorder") { showOrder = true }.buttonStyle(HeaderPillStyle())
             }
             .task {
                 #if DEBUG

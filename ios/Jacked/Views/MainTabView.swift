@@ -89,6 +89,23 @@ struct MainTabView: View {
         .environmentObject(session)
         .environmentObject(catalog)
         .environmentObject(friends)
+        .task {
+            #if DEBUG
+            if let dy = DevHooks.scroll {
+                try? await Task.sleep(nanoseconds: 9_000_000_000)
+                @MainActor func scrollViews(_ v: UIView) -> [UIScrollView] {
+                    var out = (v as? UIScrollView).map { [$0] } ?? []
+                    for c in v.subviews { out += scrollViews(c) }
+                    return out
+                }
+                let win = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+                let onScreen = win.map(scrollViews)?.filter { $0.window != nil && $0.convert($0.bounds, to: nil).intersects(UIScreen.main.bounds) && $0.contentSize.height > $0.bounds.height } ?? []
+                if let sv = onScreen.max(by: { $0.contentSize.height < $1.contentSize.height }) {
+                    sv.setContentOffset(CGPoint(x: 0, y: -sv.adjustedContentInset.top + dy), animated: false)
+                }
+            }
+            #endif
+        }
         .task(id: "\(store.updatedAt ?? "")|\(catalog.db.count)|\(store.backup.history.count)") {
             // syncMe(): publish this phone's stats for friends' boards once the server copy and the
             // exercise library are in, and again after every landed save (FriendsStore skips no-ops).
@@ -237,6 +254,20 @@ struct PageHeader<Trailing: View>: View {
             trailing()
         }
         .frame(height: 62)
+    }
+}
+
+extension View {
+    /// PWA `.ph{position:sticky;top:0}`: the page title row (and its trailing button / avatar) stays pinned at the top
+    /// of the tab while the content scrolls beneath it. Fixed 62pt row under the status bar on an opaque Theme.bg band
+    /// (the PWA's header is flat --bg, no blur), identical on every tab. Apply to the tab's ScrollView.
+    func pinnedPageHeader<T: View>(_ title: String, accentDot: Bool = false, @ViewBuilder trailing: @escaping () -> T) -> some View {
+        safeAreaInset(edge: .top, spacing: 0) {
+            PageHeader(title: title, accentDot: accentDot, trailing: trailing)
+                .padding(.horizontal, 16)
+                .frame(maxWidth: .infinity)
+                .background(Theme.bg.ignoresSafeArea(edges: .top))
+        }
     }
 }
 

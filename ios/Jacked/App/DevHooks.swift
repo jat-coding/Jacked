@@ -68,6 +68,8 @@ enum DevHooks {
         return (u, p)
     }
     static var tab: String? { env["JACKED_DEV_TAB"] }
+    /// SIMCTL_CHILD_JACKED_DEV_SCROLL=<points>: a few seconds after launch, scroll the visible tab's scroll view down that far.
+    static var scroll: CGFloat? { env["JACKED_DEV_SCROLL"].flatMap { Double($0) }.map { CGFloat($0) } }
     /// "add" opens the workout's Add Exercise picker, "switch" the Switch picker on exercise 0.
     static var picker: String? { env["JACKED_DEV_PICKER"].flatMap { $0.isEmpty ? nil : $0 } }
     static var open: String? { env["JACKED_DEV_OPEN"] }
@@ -154,6 +156,7 @@ enum DevHooks {
     static func log(_ s: String) {}
     static var login: (user: String, pass: String)? { nil }
     static var tab: String? { nil }
+    static var scroll: CGFloat? { nil }
     static var open: String? { nil }
     static var rename: (index: Int, name: String)? { nil }
     static var logScript: String? { nil }

@@ -37,18 +37,6 @@ struct FriendsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    PageHeader(title: "Friends") {
-                        Button { showAdd = true } label: {
-                            HStack(spacing: 4) {
-                                Text("+ Friend")
-                                if !pending.isEmpty {
-                                    Text("\(pending.count)").font(Theme.body(10, .semibold)).foregroundStyle(.white)
-                                        .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16).background(Theme.alert, in: Capsule())
-                                }
-                            }
-                        }
-                        .buttonStyle(HeaderPillStyle())
-                    }
                     board(m: m, you: you, buddies: buddies)
                     VStack(alignment: .leading, spacing: 0) {
                         BlockTitle(text: "Friends")
@@ -88,7 +76,19 @@ struct FriendsView: View {
                         .cwCard()
                     }
                 }
-                .padding(.horizontal, 16).padding(.bottom, 30)
+                .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 30)
+            }
+            .pinnedPageHeader("Friends") {
+                Button { showAdd = true } label: {
+                    HStack(spacing: 4) {
+                        Text("+ Friend")
+                        if !pending.isEmpty {
+                            Text("\(pending.count)").font(Theme.body(10, .semibold)).foregroundStyle(.white)
+                                .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16).background(Theme.alert, in: Capsule())
+                        }
+                    }
+                }
+                .buttonStyle(HeaderPillStyle())
             }
             .refreshable { await store.refresh(auth: auth); await friends.refresh(auth: auth) }   // same sync as Profile's Sync now, plus the friend list
             .background(Theme.bg.ignoresSafeArea())
