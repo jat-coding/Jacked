@@ -57,7 +57,7 @@ struct MetricsView: View {
           }
             .background(Theme.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
-        }
+        }.blackNavBar()
         .sheet(isPresented: $showOrder) { CardOrderSheet().popup() }
         .sheet(item: $recap) { RecapSheet(r: $0, settings: store.backup.settings).popup() }
         .sheet(isPresented: $showScoring) { MuscleScoringSheet(sex: m.sex).popup() }
@@ -441,7 +441,7 @@ private struct CardOrderSheet: View {
             .environment(\.editMode, .constant(.active))
             .sheetList()
             .sheetScreen("Reorder Sections") { SheetButton(title: "Done", primary: true) { dismiss() } }
-        }
+        }.blackNavBar()
         .onAppear(perform: reload)
     }
     private func reload() {

@@ -95,7 +95,7 @@ struct FriendsView: View {
             .refreshable { await store.refresh(auth: auth); await friends.refresh(auth: auth) }   // same sync as Profile's Sync now, plus the friend list
             .background(Theme.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
-        }
+        }.blackNavBar()
         .overlay(alignment: .top) { ToastView(text: $friends.toast) }
         .sheet(isPresented: $showAdd) { AddFriendSheet(code: auth.session?.code ?? "", prefill: invitePrefill.isEmpty ? (DevHooks.addFriend ?? "") : invitePrefill).popup() }
         .onChange(of: invite.pending, initial: true) { _, c in

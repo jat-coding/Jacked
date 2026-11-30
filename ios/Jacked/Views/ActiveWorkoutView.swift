@@ -24,7 +24,7 @@ struct ActiveWorkoutView: View {
                 VStack(spacing: 14) {
                     if let a = session.active {
                         LiveStats(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
-                            .background(GeometryReader { g in Color.clear.preference(key: TileBottomKey.self, value: g.frame(in: .named("awScroll")).maxY) })
+                            .trackBottom(in: "awScroll") { tileBottom = $0 }
                         ForEach(Array(a.exercises.enumerated()), id: \.element.uid) { ei, ex in
                             ExerciseCard(ei: ei, ex: ex, settings: settings, partner: session.supersetPartner(ei)).equatable()
                         }
@@ -42,7 +42,6 @@ struct ActiveWorkoutView: View {
                 .padding(.horizontal, 16).padding(.top, 8)
             }
             .coordinateSpace(name: "awScroll")
-            .onPreferenceChange(TileBottomKey.self) { tileBottom = $0 }
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.bg.ignoresSafeArea())
             // wMini: once the big lifted / sets tile scrolls off the top, a slim bar keeps the two numbers in view.
@@ -56,7 +55,7 @@ struct ActiveWorkoutView: View {
             }
             .overlay(alignment: .top) {
                 if tileBottom < topInset + 4, let a = session.active {
-                    LiveMiniBar(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"])).padding(.top, topInset)
+                    LiveMiniBar(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
                 }
             }
             .safeAreaInset(edge: .bottom) { RestBar(live: live) }
@@ -83,11 +82,9 @@ struct ActiveWorkoutView: View {
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Theme.bg2, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
-        }
+        }.blackNavBar()
         .padding(.top, 14)   // room between the sheet grabber and the title
-        .background(Theme.bg2.ignoresSafeArea())
+        .background(Theme.bg.ignoresSafeArea())
         .sheet(isPresented: $showAdd) { AddExerciseSheet().presentationDetents([.fraction(0.9), .large]).popup() }
         .onAppear { Haptics.warm() }
         #if DEBUG
@@ -111,9 +108,15 @@ struct ActiveWorkoutView: View {
     }
 }
 
-private struct TileBottomKey: PreferenceKey {
-    static var defaultValue: CGFloat = 1000
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+private extension View {
+    /// Reports this view's bottom edge in a named coordinate space as it scrolls. A GeometryReader +
+    /// PreferenceKey here never delivered a value from inside the sheet's ScrollView (the mini bar's
+    /// input stayed at its default on a real scroll, measured in the simulator), so this observes the geometry with onChange instead (onGeometryChange is iOS 18; target is 17).
+    func trackBottom(in space: String, _ set: @escaping (CGFloat) -> Void) -> some View {
+        background(GeometryReader { g in
+            Color.clear.onChange(of: g.frame(in: .named(space)).maxY, initial: true) { _, v in set(v) }
+        })
+    }
 }
 
 /// The two numbers both stat views show: volume lifted so far and sets done.
@@ -141,7 +144,7 @@ struct LiveMiniBar: View {
         }
         .font(Theme.body(12)).foregroundStyle(Theme.text2)
         .frame(maxWidth: .infinity).padding(.vertical, 7)
-        .background(Theme.bg2.opacity(0.96))
+        .background(Theme.bg)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 1) }
         .allowsHitTesting(false)
     }
@@ -718,7 +721,7 @@ struct ReorderSheet: View {
             .environment(\.editMode, .constant(.active))
             .sheetList()
             .sheetScreen("Reorder") { SheetButton(title: "Done", primary: true) { dismiss() } }
-        }
+        }.blackNavBar()
     }
 }
 
@@ -806,7 +809,7 @@ struct AddExerciseSheet: View {
             .sheetScreen(replacing == nil ? "Add Exercise" : "Switch Exercise") { EmptyView() }   // no Close, no X: swipe down (standing rule 11/30)
             .alert("Already in workout", isPresented: $already) { Button("OK", role: .cancel) {} }
             .overlay { if all.count <= PWATables.builtIns.count { ProgressView().tint(Theme.accent) } }
-        }
+        }.blackNavBar()
         .onAppear {
             // openAEModal: Switch opens pre-filtered to the old exercise's own muscle group.
             guard !chipSet else { return }

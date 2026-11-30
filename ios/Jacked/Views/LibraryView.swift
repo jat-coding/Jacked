@@ -51,7 +51,7 @@ struct LibraryView: View {
             }
             .background(Theme.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
-        }
+        }.blackNavBar()
         .sheet(item: $info) { ExerciseInfoSheet(ex: $0).popup() }
         .sheet(isPresented: $showCreate) { CreateExerciseSheet() }
         .task { await catalog.load() }
@@ -277,7 +277,7 @@ struct ExerciseInfoSheet: View {
                                 isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) { Task { await Self.deleteCustom(ex.id, store: store, auth: auth); dismiss() } }
             }
-        }
+        }.blackNavBar()
         .presentationDetents([.medium, .large])   // D072: medium-height sheet
     }
 
@@ -514,7 +514,7 @@ struct CreateExerciseSheet: View {
                 if ["barbell", "dumbbell", "ez_bar", "trap_bar"].contains(equip) { equip = "other" }
             }
             .popup(dirty: loaded && !saving && (name != baseName || muscle != baseMuscle || photo != nil || !notes.isEmpty && editing == nil))
-        }
+        }.blackNavBar()
     }
 
     private var assistShown: Bool { bodyweight || tracking == "bodyweight_reps" || equip == "machine" }

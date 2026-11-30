@@ -561,7 +561,7 @@ struct RoutineEditorSheet: View {
                     if slot.i < 0 { draft.exercises.append(id) } else if draft.exercises.indices.contains(slot.i) { draft.exercises[slot.i] = id }
                 }.popup()
             }
-        }
+        }.blackNavBar()
         .task { await catalog.load() }
     }
 
@@ -598,7 +598,7 @@ struct ExercisePickerSheet: View {
             .sheetList()
             .safeAreaInset(edge: .top, spacing: 0) { SearchBox(text: $q, prompt: "Search exercises").padding(.horizontal, 18).padding(.bottom, 8) }
             .sheetScreen("Add Exercise") { SheetButton(title: "Close") { dismiss() } }
-        }
+        }.blackNavBar()
     }
 }
 
@@ -692,7 +692,7 @@ struct RoutineOrderSheet: View {
                 Button("Add") { let n = newName; Task { await RoutineMath.addSection(n, store: store, auth: auth) } }
                 Button("Cancel", role: .cancel) {}
             }
-        }
+        }.blackNavBar()
         .tint(Theme.accent)
         .preferredColorScheme(.dark)
     }

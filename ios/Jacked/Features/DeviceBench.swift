@@ -176,7 +176,7 @@ struct DeviceBenchReportSheet: View {
                     ToolbarItem(placement: .topBarLeading) { Button("Done") { dismiss() } }
                     ToolbarItem(placement: .topBarTrailing) { ShareLink(item: report.text, subject: Text("Jacked on-device bench")) { Label("Share", systemImage: "square.and.arrow.up") } }
                 }
-        }
+        }.blackNavBar()
         .preferredColorScheme(.dark)
     }
 }
