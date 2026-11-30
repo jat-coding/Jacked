@@ -443,3 +443,8 @@ JACKED_DEV_HANG=1 (runloop stall watchdog).
 
 ## Sheet chrome (2026-11-29)
 All NavigationStack-hosted secondary screens (reorder x3, routine editor, pickers, exercise info, create/edit exercise) now use the shared sheet chrome. See SCREEN-AUDIT.md.
+
+## Active workout: scroll no longer jumps back to the focused field (2026-11-29)
+- PWA: the browser scrolls a tapped input into view once, on focus. Scrolling afterwards leaves the page where the user put it (no scroll-to on re-render).
+- iOS before: the focused weight/reps field stayed first responder while scrolling, and SwiftUI's keyboard avoidance re-anchored to it on every content re-render (the 350ms debounced flush, tick, rest timer).
+- iOS now: `.scrollDismissesKeyboard(.immediately)` on the ActiveWorkoutView ScrollView. The first point of a user scroll drops focus (which commits the field), so there is nothing to re-anchor to. First focus still lifts the field above the keyboard. Code-reading only; not run on device or simulator.

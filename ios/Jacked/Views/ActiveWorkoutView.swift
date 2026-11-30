@@ -43,7 +43,10 @@ struct ActiveWorkoutView: View {
             }
             .coordinateSpace(name: "awScroll")
             .onPreferenceChange(TileBottomKey.self) { tileBottom = $0 }
-            .scrollDismissesKeyboard(.interactively)
+            // .immediately: the first point of a user scroll resigns the focused field (FocusState -> false, which
+            // also commits it), so SwiftUI's keyboard avoidance has nothing left to re-anchor to when the debounced
+            // flush re-renders the list. First focus still scrolls the field above the keyboard; nothing after does.
+            .scrollDismissesKeyboard(.immediately)
             .background(Theme.bg.ignoresSafeArea())
             // wMini: once the big lifted / sets tile scrolls off the top, a slim bar keeps the two numbers in view.
             // The scroll space's origin is the top of the scroll view, which sits UNDER the nav bar, so "scrolled off"
