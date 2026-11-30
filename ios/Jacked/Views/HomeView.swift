@@ -16,6 +16,7 @@ struct HomeView: View {
     struct DayKey: Identifiable { let id: String }
 
     var body: some View {
+        let _ = Perf.hit("Home")
         let h = store.backup.history
         let settings = store.backup.settings
         ScrollViewReader { proxy in

@@ -13,6 +13,7 @@ struct LibraryView: View {
     @State private var showCreate = false
 
     var body: some View {
+        let _ = Perf.hit("Library")
         let raw = store.backup.raw
         let all = catalog.all(custom: raw)
         let shown = LibraryMath.list(all, raw: raw, query: q, chip: chip)

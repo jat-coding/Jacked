@@ -77,6 +77,9 @@ enum DevHooks {
     }
     static var casDelay: Double { Double(env["JACKED_DEV_CAS_DELAY"] ?? "") ?? 0 }
     static var tapBench: Bool { env["JACKED_DEV_TAPBENCH"] == "1" }
+    /// JACKED_DEV_APPBENCH=1: app-wide tap bench (tab switches with a minimized workout) + the main-thread hang watchdog.
+    static var appBench: Bool { env["JACKED_DEV_APPBENCH"] == "1" }
+    static var hangWatch: Bool { env["JACKED_DEV_HANG"] == "1" || appBench }
     static var logScript: String? { env["JACKED_DEV_LOG"].flatMap { $0.isEmpty ? nil : $0 } }
     static var routine: String? { env["JACKED_DEV_ROUTINE"].flatMap { $0.isEmpty ? nil : $0 } }
     static var finish: Bool { env["JACKED_DEV_FINISH"] == "1" }
@@ -155,6 +158,8 @@ enum DevHooks {
     static var rename: (index: Int, name: String)? { nil }
     static var logScript: String? { nil }
     static var tapBench: Bool { false }
+    static var appBench: Bool { false }
+    static var hangWatch: Bool { false }
     static var routine: String? { nil }
     static var finish: Bool { false }
     static var restDemo: Int? { nil }
@@ -187,3 +192,44 @@ enum Perf {
     @inline(__always) static func hit(_ n: String) {}
     #endif
 }
+
+#if DEBUG
+import QuartzCore
+import os
+/// Main-thread hang watchdog (DEBUG, JACKED_DEV_HANG=1): a runloop observer times every turn of the main runloop
+/// (wake -> back to sleep) and logs any turn over 50 ms with a signpost; a background thread pings the main queue
+/// every 20 ms, which is the delay a tap would see before its handler could even start.
+enum HangWatch {
+    static let log = OSLog(subsystem: "app.jacked", category: "hang")
+    static var turnStart: CFAbsoluteTime = 0
+    static var stalls: [Double] = []      // runloop turns > 50 ms, ms
+    static var pings: [Double] = []       // main-queue latency of the ping, ms
+    static var started = false
+    static func start() {
+        guard !started else { return }; started = true
+        let obs = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.afterWaiting.rawValue | CFRunLoopActivity.beforeWaiting.rawValue, true, 0) { _, act in
+            if act == .afterWaiting { turnStart = CFAbsoluteTimeGetCurrent() }
+            else if turnStart > 0 {
+                let ms = (CFAbsoluteTimeGetCurrent() - turnStart) * 1000
+                if ms > 50 { stalls.append(ms); os_signpost(.event, log: log, name: "stall", "%.0f ms", ms); DevHooks.log(String(format: "HANG runloop turn %.0f ms", ms)) }
+                turnStart = 0
+            }
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), obs, .commonModes)
+        let t = Thread {
+            while true {
+                let sent = CFAbsoluteTimeGetCurrent()
+                DispatchQueue.main.async { pings.append((CFAbsoluteTimeGetCurrent() - sent) * 1000) }
+                Thread.sleep(forTimeInterval: 0.02)
+            }
+        }
+        t.qualityOfService = .userInteractive; t.start()
+    }
+    static func mark() -> (Int, Int) { (stalls.count, pings.count) }
+    static func summary(since m: (Int, Int)) -> String {
+        let st = Array(stalls[m.0...]), pg = Array(pings[m.1...]).sorted()
+        let p = pg.isEmpty ? 0 : pg[min(pg.count - 1, Int(Double(pg.count) * 0.95))]
+        return String(format: "stalls>50ms=%d (max %.0f) | main-queue latency p95 %.1f max %.1f ms (n=%d)", st.count, st.max() ?? 0, p, pg.last ?? 0, pg.count)
+    }
+}
+#endif

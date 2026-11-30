@@ -9,6 +9,7 @@ struct RoutinesView: View {
     @State private var editing: RoutineDraft?
 
     var body: some View {
+        let _ = Perf.hit("Routines")
         let raw = store.backup.raw
         let blocks = RoutineMath.sections(raw, catalog: catalog)
         ScrollView {

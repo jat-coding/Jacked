@@ -25,6 +25,7 @@ struct FriendsView: View {
     ]
 
     var body: some View {
+        let _ = Perf.hit("Friends")
         let raw = store.backup.raw
         let m = MetricsMath(raw: raw, lib: ExLib(db: catalog.db, raw: raw))
         let badges = m.computeBadges().list

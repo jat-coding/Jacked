@@ -19,6 +19,7 @@ struct MainTabView: View {
     enum Tab: String, Hashable { case routines, library, home, metrics, friends }
 
     var body: some View {
+        let _ = Perf.hit("MainTabView")
         TabView(selection: $tab) {
             RoutinesView().toolbar(.hidden, for: .tabBar).tag(Tab.routines)
             LibraryView().toolbar(.hidden, for: .tabBar).tag(Tab.library)
@@ -125,6 +126,7 @@ struct MainTabView: View {
                 await runDevLog()
                 #if DEBUG
                 if DevHooks.tapBench { await runTapBench() }
+                if DevHooks.appBench { await runAppBench() }
                 #endif
             }
         }
@@ -396,6 +398,61 @@ extension MainTabView {
         let syncs = rows.map(\.sync).sorted(), frames = rows.map(\.frame).sorted()
         DevHooks.log(String(format: "tapbench SUMMARY n=%d toggle() median %.1f max %.1f ms; tap-to-last-render median %.1f max %.1f ms",
                             rows.count, syncs[syncs.count / 2], syncs.last ?? 0, frames[frames.count / 2], frames.last ?? 0))
+    }
+}
+#endif
+
+#if DEBUG
+extension MainTabView {
+    /// JACKED_DEV_APPBENCH=1: app-wide responsiveness. Phase A idle (nothing open), B idle with a minimized workout open,
+    /// C tab-switch taps through NavCapsule's own state change, with and without that workout. Reports main-thread stalls
+    /// over 50 ms, main-queue latency, and tap-to-last-render per tap.
+    func runAppBench() async {
+        guard store.loadedCode != nil else { return }
+        HangWatch.start()
+        if session.active != nil { session.cancel() }
+        DevHooks.log("appbench: \((store.backup.raw["jk_hist"]?.array ?? []).count) history workouts")
+        var lastRender: CFAbsoluteTime = 0
+        let obs = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, Int.max) { _, _ in
+            if Perf.total > 0 { lastRender = CFAbsoluteTimeGetCurrent(); Perf.total = 0 }
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), obs, .commonModes)
+        func idle(_ label: String, secs: Double) async {
+            let m = HangWatch.mark(); Perf.reset()
+            try? await Task.sleep(nanoseconds: UInt64(secs * 1e9))
+            DevHooks.log("appbench idle \(label) \(Int(secs))s: \(HangWatch.summary(since: m)) | bodies \(Perf.counts.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " "))")
+        }
+        func switches(_ label: String) async {
+            let order: [Tab] = [.routines, .library, .metrics, .friends, .home, .metrics, .routines, .home, .library, .friends, .home, .routines]
+            var ms: [Double] = []; let m = HangWatch.mark()
+            for t in order {
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                Perf.reset(); lastRender = 0
+                let t0 = CFAbsoluteTimeGetCurrent()
+                withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) { tab = t }   // exactly NavCapsule's handler
+                let t1 = CFAbsoluteTimeGetCurrent()
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                ms.append(lastRender > 0 ? (lastRender - t0) * 1000 : -1)
+                DevHooks.log(String(format: "appbench %@ switch->%@: handler %.1f ms, tap-to-last-render %.1f ms | bodies %@", label, t.rawValue, (t1 - t0) * 1000, ms.last!, Perf.counts.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")))
+            }
+            let s = ms.sorted()
+            DevHooks.log(String(format: "appbench SUMMARY %@ switches n=%d tap-to-last-render median %.1f max %.1f ms | %@", label, s.count, s[s.count / 2], s.last ?? 0, HangWatch.summary(since: m)))
+        }
+        tab = .home
+        await idle("no workout", secs: 6)
+        await switches("no-workout")
+        session.startEmpty()
+        let raw = store.backup.raw
+        for c in catalog.all(custom: raw).filter({ $0.tracking == "weight_reps" && !$0.name.isEmpty }).prefix(6) { session.add(c, raw: raw) }
+        for ei in 0..<(session.active?.exercises.count ?? 0) { while (session.active?.exercises[ei].sets.count ?? 0) < 4 { session.addSet(ei) } }
+        session.presented = false
+        tab = .home
+        try? await Task.sleep(nanoseconds: 2_000_000_000)
+        await idle("minimized workout", secs: 6)
+        await switches("minimized-workout")
+        CFRunLoopRemoveObserver(CFRunLoopGetMain(), obs, .commonModes)
+        session.cancel()
+        DevHooks.log("appbench DONE")
     }
 }
 #endif

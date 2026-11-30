@@ -16,6 +16,7 @@ struct MetricsView: View {
     @State private var devBadge: Badge?
 
     var body: some View {
+        let _ = Perf.hit("Metrics")
         let raw = store.backup.raw
         let m = MetricsMath(raw: raw, lib: ExLib(db: catalog.db, raw: raw))
         let sraw = raw["jk_settings"]?.object ?? [:]
