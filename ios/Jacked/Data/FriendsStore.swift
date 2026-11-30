@@ -169,3 +169,26 @@ final class FriendsStore: ObservableObject {
         }
     }
 }
+
+/// The invite link (index.html: the ?add= capture at the top, handleInviteLink). Opening
+/// https://jacked-trainer.netlify.app/?add=<username> with the app installed lands here; once the app is up on
+/// the Friends tab it opens Add Friend with the name filled in. It never adds anyone by itself: one tap to confirm.
+@MainActor
+final class InviteLink: ObservableObject {
+    static let shared = InviteLink()
+    static let host = "jacked-trainer.netlify.app"
+    /// A valid, normalised "@name" waiting to be offered.
+    @Published var pending: String?
+
+    /// Returns whether the URL was an invite link for this app.
+    @discardableResult
+    func handle(_ url: URL) -> Bool {
+        guard url.host?.lowercased() == Self.host,
+              let q = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "add" })?.value
+        else { return false }
+        let c = Username.normalize(q)
+        guard !c.isEmpty, Username.problem(c) == nil else { return false }
+        pending = c
+        return true
+    }
+}

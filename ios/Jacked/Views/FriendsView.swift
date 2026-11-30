@@ -11,6 +11,8 @@ struct FriendsView: View {
     @State private var cmp = "volume"
     @State private var range = "month"
     @State private var showAdd = false
+    @State private var invitePrefill = ""
+    @ObservedObject private var invite = InviteLink.shared
     @State private var open: Person?
     @State private var crownInfo = false
 
@@ -95,7 +97,16 @@ struct FriendsView: View {
             .toolbar(.hidden, for: .navigationBar)
         }
         .overlay(alignment: .top) { ToastView(text: $friends.toast) }
-        .sheet(isPresented: $showAdd) { AddFriendSheet(code: auth.session?.code ?? "", prefill: DevHooks.addFriend ?? "").popup() }
+        .sheet(isPresented: $showAdd) { AddFriendSheet(code: auth.session?.code ?? "", prefill: invitePrefill.isEmpty ? (DevHooks.addFriend ?? "") : invitePrefill).popup() }
+        .onChange(of: invite.pending, initial: true) { _, c in
+            // handleInviteLink: your own link does nothing; anyone else's opens Add Friend filled in, never auto-adds.
+            guard let c else { return }
+            invite.pending = nil
+            NotificationCenter.default.post(name: .jackedOpenTab, object: "friends")
+            if c == auth.session?.code { return }
+            invitePrefill = c; showAdd = true
+            friends.toast = "Tap Add Friend to connect with \(c)"
+        }
         .sheet(item: $open) { p in
             FriendProfileSheet(p: p, m: m, badges: badges, settings: store.backup.settings)
                 .environmentObject(auth).environmentObject(store).environmentObject(friends)
@@ -281,7 +292,13 @@ struct FriendsView: View {
         DevHooks.log("friends: \(friends.friends.filter { !$0.pending }.map(\.code)) pending \(friends.friends.filter(\.pending).map(\.code)) sent \(friends.sent.map(\.code))")
         if let o = DevHooks.open, o.hasPrefix("friend:") {
             let c = String(o.dropFirst(7)).split(separator: "/").first.map(String.init) ?? ""
-            open = c == "me" ? you : friends.friends.first { $0.code == c }
+            if c == "me" {
+                // The You row (a real tap on the leaderboard) is built from the loaded blob. This hook ran before it
+                // had loaded and showed an empty You; wait for the data, then build it the way the row does.
+                for _ in 0..<40 where store.lastSynced == nil || catalog.db.isEmpty { try? await Task.sleep(nanoseconds: 150_000_000) }
+                let raw = store.backup.raw, m = MetricsMath(raw: raw, lib: ExLib(db: catalog.db, raw: raw))
+                open = m.yourStats(code: auth.session?.code ?? "", badges: m.computeBadges().list)
+            } else { open = friends.friends.first { $0.code == c } }
         }
     }
     static var devRan = false

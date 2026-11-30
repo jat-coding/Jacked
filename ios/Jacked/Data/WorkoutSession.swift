@@ -40,6 +40,8 @@ final class WorkoutSession: ObservableObject {
             // Live Activity request/update is ActivityKit IPC: let the tap's render commit first.
             let end = active?.restEndsAt, name = active?.name ?? "Workout"
             Task { @MainActor in RestLiveActivity.sync(endsAtMs: end, workoutName: name) }
+            RestNotifier.sync(endsAtMs: end)          // rest-end alert while backgrounded; cancelled on skip / adjust / finish
+            ScreenAwake.set(active != nil)            // no auto-lock while a workout is open
         }
     } }
     /// awTouch (ms): when the open workout was last changed. Kept beside the workout on disk.

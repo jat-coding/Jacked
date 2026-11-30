@@ -9,3 +9,11 @@
 
 # Production deploys come from the `main` branch (set in the Netlify UI when the
 # repo is linked). Deploy previews for PRs are fine to leave on the defaults.
+
+# Apple universal links: the iPhone app opens ?add= invite links (ios/Jacked/Jacked.entitlements,
+# applinks:jacked-trainer.netlify.app). Apple wants this file served as JSON with no extension. Prepared only;
+# it takes effect when this file reaches the deployed site.
+[[headers]]
+  for = "/.well-known/apple-app-site-association"
+  [headers.values]
+    Content-Type = "application/json"

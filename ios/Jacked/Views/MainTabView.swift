@@ -12,6 +12,7 @@ struct MainTabView: View {
     @State private var stackH: CGFloat = 0
     @State private var bottomSafe: CGFloat = 0
     @State private var tab: Tab = Tab(rawValue: DevHooks.tab ?? "") ?? .home
+    @ObservedObject private var invite = InviteLink.shared
     @Environment(\.scenePhase) private var scenePhase
     /// PULL ON FOCUS throttle (_lastFocusPull): at most one cloud pull a minute.
     @State private var lastFocusPull = Date.distantPast
@@ -37,6 +38,9 @@ struct MainTabView: View {
             // height, so the tab bar sits at the same y with or without an open workout. The bar's bottom
             // edge is lifted by its own measured height so it floats just above the capsule.
             VStack(spacing: 0) {
+            // #restBar floats over every page while resting (the PWA's restTick); on the workout screen itself
+            // the workout's own copy shows instead, so this one hides while that sheet is up.
+            if session.active?.restEndsAt != nil && !session.presented { RestBar() }
             // Reserve the resume bar's height so list content ends above it instead of sliding under it.
             if session.active != nil && !session.presented { Color.clear.frame(height: barH + 8) }
             NavCapsule(tab: $tab, requests: friends.friends.filter(\.pending).count)
@@ -73,6 +77,7 @@ struct MainTabView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: session.askResume)   // outside the inset: the keyboard never lifts the tab bar (or the screens under it)
+        .onChange(of: invite.pending, initial: true) { _, c in if c != nil { tab = .friends } }   // sp('leaderboard') for an invite link
         .onReceive(NotificationCenter.default.publisher(for: .jackedOpenTab)) { n in
             if let t = (n.object as? String).flatMap(Tab.init(rawValue:)) { tab = t }
         }
