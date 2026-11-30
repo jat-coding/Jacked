@@ -163,7 +163,8 @@ struct MainTabView: View {
                 lastFocusPull = Date()
                 Task { await store.refresh(auth: auth) }
             }
-            if tab == .friends { Task { await friends.refresh(auth: auth) } }
+            // Every return to the front refreshes friends so the icon badge stays current (not only on the tab).
+            Task { await friends.refresh(auth: auth) }
         }
         .task(id: auth.session?.code) {
             session.share.attach(session: session, store: store, auth: auth, catalog: catalog)
@@ -178,6 +179,7 @@ struct MainTabView: View {
                 session.share.boot()   // liveBoot: Realtime on this account's row, flush an offline finish, reconcile once
                 await catalog.load()
                 await runDevLog()
+                if let n = DevHooks.fakeBadge { try? await Task.sleep(nanoseconds: 5_000_000_000); AppBadge.set(n) }
                 #if DEBUG
                 if DevHooks.tapBench { await runTapBench() }
                 if DevHooks.appBench { await runAppBench() }

@@ -131,6 +131,7 @@ final class AuthStore: ObservableObject {
     func logOut() async {
         if let s = session { await api.signOut(s) }
         KeychainStore.clear()
+        AppBadge.set(0)   // the icon count belongs to the signed-in account
         message = nil
         phase = .signedOut
     }

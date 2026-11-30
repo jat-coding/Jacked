@@ -9067,6 +9067,8 @@ async function refreshFriends() {
     ].map(cleanPerson).filter(Boolean);
     liveSent=sentOut.filter(cleanCode).map(c=>{ const f=mk(c); return {code:c,name:f.name,username:f.username,avatarUrl:f.avatarUrl}; }).map(cleanPerson).filter(Boolean);
     try{ localStorage.setItem('jk_friendsCache',JSON.stringify(liveFriends)); }catch(_){}
+    // App-icon badge = pending friend requests (installed PWA only; no-op where unsupported).
+    try{ const n=liveFriends.filter(f=>f.pending).length; if(navigator.setAppBadge){ if(n>0) navigator.setAppBadge(n); else navigator.clearAppBadge&&navigator.clearAppBadge(); } }catch(_){}
   } catch(e){ console.warn('refreshFriends',e); }
   renderLB();
 }
