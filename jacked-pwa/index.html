@@ -7412,7 +7412,7 @@ function musclePerf(){
   // Bodyweight / 0-lb core work has no weight ratio to score; any logged core set in the window counts as trained.
   if(!(score.core>0)){
     const since=Date.now()-STR_WINDOW_DAYS*864e5;
-    const trained=gH().some(w=>+new Date(w.date)>=since&&(w.exercises||[]).some(ex=>(strGroup(ex)==='core'||exGroups(ex).includes('core'))&&(ex.sets||[]).some(s=>s.done||+s.weight>0)));
+    const trained=gH().some(w=>+new Date(w.date)>=since&&(w.exercises||[]).some(ex=>(strGroup(ex)==='core'||[...exGroups(ex)].includes('core'))&&(ex.sets||[]).some(s=>s.done||+s.weight>0)));
     if(trained) score.core=TIER_CUT[0]/2;
   }
   return {mode:'strength',score};
