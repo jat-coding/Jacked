@@ -19,19 +19,17 @@ struct SuggestCard: View {
                     Text((sug == nil ? "Let's get started" : "Suggested today").uppercased())
                         .font(Theme.heading(24, .extraBold)).tracking(0.6).foregroundStyle(Theme.text)
                     Spacer()
-                    Button { dismiss(today) } label: {
-                        JIcon("close", 11).foregroundStyle(Theme.text2)
-                            .frame(width: 26, height: 26).background(Theme.bg3, in: Circle())
-                    }
-                    .buttonStyle(.plain).accessibilityLabel("Dismiss")
+                    // D065: outlined rounded-square dismiss (a card dismiss, not a sheet close)
+                    Button { dismiss(today) } label: { JIcon("close", 11) }
+                        .buttonStyle(SquareIconButtonStyle(size: 28)).accessibilityLabel("Dismiss")
                 }
                 .padding(.bottom, Theme.cardTitleGap)
                 Text(sug == nil ? "Pick a routine, or start an empty workout." : "A few good options \u{2014} mix it up.")
                     .font(Theme.body(12)).foregroundStyle(Theme.text2).padding(.bottom, 2)
                 ForEach(sug ?? []) { s in
                     row(divider: true) {
-                        (Text(s.label.capitalized).font(Theme.body(14, .bold)).foregroundStyle(Theme.text)
-                         + Text(" \u{00B7} " + s.sub).font(Theme.body(11)).foregroundStyle(Theme.muted))
+                        (Text(s.label.capitalized).font(Theme.body(16, .bold)).foregroundStyle(Theme.text)
+                         + Text(" \u{00B7} " + s.sub).font(Theme.body(12)).foregroundStyle(Theme.muted))
                     } button: {
                         startButton(s.routine.map { "Start " + ($0["name"]?.string ?? "") } ?? "Start") { start(s, m, raw: raw) }
                     }
@@ -40,8 +38,8 @@ struct SuggestCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("TRUSTED PICK OF THE DAY").font(Theme.body(10, .bold)).tracking(0.5).foregroundStyle(Theme.muted)
                         row(divider: false) {
-                            (Text(p.name).font(Theme.body(14, .bold)).foregroundStyle(Theme.text)
-                             + Text(" \u{00B7} \(p.program) (\(p.source))").font(Theme.body(11)).foregroundStyle(Theme.muted))
+                            (Text(p.name).font(Theme.body(16, .bold)).foregroundStyle(Theme.text)
+                             + Text(" \u{00B7} \(p.program) (\(p.source))").font(Theme.body(12)).foregroundStyle(Theme.muted))
                         } button: { startButton("Start") { startCurated(p, raw: raw) } }
                     }
                     .padding(.top, 8).padding(.top, 2)
@@ -83,7 +81,7 @@ struct SuggestCard: View {
 
     private func row<L: View, B: View>(divider: Bool, @ViewBuilder label: () -> L, @ViewBuilder button: () -> B) -> some View {
         HStack(spacing: 8) { label().lineLimit(2); Spacer(minLength: 4); button() }
-            .padding(.vertical, 6)
+            .padding(.vertical, 8)
             .overlay(alignment: .top) { if divider { Rectangle().fill(Theme.border).frame(height: 1) } }
     }
 
@@ -91,7 +89,7 @@ struct SuggestCard: View {
         Button(action: action) {
             Text(title).lineLimit(1)
         }
-        .buttonStyle(SmallAccentButtonStyle())
+        .buttonStyle(SmallAccentButtonStyle(fontSize: 13, vertical: 8))
     }
 
     /// dismissSuggest(): hidden until tomorrow, saved through the careful save layer.

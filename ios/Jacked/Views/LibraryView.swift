@@ -29,7 +29,7 @@ struct LibraryView: View {
                         BlockTitle(text: "Exercises")
                         Spacer()
                         if all.count <= PWATables.builtIns.count { ProgressView().tint(Theme.accent).padding(.bottom, Theme.cardTitleGap) }
-                        else { Text("\(all.count) loaded \u{2713}").font(Theme.body(13)).foregroundStyle(Theme.muted) }
+                        else { Text("\(all.count) loaded \u{2713}").font(Theme.body(11)).foregroundStyle(Theme.muted) }   // D070: small muted caption
                     }
                     if shown.isEmpty {
                         EmptyState(title: "No results")
@@ -112,7 +112,10 @@ struct LibraryRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 (Text(fav ? "★ " : "").foregroundColor(Theme.gold) + Text(e.name))
                     .font(Theme.body(13, .semibold)).foregroundStyle(Theme.text).lineLimit(2)
-                Text(meta).font(Theme.body(11)).foregroundStyle(Theme.muted).lineLimit(1)
+                Text(meta).font(Theme.body(11)).foregroundStyle(Theme.muted).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                if let sug = suggestedText {   // D071: the suggested weight sits on its own line, so the meta line is never cut
+                    Text(sug).font(Theme.body(10, .semibold)).foregroundStyle(Theme.goldSoft).lineLimit(1)
+                }
             }
             Spacer(minLength: 6)
             pr
@@ -128,6 +131,14 @@ struct LibraryRow: View {
             + (track.isEmpty ? "" : " · " + track)
     }
 
+    /// "203.5lb suggested" when a higher-rep set implies a heavier PR than the stored one.
+    private var suggestedText: String? {
+        let raw = store.backup.raw, settings = store.backup.settings
+        guard e.tracking != "distance", e.tracking != "duration", let p = raw["jk_prs"]?[e.id]?.object,
+              let sug = raw["jk_prSug"]?[e.id]?.object, WorkoutMath.prE1rm(sug) > jsNum(p["weight"]) + WorkoutMath.sugEps else { return nil }
+        return "\(WorkoutMath.n((settings.display(WorkoutMath.prE1rm(sug)) * 10).rounded() / 10))\(settings.unitLabel) suggested"
+    }
+
     @ViewBuilder private var pr: some View {
         let raw = store.backup.raw, settings = store.backup.settings
         if e.tracking == "distance" {
@@ -137,15 +148,10 @@ struct LibraryRow: View {
         } else if e.tracking == "duration" {
             if let h = raw["jk_holdPR"]?[e.id]?.object { prBox(WorkoutMath.fmtHold(jsNum(h["sec"])), "hold PR") }
         } else if let p = raw["jk_prs"]?[e.id]?.object {
-            let sug = raw["jk_prSug"]?[e.id]?.object
             VStack(alignment: .trailing, spacing: 0) {
                 Text("\(WorkoutMath.n((settings.display(jsNum(p["weight"])) * 10).rounded() / 10))\(settings.unitLabel)")
                     .font(Theme.heading(15, .bold)).foregroundStyle(Theme.accent)
                 Text("\(WorkoutMath.n(jsNum(p["reps"])))r PR").font(Theme.body(9)).foregroundStyle(Theme.muted)
-                if let sug, WorkoutMath.prE1rm(sug) > jsNum(p["weight"]) + WorkoutMath.sugEps {
-                    Text("\(WorkoutMath.n((settings.display(WorkoutMath.prE1rm(sug)) * 10).rounded() / 10))\(settings.unitLabel) suggested")
-                        .font(Theme.body(9, .semibold)).foregroundStyle(Theme.goldSoft)
-                }
             }
         }
     }
@@ -182,11 +188,13 @@ struct ExerciseInfoSheet: View {
                     photos
                     Text([ex.muscle, ex.equip, ex.category].filter { !$0.isEmpty }.map(LibraryMath.capW).joined(separator: " · "))
                         .font(Theme.body(12)).foregroundStyle(Theme.muted)
-                    HStack(spacing: 8) {
+                    HStack(spacing: 8) {   // D073: Favorite and Edit side by side
                         Button { Task { await toggleFav() } } label: {
                             Text(fav ? "★ Favorited" : "☆ Favorite")
                         }
                         .buttonStyle(GhostButtonStyle())
+                        Button { editing = true } label: { Text("Edit") }
+                            .buttonStyle(GhostButtonStyle())
                     }
                     sugBlock(raw: raw, settings: settings)
                     if let txt = Self.storedPRText(ex.id, raw: raw, settings: settings) {
@@ -209,8 +217,8 @@ struct ExerciseInfoSheet: View {
                 .padding(16)
             }
             .sheetScreen(ex.name) {
+                if hasMoreMenu {   // no Close and no X on this page: swipe down (standing rule 11/30)
                     Menu {
-                        Button { editing = true } label: { Label("Edit", image: "ic-pencil") }
                         if !ex.custom { Button(role: .destructive) { confirmHide = true } label: { Label("Hide from Library", image: "ic-eyeoff") } }
                         // deleteEx: your own custom exercise can be deleted outright.
                         if CreateExerciseSheet.isUserCustom(ex.id, raw: store.backup.raw) {
@@ -220,7 +228,8 @@ struct ExerciseInfoSheet: View {
                         SFIcon("ellipsis").foregroundStyle(Theme.text2)
                             .frame(width: 32, height: 32).background(Theme.bg4, in: Circle())
                     }
-                    SheetButton(title: "Close") { dismiss() }
+                    .accessibilityLabel("More options")
+                }
             }
             .alert("Reset PR", isPresented: Binding(get: { resetText != nil }, set: { if !$0 { resetText = nil } })) {
                 Button("Reset PR", role: .destructive) { Task { await Self.resetPR(ex.id, store: store, auth: auth); toast = "PR reset" } }
@@ -269,7 +278,11 @@ struct ExerciseInfoSheet: View {
                 Button("Delete", role: .destructive) { Task { await Self.deleteCustom(ex.id, store: store, auth: auth); dismiss() } }
             }
         }
+        .presentationDetents([.medium, .large])   // D072: medium-height sheet
     }
+
+    /// Hide / Delete live in the 3-dot menu; Edit is a button beside Favorite now.
+    private var hasMoreMenu: Bool { !ex.custom || CreateExerciseSheet.isUserCustom(ex.id, raw: store.backup.raw) }
 
     @ViewBuilder private var photos: some View {
         let local = ex.custom && photoTick >= 0 ? ExPhotoStore.url(ex.id) : nil

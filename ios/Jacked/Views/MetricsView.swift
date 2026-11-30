@@ -228,14 +228,15 @@ struct MetricsView: View {
 }
 
 /// `.sc` / `.sv` / `.sl`: dark tile, teal condensed number, small uppercase label, left-aligned.
+/// `centered` is the workout detail / finish summary variant (Mr. Roni: PWA look, but centred).
 struct StatTile: View {
-    let v: String; let l: String; var size: CGFloat = 26; var color: Color = Theme.accent
+    let v: String; let l: String; var size: CGFloat = 26; var color: Color = Theme.accent; var centered = false
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: centered ? .center : .leading, spacing: 1) {
             Text(v).font(Theme.heading(size, .extraBold)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
             Text(l.uppercased()).font(Theme.body(10, .semibold)).tracking(0.5).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.7)
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+        .frame(maxWidth: .infinity, alignment: centered ? .center : .leading).padding(12)
         .background(Theme.well, in: RoundedRectangle(cornerRadius: Theme.radiusTile))
     }
 }

@@ -212,11 +212,11 @@ struct FriendsView: View {
             HStack(spacing: 10) {
                 Avatar(p: p, size: 42)
                 nameBlock(p, sub: "\(p.username) \u{00B7} \(WorkoutMath.n(p.workouts)) workouts \u{00B7} \(WorkoutMath.n(p.badges))", medal: true, crown: crown.contains(p.code))
-                Button { Task { await toggleCB(p.code) } } label: {
-                    Text("\u{2605}").font(.system(size: 16)).foregroundStyle(cb.contains(p.code) ? Theme.gold : Theme.muted)
-                        .frame(width: 34, height: 30).background(Theme.bg4, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
-                }
-                .buttonStyle(.plain).accessibilityLabel("Close buddy")
+                // D077: outlined square star (shared SquareIconButtonStyle), gold outline when they are a close buddy
+                let isCB = cb.contains(p.code)
+                Button { Task { await toggleCB(p.code) } } label: { Text("\u{2605}").font(.system(size: 15)) }
+                    .buttonStyle(SquareIconButtonStyle(tint: isCB ? Theme.gold : Theme.muted, border: isCB ? Theme.gold.opacity(0.6) : Theme.border2, size: 32))
+                    .accessibilityLabel("Close buddy")
             }
             .padding(.vertical, 12).contentShape(Rectangle())
             .modifier(RowBox(gilded: p.hasJacked, plain: !p.hasJacked))

@@ -87,7 +87,7 @@ struct ActiveWorkoutView: View {
         }
         .padding(.top, 14)   // room between the sheet grabber and the title
         .background(Theme.bg2.ignoresSafeArea())
-        .sheet(isPresented: $showAdd) { AddExerciseSheet().popup() }
+        .sheet(isPresented: $showAdd) { AddExerciseSheet().presentationDetents([.fraction(0.9), .large]).popup() }
         .onAppear { Haptics.warm() }
         #if DEBUG
         .task { if DevHooks.picker == "add" { try? await Task.sleep(nanoseconds: 1_200_000_000); showAdd = true } }
@@ -325,7 +325,7 @@ struct ExerciseCard: View, Equatable {
         .alert(info ?? "", isPresented: Binding(get: { info != nil }, set: { if !$0 { info = nil } })) {
             Button("Got it", role: .cancel) {}
         }
-        .sheet(isPresented: $showSwitch) { AddExerciseSheet(replacing: ei).popup() }
+        .sheet(isPresented: $showSwitch) { AddExerciseSheet(replacing: ei).presentationDetents([.fraction(0.9), .large]).popup() }
         #if DEBUG
         .task { if DevHooks.picker == "switch" && ei == 0 { try? await Task.sleep(nanoseconds: 1_200_000_000); showSwitch = true } }
         .task { if DevHooks.picker == "reorder" && ei == 0 { try? await Task.sleep(nanoseconds: 1_200_000_000); showReorder = true } }
@@ -743,7 +743,7 @@ struct AddExerciseSheet: View {
             .listSectionSpacing(.compact)
             .contentMargins(.top, 0, for: .scrollContent)
             .safeAreaInset(edge: .top, spacing: 0) { SearchBox(text: $q, prompt: "Search exercises").padding(.horizontal, 18).padding(.bottom, 8) }
-            .sheetScreen(replacing == nil ? "Add Exercise" : "Switch Exercise") { SheetButton(title: "Close") { dismiss() } }
+            .sheetScreen(replacing == nil ? "Add Exercise" : "Switch Exercise") { EmptyView() }   // no Close, no X: swipe down (standing rule 11/30)
             .alert("Already in workout", isPresented: $already) { Button("OK", role: .cancel) {} }
             .overlay { if all.count <= PWATables.builtIns.count { ProgressView().tint(Theme.accent) } }
         }
@@ -886,7 +886,6 @@ struct FinishSummarySheet: View {
     @State private var naming = false
     @State private var routineName = ""
     @State private var done: String?
-    @State private var card: Image?
     @EnvironmentObject private var catalog: ExerciseCatalog
 
     /// The changes against the saved routine: switches (A \u{2192} B), adds, removes, and a new order.
@@ -914,36 +913,34 @@ struct FinishSummarySheet: View {
                 Text(s.savedToServer ? "Workout complete" : "Workout complete · saved on this phone, will sync when online")
                     .font(Theme.body(12)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                 HStack(spacing: 8) {
-                    stat(s.duration, "Time"); stat("\(s.sets)", "Sets"); stat(HomeMath.fmtV(settings.display(s.volume)), "\(settings.unitLabel) Lifted")
+                    StatTile(v: Self.clock(s.duration), l: "Time", size: 22, centered: true); StatTile(v: "\(s.sets)", l: "Sets", size: 22, centered: true)
+                    StatTile(v: HomeMath.fmtV(settings.display(s.volume)), l: "\(settings.unitLabel) Lifted", size: 22, centered: true)
                 }
-                stat("\(s.prs.count)", "Personal Records", gold: true)
+                StatTile(v: "\(s.prs.count)", l: "Personal Records", size: 22, color: Theme.gold, centered: true)
                 if !s.prs.isEmpty { BlockTitle(text: "New PRs").padding(.top, 6) }
                 ForEach(Array(s.prs.enumerated()), id: \.offset) { _, p in
-                    HStack {
-                        Text("★ \(p.name)").font(Theme.body(13, .semibold))
-                        Spacer()
+                    VStack(spacing: 2) {
+                        Text("★ \(p.name)").font(Theme.body(13, .semibold)).multilineTextAlignment(.center)
                         Text(p.label ?? "\(WorkoutMath.n(settings.display(p.weight)))\(settings.unitLabel) × \(Int(p.reps))")
                             .font(Theme.heading(16, .bold)).foregroundStyle(Theme.accent)
                     }
-                    .padding(12).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                    .frame(maxWidth: .infinity).padding(12).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
                 }
                 if !s.suggested.isEmpty { BlockTitle(text: "Suggested PRs").padding(.top, 6) }
                 ForEach(Array(s.suggested.enumerated()), id: \.offset) { _, p in
                     let implied = WorkoutMath.e1rm(p.weight, p.reps)
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack {
-                            Text(p.name).font(Theme.body(13, .semibold)); Spacer()
-                            Text("\(WorkoutMath.n((settings.display(implied) * 10).rounded() / 10))\(settings.unitLabel)")
-                                .font(Theme.heading(16, .bold)).foregroundStyle(Theme.goldSoft)
-                        }
+                    VStack(spacing: 3) {
+                        Text(p.name).font(Theme.body(13, .semibold))
+                        Text("\(WorkoutMath.n((settings.display(implied) * 10).rounded() / 10))\(settings.unitLabel)")
+                            .font(Theme.heading(16, .bold)).foregroundStyle(Theme.goldSoft)
                         Text("Estimated from \(WorkoutMath.n(settings.display(p.weight)))\(settings.unitLabel) × \(Int(p.reps)). Becomes your PR once you lift \(WorkoutMath.n((settings.display(implied) * 10).rounded() / 10))\(settings.unitLabel).")
-                            .font(Theme.body(11)).foregroundStyle(Theme.muted)
+                            .font(Theme.body(11)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                     }
-                    .padding(12).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                    .frame(maxWidth: .infinity).padding(12).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
                 }
                 ForEach(Array(s.notes.enumerated()), id: \.offset) { _, n in
                     HStack(alignment: .top, spacing: 8) {
-                        Text(n.up ? "▲" : "▼"); Text(n.text).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(n.up ? "▲" : "▼"); Text(n.text).frame(maxWidth: .infinity, alignment: .center).multilineTextAlignment(.center)
                     }
                     .font(Theme.body(12.5)).foregroundStyle(n.up ? Theme.accentBright : Theme.muted)
                     .padding(.horizontal, 12).padding(.vertical, 9)
@@ -952,7 +949,7 @@ struct FinishSummarySheet: View {
                 if let done { Text(done).font(Theme.body(13, .semibold)).foregroundStyle(Theme.accent) }
                 if let r = s.routine, done == nil {
                     // maybeUpdateRoutine: one question listing what changed against the routine.
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(spacing: 8) {
                         Text("Update \"\(r.name)\"?").font(Theme.body(15, .bold)).foregroundStyle(Theme.text)
                         ForEach(routineChanges(r.id), id: \.self) { line in
                             Text(line).font(Theme.body(13)).foregroundStyle(Theme.text2)
@@ -964,24 +961,19 @@ struct FinishSummarySheet: View {
                             }.buttonStyle(AccentButtonStyle())
                         }
                     }
-                    .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14).frame(maxWidth: .infinity)
                     .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
                 }
                 if done == nil {
                     Button("Save as a new routine…") { naming = true }.buttonStyle(GhostButtonStyle())
                 }
-                if let card {
-                    ShareLink(item: card, message: Text("Finished \(s.name) on Jacked: \(s.duration), \(s.sets) sets, \(HomeMath.fmtV(settings.display(s.volume))) \(settings.unitLabel) lifted."),
-                              preview: SharePreview("\(s.name) on Jacked", image: card)) {
-                        Text("Share workout").frame(maxWidth: .infinity)
-                    }.buttonStyle(GhostButtonStyle())
-                }
                 Button("Done") { dismiss() }.buttonStyle(AccentButtonStyle()).padding(.top, 4)
             }
             .padding(.horizontal, 18).padding(.bottom, 30)
         }
-        .background(Theme.bg2.ignoresSafeArea())
-        .task { card = WorkoutShareCard(summary: s, settings: settings).render().map(Image.init(uiImage:)) }
+        .background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusCard + 6))
+        .overlay(RoundedRectangle(cornerRadius: Theme.radiusCard + 6).stroke(Theme.border2, lineWidth: 1))
+        .padding(.horizontal, 10).padding(.bottom, 10)   // floating: the card clears the screen edges (D062)
         .onAppear {
             // New-PR moment: a second, distinct success tap just after the finish one.
             if !s.prs.isEmpty { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { Haptics.success() } }
@@ -998,13 +990,12 @@ struct FinishSummarySheet: View {
         }
     }
 
-    private func stat(_ v: String, _ l: String, gold: Bool = false) -> some View {
-        VStack(spacing: 2) {
-            Text(v).font(Theme.heading(24, .black)).foregroundStyle(gold ? Theme.gold : Theme.text)
-            Text(l).font(Theme.body(11)).foregroundStyle(Theme.muted)
-        }
-        .frame(maxWidth: .infinity).padding(.vertical, 12)
-        .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+    /// D063: the stored "00:42" shows as "0:42" (minutes unpadded; hours keep their own colon).
+    static func clock(_ d: String) -> String {
+        var parts = d.split(separator: ":").map(String.init)
+        guard parts.count >= 2, let first = parts.first, let n = Int(first) else { return d }
+        parts[0] = String(n)
+        return parts.joined(separator: ":")
     }
 }
 
@@ -1037,13 +1028,15 @@ struct SetCountButtons: View {
     let remove: () -> Void
     var body: some View {
         HStack(spacing: 8) {
-            button("Add Set", "plus", enabled: true, add)
-            button("Remove Set", "minus", enabled: canRemove, remove)
+            button("+ Add Set", "Add Set", enabled: true, add)
+            button("\u{2212} Set", "Remove Set", enabled: canRemove, remove)
         }
     }
-    private func button(_ title: String, _ icon: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Label(title, systemImage: icon) }
-            .buttonStyle(GhostButtonStyle())
+    /// D051: the PWA's 14pt buttons, both the same size (equal widths, same compact height).
+    private func button(_ title: String, _ a11y: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(title) }
+            .buttonStyle(OutlinedButtonStyle(fontSize: 14, vertical: 8))
+            .accessibilityLabel(a11y)
             .disabled(!enabled).opacity(enabled ? 1 : 0.35)
     }
 }

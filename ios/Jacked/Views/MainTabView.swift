@@ -62,10 +62,17 @@ struct MainTabView: View {
         .onPreferenceChange(BottomStackHKey.self) { stackH = $0 }
         .ignoresSafeArea(.keyboard)
         .overlay(alignment: .top) { ToastView(text: $session.toast) }
-        .confirmationDialog("Resume your unfinished workout?", isPresented: $session.askResume, titleVisibility: .visible) {
-            Button("Resume") { session.presented = true }
-            Button("Discard", role: .destructive) { Haptics.warning(); session.cancel() }
-        }   // outside the inset: the keyboard never lifts the tab bar (or the screens under it)
+        .overlay {
+            // D078: the app's own confirm card (teal Resume), not the grey system action sheet.
+            if session.askResume {
+                ConfirmCard(title: "Resume your unfinished workout?", message: "You left a workout open. Pick it up where you stopped, or throw it away.") {
+                    Button("Resume") { session.askResume = false; session.presented = true }.buttonStyle(AccentButtonStyle())
+                    Button("Discard") { Haptics.warning(); session.cancel() }.buttonStyle(DestructiveGhostButtonStyle())
+                }
+                .zIndex(10)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: session.askResume)   // outside the inset: the keyboard never lifts the tab bar (or the screens under it)
         .onReceive(NotificationCenter.default.publisher(for: .jackedOpenTab)) { n in
             if let t = (n.object as? String).flatMap(Tab.init(rawValue:)) { tab = t }
         }
@@ -83,7 +90,7 @@ struct MainTabView: View {
         .sheet(item: $session.summary) { s in
             FinishSummarySheet(s: s)
                 .environmentObject(auth).environmentObject(store).environmentObject(session).environmentObject(catalog)
-                .popup()
+                .floatingCardSheet()
         }
         .environmentObject(store)
         .environmentObject(session)

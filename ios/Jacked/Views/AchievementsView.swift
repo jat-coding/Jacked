@@ -118,15 +118,19 @@ struct AchievementsSheet: View {
                 }
                 .padding(.bottom, 14)
                 if let jk {
+                    // D082: plain grey border and all caps by default; gold border, gold text and the shimmer
+                    // sweep only while Jacked is held (jk.earned), so the gold-look build and this coexist.
+                    let held = jk.earned
                     Button { openBadge = jk } label: {
                         HStack(spacing: 10) {
-                            JIcon("crown", 24).foregroundStyle(jk.earned ? Theme.gold : BadgeUI.lockedGrey)
-                            Text("Jacked").font(Theme.heading(26, .extraBold)).foregroundStyle(jk.earned ? Theme.gold : Theme.muted)
+                            JIcon("crown", 24).foregroundStyle(held ? Theme.gold : BadgeUI.lockedGrey)
+                            Text("JACKED").font(Theme.heading(26, .extraBold)).tracking(2).foregroundStyle(held ? Theme.gold : Theme.muted)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 14)
                         .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
-                        .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.gold.opacity(jk.earned ? 0.8 : 0.25), lineWidth: 1.5))
-                        .opacity(jk.earned ? 1 : 0.6)
+                        .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(held ? Theme.gold.opacity(0.8) : Theme.border2, lineWidth: held ? 1.5 : 1))
+                        .goldShimmer(held)
+                        .clipShape(RoundedRectangle(cornerRadius: Theme.radius))
                     }
                     .buttonStyle(.plain).padding(.bottom, 6)
                 }
@@ -147,18 +151,22 @@ struct AchievementsSheet: View {
         .sheet(item: $openBadge) { BadgeDetailSheet(b: $0, m: m, T: result.ladders, onStart: onStart).popup() }
     }
 
+    /// D084: tight one-line rows; only the icon and text dim while locked, so the Locked pill stays readable.
     private func row(_ b: Badge) -> some View {
         HStack(spacing: 12) {
-            BadgeUI.icon(b, size: 28)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(b.name).font(Theme.body(14, .bold)).foregroundStyle(Theme.text)
-                Text(BadgeUI.ladderText(b.desc, ladder: b.ladder, base: Theme.muted)).font(Theme.body(12)).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 12) {
+                BadgeUI.icon(b, size: 26)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(b.name).font(Theme.body(14, .bold)).foregroundStyle(Theme.text).lineLimit(1)
+                    Text(BadgeUI.ladderText(b.desc, ladder: b.ladder, base: Theme.muted)).font(Theme.body(12)).lineLimit(1).minimumScaleFactor(0.8)
+                }
             }
+            .opacity(b.earned ? 1 : 0.55)
             Spacer(minLength: 6)
             status(b)
         }
-        .padding(.vertical, 10).opacity(b.earned ? 1 : 0.45).contentShape(Rectangle())
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 1) }
+        .padding(.vertical, 7).contentShape(Rectangle())
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) }
     }
 
     @ViewBuilder private func status(_ b: Badge) -> some View {
@@ -169,7 +177,7 @@ struct AchievementsSheet: View {
         } else if b.earned {
             pill("Earned", Theme.green, Theme.green.opacity(0.13), .clear)
         } else {
-            pill("Locked", Theme.muted, Theme.bg3, .clear)
+            pill("Locked", Theme.text2, Theme.bg4, Theme.border2)
         }
     }
     private func pill(_ t: String, _ fg: Color, _ bg: Color, _ stroke: Color) -> some View {

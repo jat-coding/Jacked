@@ -158,24 +158,10 @@ struct WorkoutDetailSheet: View {
     private var workout: Workout { store.backup.history.first { $0.rawId == opened.rawId && $0.id == opened.id } ?? opened }
 
     var body: some View {
-        SheetScaffold(title: workout.name) {
-            HStack {
-                if let saveNote { Text(saveNote).font(Theme.body(12)).foregroundStyle(store.dirty ? Theme.orange : Theme.muted) }
-                Spacer()
-                Button { routineName = workout.name; savingRoutine = true } label: {
-                    Text("Save as Routine").font(Theme.body(13, .semibold))
-                }
-                .tint(Theme.accent)
-                Menu {
-                    Button { editing = true } label: { Label("Edit Workout", image: "ic-pencil") }
-                    Button { routineName = workout.name; savingRoutine = true } label: { Label("Save as Routine", image: "ic-clipboard") }
-                    Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Workout", image: "ic-trash") }
-                } label: {
-                    JIcon("dots", 14).foregroundStyle(Theme.text2)
-                        .frame(width: 30, height: 30).background(Theme.bg4, in: Circle())
-                }
-                .disabled(rawWorkout == nil)
-                .accessibilityLabel("Workout options")
+        SheetScaffold(title: workout.name, showClose: false, trailing: AnyView(optionsMenu)) {
+            if let saveNote {
+                Text(saveNote).font(Theme.body(12)).foregroundStyle(store.dirty ? Theme.orange : Theme.muted)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
             // openWD: Sets / Volume (miles for a run-only workout) / Exercises, and a gold PRs tile when it set some.
             let pr = workout.shownPRs(replay: PRReplay.map(raw: store.backup.raw))
@@ -200,7 +186,7 @@ struct WorkoutDetailSheet: View {
                     HStack(spacing: 10) {
                         ExerciseThumb(exercise: e, size: 38)
                         VStack(alignment: .leading, spacing: 2) {
-                            (Text(e.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
+                            (Text(e.name).font(Theme.heading(18, .extraBold)).foregroundStyle(Theme.accent)
                                 + Text(e.cable.map { " \u{00B7} \($0)" } ?? "").font(Theme.body(11)).foregroundStyle(Theme.muted))
                             if e.tracking == "distance" { Text(runLine(shown)).font(Theme.body(11)).foregroundStyle(Theme.accent) }
                         }
@@ -299,13 +285,22 @@ struct WorkoutDetailSheet: View {
         DevHooks.log("dev save as routine ok=\(ok) \(name) \(ids)")
     }
 
-    private func stat(_ v: String, _ k: String, color: Color = Theme.text) -> some View {
-        VStack(spacing: 2) {
-            Text(v).font(Theme.heading(16, .bold)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
-            Text(k).font(Theme.body(10)).foregroundStyle(Theme.muted)
+    private func stat(_ v: String, _ k: String, color: Color = Theme.accent) -> some View {
+        StatTile(v: v, l: k, size: 22, color: color, centered: true)
+    }
+
+    /// The compact 3-dot menu in the title row: Edit, Save as Routine, Delete.
+    private var optionsMenu: some View {
+        Menu {
+            Button { editing = true } label: { Label("Edit Workout", image: "ic-pencil") }
+            Button { routineName = workout.name; savingRoutine = true } label: { Label("Save as Routine", image: "ic-clipboard") }
+            Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Workout", image: "ic-trash") }
+        } label: {
+            JIcon("dots", 14).foregroundStyle(Theme.text2)
+                .frame(width: 30, height: 30).background(Theme.bg4, in: Circle())
         }
-        .frame(maxWidth: .infinity).padding(.vertical, 10)
-        .card(fill: Theme.bg3, radius: Theme.radius)
+        .disabled(rawWorkout == nil)
+        .accessibilityLabel("Workout options")
     }
 }
 
@@ -574,12 +569,21 @@ extension View {
     func sheetChrome() -> some View {
         presentationDragIndicator(.visible).presentationBackground(Theme.bg2).presentationCornerRadius(24)
     }
+    /// A card that floats above the page with the page showing around it (D062): no full-height sheet, swipe down to close.
+    func floatingCardSheet() -> some View {
+        presentationDetents([.fraction(0.82), .large]).presentationBackground(.clear)
+            .presentationDragIndicator(.hidden).presentationCornerRadius(24)
+    }
     /// Same, but with unsaved input a swipe-down asks before discarding.
     func popup(dirty: Bool) -> some View { modifier(DiscardGuard(dirty: dirty)) }
 }
 
 struct SheetScaffold<Content: View>: View {
     let title: String
+    /// Standing rule (11/30): detail pages close by swiping down, no X. `false` drops it.
+    var showClose = true
+    /// Compact actions in the title row (the 3-dot menu), left of the X when there is one.
+    var trailing: AnyView? = nil
     @ViewBuilder var content: () -> Content
     @Environment(\.dismiss) private var dismiss
 
@@ -588,11 +592,14 @@ struct SheetScaffold<Content: View>: View {
             HStack {
                 Text(title).font(Theme.heading(24, .extraBold)).foregroundStyle(Theme.text).lineLimit(1)
                 Spacer()
-                Button { dismiss() } label: {
-                    JIcon("close", 13).foregroundStyle(Theme.text2)
-                        .frame(width: 30, height: 30).background(Theme.bg4, in: Circle())
+                if let trailing { trailing }
+                if showClose {
+                    Button { dismiss() } label: {
+                        JIcon("close", 13).foregroundStyle(Theme.text2)
+                            .frame(width: 30, height: 30).background(Theme.bg4, in: Circle())
+                    }
+                    .accessibilityLabel("Close")
                 }
-                .accessibilityLabel("Close")
             }
             .padding(.horizontal, 18).padding(.top, 18).padding(.bottom, 12)
             ScrollView {

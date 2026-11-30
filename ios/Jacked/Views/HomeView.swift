@@ -49,6 +49,7 @@ struct HomeView: View {
             }
             .accessibilityLabel("Profile")
         }
+        .backdropBlur(workout != nil)   // D056: the page behind Workout Detail is blurred and darkened, like the PWA
         .task(id: store.lastSynced) {
             #if DEBUG
             if DevHooks.open == "suggest", store.lastSynced != nil { try? await Task.sleep(nanoseconds: 800_000_000); proxy.scrollTo("suggest", anchor: .center) }
