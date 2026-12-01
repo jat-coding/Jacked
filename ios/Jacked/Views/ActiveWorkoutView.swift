@@ -56,10 +56,10 @@ struct ActiveWorkoutView: View {
             }
             .animation(.easeOut(duration: 0.15), value: miniShown)
             .overlay(alignment: .top) {
-                // PWA .wmini: floating card, 16pt side inset, 10pt below the header (header 125 -> mini top 135 at sat 59).
+                // PWA .wmini (mockup A): full-width strip attached directly under the header.
                 if miniShown {   // not mounted while hidden: no per-set recompute of the totals
                     LiveMiniBar(workout: session.active, settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
-                        .padding(.horizontal, 16).padding(.top, 10)   // overlay already starts at the nav bar's bottom edge
+                        // flush under the header: no side inset, no gap (overlay already starts at the nav bar's bottom edge)
                         .transition(.opacity.combined(with: .offset(y: -6)))
                 }
             }
@@ -69,7 +69,7 @@ struct ActiveWorkoutView: View {
             // sampled 10,10,11) covers the nav bar's height, with the 1px --border2 line at its bottom edge.
             .overlay(alignment: .top) {
                 Theme.navBar.frame(height: topInset)
-                    .overlay(alignment: .bottom) { Rectangle().fill(Theme.border2).frame(height: 1) }
+                    .overlay(alignment: .bottom) { Rectangle().fill(Theme.border2).frame(height: 1).opacity(miniShown ? 0 : 1) }
                     .offset(y: -topInset)
                     .allowsHitTesting(false)
             }
@@ -159,17 +159,17 @@ struct LiveMiniBar: View {
     var body: some View {
         let _ = Perf.hit("MiniStatBar")
         let t = workout.map { liveTotals($0, bw: bw) } ?? (done: 0, vol: 0)
-        // PWA .wmini: 11pt muted text, 12pt/800 accent numbers, 14 gap, 1x12 --border divider,
-        // padding 5x14, radius 10, 1px --border2, bg rgba(10,10,11,.96).
+        // Mockup A: a flush strip attached under the header (same Theme.navBar fill = PWA .ab/.wmini 10,10,11),
+        // no card, no radius, no side inset; the header's own bottom line is hidden while this shows.
         HStack(spacing: 14) {
             (Text("\(HomeMath.fmtV(settings.display(t.vol))) \(settings.unitLabel)").font(Theme.body(12, .heavy)).foregroundColor(Theme.accent) + Text(" lifted"))
             Rectangle().fill(Theme.border).frame(width: 1, height: 12)
             (Text("\(t.done)").font(Theme.body(12, .heavy)).foregroundColor(Theme.accent) + Text(" sets done"))
         }
-        .font(Theme.body(11)).foregroundStyle(Theme.muted)
-        .frame(maxWidth: .infinity).padding(.horizontal, 14).padding(.vertical, 5)
-        .background(Theme.navBar, in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border2, lineWidth: 1))
+        .font(Theme.body(12)).foregroundStyle(Theme.muted)
+        .frame(maxWidth: .infinity).padding(.top, 7).padding(.bottom, 8)
+        .background(Theme.navBar)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.border2).frame(height: 1) }
         .allowsHitTesting(false)
     }
 }
