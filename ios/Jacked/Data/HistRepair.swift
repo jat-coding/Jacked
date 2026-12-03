@@ -120,17 +120,14 @@ enum HistRepair {
         for w in prev + hist3 {
             for exv in w["exercises"]?.array ?? [] {
                 guard let ex = exOf(exv), exIds.contains(ex.exId) else { continue }
-                kinds[WorkoutMath.vId(ex), default: []].insert(WorkoutMath.isCardio(ex) ? "c" : WorkoutMath.isHold(ex) ? "h" : "w")
+                kinds[ex.exId, default: []].insert(WorkoutMath.isCardio(ex) ? "c" : WorkoutMath.isHold(ex) ? "h" : "w")
             }
         }
         let rp = replay(hist3)
         var prs = raw["jk_prs"]?.object ?? [:], cardio = raw["jk_cardioPR"]?.object ?? [:], hold = raw["jk_holdPR"]?.object ?? [:]
         var cut = raw["jk_prRepair"]?.object ?? [:]
         var cDirty = false, hDirty = false
-        // Variant combos (Cable Single, Arm Single, Load Added...) keep their own PR books keyed "<exId>~<key>", so
-        // the plain ids are repaired as before and every variant seen in the touched workouts is repaired with them.
-        let repairIds = exIdList + kinds.keys.filter { !exIdList.contains($0) }.sorted()
-        for id in repairIds {
+        for id in exIdList {
             let k = kinds[id] ?? []
             if k.contains("w") || k.isEmpty { setRepairedPR(&raw, &prs, id, at: at, rp: rp, hist: hist3) }
             if k.contains("c") { setRepairedCardioPR(raw, &cardio, id, at: at, hist: hist3); cDirty = true }
@@ -186,7 +183,7 @@ enum HistRepair {
         for (_, w, t) in order {
             if t < from { continue }
             for exv in w["exercises"]?.array ?? [] {
-                guard let ex = exOf(exv), WorkoutMath.vId(ex) == exId else { continue }
+                guard let ex = exOf(exv), ex.exId == exId else { continue }
                 let b = WorkoutMath.prBest(ex, bw: 0)
                 if WorkoutMath.isCardio(ex) {
                     if let b, out.c == nil || WorkoutMath.mileEquiv(b.weight, b.reps) < WorkoutMath.mileEquiv(out.c!.dist, out.c!.time) { out.c = (b.weight, b.reps, w["date"]) }

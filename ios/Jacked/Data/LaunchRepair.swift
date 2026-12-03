@@ -239,7 +239,7 @@ enum LaunchRepair {
         for w in hist { for ev in exs(w) {
             guard let e = ex(ev) else { continue }
             let c = WorkoutMath.isCardio(e); if !c && !WorkoutMath.isHold(e) { continue }
-            for s in e.sets where s.done && s.weight > 0 && (!c || s.reps > 0) { sets[WorkoutMath.vId(e), default: []].append((c, s.weight, s.reps, w["date"])) }
+            for s in e.sets where s.done && s.weight > 0 && (!c || s.reps > 0) { sets[e.exId, default: []].append((c, s.weight, s.reps, w["date"])) }
         } }
         func after(_ id: String, _ date: JSONValue?) -> Bool { !(resets[id]?.truthy ?? false) || dt(date) >= dt(resets[id]) }
         for id in cardio.keys.sorted() {
