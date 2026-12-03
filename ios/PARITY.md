@@ -440,6 +440,7 @@ Not changed, on purpose: the floating nav is dark glass here, solid bg2 in the P
 | One-shot data repairs for specific accounts (@jat dips, Hevy relabels) | 0884afe, 8068bce | partial | The @jat dips fix is ported with the launch passes (LaunchRepair.repairDipAdded, same account check). Hevy relabel is not ported: already fixed in the shared data |
 | Share from a past workout | none | n/a | PWA has none either |
 | Live-sync safety fixes (concurrent switches, stale positions) | cd17752, 0d281db, 9220b4a | n/a | Row 1 now exists; the merge rules these fixed are in LiveDoc.swift and parity-checked, no separate row |
+| Active workout: one chrome colour | pwa index.html `--wk` | present | #0A0A0B (the header's own sampled colour; photo read 0A0A0C) behind status strip, header, sheet, scroll, rest bar and bottom. iOS: `Theme.navBar` in ActiveWorkoutView (scroll/page/rest bar), MainTabView (sheet background, no-dim, cover overlay). PWA: `--wk` on .ab/.wmini/#restBar, page + html background while the workout page is up, theme-color. Device look not confirmed from here |
 
 iPhone-only, not in the PWA (not counted): Delete Account, Face ID lock, Apple Health write, rest
 timer Live Activity, a local notification when a rest ends (cancelled on skip / adjust / finish), screen kept awake while a workout is open, workout share card on the finish screen, 21 rotating rest-day lines.

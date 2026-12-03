@@ -44,7 +44,7 @@ struct ActiveWorkoutView: View {
             }
             .coordinateSpace(name: "awScroll")
             .scrollDismissesKeyboard(.interactively)
-            .background(Theme.bg.ignoresSafeArea())
+            .background(Theme.navBar.ignoresSafeArea())   // one colour with the header strip: no black behind the scroll
             // wMini: once the big lifted / sets tile scrolls off the top, a slim bar keeps the two numbers in view.
             // The scroll space's origin is the top of the scroll view, which sits UNDER the nav bar, so "scrolled off"
             // means the tile's bottom passed the nav bar's bottom edge (topInset), not 0; the bar is pushed down by it too.
@@ -106,7 +106,7 @@ struct ActiveWorkoutView: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .padding(.top, 14)   // room between the sheet grabber and the title
-        .background(Theme.bg.ignoresSafeArea())
+        .background(Theme.navBar.ignoresSafeArea())
         .sheet(isPresented: $showAdd) { AddExerciseSheet().presentationDetents([.fraction(0.9), .large]).popup() }
         .onAppear { Haptics.warm() }
         #if DEBUG
@@ -696,8 +696,8 @@ struct RestBar: View {
                 }
                 .font(Theme.body(14, .semibold))
                 .padding(.horizontal, 18).padding(.vertical, 12)
-                .background(Theme.bg2)
-                .overlay(alignment: .top) { Rectangle().fill(Theme.border).frame(height: 1) }
+                .background(Theme.navBar)
+                .overlay(alignment: .top) { Rectangle().fill(Theme.border2).frame(height: 1) }
                 .onChange(of: left == 0) { _, done in if done { Haptics.success(); session.skipRest() } }
             }
         }
