@@ -125,7 +125,7 @@ nav{position:fixed;left:12px;right:12px;bottom:calc(var(--navB) - var(--standalo
 .ba{background:var(--accent);color:var(--on-accent)}.ba:active{background:var(--accent2);transform:scale(.97)}
 .bg{background:transparent;color:var(--text2);border:1px solid var(--border2)}.bg:active{background:var(--bg3)}
 .bd{background:rgba(255,77,77,.1);color:var(--red);border:1px solid rgba(255,77,77,.2)}
-.sm{padding:7px 14px;font-size:12px}.ic{padding:8px;border-radius:8px}
+.sm{padding:7px 14px;font-size:12px}.setbtns .btn{height:44px;box-sizing:border-box;transition:none;margin:0;line-height:1}.ic{padding:8px;border-radius:8px}
 .xs{padding:4px 9px;font-size:11px;border-radius:7px}.wf{width:100%}
 
 input,select,textarea{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--fb);font-size:15px;padding:11px 13px;width:100%;outline:none;transition:border-color .2s;-webkit-appearance:none;appearance:none}
@@ -4381,9 +4381,9 @@ function renderWS() {
           </button>
         </div>${tracking==='distance'?`<div class="cardio-pace" id="pace-${ei}-${si}" style="font-size:11px;color:var(--accent);text-align:right;padding:0 34px 6px 0">${(set.weight>0&&set.reps>0)?'Pace '+fmtPace(pacePerMile(set.weight,set.reps)):''}</div>`:''}`;
       }).join('')}
-      <div style="display:flex;gap:8px;margin-top:8px">
+      <div class="setbtns" style="display:flex;gap:8px;margin-top:8px;align-items:stretch">
         <button class="btn bg sm" style="flex:1" onclick="addSet(${ei})">+ Add Set</button>
-        ${ex.sets.length>1?`<button class="btn bg sm" onclick="removeSet(${ei})" aria-label="Remove last set">− Set</button>`:''}
+        <button class="btn bg sm" style="width:90px;${ex.sets.length>1?'':'opacity:.35;pointer-events:none'}" onclick="removeSet(${ei})" aria-label="Remove last set">− Set</button>
       </div>
     </div>`;
   }).join('');
@@ -6536,9 +6536,9 @@ function renderWE(){
           <button class="sd ${s.done?'done':''}" onclick="weTogDone(${ei},${si})">${weCheck(s.done)}</button>
         </div>`;
       }).join('')}
-      <div style="display:flex;gap:8px;margin-top:8px">
+      <div class="setbtns" style="display:flex;gap:8px;margin-top:8px;align-items:stretch">
         <button class="btn bg sm" style="flex:1" onclick="weAddSet(${ei})">+ Add Set</button>
-        ${(ex.sets||[]).length>1?`<button class="btn bg sm" onclick="weRemoveSet(${ei})">− Set</button>`:''}
+        <button class="btn bg sm" style="width:90px;${(ex.sets||[]).length>1?'':'opacity:.35;pointer-events:none'}" onclick="weRemoveSet(${ei})" aria-label="Remove last set">− Set</button>
       </div>
     </div>`;
   }).join('')||'<div style="font-size:12px;color:var(--muted);padding:8px 2px">No exercises left — saving will keep an empty workout, or delete it instead.</div>';

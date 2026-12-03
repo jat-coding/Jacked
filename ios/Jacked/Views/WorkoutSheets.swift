@@ -416,9 +416,14 @@ struct EditWorkoutSheet: View {
             }
             HStack(spacing: 8) {
                 Button("+ Add Set") { mutateSets(ei) { $0.append(.object(["weight": .number(0), "reps": .number(0), "done": .bool(true)])) } }
-                    .buttonStyle(GhostButtonStyle())
-                if ex.sets.count > 1 { Button("\u{2212} Set") { mutateSets(ei) { _ = $0.popLast() } }.buttonStyle(GhostButtonStyle()).frame(width: 90) }
+                    .buttonStyle(GhostButtonStyle()).frame(height: 44)
+                // Always laid out (dimmed at one set), same as the live card: one row, one height, one transaction.
+                Button("\u{2212} Set") { mutateSets(ei) { _ = $0.popLast() } }
+                    .buttonStyle(GhostButtonStyle()).frame(width: 90, height: 44)
+                    .disabled(ex.sets.count <= 1).opacity(ex.sets.count > 1 ? 1 : 0.35)
             }
+            .frame(height: 44)
+            .transaction { $0.animation = nil }
         }
         .padding(12)
         .card(fill: Theme.bg3, radius: Theme.radius)
