@@ -4113,7 +4113,7 @@ function seedSets(exId){
   const h=gH(), want=byId(exId).tracking||'weight_reps';
   for(let i=h.length-1;i>=0;i--){
     // A plank logged as reps before holds were timed must not seed its reps/weight as seconds.
-    const ex=(h[i].exercises||[]).find(e=>e.exId===exId&&(e.tracking||'weight_reps')===want);
+    const ex=(h[i].exercises||[]).find(e=>e.exId===exId&&(e.tracking||'weight_reps')===want&&!vParts({...e,equip:e.equip||byId(exId).equip,sets:[]}).some(x=>!x.startsWith('arm=')));   // a fresh card opens on the default Cable/Load chips, so its ghost values come from that variant's history (Arm carries over, below)
     if(ex&&ex.sets&&ex.sets.length){
       const done=ex.sets.filter(s=>s.done); const src=done.length?done:ex.sets;
       // Seed the LAYOUT only: inputs stay blank (so they render greyed, like any
@@ -4200,7 +4200,7 @@ function renderWS() {
   const wMiniEl=document.getElementById('wMini');
   if(wMiniEl) wMiniEl.innerHTML=`<b>${fmtW(volAll)} ${uL()}</b> lifted<span style="width:1px;height:12px;background:var(--border)"></span><b>${doneAll}</b> sets done`;
   h+=aw.exercises.map((ex,ei)=>{
-    const pr=prs[ex.exId];
+    const pr=prs[vId(ex)];
     const ih=ex.imgUrl
       ?`<img class="ebi" src="${exImgSrc(ex.imgUrl)}" onerror="this.style.display='none'" loading="lazy">`
       :`<div class="ebi" style="display:flex;align-items:center;justify-content:center">${exIcon(ex.muscle,58)}</div>`;
@@ -4223,10 +4223,10 @@ function renderWS() {
     // stable baseline for the "beats PR" star throughout the session.
     const prMax=prE1rm(pr);
     const cardio=isCardio(ex);
-    const cprev=cardio?(gCardioPR()[ex.exId]||{}):null;
+    const cprev=cardio?(gCardioPR()[vId(ex)]||{}):null;
     const cBest=cardio?mileEquiv(cprev.dist||0,cprev.time||0):Infinity;   // lower = faster
     const score=s=> cardio ? -mileEquiv(s.weight,s.reps) : isDur ? s.weight : e1rm(effWeight(ex,s),s.reps);
-    const hBest=isDur?((gHoldPR()[ex.exId]||{}).sec||0):0;
+    const hBest=isDur?((gHoldPR()[vId(ex)]||{}).sec||0):0;
     const beatsPR=s=> cardio ? (s.weight>0&&s.reps>0&&mileEquiv(s.weight,s.reps)<cBest) : isDur ? s.weight>hBest : (isW&&e1rm(effWeight(ex,s),s.reps)>prMax);
     // Only ONE PR per exercise per workout — the single best beating set.
     // sugIdx (prWeightStep's `.sug`) is computed but no longer rendered here: a friend mid-set
@@ -4235,7 +4235,7 @@ function renderWS() {
     // so the suggested-PR tags are suppressed on this screen only; they still show in exercise
     // info, workout history detail and the finish-workout summary.
     let prIdx=-1, prScore=-Infinity, sugIdx=-1;
-    const psug=gPRSug()[ex.exId];
+    const psug=gPRSug()[vId(ex)];
     if(isW&&!cardio&&isWT(ex)){   // weight lifts: the finish rule itself (documented vs suggested, prWeightStep)
       const st=prWeightStep(ex,pr||{weight:0,reps:0},psug);
       if(st.doc) prIdx=st.doc.si;
@@ -4470,7 +4470,7 @@ function updPaceLine(ei,si){ const s=aw.exercises[ei].sets[si], el=document.getE
 // The greyed placeholder a set should show: the most recent KNOWN weight/reps
 // from earlier sets (cascading), else the stored PR.
 function setSuggestion(ex,si){
-  const pr=(ex.tracking||'')==='duration'?{weight:(gHoldPR()[ex.exId]||{}).sec||0,reps:0}:(gPR()[ex.exId]||{});
+  const pr=(ex.tracking||'')==='duration'?{weight:(gHoldPR()[vId(ex)]||{}).sec||0,reps:0}:(gPR()[vId(ex)]||{});
   let w=pr.weight||0, r=pr.reps||0;
   for(let i=0;i<si;i++){ const s=ex.sets[i]; if(s.weight>0) w=s.weight; if(s.reps>0) r=s.reps; }
   // A set seeded from the last session carries its own previous numbers (pw/pr);
@@ -4528,6 +4528,7 @@ function setSingleArmEx(ei,v) {
   const ex=aw.exercises[ei]; if(!ex) return;
   ex.single=v;
   (ex.sets||[]).forEach(s=>{ s.single=v; });
+  vReseed(ex);
   haptic('light');
   renderWS();
 }
@@ -4541,7 +4542,53 @@ function exSingleUI(ex) {
   return sets.length ? sets[sets.length-1].single===true : SINGLE_DEFAULT_IDS.has(ex.exId);
 }
 
-function setCable(ei,v) { [ei]=wsAt(ei); if(aw&&aw.exercises[ei]){ aw.exercises[ei].cable=v; saveAW(); renderWS(); } }
+// ── Exercise variants (Mr. Roni, 2026-12-02): every chip group on an exercise (Cable Pulley/Single, Arm Single/Both,
+// Load Body/+Added/-Assist) makes a DIFFERENT exercise for PRs and past sets. The variant key is derived at read time
+// from what each set/exercise already stores -- nothing is migrated. The default combination yields '' so vId(ex)===exId
+// and every record saved before this build keeps working untouched; only non-default combos get "<exId>~<key>".
+function vParts(ex,s){
+  if(!ex) return [];
+  const p=[], eq=((ex.equip||'')+'').toLowerCase();
+  if(eq.includes('cable')&&ex.cable&&ex.cable!=='pulley') p.push('cable='+ex.cable);
+  if(ex.exId&&SINGLE_BOTH_IDS.has(ex.exId)&&(ex.tracking||'weight_reps')==='weight_reps'){
+    const single=(s&&typeof s.single==='boolean')?s.single:exSingleUI(ex), def=SINGLE_DEFAULT_IDS.has(ex.exId);
+    if(single!==def) p.push('arm='+(single?'single':'both'));
+  }
+  if(bwCapable(ex)){ const m=bwMode(ex), d=ex.assist?'assist':'body'; if(m!==d) p.push('load='+m); }
+  return p;
+}
+function vKey(ex,s){ return vParts(ex,s).join('+'); }
+// Exercise-level id the PR stores (jk_prs / cardioPR / holdPR / prSug) are keyed by. Uses the exercise's current
+// chips (live) or its last logged set's variant (history), same cascade exSingleUI uses.
+function vId(ex){
+  if(!ex||!ex.exId) return ex&&ex.exId;
+  const sets=ex.sets||[], last=sets.length?sets[sets.length-1]:null;
+  const k=vKey(ex,(typeof ex.single==='boolean')?{single:ex.single}:last);
+  return k?ex.exId+'~'+k:ex.exId;
+}
+function vBase(id){ return String(id||'').split('~')[0]; }
+function vLabel(id){ const i=String(id||'').indexOf('~'); return i<0?'':String(id).slice(i+1).replace(/=/g,': ').replace(/\+/g,', '); }
+// The most recent logged session of this exercise in the SAME variant combination (sets filtered by their own key,
+// so one session that mixed variants contributes only the matching sets). Used for the "135x9" ghost values.
+function vPrevSets(ex,hist){
+  const want=vKey(ex,(typeof ex.single==='boolean')?{single:ex.single}:null), tr=ex.tracking||'weight_reps', h=hist||gH();
+  for(let i=h.length-1;i>=0;i--){
+    const he=(h[i].exercises||[]).find(e=>e.exId===ex.exId&&(e.tracking||'weight_reps')===tr); if(!he||!he.sets) continue;
+    const ok=he.sets.filter(st=>vKey({...he,equip:he.equip||ex.equip},st)===want); if(!ok.length) continue;
+    const done=ok.filter(st=>st.done); return done.length?done:ok;
+  }
+  return null;
+}
+// A chip switch in the live workout: swap the untouched sets' ghost numbers to the new combination's own history.
+function vReseed(ex){
+  const prev=vPrevSets(ex);
+  (ex.sets||[]).forEach((st,i)=>{
+    if(st.done||st.weight>0||st.reps>0) return;
+    const src=prev&&(prev[i]||prev[prev.length-1]);
+    st.pw=src?(src.weight||0):0; st.pr=src?(src.reps||0):0;
+  });
+}
+function setCable(ei,v) { [ei]=wsAt(ei); if(aw&&aw.exercises[ei]){ aw.exercises[ei].cable=v; vReseed(aw.exercises[ei]); saveAW(); renderWS(); } }
 // Pure bodyweight movement (pull-up, push-up, leg raise, dip…) — uses your body
 // weight as the load, with NO weight input. "Weighted ..." variants and assisted
 // machines are excluded (they keep/handle their own weight).
@@ -4576,7 +4623,7 @@ function effWeight(ex,s){
   if(isBodyweightEx(ex)) return gBW();
   return w;
 }
-function setBWMode(ei,m){ [ei]=wsAt(ei); if(!aw||!aw.exercises[ei]) return; aw.exercises[ei].bwMode=m; renderWS(); }
+function setBWMode(ei,m){ [ei]=wsAt(ei); if(!aw||!aw.exercises[ei]) return; aw.exercises[ei].bwMode=m; vReseed(aw.exercises[ei]); renderWS(); }
 // Only weight/bodyweight lifts contribute to "lbs lifted" volume and weight PRs.
 // Distance/duration/reps-only must NOT be counted as weight.
 // Plain or assisted bodyweight movement (push-up, pull-up, dip...): the logged "weight" is your own body, not
@@ -5456,18 +5503,18 @@ function commitPRs(workout) {
   const prs=gPR(), cardio=gCardioPR(), hold=gHoldPR(), sugs=gPRSug(), list=[], suggested=[]; let prsDirty=false, cDirty=false, hDirty=false, sDirty=false;
   list.suggested=suggested;
   (workout.exercises||[]).forEach((ex,ei)=>{
-    const exId=ex.exId; if(!exId||exId==='?') return;
+    const exId=ex.exId; if(!exId||exId==='?') return; const kId=vId(ex);
     const best=prBest(ex); if(!best) return;
     if(isHold(ex)){
-      if(best.weight>((hold[exId]||{}).sec||0)){
-        hold[exId]={sec:best.weight,date:new Date().toISOString()}; hDirty=true;
+      if(best.weight>((hold[kId]||{}).sec||0)){
+        hold[kId]={sec:best.weight,date:new Date().toISOString()}; hDirty=true;
         list.push({exId,ei,si:best.si,name:ex.name,weight:best.weight,reps:0,hold:true,label:`${fmtHold(best.weight)} hold`});
       }
       return;
     }
     if(isCardio(ex)){
       const done=ex.sets.filter(s=>s.done&&(s.weight>0&&s.reps>0));
-      const prev=cardio[exId]||{};
+      const prev=cardio[kId]||{};
       const longest=done.reduce((m,s)=>Math.max(m,s.weight),0);
       const nrec={...prev}; let changed=false;
       if(mileEquiv(best.weight,best.reps) < mileEquiv(prev.dist||0,prev.time||0)){
@@ -5475,18 +5522,18 @@ function commitPRs(workout) {
         list.push({exId,ei,si:best.si,name:ex.name,weight:best.weight,reps:best.reps,cardio:true,label:`${fmtPace(pacePerMile(best.weight,best.reps))} · ${best.weight} mi`});
       }
       if(longest > (prev.maxDist||0)){ nrec.maxDist=longest; nrec.maxDate=new Date().toISOString(); changed=true; }
-      if(changed){ cardio[exId]=nrec; cDirty=true; }
+      if(changed){ cardio[kId]=nrec; cDirty=true; }
       return;
     }
-    const prev=prs[exId]||{weight:0,reps:0}, st=prWeightStep(ex,prev,sugs[exId]), now=new Date().toISOString();
+    const prev=prs[kId]||{weight:0,reps:0}, st=prWeightStep(ex,prev,sugs[kId]), now=new Date().toISOString();
     if(st.doc){
-      const d=st.doc; prs[exId]={weight:d.weight,reps:d.reps,date:now}; prsDirty=true;
+      const d=st.doc; prs[kId]={weight:d.weight,reps:d.reps,date:now}; prsDirty=true;
       list.push({exId,ei,si:d.si,name:ex.name,weight:d.weight,reps:d.reps});
     }
     if(st.sug){
-      const g=st.sug; sugs[exId]={weight:g.weight,reps:g.reps,date:now}; sDirty=true;
+      const g=st.sug; sugs[kId]={weight:g.weight,reps:g.reps,date:now}; sDirty=true;
       suggested.push({exId,ei,si:g.si,name:ex.name,weight:g.weight,reps:g.reps,suggested:true,implied:e1rm(g.weight,g.reps)});
-    } else if(!st.keepSug&&sugs[exId]){ delete sugs[exId]; sDirty=true; }
+    } else if(!st.keepSug&&sugs[kId]){ delete sugs[kId]; sDirty=true; }
   });
   if(prsDirty) S.s('prs',prs);
   if(sDirty) S.s('prSug',sugs);
@@ -5526,30 +5573,30 @@ function prReplay(){
   gH().map((w,i)=>({w,i})).sort((a,b)=>(new Date(a.w.date)-new Date(b.w.date))||(a.i-b.i)).forEach(({w})=>{
     const list=[], sug=[], imported=IMPORTED_ID.test(w.id||''), v2=!imported&&w.prRule===2;
     (w.exercises||[]).forEach((ex,ei)=>{
-      const exId=ex.exId; if(!exId||exId==='?') return;
+      const exId=ex.exId; if(!exId||exId==='?') return; const kId=vId(ex);
       const cardio=isCardio(ex), hold=isHold(ex);
       const b=(imported&&!cardio&&!hold)?importBest(ex):prBest(ex); if(!b) return;
       let isPR;
       if(hold){
-        isPR=b.weight>(bestH.get(exId)||0);
-        if(isPR) bestH.set(exId,b.weight);
+        isPR=b.weight>(bestH.get(kId)||0);
+        if(isPR) bestH.set(kId,b.weight);
       } else if(cardio){
         const cur=mileEquiv(b.weight,b.reps);
-        isPR=cur<(bestC.has(exId)?bestC.get(exId):Infinity);   // no prior record: same start as commitPRs
-        if(isPR) bestC.set(exId,cur);
+        isPR=cur<(bestC.has(kId)?bestC.get(kId):Infinity);   // no prior record: same start as commitPRs
+        if(isPR) bestC.set(kId,cur);
       } else {
-        const prev=rec.get(exId)||{weight:0,reps:0}, lp=leg.get(exId)||{weight:0,reps:0};
+        const prev=rec.get(kId)||{weight:0,reps:0}, lp=leg.get(kId)||{weight:0,reps:0};
         if(imported){   // Strong/Hevy import: its own raw rule, never suggested (importWorkoutCsv)
           isPR=b.weight>prev.weight||(b.weight===prev.weight&&b.reps>prev.reps);
-          if(isPR){ rec.set(exId,{weight:b.weight,reps:b.reps,wid:w.id}); if(!sugStands(sugR.get(exId),rec.get(exId))) sugR.delete(exId); }
-          if(b.weight>lp.weight||(b.weight===lp.weight&&b.reps>lp.reps)) leg.set(exId,{weight:b.weight,reps:b.reps});
+          if(isPR){ rec.set(kId,{weight:b.weight,reps:b.reps,wid:w.id}); if(!sugStands(sugR.get(kId),rec.get(kId))) sugR.delete(kId); }
+          if(b.weight>lp.weight||(b.weight===lp.weight&&b.reps>lp.reps)) leg.set(kId,{weight:b.weight,reps:b.reps});
         } else {
-          const st=prWeightStep(ex,prev,sugR.get(exId));
-          if(st.doc) rec.set(exId,{weight:st.doc.weight,reps:st.doc.reps,wid:w.id});
-          if(st.sug) sugR.set(exId,{weight:st.sug.weight,reps:st.sug.reps,wid:w.id});
-          else if(!st.keepSug) sugR.delete(exId);
+          const st=prWeightStep(ex,prev,sugR.get(kId));
+          if(st.doc) rec.set(kId,{weight:st.doc.weight,reps:st.doc.reps,wid:w.id});
+          if(st.sug) sugR.set(kId,{weight:st.sug.weight,reps:st.sug.reps,wid:w.id});
+          else if(!st.keepSug) sugR.delete(kId);
           const legPR=e1rm(b.weight,b.reps)>prE1rm(lp);
-          if(legPR) leg.set(exId,{weight:b.weight,reps:b.reps});
+          if(legPR) leg.set(kId,{weight:b.weight,reps:b.reps});
           if(v2){   // finished under the suggested/documented rule (buildFinishRec stamps prRule 2): the live rule exactly
             if(st.doc) list.push({exId,name:ex.name,ei,si:st.doc.si,weight:st.doc.weight,reps:st.doc.reps,cardio,hold});
             if(st.sug) sug.push({exId,name:ex.name,ei,si:st.sug.si,weight:st.sug.weight,reps:st.sug.reps,suggested:true,implied:e1rm(st.sug.weight,st.sug.reps)});
