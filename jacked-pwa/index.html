@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#0c0c10">
+<meta name="theme-color" content="#0a0a0b">
 <script>try{if(localStorage.getItem('jkui_gold')==='1')document.documentElement.setAttribute('data-jacked','')}catch(e){}</script>
 <script>
 /* data-rot = the device's physical landscape angle (90 or 270) when it is a portrait-natural device
@@ -56,7 +56,7 @@ if(navigator.standalone!==true&&!mm('(display-mode: standalone)')&&!mm('(display
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous"></script>
 <style>
 :root{--title-gap:16px;
-  --bg:#000;--bg2:#16161c;--bg3:#1e1e26;--bg4:#292932;
+  --wk:#0a0a0b;--bg:#000;--bg2:#16161c;--bg3:#1e1e26;--bg4:#292932;
   --border:#26262f;--border2:#363642;
   --accent:#20d3c2;--accent2:#14a99b;--accent-bright:#5ce9da;--on-accent:#04140a;
   --red:#ff5d6c;--green:#3ddc97;--blue:#5aa9ff;--orange:#ff9f4d;--purple:#b07cff;
@@ -352,14 +352,14 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 .esr.selected .esr-check{background:var(--accent);border-color:var(--accent)}
 
 /* ACTIVE WORKOUT */
-.ab{position:fixed;top:0;left:0;right:0;background:rgba(10,10,11,.96);border-bottom:1px solid var(--border2);padding:calc(10px + var(--sat)) 16px 10px;z-index:90;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ab{position:fixed;top:0;left:0;right:0;background:var(--wk);border-bottom:1px solid var(--border2);padding:calc(10px + var(--sat)) 16px 10px;z-index:90;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .td{font-family:var(--fh);font-size:32px;font-weight:900;color:var(--accent);letter-spacing:2px;line-height:1}
 .ws{padding-top:calc(76px + var(--sat))}
 .wstats{display:flex;align-items:center;justify-content:center;gap:22px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:12px;margin-bottom:14px;text-align:center}
 /* Mini stat bar, just below the fixed .ab header -- shown only once the big .wstats tile has
    scrolled out of view (Mr. Roni, 2026-10-05 9:46pm: lost sight of weight/sets once scrolled
    into the exercise list). Low-profile on purpose -- a thin line, not a second big tile. */
-.wmini{position:fixed;top:calc(76px + var(--sat));left:16px;right:16px;z-index:85;background:rgba(10,10,11,.96);border:1px solid var(--border2);border-radius:10px;padding:5px 14px;display:flex;align-items:center;justify-content:center;gap:14px;font-size:11px;color:var(--muted);opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .15s,transform .15s;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.wmini{position:fixed;top:calc(76px + var(--sat));left:16px;right:16px;z-index:85;background:var(--wk);border:1px solid var(--border2);border-radius:10px;padding:5px 14px;display:flex;align-items:center;justify-content:center;gap:14px;font-size:11px;color:var(--muted);opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .15s,transform .15s;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .wmini.show{opacity:1;transform:translateY(0)}
 .wmini b{color:var(--accent);font-weight:800;font-size:12px}
 .wstats-v{font-family:var(--fh);font-size:24px;font-weight:800;color:var(--accent);line-height:1}
@@ -512,7 +512,7 @@ body.kb nav,body.kb .install-banner,body.kb #resumeBar{display:none!important}
 #resumeBar{display:none;position:fixed;left:12px;right:12px;border-radius:16px;bottom:calc(var(--navTop) + 8px - var(--standaloneGap));z-index:96;background:var(--accent);color:var(--on-accent);font-family:var(--fb);font-weight:700;font-size:14px;text-align:center;padding:11px 16px;cursor:pointer;box-shadow:0 -4px 16px rgba(0,0,0,.35)}
 #resumeBar.show{display:block}
 /* Compact rest-timer bar, above the bottom nav. */
-#restBar{display:none;position:fixed;left:12px;right:12px;border-radius:16px;bottom:calc(var(--navTop) + 8px - var(--standaloneGap));z-index:97;background:var(--bg2);border:1px solid var(--border2);padding:8px 14px;align-items:center;justify-content:center;gap:12px;box-shadow:0 -4px 16px rgba(0,0,0,.4)}
+#restBar{display:none;position:fixed;left:12px;right:12px;border-radius:16px;bottom:calc(var(--navTop) + 8px - var(--standaloneGap));z-index:97;background:var(--wk);border:1px solid var(--border2);padding:8px 14px;align-items:center;justify-content:center;gap:12px;box-shadow:0 -4px 16px rgba(0,0,0,.4)}
 #restBar.show{display:flex}
 body.kb #restBar{display:none!important}
 /* When the rest bar is showing, lift the return-to-workout bar above it. */
@@ -531,6 +531,8 @@ body.resting #resumeBar{bottom:calc(var(--navTop) + 56px);z-index:98}
    search/chips row sits exactly under it (was hardcoded 62px vs a taller header -> search clipped). */
 html,body{background:#000}
 body{background-image:none}
+/* Active workout: one colour for status strip, header, page and bottom area (iOS Theme.navBar) */
+html:has(#page-active.active),body:has(#page-active.active){background:var(--wk)}
 .ph{height:calc(var(--sat) + 62px);box-sizing:border-box;padding:var(--sat) 0 0;margin-bottom:0;background:#000}
 .page>.ph:not(:has(+.sticky-sub)){margin-bottom:12px}   /* 12px under every page header, even when the first block is hidden (Home's recap card) */
 .sticky-sub{background:#000;padding-top:4px}

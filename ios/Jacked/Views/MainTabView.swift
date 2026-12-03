@@ -68,6 +68,8 @@ struct MainTabView: View {
         .onPreferenceChange(BottomStackHKey.self) { stackH = $0 }
         .ignoresSafeArea(.keyboard)
         .overlay { GoldEdgeGlow() }
+        // While the workout sheet is up, everything around it (status strip, island, bottom bars) is the header colour.
+        .overlay { Theme.navBar.ignoresSafeArea().opacity(session.presented ? 1 : 0).allowsHitTesting(false).animation(.easeInOut(duration: 0.25), value: session.presented) }
         .overlay(alignment: .top) { ToastView(text: $session.toast) }
         .overlay {
             // D078: the app's own confirm card (teal Resume), not the grey system action sheet.
@@ -88,7 +90,9 @@ struct MainTabView: View {
             ActiveWorkoutView(live: session.live)
                 .environmentObject(auth).environmentObject(store).environmentObject(session).environmentObject(catalog)
                 .preferredColorScheme(.dark)
-                .presentationDetents([.large]).popup().presentationBackground(Theme.bg)   // minimize = swipe down; the workout lives in WorkoutSession, nothing is lost
+                .presentationDetents([.large]).popup().presentationBackground(Theme.navBar)
+                .presentationBackgroundInteraction(.enabled)   // no black dim over the strip above the sheet
+                // minimize = swipe down; the workout lives in WorkoutSession, nothing is lost
         }
         .confirmationDialog(busyPrompt, isPresented: Binding(get: { session.busyStart != nil }, set: { if !$0 { session.busyStart = nil } }),
                             titleVisibility: .visible) {
