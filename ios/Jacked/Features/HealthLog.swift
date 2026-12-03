@@ -100,13 +100,14 @@ enum HealthLog {
     private static let watermarkKey = "jacked.health.weightWatermark"
     static var watermark: Date? { get { d.object(forKey: watermarkKey) as? Date } set { d.set(newValue, forKey: watermarkKey) } }
 
-    /// Body-mass samples from the last 30 days that are newer than the watermark and not ours.
+    /// At most ONE reading: the newest body-mass sample (last 2 days) that is newer than the watermark and not ours.
+    /// No history backfill and no bulk read: Health data stays on the phone, only one weight row can ever sync.
     static func fetchNewWeights() async -> [HealthWeightReading] {
         guard connected, readWeight, available else { return [] }
-        let since = max(watermark ?? .distantPast, Date().addingTimeInterval(-30 * 86400))
+        let since = max(watermark ?? .distantPast, Date().addingTimeInterval(-2 * 86400))
         let all: [HealthWeightReading] = await withCheckedContinuation { cont in
             let p = HKQuery.predicateForSamples(withStart: since, end: nil, options: .strictStartDate)
-            let q = HKSampleQuery(sampleType: massType, predicate: p, limit: 200, sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]) { _, res, _ in
+            let q = HKSampleQuery(sampleType: massType, predicate: p, limit: 20, sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)]) { _, res, _ in
                 let mine = Bundle.main.bundleIdentifier
                 cont.resume(returning: ((res as? [HKQuantitySample]) ?? []).map { s in
                     let ours = s.sourceRevision.source.bundleIdentifier == mine || (s.metadata?[originKey] as? Bool) == true
@@ -115,7 +116,7 @@ enum HealthLog {
             }
             store.execute(q)
         }
-        return HealthMath.newReadings(all, after: nil)
+        return Array(HealthMath.newReadings(all, after: nil).suffix(1))
     }
 
     // MARK: steps (read)
@@ -184,7 +185,8 @@ final class HealthSync {
         guard HealthLog.connected, HealthLog.readWeight, !busy else { return }
         busy = true; defer { busy = false }
         let fresh = await HealthLog.fetchNewWeights()
-        var queue = HealthMath.newReadings(pending + fresh, after: HealthLog.watermark)
+        // Single newest reading only (never a queue of history); the pending slot holds at most one.
+        var queue = Array(HealthMath.newReadings(pending + fresh, after: HealthLog.watermark).suffix(1))
         // de-dupe the queue itself (same sample seen twice)
         var seen = Set<Double>(); queue = queue.filter { seen.insert($0.date.timeIntervalSince1970 * 1000 + $0.kg).inserted }
         guard !queue.isEmpty else { return }
