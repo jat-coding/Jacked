@@ -424,6 +424,7 @@ struct EditWorkoutSheet: View {
                             add: { SetCountMotion.perform { mutateSets(ei) { $0.append(.object(["weight": .number(0), "reps": .number(0), "done": .bool(true)])) } } },
                             remove: { SetCountMotion.perform { mutateSets(ei) { _ = $0.popLast() } } })
         }
+        .setCountAnimated(ex.sets.count)
         .padding(12)
         .card(fill: Theme.bg3, radius: Theme.radius)
     }

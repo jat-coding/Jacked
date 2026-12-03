@@ -383,6 +383,7 @@ struct ExerciseCard: View, Equatable {
             }
             SetCountButtons(canRemove: ex.sets.count > 1, add: tapAddSet, remove: tapRemoveSet)
         }
+        .setCountAnimated(ex.sets.count)
         .cwCard()
         .overlay(alignment: .leading) {
             if paired { RoundedRectangle(cornerRadius: 2).fill(Theme.blue).frame(width: 3).padding(.vertical, 10) }
@@ -1104,13 +1105,29 @@ struct LogThumb: View {
 /// the pair (the live workout card and the Edit Workout sheet): the same light haptic, the same press
 /// style, and the same animation for the layout and for the set row coming in or going out.
 enum SetCountMotion {
-    static let animation = Animation.easeInOut(duration: 0.22)
+    /// ONE curve and duration for the whole set add / remove: rows, card height, the button pair and
+    /// everything below the card. The PWA runs the same numbers (SET_MOTION in index.html: 220 ms,
+    /// cubic-bezier(.42,0,.58,1)); .timingCurve with these points is exactly that CSS curve.
+    static let duration = 0.22
+    #if DEBUG
+    /// JACKED_DEV_SETBTN_SLOW=<n>: stretch the duration n times so a 23 fps simulator video resolves the motion.
+    static let animation = Animation.timingCurve(0.42, 0, 0.58, 1, duration: duration * (Double(ProcessInfo.processInfo.environment["JACKED_DEV_SETBTN_SLOW"] ?? "") ?? 1))
+    #else
+    static let animation = Animation.timingCurve(0.42, 0, 0.58, 1, duration: duration)
+    #endif
     /// Symmetric: a row fades and scales in from the top edge on add and does the reverse on remove.
     static let rowTransition = AnyTransition.opacity.combined(with: .scale(scale: 0.96, anchor: .top))
     @MainActor static func perform(_ change: () -> Void) {
         Haptics.light()
         withAnimation(animation) { change() }
     }
+}
+
+extension View {
+    /// Puts a card's layout under the set-count animation whenever its set count changes, from ANY source (a tap,
+    /// the watch, a live merge), so rows, the card, the button pair and the content below can never be driven by
+    /// different transactions.
+    func setCountAnimated(_ count: Int) -> some View { animation(SetCountMotion.animation, value: count) }
 }
 
 /// The Add Set / minus Set pair. Both buttons come from one function, so label, style, size and
@@ -1120,10 +1137,14 @@ struct SetCountButtons: View {
     let add: () -> Void
     let remove: () -> Void
     var body: some View {
+        // One container: both buttons are children of this single HStack, so they share one frame, one
+        // position and one transaction; only the container is moved by the card's layout animation.
         HStack(spacing: 8) {
             button("Add Set", "plus", enabled: true, add)
             button("Remove Set", "minus", enabled: canRemove, remove)
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .animation(SetCountMotion.animation, value: canRemove)
     }
     private func button(_ title: String, _ icon: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) { Label(title, systemImage: icon) }

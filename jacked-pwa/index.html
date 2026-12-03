@@ -373,6 +373,9 @@ body.wmini-on .ab{border-bottom-color:transparent}
 .ebn{font-family:var(--fh);font-size:20px;font-weight:800;color:var(--accent);line-height:1.1}
 .shr{display:grid;grid-template-columns:28px 1fr 1fr 1fr 36px;gap:5px;margin-bottom:4px;padding:0 2px}
 .shr span{font-size:9px;color:var(--muted);text-align:center;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.setbtns{display:flex;gap:8px;margin-top:8px}
+.setbtns .btn{flex:1 1 0;transition:opacity .22s cubic-bezier(.42,0,.58,1),background .18s,border-color .18s}   /* never layout properties, so neither button can animate on its own */
+.setbtns .btn.dim{opacity:.35}
 .sr{display:grid;grid-template-columns:28px 1fr 1fr 1fr 36px;gap:5px;align-items:center;padding:6px 2px;border-bottom:1px solid var(--border)}
 .sn{font-size:11px;color:var(--muted);text-align:center;font-weight:700}
 .si{background:var(--bg4);border:1px solid var(--border);border-radius:7px;color:var(--text);text-align:center;padding:8px 2px;font-size:14px;font-weight:600;font-family:var(--fb);min-width:0}
@@ -4190,6 +4193,38 @@ function updWT() {
   const rt2=document.getElementById('resumeTimer'); if(rt2) rt2.textContent=t;
 }
 
+// ---- Add Set / - Set motion --------------------------------------------------------------
+// ONE duration and ONE curve for everything that moves when a set is added or removed: the new row fades+scales in
+// (or the old one out) from its top edge, the card grows or shrinks, the Add Set / - Set pair (one .setbtns container,
+// so they share one position) and everything below the card slide with it. The iOS app runs the same numbers
+// (SetCountMotion in ActiveWorkoutView.swift: .timingCurve(.42,0,.58,1, duration: .22)). renderWS/renderWE rebuild
+// innerHTML, so this is a FLIP: measure, change, then animate from the old geometry to the new with the Web Animations API.
+const SET_MOTION={ms:220,ease:'cubic-bezier(.42,0,.58,1)'};
+function setCountMotion(rootId,cardSel,rowSel,ei,dir,change){
+  const root=document.getElementById(rootId), card=root&&root.querySelectorAll(cardSel)[ei];
+  if(!card||!card.animate||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)){ change(); return; }
+  const slow=window.__setMotionSlow||1, opt={duration:SET_MOTION.ms*slow,easing:SET_MOTION.ease};
+  const movers=c=>{ const l=[c.querySelector('.setbtns')]; for(let n=c.nextElementSibling;n;n=n.nextElementSibling) l.push(n); return l; };
+  const top0=movers(card).map(e=>e?e.getBoundingClientRect().top:null), h0=card.getBoundingClientRect().height;
+  const rows0=card.querySelectorAll(rowSel), last=rows0[rows0.length-1];
+  const ghost=dir<0&&last?{n:last.cloneNode(true),r:last.getBoundingClientRect(),c:card.getBoundingClientRect()}:null;
+  change();
+  const card1=root.querySelectorAll(cardSel)[ei]; if(!card1) return;
+  const cs=getComputedStyle(card1), h1=card1.getBoundingClientRect().height;
+  movers(card1).forEach((e,i)=>{ if(!e||top0[i]==null) return; const dy=top0[i]-e.getBoundingClientRect().top; if(Math.abs(dy)>.5) e.animate([{transform:`translateY(${dy}px)`},{transform:'translateY(0)'}],opt); });
+  if(Math.abs(h1-h0)>.5){   // the card's own box grows/shrinks over the same duration
+    const pad=cs.boxSizing==='border-box'?0:parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);
+    card1.animate([{height:(h0-pad)+'px',overflow:'hidden'},{height:(h1-pad)+'px',overflow:'hidden'}],opt);
+  }
+  const rows1=card1.querySelectorAll(rowSel);
+  if(dir>0&&rows1.length){ const nr=rows1[rows1.length-1]; nr.style.transformOrigin='top'; nr.animate([{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'scale(1)'}],opt); }
+  else if(ghost){
+    if(getComputedStyle(card1).position==='static') card1.style.position='relative';
+    const g=ghost.n; g.style.cssText+=`;position:absolute;left:${ghost.r.left-ghost.c.left}px;top:${ghost.r.top-ghost.c.top}px;width:${ghost.r.width}px;margin:0;pointer-events:none;transform-origin:top`;
+    card1.appendChild(g);
+    g.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.96)'}],{...opt,fill:'forwards'}).onfinish=()=>g.remove();
+  }
+}
 function renderWS() {
   hydrateAWFromLib();   // cheap no-op unless an entry was saved with blank equipment (see the function)
   stampSingle(aw);   // a set's Single / Both choice is explicit from the moment it is drawn
@@ -4349,9 +4384,9 @@ function renderWS() {
           </button>
         </div>${tracking==='distance'?`<div class="cardio-pace" id="pace-${ei}-${si}" style="font-size:11px;color:var(--accent);text-align:right;padding:0 34px 6px 0">${(set.weight>0&&set.reps>0)?'Pace '+fmtPace(pacePerMile(set.weight,set.reps)):''}</div>`:''}`;
       }).join('')}
-      <div style="display:flex;gap:8px;margin-top:8px">
-        <button class="btn bg sm" style="flex:1" onclick="addSet(${ei})">+ Add Set</button>
-        ${ex.sets.length>1?`<button class="btn bg sm" onclick="removeSet(${ei})" aria-label="Remove last set">− Set</button>`:''}
+      <div class="setbtns">
+        <button class="btn bg sm" onclick="addSet(${ei})">+ Add Set</button>
+        <button class="btn bg sm${ex.sets.length>1?'':' dim'}" onclick="removeSet(${ei})" aria-label="Remove last set"${ex.sets.length>1?'':' aria-disabled="true"'}>− Set</button>
       </div>
     </div>`;
   }).join('');
@@ -4508,8 +4543,7 @@ function addSet(ei) {
   // set added mid-workout doesn't fall back to the exercise's generic default.
   const ex=aw.exercises[ei];
   if(typeof ex.single==='boolean') s.single=ex.single;
-  ex.sets.push(s);
-  renderWS();
+  setCountMotion('wSession','.eb','.sr',ei,1,()=>{ ex.sets.push(s); renderWS(); });
 }
 
 // Single / Both on one set: Single doubles that set's weight in workout volume only (see SINGLE_BOTH_IDS).
@@ -5305,7 +5339,7 @@ function metricBadgeInfo(key,tier,value,exName){
   om('achModal');
 }
 
-function removeSet(ei){ [ei]=wsAt(ei); if(aw&&aw.exercises[ei]){ const s=aw.exercises[ei].sets; if(s.length>1){ s.pop(); renderWS(); } } }
+function removeSet(ei){ [ei]=wsAt(ei); if(aw&&aw.exercises[ei]){ const s=aw.exercises[ei].sets; if(s.length>1){ setCountMotion('wSession','.eb','.sr',ei,-1,()=>{ s.pop(); renderWS(); }); } } }
 
 // Reorder modal — drag (desktop) or arrows (touch-friendly).
 function openReorder(){ if(!aw||!aw.exercises.length) return; renderReorder(); om('reorderModal'); }
@@ -6519,7 +6553,7 @@ function renderWE(){
     const exUnit=isDur?durUnit(ex):'sec';
     const c3=tr==='distance'?'Miles':isDur?DUR_UNIT_LABEL[exUnit]:tr==='reps_only'?'—':uL();
     const c4=tr==='distance'?'Min':isDur?'—':'Reps';
-    return `<div class="card-dark" style="margin-bottom:8px">
+    return `<div class="card-dark we-card" style="margin-bottom:8px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <div style="font-family:var(--fh);font-size:16px;font-weight:700;color:var(--accent);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ex.name)}</div>
         <button class="btn bd ic xs" onclick="weRemoveEx(${ei})" aria-label="Remove exercise" style="flex-shrink:0">${uic('trash',undefined,14)}</button>
@@ -6539,14 +6573,14 @@ function renderWE(){
         const inp4=isDur?`<div class="ps">—</div>`
           :tr==='distance'?`<input class="si" type="number" inputmode="decimal" min="0" step="0.01" value="${rVal}" oninput="weUpd(${ei},${si},'reps',this.value,'clock')">`
           :`<input class="si" type="number" inputmode="numeric" min="0" value="${rVal}" oninput="weUpd(${ei},${si},'reps',this.value)">`;
-        return `<div style="${gcol};margin-bottom:4px">
+        return `<div class="wer" style="${gcol};margin-bottom:4px">
           <div class="sn">${si+1}</div>${inp3}${inp4}
           <button class="sd ${s.done?'done':''}" onclick="weTogDone(${ei},${si})">${weCheck(s.done)}</button>
         </div>`;
       }).join('')}
-      <div style="display:flex;gap:8px;margin-top:8px">
-        <button class="btn bg sm" style="flex:1" onclick="weAddSet(${ei})">+ Add Set</button>
-        ${(ex.sets||[]).length>1?`<button class="btn bg sm" onclick="weRemoveSet(${ei})">− Set</button>`:''}
+      <div class="setbtns">
+        <button class="btn bg sm" onclick="weAddSet(${ei})">+ Add Set</button>
+        <button class="btn bg sm${(ex.sets||[]).length>1?'':' dim'}" onclick="weRemoveSet(${ei})"${(ex.sets||[]).length>1?'':' aria-disabled="true"'}>− Set</button>
       </div>
     </div>`;
   }).join('')||'<div style="font-size:12px;color:var(--muted);padding:8px 2px">No exercises left — saving will keep an empty workout, or delete it instead.</div>';
@@ -6556,8 +6590,8 @@ function weUpd(ei,si,f,v,conv){
   s[f] = setVal(ex,v,conv);
 }
 function weTogDone(ei,si){ const s=weDraft.exercises[ei].sets[si]; if(s){ s.done=!s.done; renderWE(); } }
-function weAddSet(ei){ const e=weDraft.exercises[ei]; (e.sets=e.sets||[]).push({weight:0,reps:0,done:true}); renderWE(); }
-function weRemoveSet(ei){ const e=weDraft.exercises[ei]; if((e.sets||[]).length>1){ e.sets.pop(); renderWE(); } }
+function weAddSet(ei){ const e=weDraft.exercises[ei]; setCountMotion('weContent','.we-card','.wer',ei,1,()=>{ (e.sets=e.sets||[]).push({weight:0,reps:0,done:true}); renderWE(); }); }
+function weRemoveSet(ei){ const e=weDraft.exercises[ei]; if((e.sets||[]).length>1){ setCountMotion('weContent','.we-card','.wer',ei,-1,()=>{ e.sets.pop(); renderWE(); }); } }
 function weRemoveEx(ei){ showConfirm('Remove this exercise from the workout?').then(ok=>{ if(!ok) return; weDraft.exercises.splice(ei,1); renderWE(); }); }
 // Adding an exercise to an already-finished workout (Mr. Roni, 2026-10-05 10:51pm: "forgot
 // to add something"). A new set here starts done:true, unlike an active workout's seedSets
