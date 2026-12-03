@@ -14,6 +14,7 @@ final class WorkoutSession: ObservableObject {
             // Live Activity request/update is ActivityKit IPC: let the tap's render commit first.
             let end = active?.restEndsAt, name = active?.name ?? "Workout"
             Task { @MainActor in RestLiveActivity.sync(endsAtMs: end, workoutName: name) }
+            WatchHandoff.sync(active)   // paired Apple Watch picks the workout up (WATCH_HANDOFF_SPEC.md)
         }
     } }
     /// awTouch (ms): when the open workout was last changed. Kept beside the workout on disk.

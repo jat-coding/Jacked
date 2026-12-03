@@ -25,6 +25,7 @@
 		5B976908274B7888FEAA66E5 /* DMSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2AE3F45C6336BFDAB985F47D /* DMSans-Regular.ttf */; };
 		5CF551676B9C5477E09BF919 /* OFL-BarlowCondensed.txt in Resources */ = {isa = PBXBuildFile; fileRef = 7D632E30A6B4FAB463F73872 /* OFL-BarlowCondensed.txt */; };
 		611D177D99866B77656B3BB0 /* DevHooks.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2D3087738D22635CB92ACC7 /* DevHooks.swift */; };
+		A1C0FFEE0000000000000001 /* WatchHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0FFEE0000000000000002 /* WatchHandoff.swift */; };
 		64B9FBD78259A3D76BF9B89E /* RestLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00D2BC627629DD8C07B452B6 /* RestLiveActivity.swift */; };
 		66252D11242E019198242770 /* Username.swift in Sources */ = {isa = PBXBuildFile; fileRef = 839EDABCDF7AA41B96FC215A /* Username.swift */; };
 		6A188260C20711F3B322FEE9 /* HistRepair.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0F1F889BB16911B97495C2 /* HistRepair.swift */; };
@@ -105,6 +106,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A1C0FFEE0000000000000002 /* WatchHandoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchHandoff.swift; sourceTree = "<group>"; };
 		00D2BC627629DD8C07B452B6 /* RestLiveActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RestLiveActivity.swift; sourceTree = "<group>"; };
 		0221DA0560DC99BDB5189717 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		028E9C5C7A29E92614F1E09F /* AppLock.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppLock.swift; sourceTree = "<group>"; };
@@ -253,6 +255,7 @@
 			isa = PBXGroup;
 			children = (
 				00D2BC627629DD8C07B452B6 /* RestLiveActivity.swift */,
+				A1C0FFEE0000000000000002 /* WatchHandoff.swift */,
 				BC16951CA1E42960E55AFC36 /* HealthLog.swift */,
 				028E9C5C7A29E92614F1E09F /* AppLock.swift */,
 				EAFA7EA39837A362C0CA221E /* WorkoutShareCard.swift */,
@@ -575,6 +578,7 @@
 				E4C7ECAB3777B68994DF6278 /* Theme.swift in Sources */,
 				DFAD9D8399ACA01EAE4DC6BF /* AuthView.swift in Sources */,
 				64B9FBD78259A3D76BF9B89E /* RestLiveActivity.swift in Sources */,
+				A1C0FFEE0000000000000001 /* WatchHandoff.swift in Sources */,
 				42C4921DDD870DCBD629A986 /* HealthLog.swift in Sources */,
 				87FF2AA5AD9D7A27F2445D5F /* AppLock.swift in Sources */,
 				A2D3E749187CBFABB89CD5E8 /* WorkoutShareCard.swift in Sources */,
