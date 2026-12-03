@@ -216,14 +216,11 @@ struct MetricsView: View {
     /// logWeight(kg): current body weight AND today's jk_bwlog entry, sorted by day.
     static func logWeight(_ kg: Double, store: BackupStore, auth: AuthStore) async -> Bool {
         guard kg > 0 else { return false }
-        return await store.edit(auth: auth) { raw in
-            raw["jk_bw"] = .number(kg)
-            var log = (raw["jk_bwlog"]?.array ?? []).compactMap(\.object)
-            let today = JackedDate.dayKey(Date())
-            if let i = log.firstIndex(where: { $0["d"]?.string == today }) { log[i]["kg"] = .number(kg) } else { log.append(["d": .string(today), "kg": .number(kg)]) }
-            log.sort { ($0["d"]?.string ?? "") < ($1["d"]?.string ?? "") }
-            raw["jk_bwlog"] = .array(log.map(JSONValue.object))
+        let ok = await store.edit(auth: auth) { raw in
+            BWLog.setTyped(kg, into: &raw)
         }
+        HealthLog.recordWeight(kg: kg)
+        return ok
     }
 }
 

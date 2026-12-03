@@ -14,6 +14,8 @@ struct JackedApp: App {
         // the app's dark surfaces (--bg3 field on --bg bar) like every other input.
         // No "Undo Typing" popup when the phone shakes between sets.
         UIApplication.shared.applicationSupportsShakeToEdit = false
+        // Apple Health: re-arm the scale-weight observer so a background wake can deliver new readings.
+        HealthLog.startWatching()
         let field = UISearchTextField.appearance(whenContainedInInstancesOf: [UISearchBar.self])
         field.backgroundColor = UIColor(red: 0x1E/255, green: 0x1E/255, blue: 0x26/255, alpha: 1)
         let nav = UINavigationBarAppearance()

@@ -479,7 +479,7 @@ final class WorkoutSession: ObservableObject {
         let endD = Date(timeIntervalSince1970: (endMs ?? Double(Self.nowMs)) / 1000)
         let startD = Date(timeIntervalSince1970: (a.startedAt > 0 ? a.startedAt : (endMs ?? Double(Self.nowMs))) / 1000)
         let isoF = ISO8601DateFormatter(); isoF.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if isoF.date(from: a.date).map({ Calendar.current.isDateInToday($0) }) ?? true { HealthLog.record(id: a.id, start: startD, end: endD) }
+        if isoF.date(from: a.date).map({ Calendar.current.isDateInToday($0) }) ?? true { HealthLog.record(id: a.id, start: startD, end: endD, bodyKg: jsNum(store.backup.raw["jk_bw"])) }
     }
 
     // MARK: routines (saveAsNewRoutine / updateRoutineFromWorkout)

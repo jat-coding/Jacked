@@ -445,7 +445,7 @@ Not changed, on purpose: the floating nav is dark glass here, solid bg2 in the P
 | Live-sync safety fixes (concurrent switches, stale positions) | cd17752, 0d281db, 9220b4a | n/a | Row 1 now exists; the merge rules these fixed are in LiveDoc.swift and parity-checked, no separate row |
 | Active workout: one chrome colour | pwa index.html `--wk` | present | #0A0A0B (the header's own sampled colour; photo read 0A0A0C) behind status strip, header, sheet, scroll, rest bar and bottom. iOS: `Theme.navBar` in ActiveWorkoutView (scroll/page/rest bar), MainTabView (sheet background, no-dim, cover overlay). PWA: `--wk` on .ab/.wmini/#restBar, page + html background while the workout page is up, theme-color. Device look not confirmed from here |
 
-iPhone-only, not in the PWA (not counted): Delete Account, Face ID lock, Apple Health write, rest
+iPhone-only, not in the PWA (not counted): Delete Account, Face ID lock, Apple Health (two ways, see below), rest
 timer Live Activity, a local notification when a rest ends (cancelled on skip / adjust / finish), screen kept awake while a workout is open, workout share card on the finish screen, 21 rotating rest-day lines.
 
 Set-check speed (iOS only, no behavior change): the open workout publishes on its own channel
@@ -499,3 +499,16 @@ Mr. Roni's photos: PWA pill about 212 of 1179 px wide and nearly the full bar he
 ## Active-workout header: Finish never truncates (2026-12-03)
 
 Mr. Roni's photo showed the iOS Finish pill cut to "Fin...". The toolbar squeezed the trailing items to make room for the title block. Finish is now check + "Finish" like the PWA (✓ Finish), fixedSize with layout priority so it keeps its full width; the X and plate buttons are fixedSize too (plate pill 44 to 40 wide); the workout title is one line and scales down to 0.6 before any button can shrink. PWA unchanged: its header is flex with a wrapping-free button row and already shows the full label. Checked by build only from Linux/Mac simulator compile; not measured on a small iPhone or at the largest Dynamic Type sizes on a device.
+
+## Apple Health, two ways (iOS only, exempt from PWA parity) 2026-12-03
+
+The PWA cannot reach HealthKit (browsers have no access to it), so this is an iOS-only feature and exempt from the "PWA and iOS aligned" rule. Google Health / Health Connect is Android-only and out of scope.
+
+- Off until Mr. Roni taps Connect Apple Health in My Profile and allows it. Then four switches: send workouts, send body weight, read body weight, read steps.
+- Writes: a finished workout (strength training) with calories burned, and a typed body weight. Calories: active energy another app or a watch logged for the workout window if any, otherwise an estimate of 5.0 MET x body kg x hours (between the Compendium values 3.5 light and 6.0 vigorous), marked as an estimate in the sample metadata. No body weight on file means no calories written.
+- Reads: body weight (smart scales save it to Health), steps shown in the profile section (today and 7 day average, not stored).
+- De-dupe: a sample is dropped on read when its source is Jacked's own bundle id or it carries the JackedOrigin metadata flag. A watermark keeps one reading from being applied twice.
+- Newest wins: weight log entries now carry a time (`t`, epoch ms) next to `d` and `kg`. Per day the later time wins, typed or scale. Older entries without `t` lose to a reading that day. The PWA ignores `t` and keeps the entry.
+- Units: Health stores kg; Jacked converts to the lb or kg setting for display (same 2.20462 constant as the rest of the app).
+- Background: an observer query plus background delivery on body mass, re-armed at launch. Best effort, iOS decides when to wake the app. With no screen loaded the readings wait in a pending list and go into the backup the next time the app opens or comes forward.
+- Code: Jacked/Features/HealthLog.swift, rules in Jacked/Data/HealthMath.swift, checked by Tests/health-check.sh.

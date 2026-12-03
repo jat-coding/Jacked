@@ -28,7 +28,13 @@ struct ProfileSheet: View {
     @State private var repMin = ""
     @State private var repMax = ""
     @State private var autoRest = true
-    @State private var healthOn = HealthLog.enabled
+    @State private var hConnected = HealthLog.connected
+    @State private var hWorkouts = HealthLog.writeWorkouts
+    @State private var hWeightOut = HealthLog.writeWeight
+    @State private var hWeightIn = HealthLog.readWeight
+    @State private var hSteps = HealthLog.readSteps
+    @State private var hStepsText: String?
+    @State private var hBusy = false
     @State private var faceOn = AppLock.enabled
     @State private var sex = "male"
     @State private var bw = ""
@@ -100,12 +106,42 @@ struct ProfileSheet: View {
                         .buttonStyle(AccentButtonStyle()).disabled(saving)
                 }
 
-                section("Health", footer: "Applies right away and belongs to this phone only. It is not part of your synced backup.") {
-                    toggleRow("Save workouts to Apple Health",
-                              "Each finished workout is written to Health as strength training. Jacked only writes, it never reads Health.",
-                              isOn: $healthOn)
-                        .disabled(!HealthLog.available)
-                        .onChange(of: healthOn) { _, on in HealthLog.enabled = on; if on { Task { await HealthLog.requestAccess() } } }
+                section("Apple Health", footer: "Applies right away and belongs to this phone only. It is not part of your synced backup. You can change what Jacked may reach any time in the Health app under Sharing, Apps, Jacked.") {
+                    VStack(alignment: .leading, spacing: 0) {
+                        if !hConnected {
+                            VStack(alignment: .leading, spacing: 10) {
+                                note("Jacked can send each finished workout, with the calories burned, and your body weight to Apple Health. It can also read your body weight (smart scales like Withings, Renpho and Eufy save it there) and your steps. Nothing is shared until you connect, and you choose each item next.")
+                                Button(hBusy ? "Connecting\u{2026}" : "Connect Apple Health") {
+                                    hBusy = true
+                                    Task { hConnected = await HealthLog.connect(); hBusy = false; await refreshSteps(); await HealthSync.shared.sync() }
+                                }
+                                .buttonStyle(AccentButtonStyle()).disabled(hBusy || !HealthLog.available)
+                                if !HealthLog.available { note("Apple Health is not available on this device.") }
+                            }
+                            .padding(14)
+                        } else {
+                            toggleRow("Send workouts to Health",
+                                      "Each finished workout goes to Health as strength training, with calories burned. Calories come from your watch when it logged them, otherwise Jacked estimates them from workout length and body weight, and marks them as an estimate.",
+                                      isOn: $hWorkouts).onChange(of: hWorkouts) { _, v in HealthLog.writeWorkouts = v }
+                            Divider().overlay(Theme.border)
+                            toggleRow("Send body weight to Health", "A weight you type in Jacked is saved to Health.",
+                                      isOn: $hWeightOut).onChange(of: hWeightOut) { _, v in HealthLog.writeWeight = v }
+                            Divider().overlay(Theme.border)
+                            toggleRow("Read body weight from Health",
+                                      "New readings from your smart scale update your weight in Jacked, in lb or kg to match your setting. If you also typed a weight the same day, the newest one wins. Weights Jacked sent to Health are never read back.",
+                                      isOn: $hWeightIn).onChange(of: hWeightIn) { _, v in
+                                          HealthLog.readWeight = v
+                                          if v { HealthLog.startWatching(); Task { await HealthSync.shared.sync() } } else { HealthLog.stopWatching() }
+                                      }
+                            Divider().overlay(Theme.border)
+                            toggleRow("Read steps from Health", hStepsText ?? "Shows your steps for today and your 7 day average here.",
+                                      isOn: $hSteps).onChange(of: hSteps) { _, v in HealthLog.readSteps = v; Task { await refreshSteps() } }
+                            Divider().overlay(Theme.border)
+                            Button("Turn off Apple Health in Jacked") { HealthLog.disconnect(); hConnected = false }
+                                .buttonStyle(GhostButtonStyle()).padding(14)
+                        }
+                    }
+                    .task { await refreshSteps() }
                 }
                 .id("thisphone")
 
@@ -351,6 +387,12 @@ struct ProfileSheet: View {
         if let b = p["birthday"]?.string, let d = Self.dayFmt.date(from: b) { hasBirthday = true; birthday = d }
     }
 
+    private func refreshSteps() async {
+        guard hConnected, hSteps, let st = await HealthLog.steps() else { hStepsText = nil; return }
+        let f = NumberFormatter(); f.numberStyle = .decimal
+        hStepsText = "Today " + (f.string(from: NSNumber(value: st.today)) ?? "\(st.today)") + " steps, 7 day average " + (f.string(from: NSNumber(value: st.avg7)) ?? "\(st.avg7)") + "."
+    }
+
     /// saveBWField() / logWeight(): a changed weight box is a weigh-in, saved on its own.
     private func saveBWField() async {
         let shownUnit = store.backup.settings.wUnit == "kg" ? "kg" : "lb"
@@ -358,13 +400,9 @@ struct ProfileSheet: View {
         guard v > 0, v != bwShown else { return }
         let kg = shownUnit == "lb" ? v / 2.20462 : v
         _ = await store.edit(auth: auth) { raw in
-            raw["jk_bw"] = .number(kg)
-            var log = (raw["jk_bwlog"]?.array ?? []).compactMap(\.object)
-            let today = JackedDate.dayKey(Date())
-            if let i = log.firstIndex(where: { $0["d"]?.string == today }) { log[i]["kg"] = .number(kg) } else { log.append(["d": .string(today), "kg": .number(kg)]) }
-            log.sort { ($0["d"]?.string ?? "") < ($1["d"]?.string ?? "") }
-            raw["jk_bwlog"] = .array(log.map(JSONValue.object))
+            BWLog.setTyped(kg, into: &raw)
         }
+        HealthLog.recordWeight(kg: kg)
         bwShown = Self.shown(kg, shownUnit); bw = WorkoutMath.jsNumberString(bwShown)
     }
 
@@ -409,14 +447,10 @@ struct ProfileSheet: View {
             p["name"] = .string(n); p["username"] = .string(code); p["code"] = .string(code); p["sex"] = .string(sx); p["birthday"] = .string(bday)
             raw["jk_prof"] = .object(p)
             if let kg = newKg {
-                raw["jk_bw"] = .number(kg)
-                var log = (raw["jk_bwlog"]?.array ?? []).compactMap(\.object)
-                let today = JackedDate.dayKey(Date())
-                if let i = log.firstIndex(where: { $0["d"]?.string == today }) { log[i]["kg"] = .number(kg) } else { log.append(["d": .string(today), "kg": .number(kg)]) }
-                log.sort { ($0["d"]?.string ?? "") < ($1["d"]?.string ?? "") }
-                raw["jk_bwlog"] = .array(log.map(JSONValue.object))
+                BWLog.setTyped(kg, into: &raw)
             }
         }
+        if let kg = newKg { HealthLog.recordWeight(kg: kg) }
         message = ok ? ("Profile saved \u{2713}", true) : ("Saved on this phone. It goes out on the next sync.", true)
         DevHooks.log("dev profile saved=\(ok)")
         if let kg = newKg { bwShown = Self.shown(kg, unit); bw = WorkoutMath.jsNumberString(bwShown) }

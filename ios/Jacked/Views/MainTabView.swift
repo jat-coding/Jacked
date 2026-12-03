@@ -154,6 +154,8 @@ struct MainTabView: View {
         }
         .onChange(of: scenePhase) { _, p in
             guard p == .active, auth.session != nil else { return }
+            HealthSync.shared.attach(store: store, auth: auth)
+            Task { await HealthSync.shared.sync() }
             session.share.becameActive()   // visibilitychange: reconcile with the other device, settle finishes made offline
             // Coming back to the app (the PWA's visibilitychange handlers): unsent changes go out
             // again (drainSync), and outside a workout the cloud copy is pulled, at most once a
@@ -179,6 +181,8 @@ struct MainTabView: View {
                 let (f, a) = (friends, auth)
                 Task { await f.refresh(auth: a) }
                 await store.start(for: code, auth: auth)
+                HealthSync.shared.attach(store: store, auth: auth)
+                await HealthSync.shared.sync()
                 await session.resolveOnLaunch(store: store, auth: auth)
                 session.share.boot()   // liveBoot: Realtime on this account's row, flush an offline finish, reconcile once
                 await catalog.load()
