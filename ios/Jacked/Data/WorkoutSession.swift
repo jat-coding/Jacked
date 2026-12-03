@@ -254,7 +254,7 @@ final class WorkoutSession: ObservableObject {
     func exercise(for c: CatalogExercise, raw: [String: JSONValue]) -> LogExercise {
         var e = LogExercise(exId: c.id, name: c.name, muscle: c.muscle, equip: c.equip, assist: c.assist, tracking: c.tracking,
                     imgUrl: c.image.map { ExerciseImages.base + $0 },
-                    sets: WorkoutMath.seedSets(exId: c.id, tracking: c.tracking, history: raw["jk_hist"]?.array ?? []))
+                    sets: WorkoutMath.seedSets(exId: c.id, tracking: c.tracking, equip: c.equip, history: raw["jk_hist"]?.array ?? []))
         // durUnit: a hold opens in the unit saved on the exercise (set when creating or editing it).
         if c.tracking == "duration",
            let u = (raw["jk_cex"]?.array ?? []).compactMap(\.object).first(where: { $0["id"]?.string == c.id })?["durUnit"]?.string,
@@ -296,16 +296,17 @@ final class WorkoutSession: ObservableObject {
     }
 
     /// setCable: Pulley / Single on a cable lift.
-    func setCable(_ ei: Int, _ v: String) {
+    func setCable(_ ei: Int, _ v: String, history: [JSONValue]) {
         guard var a = active, a.exercises.indices.contains(ei) else { return }
-        a.exercises[ei].cable = v; Haptics.light(); active = a
+        a.exercises[ei].cable = v; WorkoutMath.vReseed(&a.exercises[ei], history: history); Haptics.light(); active = a
     }
 
     /// setSingleArmEx: the Single / Both pair applies to the exercise and every set on it.
-    func setSingle(_ ei: Int, _ v: Bool) {
+    func setSingle(_ ei: Int, _ v: Bool, history: [JSONValue]) {
         guard var a = active, a.exercises.indices.contains(ei) else { return }
         a.exercises[ei].single = v; Haptics.light()
         for j in a.exercises[ei].sets.indices { a.exercises[ei].sets[j].single = v }
+        WorkoutMath.vReseed(&a.exercises[ei], history: history)
         active = a
     }
 
@@ -313,7 +314,11 @@ final class WorkoutSession: ObservableObject {
     func setDurUnit(_ ei: Int, _ u: String) { if active?.exercises.indices.contains(ei) == true { active!.exercises[ei].durUnit = u } }
 
     /// setBWMode: Bodyweight / + Added / - Assist.
-    func setBWMode(_ ei: Int, _ m: String) { if active?.exercises.indices.contains(ei) == true { active!.exercises[ei].bwMode = m } }
+    func setBWMode(_ ei: Int, _ m: String, history: [JSONValue]) {
+        guard active?.exercises.indices.contains(ei) == true else { return }
+        active!.exercises[ei].bwMode = m
+        WorkoutMath.vReseed(&active!.exercises[ei], history: history)
+    }
 
     // MARK: supersets + order (tapSuperset / unlinkSuperset / reorder)
 

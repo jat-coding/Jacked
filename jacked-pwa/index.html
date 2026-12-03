@@ -4483,6 +4483,7 @@ function setSuggestion(ex,si){
 function togSet(ei,si) {
   if (!aw) return;
   [ei,si]=wsAt(ei,si); if(ei<0||si<0) return;
+  { const ae=document.activeElement; if(ae&&ae.blur&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')) ae.blur(); }   // checking a set drops the keypad (and any shake-to-undo target)
   const ex=aw.exercises[ei], set=ex.sets[si];
   set.done=!set.done;
   haptic(set.done?'medium':'light');   // first thing, before the suggestion/PR work below

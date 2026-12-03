@@ -341,16 +341,16 @@ struct ExerciseCard: View, Equatable {
                 }
             }
             if ex.equip.lowercased().contains("cable") {
-                OptionRow(label: "Cable", options: [("Pulley", "pulley"), ("Single", "single")], selected: ex.cable ?? "pulley") { session.setCable(ei, $0) }
+                OptionRow(label: "Cable", options: [("Pulley", "pulley"), ("Single", "single")], selected: ex.cable ?? "pulley") { session.setCable(ei, $0, history: store.backup.raw["jk_hist"]?.array ?? []) }
             }
             if PWATables.SINGLE_BOTH_IDS.contains(ex.exId) && ex.tracking == "weight_reps" {
                 OptionRow(label: "Arm", options: [("Single", true), ("Both", false)], selected: WorkoutMath.exSingleUI(ex)) {
-                    session.setSingle(ei, $0)
+                    session.setSingle(ei, $0, history: store.backup.raw["jk_hist"]?.array ?? [])
                 }
             }
             if WorkoutMath.bwCapable(ex) {
                 OptionRow(label: "Load", options: [("Bodyweight", "body"), ("+ Added", "added"), ("− Assist", "assist")],
-                          selected: WorkoutMath.bwMode(ex)) { session.setBWMode(ei, $0) }
+                          selected: WorkoutMath.bwMode(ex)) { session.setBWMode(ei, $0, history: store.backup.raw["jk_hist"]?.array ?? []) }
             }
             if ex.tracking == "duration" {
                 OptionRow(label: "Unit", options: [("Sec", "sec"), ("Min", "min"), ("Hr", "hr")], selected: WorkoutMath.durUnit(ex)) {
@@ -458,12 +458,12 @@ struct ExerciseCard: View, Equatable {
     private var prLine: String? {
         let raw = store.backup.raw
         if WorkoutMath.isCardio(ex) {
-            guard let c = raw["jk_cardioPR"]?[ex.exId]?.object, jsNum(c["time"]) > 0 else { return "No cardio PR yet" }
+            guard let c = raw["jk_cardioPR"]?[WorkoutMath.vId(ex)]?.object, jsNum(c["time"]) > 0 else { return "No cardio PR yet" }
             let longest = jsNum(c["maxDist"])
             return "Best \(WorkoutMath.fmtPace(WorkoutMath.pacePerMile(jsNum(c["dist"]), jsNum(c["time"]))))"
                 + (longest > 0 ? " · Longest \(WorkoutMath.n(longest)) mi" : "")
         }
-        let pr = raw["jk_prs"]?[ex.exId]?.object, sug = raw["jk_prSug"]?[ex.exId]?.object
+        let pr = raw["jk_prs"]?[WorkoutMath.vId(ex)]?.object, sug = raw["jk_prSug"]?[WorkoutMath.vId(ex)]?.object
         var t = pr.map { "PR: \(dW($0["weight"]))\(settings.unitLabel) × \(WorkoutMath.n(jsNum($0["reps"])))" } ?? "No PR yet"
         if WorkoutMath.isWT(ex), let sug, WorkoutMath.prE1rm(sug) > jsNum(pr?["weight"]) + WorkoutMath.sugEps {
             t += " · Suggested \(WorkoutMath.n((settings.display(WorkoutMath.prE1rm(sug)) * 10).rounded() / 10))\(settings.unitLabel)"
@@ -535,6 +535,8 @@ struct SetRow: View, Equatable {
                 // autosave, other rows' re-render) runs after the tap has been drawn.
                 let target = !shownDone
                 if target { Haptics.medium() } else { Haptics.light() }
+                // Checking a set drops the keypad: no focused field left for shake-to-undo to act on.
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                 localDone = target
                 let raw = store.backup.raw, ei = ei, si = si, settings = settings
                 DispatchQueue.main.async { session.toggle(ei, si, raw: raw, settings: settings, to: target) }
