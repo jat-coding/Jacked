@@ -16,6 +16,7 @@ struct MetricsView: View {
     @State private var devBadge: Badge?
 
     var body: some View {
+        let _ = Perf.hit("Metrics")
         let raw = store.backup.raw
         let m = MetricsMath(raw: raw, lib: ExLib(db: catalog.db, raw: raw))
         let sraw = raw["jk_settings"]?.object ?? [:]
@@ -25,9 +26,6 @@ struct MetricsView: View {
           ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    PageHeader(title: "Metrics") {
-                        Button("Reorder") { showOrder = true }.buttonStyle(HeaderPillStyle())
-                    }
                     ForEach(cards, id: \.self) { id in
                         VStack(alignment: .leading, spacing: 0) {
                             HStack(alignment: .top) {
@@ -43,7 +41,10 @@ struct MetricsView: View {
                         .cwCard().id(id)
                     }
                 }
-                .padding(.horizontal, 16).padding(.bottom, 30)
+                .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 30)
+            }
+            .pinnedPageHeader("Metrics") {
+                Button("Reorder") { showOrder = true }.buttonStyle(HeaderPillStyle())
             }
             .task {
                 #if DEBUG
@@ -56,7 +57,7 @@ struct MetricsView: View {
           }
             .background(Theme.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
-        }
+        }.blackNavBar()
         .sheet(isPresented: $showOrder) { CardOrderSheet().popup() }
         .sheet(item: $recap) { RecapSheet(r: $0, settings: store.backup.settings).popup() }
         .sheet(isPresented: $showScoring) { MuscleScoringSheet(sex: m.sex).popup() }
@@ -86,6 +87,7 @@ struct MetricsView: View {
             // Unstructured, like the buttons: a view's own .task is cancelled with the view, and its write with it.
             let (st, au) = (store, auth)
             if let kg = DevHooks.logWeight { Task { DevHooks.log("dev weight logged=\(await Self.logWeight(kg, store: st, auth: au))") } }
+            if DevHooks.open == "order" { showOrder = true }
             if let o = DevHooks.cardOrder {
                 _ = await st.edit(auth: au) { raw in
                     var s = raw["jk_settings"]?.object ?? [:]
@@ -226,14 +228,15 @@ struct MetricsView: View {
 }
 
 /// `.sc` / `.sv` / `.sl`: dark tile, teal condensed number, small uppercase label, left-aligned.
+/// `centered` is the workout detail / finish summary variant (Mr. Roni: PWA look, but centred).
 struct StatTile: View {
-    let v: String; let l: String; var size: CGFloat = 26; var color: Color = Theme.accent
+    let v: String; let l: String; var size: CGFloat = 26; var color: Color = Theme.accent; var centered = false
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: centered ? .center : .leading, spacing: 1) {
             Text(v).font(Theme.heading(size, .extraBold)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
             Text(l.uppercased()).font(Theme.body(10, .semibold)).tracking(0.5).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.7)
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+        .frame(maxWidth: .infinity, alignment: centered ? .center : .leading).padding(12)
         .background(Theme.well, in: RoundedRectangle(cornerRadius: Theme.radiusTile))
     }
 }
@@ -419,27 +422,26 @@ private struct CardOrderSheet: View {
         NavigationStack {
             List {
                 Section {
-                    ForEach(ids, id: \.self) { Text(MetricsMath.cardTitles[$0] ?? $0).font(Theme.body(14, .semibold)) }
+                    ForEach(ids, id: \.self) { Text(MetricsMath.cardTitles[$0] ?? $0).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text) }
                         .onMove { ids.move(fromOffsets: $0, toOffset: $1); save() }
-                        .listRowBackground(Theme.bg3)
+                        .sheetRowCard()
                 }
                 if !hidden.isEmpty {
-                    Section("Hidden sections") {
+                    Section {
                         ForEach(hidden, id: \.self) { id in
                             Button("+ " + (MetricsMath.cardTitles[id] ?? id)) {
                                 Task { await MetricsView.toggleCard(id, store: store, auth: auth); reload() }
                             }
                             .foregroundStyle(Theme.accent)
                         }
-                        .listRowBackground(Theme.bg3)
-                    }
+                        .sheetRowCard()
+                    } header: { SheetSectionTitle(text: "Hidden sections") }
                 }
             }
             .environment(\.editMode, .constant(.active))
-            .scrollContentBackground(.hidden).background(Theme.bg2)
-            .navigationTitle("Reorder Sections").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        }
+            .sheetList()
+            .sheetScreen("Reorder Sections") { SheetButton(title: "Done", primary: true) { dismiss() } }
+        }.blackNavBar()
         .onAppear(perform: reload)
     }
     private func reload() {

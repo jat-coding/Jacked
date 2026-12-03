@@ -9,7 +9,7 @@ db="${EXERCISES_JSON:-/tmp/exercises.json}"
 [ -s "$db" ] || curl -fsS -o "$db" https://qehlrwnumrjktujidabz.supabase.co/storage/v1/object/public/exercise-images/exercises.json
 node "$here/import-gen.mjs" "${PARITY_N:-300}" "$db"
 files=("$src/Data/JSONValue.swift" "$src/Data/HomeMath.swift" "$src/Data/Backup.swift" "$src/Data/PWATables.swift" "$src/Data/WorkoutLog.swift"
-  "$src/Data/LibraryMath.swift" "$src/Data/ExerciseCatalog.swift" "$src/Data/MetricsMath.swift" "$src/Data/PRReplay.swift" "$src/Data/BackupMerge.swift"
+  "$src/Data/LibraryMath.swift" "$src/Data/ExerciseCatalog.swift" "$src/Data/MetricsMath.swift" "$src/Data/SuggestMath.swift" "$src/Data/Curated.swift" "$src/Data/PRReplay.swift" "$src/Data/BackupMerge.swift"
   "$src/Data/HistRepair.swift" "$src/Data/BadgeMath.swift" "$src/Data/BadgeTables.swift" "$src/Data/FriendsMath.swift" "$src/Data/ImportMath.swift" "$src/Backend/SupabaseConfig.swift" "$here/ImportMain.swift")
 mac="${MAC_SSH:-/home/roni/agent/scripts/broker/mac-ssh}"; host=sire@jacostas-macbook-pro.tail2df36b.ts.net
 ssh_="ssh -i $HOME/.ssh/id_ed25519_mac -o BatchMode=yes -o ConnectTimeout=10 -o IdentitiesOnly=yes"

@@ -8,14 +8,21 @@ struct MainTabView: View {
     @StateObject private var catalog = ExerciseCatalog()
     @StateObject private var friends = FriendsStore()
     @State private var barH: CGFloat = 40
+    /// Measured height of the floating bottom stack (resume bar spacer + capsule); tab scroll content is inset by it.
+    @State private var stackH: CGFloat = 0
+    @State private var bottomSafe: CGFloat = 0
     @State private var tab: Tab = Tab(rawValue: DevHooks.tab ?? "") ?? .home
+    @ObservedObject private var invite = InviteLink.shared
     @Environment(\.scenePhase) private var scenePhase
     /// PULL ON FOCUS throttle (_lastFocusPull): at most one cloud pull a minute.
     @State private var lastFocusPull = Date.distantPast
+    /// Hidden on-device bench (long-press the version line in Profile).
+    @StateObject private var deviceBench = DeviceBench()
 
     enum Tab: String, Hashable { case routines, library, home, metrics, friends }
 
     var body: some View {
+        let _ = Perf.hit("MainTabView")
         TabView(selection: $tab) {
             RoutinesView().toolbar(.hidden, for: .tabBar).tag(Tab.routines)
             LibraryView().toolbar(.hidden, for: .tabBar).tag(Tab.library)
@@ -23,11 +30,19 @@ struct MainTabView: View {
             MetricsView().toolbar(.hidden, for: .tabBar).tag(Tab.metrics)
             FriendsView().toolbar(.hidden, for: .tabBar).tag(Tab.friends)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        // Tab content runs full-bleed under the floating stack (like the PWA); each ScrollView's content margin
+        // is the stack height minus the home-indicator inset it already clears, so the last row ends just above it.
+        .contentMargins(.bottom, max(0, stackH - bottomSafe), for: .scrollContent)
+        .contentMargins(.bottom, max(0, stackH - bottomSafe), for: .scrollIndicators)
+        .background(GeometryReader { g in Color.clear.onAppear { bottomSafe = g.safeAreaInsets.bottom }.onChange(of: g.safeAreaInsets.bottom) { _, v in bottomSafe = v } })
+        .overlay(alignment: .bottom) {
             // The resume bar is an overlay on the capsule, not part of the inset: overlays add no layout
             // height, so the tab bar sits at the same y with or without an open workout. The bar's bottom
             // edge is lifted by its own measured height so it floats just above the capsule.
             VStack(spacing: 0) {
+            // #restBar floats over every page while resting (the PWA's restTick); on the workout screen itself
+            // the workout's own copy shows instead, so this one hides while that sheet is up.
+            GlobalRestBar(live: session.live)
             // Reserve the resume bar's height so list content ends above it instead of sliding under it.
             if session.active != nil && !session.presented { Color.clear.frame(height: barH + 8) }
             NavCapsule(tab: $tab, requests: friends.friends.filter(\.pending).count)
@@ -48,38 +63,76 @@ struct MainTabView: View {
                     }
                 }
             }
-            // Solid floor under the return bar + tab bar: lists end at its top edge instead of scrolling behind it.
-            .background(Theme.bg.ignoresSafeArea(edges: .bottom))
+            .background(GeometryReader { g in Color.clear.preference(key: BottomStackHKey.self, value: g.size.height) })
         }
+        .onPreferenceChange(BottomStackHKey.self) { stackH = $0 }
         .ignoresSafeArea(.keyboard)
+        .overlay { GoldEdgeGlow() }
         .overlay(alignment: .top) { ToastView(text: $session.toast) }
-        .confirmationDialog("Resume your unfinished workout?", isPresented: $session.askResume, titleVisibility: .visible) {
-            Button("Resume") { session.presented = true }
-            Button("Discard", role: .destructive) { Haptics.warning(); session.cancel() }
-        }   // outside the inset: the keyboard never lifts the tab bar (or the screens under it)
+        .overlay {
+            // D078: the app's own confirm card (teal Resume), not the grey system action sheet.
+            if session.askResume {
+                ConfirmCard(title: "Resume your unfinished workout?", message: "You left a workout open. Pick it up where you stopped, or throw it away.") {
+                    Button("Resume") { session.askResume = false; session.presented = true }.buttonStyle(AccentButtonStyle())
+                    Button("Discard") { Haptics.warning(); session.cancel() }.buttonStyle(DestructiveGhostButtonStyle())
+                }
+                .zIndex(10)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: session.askResume)   // outside the inset: the keyboard never lifts the tab bar (or the screens under it)
+        .onChange(of: invite.pending, initial: true) { _, c in if c != nil { tab = .friends } }   // sp('leaderboard') for an invite link
         .onReceive(NotificationCenter.default.publisher(for: .jackedOpenTab)) { n in
             if let t = (n.object as? String).flatMap(Tab.init(rawValue:)) { tab = t }
         }
         .sheet(isPresented: $session.presented) {
-            ActiveWorkoutView()
+            ActiveWorkoutView(live: session.live)
                 .environmentObject(auth).environmentObject(store).environmentObject(session).environmentObject(catalog)
                 .preferredColorScheme(.dark)
-                .presentationDetents([.large]).popup()   // minimize = swipe down; the workout lives in WorkoutSession, nothing is lost
+                .presentationDetents([.large]).popup().presentationBackground(Theme.bg)   // minimize = swipe down; the workout lives in WorkoutSession, nothing is lost
         }
         .confirmationDialog(busyPrompt, isPresented: Binding(get: { session.busyStart != nil }, set: { if !$0 { session.busyStart = nil } }),
                             titleVisibility: .visible) {
             Button("Discard & start", role: .destructive) { Haptics.warning(); let f = session.busyStart; session.busyStart = nil; f?() }
             Button("Keep it", role: .cancel) { session.busyStart = nil }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .jackedDeviceBench)) { _ in
+            let (st, se, ca) = (store, session, catalog)
+            Task { await deviceBench.run(store: st, session: se, catalog: ca) { t in withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) { tab = t } } }
+        }
+        .overlay(alignment: .top) {
+            if let s = deviceBench.status {
+                Text(s + " \u{2014} please don't touch the screen").font(Theme.body(12, .bold)).foregroundStyle(Theme.onAccent)
+                    .padding(.horizontal, 12).padding(.vertical, 6).background(Theme.accent, in: Capsule()).padding(.top, 4).allowsHitTesting(false)
+            }
+        }
+        .sheet(item: $deviceBench.report) { r in DeviceBenchReportSheet(report: r) }
         .sheet(item: $session.summary) { s in
             FinishSummarySheet(s: s)
                 .environmentObject(auth).environmentObject(store).environmentObject(session).environmentObject(catalog)
-                .popup()
+                .floatingCardSheet()
         }
+        .modifier(LivePromptModifier(live: session.share))
         .environmentObject(store)
         .environmentObject(session)
         .environmentObject(catalog)
         .environmentObject(friends)
+        .task {
+            #if DEBUG
+            if let dy = DevHooks.scroll {
+                try? await Task.sleep(nanoseconds: 9_000_000_000)
+                @MainActor func scrollViews(_ v: UIView) -> [UIScrollView] {
+                    var out = (v as? UIScrollView).map { [$0] } ?? []
+                    for c in v.subviews { out += scrollViews(c) }
+                    return out
+                }
+                let win = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+                let onScreen = win.map(scrollViews)?.filter { $0.window != nil && $0.convert($0.bounds, to: nil).intersects(UIScreen.main.bounds) && $0.contentSize.height > $0.bounds.height } ?? []
+                if let sv = onScreen.max(by: { $0.contentSize.height < $1.contentSize.height }) {
+                    sv.setContentOffset(CGPoint(x: 0, y: -sv.adjustedContentInset.top + dy), animated: false)
+                }
+            }
+            #endif
+        }
         .task(id: "\(store.updatedAt ?? "")|\(catalog.db.count)|\(store.backup.history.count)") {
             // syncMe(): publish this phone's stats for friends' boards once the server copy and the
             // exercise library are in, and again after every landed save (FriendsStore skips no-ops).
@@ -88,8 +141,16 @@ struct MainTabView: View {
             let (f, a, cols) = (friends, auth, m.publishColumns(badges: m.computeBadges().list))
             Task { await f.publish(cols, auth: a) }
         }
+        .task(id: "gold|\(store.updatedAt ?? "")|\(catalog.db.count)|\(store.backup.history.count)") {
+            // computeBadges flips data-jacked in the PWA: the gold look follows the Jacked badge, re-checked on every landed save.
+            guard let code = auth.session?.code, store.loadedCode == code, !catalog.db.isEmpty else { return }
+            let raw = store.backup.raw
+            if let g = DevHooks.gold { GoldState.shared.preview(g); return }
+            GoldState.shared.set(MetricsMath(raw: raw, lib: ExLib(db: catalog.db, raw: raw)).computeBadges().list.last { $0.name == "Jacked" }?.earned ?? false)
+        }
         .onChange(of: scenePhase) { _, p in
             guard p == .active, auth.session != nil else { return }
+            session.share.becameActive()   // visibilitychange: reconcile with the other device, settle finishes made offline
             // Coming back to the app (the PWA's visibilitychange handlers): unsent changes go out
             // again (drainSync), and outside a workout the cloud copy is pulled, at most once a
             // minute, so a workout logged on the watch or the web shows up (PULL ON FOCUS).
@@ -102,9 +163,11 @@ struct MainTabView: View {
                 lastFocusPull = Date()
                 Task { await store.refresh(auth: auth) }
             }
-            if tab == .friends { Task { await friends.refresh(auth: auth) } }
+            // Every return to the front refreshes friends so the icon badge stays current (not only on the tab).
+            Task { await friends.refresh(auth: auth) }
         }
         .task(id: auth.session?.code) {
+            session.share.attach(session: session, store: store, auth: auth, catalog: catalog)
             if let code = auth.session?.code {
                 session.load(code: code)
                 // onAuthed: friends + request dot ready before the Friends tab is ever opened.
@@ -113,11 +176,22 @@ struct MainTabView: View {
                 Task { await f.refresh(auth: a) }
                 await store.start(for: code, auth: auth)
                 await session.resolveOnLaunch(store: store, auth: auth)
+                session.share.boot()   // liveBoot: Realtime on this account's row, flush an offline finish, reconcile once
                 await catalog.load()
                 await runDevLog()
-            }
+                if let n = DevHooks.fakeBadge { try? await Task.sleep(nanoseconds: 5_000_000_000); AppBadge.set(n) }
+                #if DEBUG
+                if DevHooks.tapBench { await runTapBench() }
+                if DevHooks.appBench { await runAppBench() }
+                #endif
+            } else { session.share.shutdown() }
         }
     }
+}
+
+private struct BottomStackHKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 extension MainTabView {
@@ -204,6 +278,7 @@ struct PlaceholderTab: View {
 
 /// `.ph` / `.pt`: the big condensed page title at the top of every tab.
 struct PageHeader<Trailing: View>: View {
+    @ObservedObject private var gold = GoldState.shared
     let title: String
     /// Only Home's "JACKED." carries the teal dot (index.html:744); every other tab title is plain.
     var accentDot = false
@@ -211,14 +286,30 @@ struct PageHeader<Trailing: View>: View {
 
     var body: some View {
         HStack {
-            (Text(title) + Text(accentDot ? "." : "").foregroundColor(Theme.accent))
+            // Held Jacked: the whole title incl. the dot is shimmering gold (`.pt` / `.pt span`).
+            (Text(title) + Text(accentDot ? "." : "").foregroundColor(gold.held ? Theme.gold : Theme.accent))
                 .font(Theme.heading(36, .black))
                 .tracking(1)
                 .foregroundStyle(Theme.text)
+                .titleGoldShimmer()
             Spacer()
             trailing()
         }
         .frame(height: 62)
+    }
+}
+
+extension View {
+    /// PWA `.ph{position:sticky;top:0}`: the page title row (and its trailing button / avatar) stays pinned at the top
+    /// of the tab while the content scrolls beneath it. Fixed 62pt row under the status bar on an opaque Theme.bg band
+    /// (the PWA's header is flat --bg, no blur), identical on every tab. Apply to the tab's ScrollView.
+    func pinnedPageHeader<T: View>(_ title: String, accentDot: Bool = false, @ViewBuilder trailing: @escaping () -> T) -> some View {
+        safeAreaInset(edge: .top, spacing: 0) {
+            PageHeader(title: title, accentDot: accentDot, trailing: trailing)
+                .padding(.horizontal, 16)
+                .frame(maxWidth: .infinity)
+                .background(Theme.bg.ignoresSafeArea(edges: .top))
+        }
     }
 }
 
@@ -259,6 +350,7 @@ struct BlockTitle: View {
 /// #1a1a21 -> #131318, 20pt radius, no border, a 1px top highlight and a deep drop shadow.
 /// Pass `fill` for a flat inner card (stat well, list row) instead; those keep a 1px border.
 struct CardBackground: ViewModifier {
+    @ObservedObject private var gold = GoldState.shared
     var fill: Color? = nil
     var radius: CGFloat = Theme.radiusCard
     func body(content: Content) -> some View {
@@ -274,6 +366,8 @@ struct CardBackground: ViewModifier {
                         .shadow(color: .black.opacity(0.55), radius: 15, x: 0, y: 12)
                 )
                 .overlay(shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(0.05), .clear], startPoint: .top, endPoint: .center), lineWidth: 1))
+                // :root[data-jacked] .sec/.cw/...: gold outline inside the radius, adds no layout.
+                .overlay { if gold.held { shape.strokeBorder(Color(hex: 0xFFD700).opacity(0.5), lineWidth: 1.5) } }
         }
     }
 }
@@ -290,6 +384,7 @@ extension View {
 /// The PWA's floating bottom nav: a frosted capsule (nav, index.html:99/535), five buttons, and a teal pill
 /// (#navInd) that glides to the selected one. Icons 20pt, labels 9pt semibold uppercase.
 struct NavCapsule: View {
+    @ObservedObject private var gold = GoldState.shared
     @Binding var tab: MainTabView.Tab
     let requests: Int
     @Namespace private var ind
@@ -301,26 +396,32 @@ struct NavCapsule: View {
         HStack(spacing: 0) {
             ForEach(items, id: \.0) { it in
                 let on = tab == it.0
+                let hue = gold.held ? Theme.gold : Theme.accent   // :root[data-jacked] .nb.active / #navInd
                 Button { Haptics.light(); withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) { tab = it.0 } } label: {
                     VStack(spacing: 3) {
-                        JIcon(it.1, 20).shadow(color: on ? Theme.accent.opacity(0.7) : .clear, radius: 5)
+                        JIcon(it.1, 20).shadow(color: on ? hue.opacity(0.7) : .clear, radius: gold.held ? 9 : 5)
                         Text(it.2.uppercased()).font(Theme.body(9, .semibold)).tracking(0.3).lineLimit(1)
                     }
-                    .foregroundStyle(on ? Theme.accent : Theme.muted)
+                    .foregroundStyle(on ? hue : Theme.muted)
                     .padding(.top, 8).padding(.bottom, 7).frame(maxWidth: .infinity)
                     .background {
-                        // iPhone-style selection: a smaller, softer pill that slides on a spring. It is inset from the
-                        // button on every side so it reads as a highlight behind the icon, not a second capsule.
+                        // Same as the PWA's #navInd: fills the whole button (no inset), radius 24, so the pill is as wide
+                        // and as tall as the tab. Teal .16 fill with a .28 teal inner border.
                         if on {
-                            Capsule().fill(Theme.accent.opacity(0.12))
-                                .padding(.horizontal, 7).padding(.vertical, 3)
+                            RoundedRectangle(cornerRadius: 24, style: .circular).fill(hue.opacity(0.16))
+                                .overlay { RoundedRectangle(cornerRadius: 24, style: .circular).strokeBorder(gold.held ? Theme.gold.opacity(0.5) : hue.opacity(0.28), lineWidth: 1) }
                                 .matchedGeometryEffect(id: "ind", in: ind)
                         }
                     }
                     .overlay(alignment: .top) {
                         if it.0 == .friends && requests > 0 {
-                            Circle().fill(Theme.alert).frame(width: 8, height: 8)
-                                .overlay(Circle().stroke(Theme.bg, lineWidth: 2)).offset(x: 12, y: 5)
+                            Text(requests > 99 ? "99+" : "\(requests)")
+                                .font(.system(size: 10, weight: .heavy)).foregroundStyle(.white)
+                                .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16)
+                                .background(Theme.alert, in: Capsule())
+                                .overlay(Capsule().stroke(Theme.bg, lineWidth: 2))
+                                .offset(x: 14, y: 2)
+                                .accessibilityLabel("\(requests) friend requests")
                         }
                     }
                     .contentShape(Capsule())
@@ -330,11 +431,112 @@ struct NavCapsule: View {
             }
         }
         .padding(5)
-        .background(.ultraThinMaterial, in: Capsule())
+        // PWA nav: rgba(22,22,30,.62) fill + 1px rgba(255,255,255,.12) border. Solid sampled values, no system
+        // material: the blur picked up warm content behind the bar and read brownish (Mr. Roni, 2026-11-30).
+        .background(Theme.glassFill, in: Capsule())
         .environment(\.colorScheme, .dark)
-        .background(Color.black.opacity(0.6), in: Capsule())   // near-black tint: dark frosted glass, no blue-grey
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 1))
+        .overlay(Capsule().strokeBorder(gold.held ? Theme.gold.opacity(0.5) : Theme.glassBorder, lineWidth: 1))
         .shadow(color: .black.opacity(0.6), radius: 15, x: 0, y: 10)
         .padding(.horizontal, 12).padding(.bottom, 4)
     }
 }
+
+#if DEBUG
+import QuartzCore
+extension MainTabView {
+    /// JACKED_DEV_TAPBENCH=1: a 6 x 4 workout, then every set's check is tapped the way SetRow's button does it
+    /// (the deferred session.toggle). Prints the main-thread time of the toggle itself, the time until the last
+    /// runloop turn that still rendered anything, and body evaluations per view type.
+    func runTapBench() async {
+        guard store.loadedCode != nil else { return }
+        if session.active != nil { session.cancel() }
+        let raw = store.backup.raw
+        let cats = catalog.all(custom: raw).filter { $0.tracking == "weight_reps" && !$0.name.isEmpty }.prefix(6)
+        session.startEmpty()
+        for c in cats { session.add(c, raw: raw) }
+        for ei in 0..<(session.active?.exercises.count ?? 0) { while (session.active?.exercises[ei].sets.count ?? 0) < 4 { session.addSet(ei) } }
+        session.presented = true
+        try? await Task.sleep(nanoseconds: 3_000_000_000)
+        DevHooks.log("tapbench: \((raw["jk_hist"]?.array ?? []).count) history workouts, \(session.active?.exercises.count ?? 0) exercises")
+        var lastRender: CFAbsoluteTime = 0
+        let obs = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, Int.max) { _, _ in
+            if Perf.total > 0 { lastRender = CFAbsoluteTimeGetCurrent(); Perf.total = 0 }
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), obs, .commonModes)
+        var rows: [(sync: Double, frame: Double, counts: [String: Int])] = []
+        var ei = 0, si = 0
+        let nEx = session.active?.exercises.count ?? 0
+        for k in 0..<(nEx * 4) {
+            ei = k / 4; si = k % 4
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            Perf.reset(); lastRender = 0
+            let t0 = CFAbsoluteTimeGetCurrent()
+            let s = store.backup.settings
+            session.toggle(ei, si, raw: store.backup.raw, settings: s, to: true)
+            let t1 = CFAbsoluteTimeGetCurrent()
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            rows.append(((t1 - t0) * 1000, lastRender > 0 ? (lastRender - t0) * 1000 : -1, Perf.counts))
+            DevHooks.log(String(format: "tapbench tap %d: toggle() %.1f ms, tap-to-last-render %.1f ms | bodies %@", k, (t1 - t0) * 1000, lastRender > 0 ? (lastRender - t0) * 1000 : -1, Perf.counts.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")))
+        }
+        CFRunLoopRemoveObserver(CFRunLoopGetMain(), obs, .commonModes)
+        let syncs = rows.map(\.sync).sorted(), frames = rows.map(\.frame).sorted()
+        DevHooks.log(String(format: "tapbench SUMMARY n=%d toggle() median %.1f max %.1f ms; tap-to-last-render median %.1f max %.1f ms",
+                            rows.count, syncs[syncs.count / 2], syncs.last ?? 0, frames[frames.count / 2], frames.last ?? 0))
+    }
+}
+#endif
+
+#if DEBUG
+extension MainTabView {
+    /// JACKED_DEV_APPBENCH=1: app-wide responsiveness. Phase A idle (nothing open), B idle with a minimized workout open,
+    /// C tab-switch taps through NavCapsule's own state change, with and without that workout. Reports main-thread stalls
+    /// over 50 ms, main-queue latency, and tap-to-last-render per tap.
+    func runAppBench() async {
+        guard store.loadedCode != nil else { return }
+        HangWatch.start()
+        if session.active != nil { session.cancel() }
+        DevHooks.log("appbench: \((store.backup.raw["jk_hist"]?.array ?? []).count) history workouts")
+        var lastRender: CFAbsoluteTime = 0
+        let obs = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, Int.max) { _, _ in
+            if Perf.total > 0 { lastRender = CFAbsoluteTimeGetCurrent(); Perf.total = 0 }
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), obs, .commonModes)
+        func idle(_ label: String, secs: Double) async {
+            let m = HangWatch.mark(); Perf.reset()
+            try? await Task.sleep(nanoseconds: UInt64(secs * 1e9))
+            DevHooks.log("appbench idle \(label) \(Int(secs))s: \(HangWatch.summary(since: m)) | bodies \(Perf.counts.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " "))")
+        }
+        func switches(_ label: String) async {
+            let order: [Tab] = [.routines, .library, .metrics, .friends, .home, .metrics, .routines, .home, .library, .friends, .home, .routines]
+            var ms: [Double] = []; let m = HangWatch.mark()
+            for t in order {
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                Perf.reset(); lastRender = 0
+                let t0 = CFAbsoluteTimeGetCurrent()
+                withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) { tab = t }   // exactly NavCapsule's handler
+                let t1 = CFAbsoluteTimeGetCurrent()
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                ms.append(lastRender > 0 ? (lastRender - t0) * 1000 : -1)
+                DevHooks.log(String(format: "appbench %@ switch->%@: handler %.1f ms, tap-to-last-render %.1f ms | bodies %@", label, t.rawValue, (t1 - t0) * 1000, ms.last!, Perf.counts.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")))
+            }
+            let s = ms.sorted()
+            DevHooks.log(String(format: "appbench SUMMARY %@ switches n=%d tap-to-last-render median %.1f max %.1f ms | %@", label, s.count, s[s.count / 2], s.last ?? 0, HangWatch.summary(since: m)))
+        }
+        tab = .home
+        await idle("no workout", secs: 6)
+        await switches("no-workout")
+        session.startEmpty()
+        let raw = store.backup.raw
+        for c in catalog.all(custom: raw).filter({ $0.tracking == "weight_reps" && !$0.name.isEmpty }).prefix(6) { session.add(c, raw: raw) }
+        for ei in 0..<(session.active?.exercises.count ?? 0) { while (session.active?.exercises[ei].sets.count ?? 0) < 4 { session.addSet(ei) } }
+        session.presented = false
+        tab = .home
+        try? await Task.sleep(nanoseconds: 2_000_000_000)
+        await idle("minimized workout", secs: 6)
+        await switches("minimized-workout")
+        CFRunLoopRemoveObserver(CFRunLoopGetMain(), obs, .commonModes)
+        session.cancel()
+        DevHooks.log("appbench DONE")
+    }
+}
+#endif

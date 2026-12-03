@@ -9,14 +9,11 @@ struct RoutinesView: View {
     @State private var editing: RoutineDraft?
 
     var body: some View {
+        let _ = Perf.hit("Routines")
         let raw = store.backup.raw
         let blocks = RoutineMath.sections(raw, catalog: catalog)
         ScrollView {
             VStack(spacing: 12) {
-                PageHeader(title: "Routines") {
-                    Button("+ New") { editing = RoutineDraft(id: nil, name: "", desc: "", sectionId: "", exercises: []) }
-                        .buttonStyle(HeaderPillStyle())
-                }
                 TrustedPrograms()
                 VStack(spacing: 12) {
                 HStack {
@@ -40,11 +37,11 @@ struct RoutinesView: View {
                         HStack {
                             Text(b.name.uppercased()).font(Theme.heading(16, .bold)).tracking(0.6).foregroundStyle(Theme.text)
                             Spacer()
-                            JIcon("chevron", 13).foregroundStyle(Theme.muted)
+                            JIcon("chevron", 13).foregroundStyle(Theme.muted.opacity(0.7))
                                 .rotationEffect(.degrees(isCollapsed ? -90 : 0))
                         }
                         .padding(.bottom, 8)
-                        .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 1) }
+                        .overlay(alignment: .bottom) { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) }   // D068: thin hairline
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -68,7 +65,11 @@ struct RoutinesView: View {
                 }
                 .padding(18).background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))
             }
-            .padding(.horizontal, 16).padding(.bottom, 30)
+            .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 30)
+        }
+        .pinnedPageHeader("Routines") {
+            Button("+ New") { editing = RoutineDraft(id: nil, name: "", desc: "", sectionId: "", exercises: []) }
+                .buttonStyle(HeaderPillStyle())
         }
         .background(Theme.bg.ignoresSafeArea())
         .sheet(item: $editing) { RoutineEditorSheet(draft: $0) }
@@ -99,6 +100,11 @@ struct RoutinesView: View {
                     if parts.count == 2, let b = secs.first(where: { $0.name == parts[0] }) { rename(b.id, parts[1]) }
                 }
                 DevHooks.log("dev section \(spec) toast=\(toast ?? "-")")
+            }
+            if DevHooks.open == "order" { showOrder = true }
+            if DevHooks.open == "routineedit" {   // capture hook: open the first routine in the editor
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                if let r = (store.backup.raw["jk_routines"]?.array ?? []).compactMap(\.object).first { editing = RoutineDraft(r) }
             }
             if let spec = DevHooks.newRoutine {
                 await catalog.load()
@@ -162,12 +168,12 @@ struct TrustedPrograms: View {
     @ViewBuilder private var content: some View {
         let raw = store.backup.raw
         let pick = MetricsMath(raw: raw, lib: ExLib(db: catalog.db, raw: raw)).todaysCuratedPick(today: JackedDate.dayKey(Date())).pick
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 SFIcon("star.fill").foregroundStyle(Theme.gold)
                 Text("TRUSTED PROGRAMS").font(Theme.heading(24, .extraBold)).foregroundStyle(Theme.text)
                 Spacer(minLength: 0)
-                Button { Haptics.light(); hidden = true } label: { SFIcon("xmark", 13).foregroundStyle(Theme.muted).frame(width: 36, height: 36).contentShape(Rectangle()) }
+                Button { Haptics.light(); hidden = true } label: { SFIcon("xmark", 13).foregroundStyle(Theme.muted).frame(width: 30, height: 30).contentShape(Rectangle()) }
                     .accessibilityLabel("Hide trusted programs")
             }
             ScrollView(.horizontal, showsIndicators: false) {
@@ -184,13 +190,12 @@ struct TrustedPrograms: View {
                             }
                             Text("\(p.routines.count) workout\(p.routines.count == 1 ? "" : "s") · \(p.source)")
                                 .font(Theme.body(10)).foregroundStyle(Theme.muted).padding(.top, 4)
-                            Spacer(minLength: 6)
                             Button(added == p.name ? "Added ✓" : "+ Add to Routines") { Task { await add(i) } }
                                 .buttonStyle(SmallAccentButtonStyle())
-                                .disabled(added == p.name)
+                                .disabled(added == p.name).padding(.top, 8)
                         }
-                        .frame(width: 210, alignment: .leading).frame(minHeight: 150)
-                        .padding(14).overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).stroke(Theme.border2, lineWidth: 1))
+                        .frame(width: 210, alignment: .leading)
+                        .padding(12).overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).stroke(Theme.border2, lineWidth: 1))
                     }
                 }
             }
@@ -254,7 +259,7 @@ struct RoutineRow: View {
         }
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { Rectangle().fill(Theme.border).frame(height: 1) }
+        .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) }
         .confirmationDialog("Delete this routine?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 let id = r["id"]
@@ -486,40 +491,64 @@ struct RoutineEditorSheet: View {
         let raw = store.backup.raw
         let secs = (raw["jk_routineSections"]?.array ?? []).compactMap(\.object)
         NavigationStack {
-            Form {
-                Section {
-                    TextField("Routine name", text: $draft.name)
-                    TextField("Description (optional)", text: $draft.desc)
-                    Picker("Section", selection: $draft.sectionId) {
-                        Text("Auto-suggest from exercises").tag("")
-                        ForEach(Array(secs.enumerated()), id: \.offset) { _, s in Text(s["name"]?.string ?? "").tag(s["id"]?.string ?? "") }
-                        Text("+ New section\u{2026}").tag("__new__")
+            ScrollView {
+                VStack(spacing: 14) {
+                    // D038: labels above the fields, like the PWA's .fg blocks
+                    VStack(spacing: 5) {
+                        FieldLabel("Routine Name")
+                        TextField("e.g. Push Day", text: $draft.name).modifier(JackedFieldStyle(focused: false))
                     }
-                    .onChange(of: draft.sectionId) { old, new in
-                        if new == "__new__" { draft.sectionId = old; newSectionName = ""; newSectionAsk = true }
+                    VStack(spacing: 5) {
+                        FieldLabel("Description")
+                        TextField("e.g. Chest \u{00B7} Shoulders \u{00B7} Triceps", text: $draft.desc).modifier(JackedFieldStyle(focused: false))
                     }
-                }
-                Section("Exercises") {
+                    VStack(spacing: 5) {
+                        FieldLabel("Section")
+                        Picker("Section", selection: $draft.sectionId) {
+                            Text("Auto-suggest from exercises").tag("")
+                            ForEach(Array(secs.enumerated()), id: \.offset) { _, s in Text(s["name"]?.string ?? "").tag(s["id"]?.string ?? "") }
+                            Text("+ New section\u{2026}").tag("__new__")
+                        }
+                        .pickerStyle(.menu).tint(Theme.text).labelsHidden()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 6).padding(.vertical, 4)
+                        .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
+                        .onChange(of: draft.sectionId) { old, new in
+                            if new == "__new__" { draft.sectionId = old; newSectionName = ""; newSectionAsk = true }
+                        }
+                    }
+                    BlockTitle(text: "Exercises").padding(.top, 6).padding(.bottom, -6)
                     if draft.exercises.isEmpty { Text("No exercises yet. Tap Add Exercises.").font(Theme.body(12)).foregroundStyle(Theme.muted) }
                     ForEach(Array(draft.exercises.enumerated()), id: \.offset) { i, id in
                         let ex = catalog.byId(id, raw: raw)
-                        HStack(spacing: 8) {
-                            LogThumb(url: ex.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: ex.muscle)
-                            Text(ex.name).font(Theme.body(13, .semibold)).lineLimit(2)
-                            Spacer()
-                            Menu {
-                                Button("Move up") { move(i, -1) }.disabled(i == 0)
-                                Button("Move down") { move(i, 1) }.disabled(i == draft.exercises.count - 1)
+                        VStack(spacing: 10) {
+                            HStack(spacing: 10) {
+                                LogThumb(url: ex.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: ex.muscle)
+                                Text(ex.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text).lineLimit(2)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            HStack(spacing: 6) {
+                                Button("Up") { move(i, -1) }.disabled(i == 0)
+                                Button("Down") { move(i, 1) }.disabled(i == draft.exercises.count - 1)
                                 Button("Replace") { picking = i }
-                                Button("Delete", role: .destructive) { draft.exercises.remove(at: i) }
-                            } label: { SFIcon("ellipsis.circle").foregroundStyle(Theme.text2) }
+                                Button("Delete") { draft.exercises.remove(at: i) }.buttonStyle(OutlinedButtonStyle(text: Theme.red, border: Theme.red.opacity(0.6), pressedFill: Theme.red.opacity(0.1), fontSize: 12, vertical: 7))
+                            }
+                            .buttonStyle(OutlinedButtonStyle(fontSize: 12, vertical: 7))
                         }
+                        .padding(12).card(fill: Theme.bg3, radius: Theme.radius)
                     }
-                    Button { picking = -1 } label: { Label("Add Exercises", systemImage: "plus") }
+                    Button { picking = -1 } label: { Text("+ Add Exercises") }.buttonStyle(OutlinedButtonStyle(text: Theme.accent, border: Theme.accent.opacity(0.5)))
+                }
+                .padding(.horizontal, 18).padding(.bottom, 30)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .sheetScreen(draft.id == nil ? "New Routine" : "Edit Routine") {
+                SheetButton(title: "Cancel") { dismiss() }
+                SheetButton(title: "Save", primary: true, disabled: draft.name.trimmingCharacters(in: .whitespaces).isEmpty || saving) {
+                    Task { saving = true; _ = await RoutineMath.save(draft, store: store, auth: auth, catalog: catalog); dismiss() }
                 }
             }
-            .scrollContentBackground(.hidden).background(Theme.bg2)
-            .navigationTitle(draft.id == nil ? "New Routine" : "Edit Routine").navigationBarTitleDisplayMode(.inline)
             .onAppear { if initial == nil { initial = draft } }
             .alert("New section name:", isPresented: $newSectionAsk) {
                 TextField("Name", text: $newSectionName)
@@ -527,19 +556,12 @@ struct RoutineEditorSheet: View {
                 Button("Add") { Task { await findOrCreateSection(newSectionName) } }
             }
             .popup(dirty: initial != nil && initial != draft && !saving)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { Task { saving = true; _ = await RoutineMath.save(draft, store: store, auth: auth, catalog: catalog); dismiss() } }
-                        .disabled(draft.name.trimmingCharacters(in: .whitespaces).isEmpty || saving)
-                }
-            }
             .sheet(item: Binding(get: { picking.map { PickSlot(i: $0) } }, set: { picking = $0?.i })) { slot in
                 ExercisePickerSheet { id in
                     if slot.i < 0 { draft.exercises.append(id) } else if draft.exercises.indices.contains(slot.i) { draft.exercises[slot.i] = id }
                 }.popup()
             }
-        }
+        }.blackNavBar()
         .task { await catalog.load() }
     }
 
@@ -571,14 +593,12 @@ struct ExercisePickerSheet: View {
                         }
                     }
                 }
-                .listRowBackground(Theme.bg2)
+                .sheetRowCard()
             }
-            .scrollContentBackground(.hidden).background(Theme.bg2)
-            .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search exercises")
-            .toolbarBackground(Theme.bg, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
-            .navigationTitle("Add Exercise").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
-        }
+            .sheetList()
+            .safeAreaInset(edge: .top, spacing: 0) { SearchBox(text: $q, prompt: "Search exercises").padding(.horizontal, 18).padding(.bottom, 8) }
+            .sheetScreen("Add Exercise") { SheetButton(title: "Close") { dismiss() } }
+        }.blackNavBar()
     }
 }
 
@@ -645,35 +665,34 @@ struct RoutineOrderSheet: View {
                         Text(b.name.uppercased()).font(Theme.body(13, .bold)).tracking(0.4).foregroundStyle(Theme.text)
                     }
                     .onMove { f, t in Task { await RoutineMath.moveSection(from: f, to: t, store: store, auth: auth) } }
+                    .sheetRowCard()
                 } header: {
                     Text("Drag a section's grip to reorder sections. Drag a routine's grip to reorder it within its section.")
                         .font(Theme.body(12)).foregroundStyle(Theme.muted).textCase(nil)
                 }
                 ForEach(blocks, id: \.id) { b in
-                    Section(b.name.uppercased()) {
+                    Section {
                         if b.routines.isEmpty { Text("No routines yet").font(Theme.body(13)).foregroundStyle(Theme.muted) }
                         ForEach(Array(b.routines.enumerated()), id: \.offset) { _, r in
                             Text(r["name"]?.string ?? "").font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
                         }
                         .onMove { f, t in Task { await RoutineMath.moveRoutine(in: b, from: f, to: t, store: store, auth: auth) } }
-                    }
+                        .sheetRowCard()
+                    } header: { SheetSectionTitle(text: b.name) }
                 }
             }
             .environment(\.editMode, .constant(.active))
-            .scrollContentBackground(.hidden)
-            .background(Theme.bg2)
-            .navigationTitle("Reorder Sections & Routines")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("+ Section") { newName = ""; adding = true } }
-                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.bold() }
+            .sheetList()
+            .sheetScreen("Reorder") {
+                SheetButton(title: "+ Section") { newName = ""; adding = true }
+                SheetButton(title: "Done", primary: true) { dismiss() }
             }
             .alert("New section name:", isPresented: $adding) {
                 TextField("Section name", text: $newName)
                 Button("Add") { let n = newName; Task { await RoutineMath.addSection(n, store: store, auth: auth) } }
                 Button("Cancel", role: .cancel) {}
             }
-        }
+        }.blackNavBar()
         .tint(Theme.accent)
         .preferredColorScheme(.dark)
     }

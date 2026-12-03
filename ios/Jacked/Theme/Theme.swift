@@ -4,6 +4,12 @@ import SwiftUI
 /// Change colors there and here together.
 enum Theme {
     static let bg = Color(hex: 0x000000)          // --bg
+    static let navBar = Color(hex: 0x0A0A0B)      // PWA .ab / .wmini background rgba(10,10,11,.96) over #000 (sampled 10,10,11)
+    // Glass surfaces (tab bar, workout header buttons). Sampled from the PWA tab bar photo: fill #111016 (CSS
+    // rgba(22,22,30,.62) over black), hairline #2B2C30 (rgba(255,255,255,.12)). Solid colors on purpose: a system
+    // material blurs whatever is behind it, and warm content behind it turned the bar brownish-gray.
+    static let glassFill = Color(hex: 0x111016)
+    static let glassBorder = Color(hex: 0x2B2C30)
     static let bg2 = Color(hex: 0x16161C)         // --bg2
     static let bg3 = Color(hex: 0x1E1E26)         // --bg3  (inputs)
     static let bg4 = Color(hex: 0x292932)         // --bg4
@@ -107,12 +113,14 @@ struct OutlinedButtonStyle: ButtonStyle {
     var text: Color = Theme.text2
     var border: Color = Theme.border2
     var pressedFill: Color = Theme.bg3
+    var fontSize: CGFloat = 14
+    var vertical: CGFloat = 11
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Theme.body(14, .semibold))
+            .font(Theme.body(fontSize, .semibold))
             .foregroundStyle(text)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 11)
+            .padding(.vertical, vertical)
             .background(configuration.isPressed ? pressedFill : Color.clear,
                         in: RoundedRectangle(cornerRadius: Theme.radius))
             .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(border, lineWidth: 1))
@@ -191,9 +199,11 @@ struct SmallPill: ButtonStyle {
 
 /// Small primary (+ Add to Routines, Start): the gradient fill at pill size.
 struct SmallAccentButtonStyle: ButtonStyle {
+    var fontSize: CGFloat = 12
+    var vertical: CGFloat = 6
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(Theme.body(12, .bold)).foregroundStyle(Theme.onAccent)
-            .padding(.horizontal, 12).padding(.vertical, 6)
+        configuration.label.font(Theme.body(fontSize, .bold)).foregroundStyle(Theme.onAccent)
+            .padding(.horizontal, 12).padding(.vertical, vertical)
             .accentFill(RoundedRectangle(cornerRadius: 8), pressed: configuration.isPressed)
             .contentShape(RoundedRectangle(cornerRadius: 8))
     }
@@ -222,5 +232,92 @@ extension View {
         background(shape.fill(pressed ? AnyShapeStyle(Theme.accent2)
                                       : AnyShapeStyle(LinearGradient(colors: [Theme.accentBright, Theme.accent], startPoint: .top, endPoint: .bottom)))
             .shadow(color: pressed ? .clear : Theme.accent.opacity(0.4), radius: 9, x: 0, y: 8))
+    }
+}
+
+// MARK: - Shared components (one look app-wide; screens use these, not their own copies)
+
+extension Theme {
+    /// A real hairline: one device pixel, for the thin dividers between rows (.sec row dividers).
+    static let hairlineWidth: CGFloat = 1 / UIScreen.main.scale
+}
+
+/// Outlined rounded-square icon button (the PWA's `.btn.bg.ic.xs`): Home card dismiss, close-buddy star.
+struct SquareIconButtonStyle: ButtonStyle {
+    var tint: Color = Theme.text2
+    var border: Color = Theme.border2
+    var size: CGFloat = 28
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(tint)
+            .frame(width: size, height: size)
+            .background(configuration.isPressed ? Theme.bg3 : Color.clear, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
+            .overlay(RoundedRectangle(cornerRadius: Theme.radiusSM).stroke(border, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.radiusSM))
+    }
+}
+
+/// Form label above a field: 12pt semibold, secondary text, caps (the PWA's global `label`).
+struct FieldLabel: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text.uppercased()).font(Theme.body(12, .semibold)).tracking(0.4).foregroundStyle(Theme.text2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The gold glint: a bright band sweeps across the content every 3.6s (PWA .jh::after / jhSweep).
+/// Only ever applied while Jacked is held; the unheld state stays grey and still. Reduce Motion = no sweep.
+struct GoldShimmer: ViewModifier {
+    var active: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func body(content: Content) -> some View {
+        content.overlay {
+            if active && !reduceMotion {
+                TimelineView(.animation) { tl in
+                    GeometryReader { g in
+                        let t = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.6) / 3.6
+                        let p = min(1, max(0, (t - 0.0) / 0.45))      // sweep during the first 45% of each cycle, then rest
+                        LinearGradient(colors: [.clear, Color(hex: 0xFFF6C2).opacity(0.55), .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: g.size.width * 0.38)
+                            .offset(x: -g.size.width * 0.45 + p * g.size.width * 1.75)
+                    }
+                    .allowsHitTesting(false)
+                }
+                .clipped()
+                .allowsHitTesting(false)
+            }
+        }
+    }
+}
+extension View {
+    func goldShimmer(_ active: Bool) -> some View { modifier(GoldShimmer(active: active)) }
+    /// A PWA-style backdrop for a sheet: while `active`, the page behind is blurred as well as darkened.
+    func backdropBlur(_ active: Bool) -> some View {
+        blur(radius: active ? 7 : 0).brightness(active ? -0.12 : 0).animation(.easeOut(duration: 0.25), value: active)
+    }
+}
+
+/// The app's own confirm card (PWA #confirm): dimmed backdrop, centred bg2 card, title, message, stacked buttons.
+/// Used instead of the grey system action sheet where a decision should look like the rest of the app.
+struct ConfirmCard<Buttons: View>: View {
+    let title: String
+    var message: String? = nil
+    @ViewBuilder var buttons: () -> Buttons
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.55).ignoresSafeArea()
+            VStack(spacing: 14) {
+                Text(title).font(Theme.heading(24, .extraBold)).foregroundStyle(Theme.text).multilineTextAlignment(.center)
+                if let message { Text(message).font(Theme.body(13)).foregroundStyle(Theme.text2).multilineTextAlignment(.center) }
+                VStack(spacing: 8) { buttons() }.padding(.top, 2)
+            }
+            .padding(22).frame(maxWidth: 320)
+            .background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusCard))
+            .overlay(RoundedRectangle(cornerRadius: Theme.radiusCard).stroke(Theme.border2, lineWidth: 1))
+            .padding(.horizontal, 28)
+        }
+        .transition(.opacity)
     }
 }

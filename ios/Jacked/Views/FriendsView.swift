@@ -11,6 +11,8 @@ struct FriendsView: View {
     @State private var cmp = "volume"
     @State private var range = "month"
     @State private var showAdd = false
+    @State private var invitePrefill = ""
+    @ObservedObject private var invite = InviteLink.shared
     @State private var open: Person?
     @State private var crownInfo = false
 
@@ -25,6 +27,7 @@ struct FriendsView: View {
     ]
 
     var body: some View {
+        let _ = Perf.hit("Friends")
         let raw = store.backup.raw
         let m = MetricsMath(raw: raw, lib: ExLib(db: catalog.db, raw: raw))
         let badges = m.computeBadges().list
@@ -36,18 +39,6 @@ struct FriendsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    PageHeader(title: "Friends") {
-                        Button { showAdd = true } label: {
-                            HStack(spacing: 4) {
-                                Text("+ Friend")
-                                if !pending.isEmpty {
-                                    Text("\(pending.count)").font(Theme.body(10, .semibold)).foregroundStyle(.white)
-                                        .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16).background(Theme.alert, in: Capsule())
-                                }
-                            }
-                        }
-                        .buttonStyle(HeaderPillStyle())
-                    }
                     board(m: m, you: you, buddies: buddies)
                     VStack(alignment: .leading, spacing: 0) {
                         BlockTitle(text: "Friends")
@@ -87,14 +78,35 @@ struct FriendsView: View {
                         .cwCard()
                     }
                 }
-                .padding(.horizontal, 16).padding(.bottom, 30)
+                .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 30)
+            }
+            .pinnedPageHeader("Friends") {
+                Button { showAdd = true } label: {
+                    HStack(spacing: 4) {
+                        Text("+ Friend")
+                        if !pending.isEmpty {
+                            Text("\(pending.count)").font(Theme.body(10, .semibold)).foregroundStyle(.white)
+                                .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16).background(Theme.alert, in: Capsule())
+                        }
+                    }
+                }
+                .buttonStyle(HeaderPillStyle())
             }
             .refreshable { await store.refresh(auth: auth); await friends.refresh(auth: auth) }   // same sync as Profile's Sync now, plus the friend list
             .background(Theme.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
-        }
+        }.blackNavBar()
         .overlay(alignment: .top) { ToastView(text: $friends.toast) }
-        .sheet(isPresented: $showAdd) { AddFriendSheet(code: auth.session?.code ?? "", prefill: DevHooks.addFriend ?? "").popup() }
+        .sheet(isPresented: $showAdd) { AddFriendSheet(code: auth.session?.code ?? "", prefill: invitePrefill.isEmpty ? (DevHooks.addFriend ?? "") : invitePrefill).popup() }
+        .onChange(of: invite.pending, initial: true) { _, c in
+            // handleInviteLink: your own link does nothing; anyone else's opens Add Friend filled in, never auto-adds.
+            guard let c else { return }
+            invite.pending = nil
+            NotificationCenter.default.post(name: .jackedOpenTab, object: "friends")
+            if c == auth.session?.code { return }
+            invitePrefill = c; showAdd = true
+            friends.toast = "Tap Add Friend to connect with \(c)"
+        }
         .sheet(item: $open) { p in
             FriendProfileSheet(p: p, m: m, badges: badges, settings: store.backup.settings)
                 .environmentObject(auth).environmentObject(store).environmentObject(friends)
@@ -211,11 +223,11 @@ struct FriendsView: View {
             HStack(spacing: 10) {
                 Avatar(p: p, size: 42)
                 nameBlock(p, sub: "\(p.username) \u{00B7} \(WorkoutMath.n(p.workouts)) workouts \u{00B7} \(WorkoutMath.n(p.badges))", medal: true, crown: crown.contains(p.code))
-                Button { Task { await toggleCB(p.code) } } label: {
-                    Text("\u{2605}").font(.system(size: 16)).foregroundStyle(cb.contains(p.code) ? Theme.gold : Theme.muted)
-                        .frame(width: 34, height: 30).background(Theme.bg4, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
-                }
-                .buttonStyle(.plain).accessibilityLabel("Close buddy")
+                // D077: outlined square star (shared SquareIconButtonStyle), gold outline when they are a close buddy
+                let isCB = cb.contains(p.code)
+                Button { Task { await toggleCB(p.code) } } label: { Text("\u{2605}").font(.system(size: 15)) }
+                    .buttonStyle(SquareIconButtonStyle(tint: isCB ? Theme.gold : Theme.muted, border: isCB ? Theme.gold.opacity(0.6) : Theme.border2, size: 32))
+                    .accessibilityLabel("Close buddy")
             }
             .padding(.vertical, 12).contentShape(Rectangle())
             .modifier(RowBox(gilded: p.hasJacked, plain: !p.hasJacked))
@@ -280,7 +292,13 @@ struct FriendsView: View {
         DevHooks.log("friends: \(friends.friends.filter { !$0.pending }.map(\.code)) pending \(friends.friends.filter(\.pending).map(\.code)) sent \(friends.sent.map(\.code))")
         if let o = DevHooks.open, o.hasPrefix("friend:") {
             let c = String(o.dropFirst(7)).split(separator: "/").first.map(String.init) ?? ""
-            open = c == "me" ? you : friends.friends.first { $0.code == c }
+            if c == "me" {
+                // The You row (a real tap on the leaderboard) is built from the loaded blob. This hook ran before it
+                // had loaded and showed an empty You; wait for the data, then build it the way the row does.
+                for _ in 0..<40 where store.lastSynced == nil || catalog.db.isEmpty { try? await Task.sleep(nanoseconds: 150_000_000) }
+                let raw = store.backup.raw, m = MetricsMath(raw: raw, lib: ExLib(db: catalog.db, raw: raw))
+                open = m.yourStats(code: auth.session?.code ?? "", badges: m.computeBadges().list)
+            } else { open = friends.friends.first { $0.code == c } }
         }
     }
     static var devRan = false

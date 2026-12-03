@@ -12,6 +12,11 @@ struct LogSet: Codable, Equatable {
     var pr: Double?
     /// Single / Both choice, only for SINGLE_BOTH_IDS lifts.
     var single: Bool?
+    /// Live shared workout (D011): this set's stable id and its change stamp (epoch ms + device id).
+    /// `sid` also rides into the history entry (the watch matches late sets by it); `u` / `ud` never do.
+    var sid: String?
+    var u: Double?
+    var ud: String?
 }
 
 struct LogExercise: Codable, Equatable, Identifiable {
@@ -33,6 +38,10 @@ struct LogExercise: Codable, Equatable, Identifiable {
     var durUnit: String?
     /// Cable lifts: "pulley" (default) or "single" (setCable).
     var cable: String?
+    /// Live shared workout (D011): stable exercise id + change stamp. `lid` rides into history, `u` / `ud` do not.
+    var lid: String?
+    var u: Double?
+    var ud: String?
     var sets: [LogSet] = []
     var id: String { uid }
 }
@@ -48,6 +57,28 @@ struct ActiveWorkout: Codable, Equatable {
     var startedAt: Double
     /// When the rest timer ends (ms), if one is running.
     var restEndsAt: Double?
+    /// Live shared workout (D011) bookkeeping: stamps, tombstones, rest-timer stamp. Nil until the first stamp.
+    var live: LiveMeta?
+}
+
+/// The live workout's change stamp: epoch ms + the device that made the change (the tiebreak).
+struct LiveStamp: Codable, Equatable { var u: Double; var ud: String }
+struct LiveTomb: Codable, Equatable { var u: Double; var ud: String; var p: String? }
+
+/// aw.stamps / aw.tomb / aw.rest.{dur,u,ud} / aw.startedBy / aw.finishedBy / aw.notes / aw.swaps of the PWA's doc.
+struct LiveMeta: Codable, Equatable {
+    var startedBy: String?
+    var finishedBy: String?
+    /// {name, notes, swaps, order}: each workout-level field's own stamp.
+    var stamps: [String: LiveStamp] = [:]
+    /// Deleted exercises (by lid) and sets (by sid, `p` = their exercise's lid): never just absent.
+    var tomb: [String: LiveTomb] = [:]
+    var restDur: Double?
+    var restU: Double?
+    var restUd: String?
+    /// Doc fields this app does not edit but must hand back untouched.
+    var notes: JSONValue?
+    var swaps: JSONValue?
 }
 
 /// One exercise in the picker: built-ins (warm-ups, machines, runs), exercise-db, custom.
@@ -80,12 +111,14 @@ extension LogSet {
     init(json o: [String: JSONValue]) {
         weight = jsNum(o["weight"]); reps = jsNum(o["reps"]); done = o["done"]?.truthy ?? false
         pw = o["pw"]?.double; pr = o["pr"]?.double; single = o["single"]?.bool
+        sid = o["sid"]?.string; u = o["u"]?.double; ud = o["ud"]?.string
     }
     var json: JSONValue {
         var o: [String: JSONValue] = ["weight": .number(weight), "reps": .number(reps), "done": .bool(done)]
         if let pw { o["pw"] = .number(pw) }
         if let pr { o["pr"] = .number(pr) }
         if let single { o["single"] = .bool(single) }
+        if let sid { o["sid"] = .string(sid) }   // history keeps sid; u / ud are the wire's (LiveWire adds them)
         return .object(o)
     }
 }
@@ -97,6 +130,7 @@ extension LogExercise {
         assist = o["assist"]?.truthy ?? false; tracking = o["tracking"]?.string ?? "weight_reps"
         imgUrl = o["imgUrl"]?.string; bwMode = o["bwMode"]?.string; single = o["single"]?.bool
         supersetId = o["supersetId"]?.string; durUnit = o["durUnit"]?.string; cable = o["cable"]?.string
+        lid = o["lid"]?.string; u = o["u"]?.double; ud = o["ud"]?.string
         sets = (o["sets"]?.array ?? []).compactMap { $0.object.map(LogSet.init(json:)) }
     }
     var json: [String: JSONValue] {
@@ -108,6 +142,7 @@ extension LogExercise {
         if let supersetId { o["supersetId"] = .string(supersetId) }
         if let durUnit { o["durUnit"] = .string(durUnit) }
         if let cable { o["cable"] = .string(cable) }
+        if let lid { o["lid"] = .string(lid) }   // history keeps lid; u / ud are the wire's
         return o
     }
 }
