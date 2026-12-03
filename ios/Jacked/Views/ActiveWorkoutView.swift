@@ -79,13 +79,14 @@ struct ActiveWorkoutView: View {
             .overlay(alignment: .top) { ToastView(text: $session.toast) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { confirmCancel = true } label: { SFIcon("xmark").foregroundStyle(Theme.text).frame(width: 36, height: 36).flatGlass(Circle()) }
+                    Button { confirmCancel = true } label: { SFIcon("xmark").foregroundStyle(Theme.text).frame(width: 36, height: 36).flatGlass(Circle()).fixedSize() }
                         .buttonStyle(.plain).accessibilityLabel("Cancel workout")
                 }
                 .noSystemGlass()
                 ToolbarItem(placement: .principal) {
-                    VStack(spacing: 0) {
+                    VStack(spacing: 0) {   // title yields first: it shrinks/truncates before any button does
                         Text(session.active?.name ?? "Workout").font(Theme.heading(20, .extraBold)).foregroundStyle(Theme.text)
+                            .lineLimit(1).minimumScaleFactor(0.6)
                         ElapsedClock(start: session.active?.startedAt ?? 0)
                         LiveStatsLine(live: session.share)
                     }
@@ -93,12 +94,15 @@ struct ActiveWorkoutView: View {
                 // Separate items so Finish gets its own pill and its label is centered in it
                 // (inside a shared group it sat off-center next to the plate icon).
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { showPlates = true } label: { SFIcon("plus.forwardslash.minus").foregroundStyle(Theme.text).frame(width: 44, height: 36).flatGlass(Capsule()) }
+                    Button { showPlates = true } label: { SFIcon("plus.forwardslash.minus").foregroundStyle(Theme.text).frame(width: 40, height: 36).flatGlass(Capsule()).fixedSize() }
                         .buttonStyle(.plain).accessibilityLabel("Plate calculator")
                 }
                 .noSystemGlass()
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { confirmFinish = true } label: { Text("Finish").font(Theme.body(15, .bold)).foregroundStyle(Theme.text).padding(.horizontal, 16).frame(height: 36).flatGlass(Capsule()) }
+                    Button { confirmFinish = true } label: { HStack(spacing: 5) {   // PWA: check + Finish. Never truncates: fixedSize + no scaling/limits, the title gives way instead.
+                        SFIcon("checkmark", 13)
+                        Text("Finish").font(Theme.body(15, .bold)).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                    }.foregroundStyle(Theme.text).padding(.horizontal, 14).frame(height: 36).flatGlass(Capsule()).fixedSize().layoutPriority(1) }
                         .buttonStyle(.plain).disabled(finishing)
                 }
                 .noSystemGlass()

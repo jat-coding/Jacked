@@ -495,3 +495,7 @@ Difference kept: the iOS bar is opaque where the PWA is 62% translucent with blu
 ## Active tab pill: same width and height as the PWA (2026-11-30)
 
 Mr. Roni's photos: PWA pill about 212 of 1179 px wide and nearly the full bar height; iOS about 175 (inset 7pt each side, 3pt top/bottom, full capsule). The PWA pill (index.html moveNavInd, inset 0, #navInd radius 24px) is exactly the size of its tab button, so the PWA needed no change. iOS NavCapsule now fills the whole tab button (no inset) with a 24pt circular-corner rounded rectangle, same teal .16 fill and .28 border (gold border while held). Not measured on a device screenshot from Linux; the TestFlight build is the check.
+
+## Active-workout header: Finish never truncates (2026-12-03)
+
+Mr. Roni's photo showed the iOS Finish pill cut to "Fin...". The toolbar squeezed the trailing items to make room for the title block. Finish is now check + "Finish" like the PWA (✓ Finish), fixedSize with layout priority so it keeps its full width; the X and plate buttons are fixedSize too (plate pill 44 to 40 wide); the workout title is one line and scales down to 0.6 before any button can shrink. PWA unchanged: its header is flex with a wrapping-free button row and already shows the full label. Checked by build only from Linux/Mac simulator compile; not measured on a small iPhone or at the largest Dynamic Type sizes on a device.
