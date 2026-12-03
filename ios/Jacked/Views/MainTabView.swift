@@ -437,7 +437,7 @@ struct NavCapsule: View {
         .padding(5)
         // PWA nav: rgba(22,22,30,.62) fill + 1px rgba(255,255,255,.12) border. Solid sampled values, no system
         // material: the blur picked up warm content behind the bar and read brownish (Mr. Roni, 2026-11-30).
-        .background(Theme.glassFill, in: Capsule())
+        .background(Theme.navFill, in: Capsule())
         .environment(\.colorScheme, .dark)
         .overlay(Capsule().strokeBorder(gold.held ? Theme.gold.opacity(0.5) : Theme.glassBorder, lineWidth: 1))
         .shadow(color: .black.opacity(0.6), radius: 15, x: 0, y: 10)

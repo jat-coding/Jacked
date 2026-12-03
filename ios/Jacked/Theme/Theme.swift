@@ -8,6 +8,7 @@ enum Theme {
     // Glass surfaces (tab bar, workout header buttons). Sampled from the PWA tab bar photo: fill #111016 (CSS
     // rgba(22,22,30,.62) over black), hairline #2B2C30 (rgba(255,255,255,.12)). Solid colors on purpose: a system
     // material blurs whatever is behind it, and warm content behind it turned the bar brownish-gray.
+    static let navFill = Color(hex: 0x060609)      // PWA nav rgba(8,8,12,.78) over black (a5fe9ac, 2026-11-28; replaced the older .62 fill)
     static let glassFill = Color(hex: 0x111016)
     static let glassBorder = Color(hex: 0x2B2C30)
     static let bg2 = Color(hex: 0x16161C)         // --bg2

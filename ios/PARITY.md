@@ -495,3 +495,7 @@ Difference kept: the iOS bar is opaque where the PWA is 62% translucent with blu
 ## Active tab pill: same width and height as the PWA (2026-11-30)
 
 Mr. Roni's photos: PWA pill about 212 of 1179 px wide and nearly the full bar height; iOS about 175 (inset 7pt each side, 3pt top/bottom, full capsule). The PWA pill (index.html moveNavInd, inset 0, #navInd radius 24px) is exactly the size of its tab button, so the PWA needed no change. iOS NavCapsule now fills the whole tab button (no inset) with a 24pt circular-corner rounded rectangle, same teal .16 fill and .28 border (gold border while held). Not measured on a device screenshot from Linux; the TestFlight build is the check.
+
+## Parity audit 2026-12-03 (PWA main b036a46 vs ios-testflight)
+
+Set buttons now read "+ Add Set" and "− Set", one 44pt row, − Set always laid out and dimmed at one set (PWA .setbtns, commit 1ffefc7 on main). Tab bar fill is Theme.navFill #060609 (PWA nav rgba(8,8,12,.78), a5fe9ac), the old #111016 matched the earlier .62 fill. Not compiled (no Swift on Linux); build on the Mac before TestFlight.

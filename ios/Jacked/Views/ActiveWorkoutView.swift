@@ -1117,13 +1117,14 @@ struct SetCountButtons: View {
     let remove: () -> Void
     var body: some View {
         HStack(spacing: 8) {
-            button("Add Set", "plus", enabled: true, add)
-            button("Remove Set", "minus", enabled: canRemove, remove)
+            button("+ Add Set", enabled: true, add).frame(maxWidth: .infinity)
+            button("\u{2212} Set", enabled: canRemove, remove).frame(width: 90)
         }
+        .frame(height: 44)   // PWA .setbtns: one 44pt row, always-present - Set (dimmed at one set)
     }
-    private func button(_ title: String, _ icon: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Label(title, systemImage: icon) }
-            .buttonStyle(GhostButtonStyle())
+    private func button(_ title: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(title) }
+            .buttonStyle(GhostButtonStyle()).frame(height: 44)
             .disabled(!enabled).opacity(enabled ? 1 : 0.35)
     }
 }
