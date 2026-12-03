@@ -1137,6 +1137,11 @@ extension View {
 }
 extension ToolbarContent {
     @ToolbarContentBuilder func noSystemGlass() -> some ToolbarContent {
+        // sharedBackgroundVisibility only exists in the iOS 26 SDK (Swift 6.2+); older Xcodes build without it.
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *) { self.sharedBackgroundVisibility(.hidden) } else { self }
+        #else
+        self
+        #endif
     }
 }
