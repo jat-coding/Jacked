@@ -7,6 +7,7 @@ struct JackedApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        WatchLink.shared.activate()
         // Search fields (.searchable) default to a brownish/translucent system tint; pin them to
         // the app's dark surfaces (--bg3 field on --bg bar) like every other input.
         let field = UISearchTextField.appearance(whenContainedInInstancesOf: [UISearchBar.self])
