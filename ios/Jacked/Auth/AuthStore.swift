@@ -154,6 +154,51 @@ final class AuthStore: ObservableObject {
         }
     }
 
+    /// Forgot password, step 1. The server answers "ok" whether or not the account exists.
+    /// Returns true when the request went through (show the "enter your code" step).
+    func requestPasswordReset(identifier raw: String) async -> Bool {
+        message = nil
+        let id = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if id.isEmpty { message = "Enter your username or email"; return false }
+        busy = true
+        defer { busy = false }
+        do {
+            let r = try await api.requestPasswordReset(identifier: id)
+            if r.status == "rate_limited" { message = Self.rateLimited; return false }
+            if r.status != "ok" { message = "Something went wrong, try again"; return false }
+            return true
+        } catch let e as SupabaseError {
+            message = e.isNetwork ? "No connection, try again" : "Something went wrong (\(e.status)), try again"
+        } catch {
+            message = "Something went wrong, try again"
+        }
+        return false
+    }
+
+    /// Forgot password, step 2: the code (or whole link) from the email plus the new password.
+    func confirmPasswordReset(token: String, password: String, confirm: String) async -> Bool {
+        message = nil
+        if token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { message = "Paste the reset code or link from your email"; return false }
+        if let p = Username.passwordProblem(password, confirm: confirm) { message = p; return false }
+        busy = true
+        defer { busy = false }
+        do {
+            let r = try await api.confirmPasswordReset(token: token, password: password)
+            switch r.status {
+            case "ok": return true
+            case "invalid_token": message = "This reset code has expired or was already used. Request a new one."
+            case "weak_password": message = "That password was refused. Use 8 to 72 characters that are not commonly breached."
+            case "rate_limited": message = Self.rateLimited
+            default: message = "Something went wrong, try again"
+            }
+        } catch let e as SupabaseError {
+            message = e.isNetwork ? "No connection, try again" : "Something went wrong (\(e.status)), try again"
+        } catch {
+            message = "Something went wrong, try again"
+        }
+        return false
+    }
+
     private static let rateLimited = "Too many attempts from this connection, try again in a few minutes."
 
     private static func describe(_ e: SupabaseError, wrongPassword: String) -> String {

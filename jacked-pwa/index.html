@@ -706,9 +706,34 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
     <div id="loginMsg" style="display:none;font-size:12px;color:var(--orange);margin-bottom:10px"></div>
     <button type="submit" class="btn ba wf">Log in &amp; load my data</button>
     </form>
+    <div style="font-size:13px;margin-top:12px"><button type="button" id="forgotLink" onclick="obShowReset()" style="background:none;border:none;padding:0;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer;font-size:13px">Forgot password?</button></div>
     <div style="font-size:11px;color:var(--muted);margin-top:10px">This replaces any data currently on this device.</div>
     <div style="font-size:13px;color:var(--muted);margin-top:18px">Don't have an account? <button type="button" onclick="obShowSignup()" style="background:none;border:none;padding:0;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer;font-size:13px">Sign up</button></div>
     <div style="font-size:12px;color:var(--muted);margin-top:10px"><button type="button" onclick="document.getElementById('importFile').click()" style="background:none;border:none;padding:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:12px">Restore from a backup file</button></div>
+  </div>
+
+  <div class="ob-step" id="ob2">
+    <div style="font-family:var(--fh);font-size:22px;font-weight:700;margin-bottom:8px" id="rsTitle">Reset your password</div>
+    <div id="rsAsk">
+      <div style="font-size:13px;color:var(--muted);margin-bottom:20px">Enter your username or the email on your account. If it has an email, we send a reset link there. Accounts without an email can't reset by email.</div>
+      <form onsubmit="event.preventDefault();resetRequest()" autocomplete="on">
+      <div class="fg"><input type="text" id="rsUser" name="username" placeholder="@username or email" autocapitalize="none" autocorrect="off" autocomplete="username" maxlength="255"></div>
+      <div id="rsAskMsg" style="display:none;font-size:12px;color:var(--orange);margin-bottom:10px"></div>
+      <button type="submit" class="btn ba wf" id="rsAskBtn">Send reset link</button>
+      </form>
+      <div style="font-size:12px;margin-top:14px"><button type="button" onclick="resetShowSet(true)" style="background:none;border:none;padding:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:12px">I already have a reset link or code</button></div>
+    </div>
+    <div id="rsSet" style="display:none">
+      <div style="font-size:13px;color:var(--muted);margin-bottom:20px" id="rsSetSub">Choose a new password (8-72 characters). The link works once and expires after 30 minutes.</div>
+      <form onsubmit="event.preventDefault();resetConfirm()" autocomplete="on">
+      <div class="fg" id="rsTokWrap" style="display:none"><input type="text" id="rsTok" placeholder="Paste reset link or code" autocapitalize="none" autocorrect="off" autocomplete="off"></div>
+      <div class="fg"><input type="password" id="rsPw" name="new-password" placeholder="New password (8+ characters)" autocomplete="new-password"></div>
+      <div class="fg"><input type="password" id="rsPw2" name="new-password-confirm" placeholder="Confirm new password" autocomplete="new-password"></div>
+      <div id="rsSetMsg" style="display:none;font-size:12px;color:var(--orange);margin-bottom:10px"></div>
+      <button type="submit" class="btn ba wf" id="rsSetBtn">Set new password</button>
+      </form>
+    </div>
+    <div style="font-size:13px;color:var(--muted);margin-top:18px"><button type="button" onclick="resetBack()" style="background:none;border:none;padding:0;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer;font-size:13px">Back to log in</button></div>
   </div>
 
   <div class="ob-step" id="ob1">
@@ -1753,6 +1778,7 @@ function migrateIdentity() {
 
 function checkOnboarding() {
   const p = gProf();
+  if (/[#&]reset=/.test(location.hash)) { checkResetLink(); return; }
   if (!p || !p.username) {
     document.getElementById('onboarding').style.display = 'flex';
     // hide main app nav while onboarding
@@ -1767,6 +1793,84 @@ function obShowSignup(){
   document.getElementById('ob0').classList.remove('active');
   document.getElementById('ob1').classList.add('active');
 }
+// ── PASSWORD RESET (jacked-reset edge function; emailed one-time link) ───────
+function rsMsg(id,t){ const el=document.getElementById(id); el.textContent=t; el.style.display=t?'block':'none'; }
+function obShowReset(){
+  for (const id of ['ob0','ob1']) document.getElementById(id).classList.remove('active');
+  document.getElementById('ob2').classList.add('active');
+  document.getElementById('rsAsk').style.display = 'block';
+  document.getElementById('rsSet').style.display = 'none';
+  document.getElementById('rsTitle').textContent = 'Reset your password';
+  const u = document.getElementById('loginUser').value.trim(); if (u) document.getElementById('rsUser').value = u;
+}
+function resetShowSet(manual){
+  document.getElementById('rsAsk').style.display = 'none';
+  document.getElementById('rsSet').style.display = 'block';
+  document.getElementById('rsTokWrap').style.display = manual ? 'block' : 'none';
+  document.getElementById('rsTitle').textContent = 'Choose a new password';
+}
+function resetBack(){
+  if (location.hash.indexOf('reset=') >= 0) history.replaceState(null,'',location.pathname+location.search);
+  document.getElementById('ob2').classList.remove('active');
+  if (gProf() && gProf().username) { finishOnboard(); return; }
+  document.getElementById('ob0').classList.add('active');
+  document.getElementById('rsAsk').style.display = 'block';
+  document.getElementById('rsSet').style.display = 'none';
+  document.getElementById('rsTitle').textContent = 'Reset your password';
+}
+async function resetRequest(){
+  if (!supaOnline()) { toast('No connection','err'); return; }
+  const raw = document.getElementById('rsUser').value.trim();
+  if (!raw) { rsMsg('rsAskMsg','Enter your username or email'); return; }
+  rsMsg('rsAskMsg','');
+  const btn = document.getElementById('rsAskBtn'); btn.disabled = true;
+  try {
+    const { data, error } = await SUPA.functions.invoke('jacked-reset',{body:{action:'request', identifier:raw}});
+    if (error || !data) { rsMsg('rsAskMsg',"Couldn't reach the server — try again."); return; }
+    if (data.status === 'rate_limited') { rsMsg('rsAskMsg','Too many requests from this connection — try again later.'); return; }
+    // Same answer whether or not the account exists (no account enumeration).
+    rsMsg('rsAskMsg','');
+    toast('If that account has an email, a reset link is on its way');
+    resetShowSet(true);
+  } catch(e) { console.warn('resetRequest',e); rsMsg('rsAskMsg',"Couldn't reach the server — try again."); }
+  finally { btn.disabled = false; }
+}
+async function resetConfirm(){
+  if (!supaOnline()) { toast('No connection','err'); return; }
+  const m = location.hash.match(/reset=([A-Za-z0-9_-]+)/);
+  const manual = document.getElementById('rsTokWrap').style.display !== 'none';
+  const token = manual ? document.getElementById('rsTok').value.trim() : (m ? m[1] : '');
+  const pw = document.getElementById('rsPw').value, pw2 = document.getElementById('rsPw2').value;
+  if (!token) { rsMsg('rsSetMsg','Paste the reset link or code from your email'); return; }
+  const prob = pwProblem(pw, pw2); if (prob) { rsMsg('rsSetMsg',prob); return; }
+  rsMsg('rsSetMsg','');
+  const btn = document.getElementById('rsSetBtn'); btn.disabled = true;
+  try {
+    const { data, error } = await SUPA.functions.invoke('jacked-reset',{body:{action:'confirm', token, password:pw}});
+    if (error || !data) { rsMsg('rsSetMsg',"Couldn't reach the server — try again."); return; }
+    if (data.status === 'ok') {
+      document.getElementById('rsPw').value = ''; document.getElementById('rsPw2').value = '';
+      toast('Password changed — log in with it');
+      resetBack(); return;
+    }
+    rsMsg('rsSetMsg', ({
+      invalid_token: 'This reset link has expired or was already used. Request a new one.',
+      weak_password: 'That password was refused — use 8-72 characters that are not commonly breached.',
+      rate_limited: 'Too many attempts from this connection — try again later.',
+    })[data.status] || 'Something went wrong — try again.');
+  } catch(e) { console.warn('resetConfirm',e); rsMsg('rsSetMsg',"Couldn't reach the server — try again."); }
+  finally { btn.disabled = false; }
+}
+// Opened from the emailed link (#reset=TOKEN): show the new-password step, even if this device is signed in.
+function checkResetLink(){
+  if (!/[#&]reset=[A-Za-z0-9_-]+/.test(location.hash)) return;
+  document.getElementById('onboarding').style.display = 'flex';
+  document.querySelector('nav').style.display = 'none';
+  for (const id of ['ob0','ob1']) document.getElementById(id).classList.remove('active');
+  document.getElementById('ob2').classList.add('active');
+  resetShowSet(false);
+}
+
 function obShowLogin(){
   document.getElementById('ob1').classList.remove('active');
   document.getElementById('ob0').classList.add('active');

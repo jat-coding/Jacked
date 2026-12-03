@@ -9,6 +9,7 @@ import Foundation
 ///   sign in : POST /auth/v1/token?grant_type=password
 ///   refresh : POST /auth/v1/token?grant_type=refresh_token
 ///   sign out: POST /auth/v1/logout
+///   reset   : POST /functions/v1/jacked-reset {action:"request", identifier} / {action:"confirm", token, password}
 ///
 /// The Supabase Auth email is a synthetic, never-mailed id that only account_status hands
 /// back. Never show it and never derive it from the username.
@@ -88,6 +89,24 @@ struct AuthAPI {
         let data = try await http.send("POST", "functions/v1/jacked-auth",
                                        body: RegisterBody(code: code, password: password, name: name, email: email))
         return try JSONDecoder().decode(RegisterResult.self, from: data)
+    }
+
+    struct ResetResult: Decodable { let status: String }
+
+    private struct ResetRequestBody: Encodable { let action = "request"; let identifier: String }
+    private struct ResetConfirmBody: Encodable { let action = "confirm"; let token: String; let password: String }
+
+    /// Statuses: ok (always, whether or not the account exists), rate_limited, error.
+    func requestPasswordReset(identifier: String) async throws -> ResetResult {
+        let data = try await http.send("POST", "functions/v1/jacked-reset", body: ResetRequestBody(identifier: identifier))
+        return try JSONDecoder().decode(ResetResult.self, from: data)
+    }
+
+    /// `token` may be the whole emailed link; the server extracts it. Statuses: ok, invalid_token,
+    /// weak_password, rate_limited, error.
+    func confirmPasswordReset(token: String, password: String) async throws -> ResetResult {
+        let data = try await http.send("POST", "functions/v1/jacked-reset", body: ResetConfirmBody(token: token, password: password))
+        return try JSONDecoder().decode(ResetResult.self, from: data)
     }
 }
 

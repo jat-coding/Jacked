@@ -6,7 +6,7 @@ struct AuthView: View {
     @EnvironmentObject private var auth: AuthStore
     @State private var mode: Mode = .login
 
-    enum Mode { case login, signup }
+    enum Mode { case login, signup, reset }
 
     var body: some View {
         ScrollView {
@@ -24,8 +24,9 @@ struct AuthView: View {
 
                 Group {
                     switch mode {
-                    case .login: LoginForm(switchToSignup: { switchMode(.signup) })
+                    case .login: LoginForm(switchToSignup: { switchMode(.signup) }, switchToReset: { switchMode(.reset) })
                     case .signup: SignupForm(switchToLogin: { switchMode(.login) })
+                    case .reset: ResetForm(switchToLogin: { switchMode(.login) })
                     }
                 }
                 .frame(maxWidth: 380)
@@ -47,6 +48,7 @@ struct AuthView: View {
 private struct LoginForm: View {
     @EnvironmentObject private var auth: AuthStore
     var switchToSignup: () -> Void
+    var switchToReset: () -> Void
 
     @State private var identifier = ""
     @State private var password = ""
@@ -81,6 +83,7 @@ private struct LoginForm: View {
             .buttonStyle(AccentButtonStyle())
             .disabled(auth.busy)
 
+            SwitchLine(prompt: "Forgot your password?", action: "Reset it", tap: switchToReset)
             SwitchLine(prompt: "Don't have an account?", action: "Sign up", tap: switchToSignup)
         }
     }
@@ -161,6 +164,79 @@ private struct SignupForm: View {
             await auth.signUp(username: username, name: name, email: email,
                               password: password, confirm: confirm)
         }
+    }
+}
+
+private struct ResetForm: View {
+    @EnvironmentObject private var auth: AuthStore
+    var switchToLogin: () -> Void
+
+    @State private var identifier = ""
+    @State private var token = ""
+    @State private var password = ""
+    @State private var confirm = ""
+    @State private var haveCode = false
+    @State private var done = false
+    @FocusState private var focus: Field?
+    enum Field { case user, token, pass, confirm }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if done {
+                StepTitle("Password changed", sub: "Log in with your new password.")
+                Button(action: switchToLogin) { Text("Back to log in") }
+                    .buttonStyle(AccentButtonStyle())
+            } else if !haveCode {
+                StepTitle("Reset your password",
+                          sub: "Enter your username or the email on your account. If it has an email, we send a reset link and code there. Accounts without an email can't reset by email.")
+                TextField("", text: $identifier, prompt: Text("@username or email").foregroundColor(Theme.muted))
+                    .textContentType(.username)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.emailAddress)
+                    .submitLabel(.go)
+                    .focused($focus, equals: .user)
+                    .onSubmit(sendRequest)
+                    .modifier(JackedFieldStyle(focused: focus == .user))
+                FormMessage()
+                Button(action: sendRequest) { BusyLabel(title: "Send reset link", busyTitle: "Sending…") }
+                    .buttonStyle(AccentButtonStyle())
+                    .disabled(auth.busy)
+                SwitchLine(prompt: "Already have a code?", action: "Enter it", tap: { auth.message = nil; haveCode = true })
+                SwitchLine(prompt: "Remembered it?", action: "Log in", tap: switchToLogin)
+            } else {
+                StepTitle("Choose a new password",
+                          sub: "Paste the code (or the whole link) from the email, then pick a new password (8 to 72 characters). It works once and expires after 30 minutes.")
+                TextField("", text: $token, prompt: Text("Reset code or link").foregroundColor(Theme.muted))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .focused($focus, equals: .token)
+                    .onSubmit { focus = .pass }
+                    .modifier(JackedFieldStyle(focused: focus == .token))
+                PasswordField(placeholder: "New password (8+ characters)", text: $password, isNew: true,
+                              focus: $focus, field: .pass)
+                    .onSubmit { focus = .confirm }
+                PasswordField(placeholder: "Confirm new password", text: $confirm, isNew: true,
+                              focus: $focus, field: .confirm)
+                    .submitLabel(.go)
+                    .onSubmit(sendConfirm)
+                FormMessage()
+                Button(action: sendConfirm) { BusyLabel(title: "Set new password", busyTitle: "Saving…") }
+                    .buttonStyle(AccentButtonStyle())
+                    .disabled(auth.busy)
+                SwitchLine(prompt: "Need a new code?", action: "Request one", tap: { auth.message = nil; haveCode = false })
+            }
+        }
+    }
+
+    private func sendRequest() {
+        focus = nil
+        Task { if await auth.requestPasswordReset(identifier: identifier) { haveCode = true } }
+    }
+
+    private func sendConfirm() {
+        focus = nil
+        Task { if await auth.confirmPasswordReset(token: token, password: password, confirm: confirm) { done = true } }
     }
 }
 

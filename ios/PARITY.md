@@ -365,6 +365,7 @@ Updated 2026-11-18 (row 65 added, present); 2026-11-17 (parity backlog pass, the
 | Show / hide password | 09e77ec | present | ios/Jacked/Views/AuthView.swift:190-225 | |
 | Weak / breached password message | 9cb6197 | present | ios/Jacked/Auth/AuthStore.swift:169 | |
 | No-password-yet and rate-limit messages | 0d20216 | present | ios/Jacked/Auth/AuthStore.swift:77-79, 157 | |
+| Forgot password by email (jacked-reset: link + code mailed via Resend, 30 min, single use) | 2026-12-03 pwreset | present | ios/Jacked/Views/AuthView.swift ResetForm; ios/Jacked/Auth/AuthStore.swift requestPasswordReset/confirmPasswordReset; ios/Jacked/Auth/AuthAPI.swift | Built 2026-12-03, not live until a domain + Resend key exist. The email link opens the web app (no universal link yet); the iPhone user pastes the code from the same email. |
 
 ### Sync and app-wide
 
