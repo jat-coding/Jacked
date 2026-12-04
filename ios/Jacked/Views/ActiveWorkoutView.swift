@@ -28,7 +28,8 @@ struct ActiveWorkoutView: View {
                         ForEach(Array(a.exercises.enumerated()), id: \.element.uid) { ei, ex in
                             ExerciseCard(ei: ei, ex: ex, settings: settings,
                                          linkedAbove: ei > 0 && ex.supersetId != nil && a.exercises[ei - 1].supersetId == ex.supersetId,
-                                         linkedBelow: ei + 1 < a.exercises.count && ex.supersetId != nil && a.exercises[ei + 1].supersetId == ex.supersetId)
+                                         linkedBelow: ei + 1 < a.exercises.count && ex.supersetId != nil && a.exercises[ei + 1].supersetId == ex.supersetId,
+                                         hasPrev: ei > 0, hasNext: ei + 1 < a.exercises.count)
                         }
                         if a.exercises.isEmpty {
                             Text("No exercises yet. Add one to start logging.")
@@ -213,6 +214,8 @@ struct ExerciseCard: View {
     /// Superset chain: this card is joined to the neighbour above / below (adjacent pairs only).
     var linkedAbove = false
     var linkedBelow = false
+    var hasPrev = false
+    var hasNext = false
     @State private var confirmRemove = false
     @State private var showSwitch = false
     @State private var showReorder = false
@@ -220,11 +223,7 @@ struct ExerciseCard: View {
 
     var body: some View {
         let prIdx = WorkoutMath.prIndex(ex, raw: store.backup.raw)
-        let paired = ex.supersetId != nil, picking = session.pairFrom == ei
-        VStack(alignment: .leading, spacing: 8) {
-            if picking {
-                Text("Tap another exercise's link icon to pair").font(Theme.body(11, .bold)).foregroundStyle(Theme.accent)
-            }
+                VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 LogThumb(url: ex.imgUrl.map(ExerciseImages.rewrite).flatMap(URL.init(string:)), muscle: ex.muscle)
                 VStack(alignment: .leading, spacing: 2) {
@@ -237,11 +236,11 @@ struct ExerciseCard: View {
                     if let pr = prLine { Text(pr).font(Theme.body(11)).foregroundStyle(Theme.muted) }
                 }
                 Spacer()
-                Button { session.tapSuperset(ei) } label: {
-                    SFIcon("link").foregroundStyle((picking || paired) ? Theme.accent : Theme.text2).frame(width: 32, height: 32).tapTarget(Rectangle(), width: 32, height: 32)
-                }
-                .accessibilityLabel("Superset")
                 Menu {
+                    if hasNext && !linkedBelow { Button { session.linkSuperset(ei) } label: { Label("Superset with exercise below", systemImage: "link") } }
+                    if hasPrev && !linkedAbove { Button { session.linkSuperset(ei - 1) } label: { Label("Superset with exercise above", systemImage: "link") } }
+                    if linkedAbove { Button { session.unlinkSuperset(ei - 1) } label: { Label("Unlink from exercise above", systemImage: "link.badge.plus") } }
+                    if linkedBelow { Button { session.unlinkSuperset(ei) } label: { Label("Unlink from exercise below", systemImage: "link.badge.plus") } }
                     Button { showReorder = true } label: { Label("Reorder exercises", image: "ic-sort") }
                     Button { showSwitch = true } label: { Label("Switch exercise", image: "ic-replace") }
                     Button("Remove exercise", role: .destructive) {
@@ -323,7 +322,8 @@ struct ExerciseCard: View {
                     .background(Circle().fill(Theme.bg))
                     .overlay(Circle().stroke(Theme.accent, lineWidth: 1.5))
                     .offset(y: -20)   // centred on the 14pt gap between the cards
-                    .accessibilityHidden(true)
+                    .onTapGesture { session.unlinkSuperset(ei - 1) }
+                    .accessibilityLabel("Unlink superset").accessibilityAddTraits(.isButton)
             }
         }
         .sheet(isPresented: $showReorder) { ReorderSheet().popup() }

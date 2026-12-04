@@ -376,7 +376,8 @@ body.wmini-on .ab{border-bottom-color:transparent}
 .eb{position:relative;background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:14px;margin-bottom:12px}
 .eb.ss-up::before,.eb.ss-dn::after{content:'';position:absolute;left:14px;right:14px;height:3px;border-radius:2px;background:var(--accent)}
 .eb.ss-up::before{top:-1px}.eb.ss-dn::after{bottom:-1px}
-.ss-chain{position:absolute;left:50%;top:-20px;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;background:var(--bg);border:1.5px solid var(--accent);display:flex;align-items:center;justify-content:center;z-index:2;pointer-events:none}
+.ss-chain{position:absolute;left:50%;top:-20px;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;background:var(--bg);border:1.5px solid var(--accent);display:flex;align-items:center;justify-content:center;z-index:2;padding:0;cursor:pointer}
+.ss-chain.off{border-color:var(--border2);opacity:.45;width:22px;height:22px;top:-18px}
 .ebh{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
 .ebi{width:58px;height:58px;border-radius:9px;object-fit:cover;background:var(--bg4);flex-shrink:0}
 .ebp{width:58px;height:58px;border-radius:9px;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
@@ -4383,12 +4384,10 @@ function renderWS() {
     } else ex.sets.forEach((s,i)=>{ if(s.done&&beatsPR(s)){ const sc=score(s); if(sc>prScore){ prScore=sc; prIdx=i; } } });
     const exGotPR=prIdx>=0;
     const dispW=v=>isW?dW(v):isDur?toDispDur(v,exUnit):(v||0);
-    const picking=aw._pairFrom===ei;
     const paired=!!ex.supersetId;
     // Superset = chain between adjacent cards: accent on the facing edges + a link on the seam.
     const ssUp=paired&&ei>0&&aw.exercises[ei-1].supersetId===ex.supersetId;
     const ssDn=paired&&ei+1<aw.exercises.length&&aw.exercises[ei+1].supersetId===ex.supersetId;
-    const linkBtnColor=(picking||paired)?'var(--accent)':'currentColor';
     // Progressive-overload badge: computed live from saved history (never
     // today's in-progress numbers) so it's visible on the card throughout
     // this workout. A PR tonight always wins over a "lighter" suggestion —
@@ -4415,8 +4414,7 @@ function renderWS() {
     // characters before the browser evaluates this as JS, so escaping the whole thing is
     // transparent to the structural quotes/commas and still catches a hostile name.
     const mBadgeOnclick=mTierBadge?esc(`metricBadgeInfo('${mTierBadge.key}','${mTierBadge.tier}',${mTierBadge.value},'${String(ex.name||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')`):'';
-    return `<div class="eb${ssUp?' ss-up':''}${ssDn?' ss-dn':''}" id="eb${ei}">${ssUp?`<span class="ss-chain">${uic('link','var(--accent)',14)}</span>`:''}
-      ${picking?`<div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:6px">Tap another exercise's link icon to pair</div>`:''}
+    return `<div class="eb${ssUp?' ss-up':''}${ssDn?' ss-dn':''}" id="eb${ei}">${ei>0?`<button class="ss-chain${ssUp?'':' off'}" onclick="${ssUp?'unlinkSuperset':'linkSuperset'}(${ei-1})" aria-label="${ssUp?'Unlink superset':'Link as superset'}">${uic('link',ssUp?'var(--accent)':'var(--muted)',14)}</button>`:''}
       <div class="ebh">${ih}
         <div style="flex:1;min-width:0">
           <div class="ebn"><span onclick="openExInfo('${ex.exId}')" style="cursor:pointer;text-decoration:underline;text-decoration-color:var(--border2);text-underline-offset:3px">${esc(ex.name)}</span></div>
@@ -4425,7 +4423,6 @@ function renderWS() {
         <div class="eb-actions" style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;max-width:150px">
           <div style="display:flex;gap:4px">
             <button class="btn bg ic xs" onclick="openReorder()" aria-label="Reorder">${uic('sort',undefined,14)}</button>
-            <button class="btn bg ic xs" style="color:${linkBtnColor}" onclick="tapSuperset(${ei})" aria-label="Superset">${uic('link',linkBtnColor,14)}</button>
             <button class="btn bg ic xs" onclick="switchEx(${ei})" aria-label="Switch exercise">${uic('replace',undefined,14)}</button>
             <button class="btn bd ic xs" onclick="rmExAsk(${ei})" aria-label="Remove">${uic('trash',undefined,14)}</button>
           </div>
@@ -4533,37 +4530,24 @@ function addExToWorkout(id) {
   renderWS();
 }
 
-// Supersets: tap the link icon on one exercise, then tap it on another to pair
-// them (2 exercises per group). Grouping only -- logging/rest-timer behaviour
-// is unchanged, this just labels the pair and keeps them next to each other.
-function supersetPartnerName(ei){
-  const id=aw.exercises[ei].supersetId;
-  const partner=aw.exercises.find((e,i)=>i!==ei&&e.supersetId===id);
-  return partner?partner.name:'';
-}
-function tapSuperset(ei){
-  if(!aw) return;
-  const ex=aw.exercises[ei];
-  if(ex.supersetId){ unlinkSuperset(ei); return; }
-  if(aw._pairFrom===ei){ aw._pairFrom=null; renderWS(); return; }
-  if(aw._pairFrom==null){ aw._pairFrom=ei; renderWS(); return; }
-  const otherIdx=aw._pairFrom, otherEx=aw.exercises[otherIdx];
-  if(!otherEx){ aw._pairFrom=null; renderWS(); return; }
-  if(otherEx.supersetId){ toast('That exercise is already paired','err'); aw._pairFrom=null; renderWS(); return; }
-  const id='ss'+Date.now();
-  ex.supersetId=id; otherEx.supersetId=id;
-  // Keep paired exercises adjacent so the grouping reads clearly: move the
-  // later one to sit right after the earlier one.
-  const lo=Math.min(ei,otherIdx), hi=Math.max(ei,otherIdx);
-  if(hi-lo>1){ const [moved]=aw.exercises.splice(hi,1); aw.exercises.splice(lo+1,0,moved); }
-  aw._pairFrom=null;
+// Supersets: a chain icon on the seam between two adjacent cards links / unlinks them.
+// Chains of 3+ link each adjacent pair (all share one supersetId). Grouping only.
+function linkSuperset(ei){
+  if(!aw||!aw.exercises[ei]||!aw.exercises[ei+1]) return;
+  const a=aw.exercises[ei], b=aw.exercises[ei+1];
+  const id=a.supersetId||b.supersetId||'ss'+Date.now();
+  if(b.supersetId&&b.supersetId!==id) aw.exercises.forEach(e=>{ if(e.supersetId===b.supersetId) e.supersetId=id; });
+  a.supersetId=id; b.supersetId=id;
   renderWS();
-  toast('Paired as a superset','ok');
+  toast('Linked as a superset','ok');
 }
+// Break the link between ei and the exercise below it; the rest of a longer chain stays chained.
 function unlinkSuperset(ei){
-  if(!aw||!aw.exercises[ei]) return;
-  const id=aw.exercises[ei].supersetId; if(!id) return;
-  aw.exercises.forEach(e=>{ if(e.supersetId===id) delete e.supersetId; });
+  if(!aw||!aw.exercises[ei]||!aw.exercises[ei+1]) return;
+  const id=aw.exercises[ei].supersetId; if(!id||aw.exercises[ei+1].supersetId!==id) return;
+  const fresh='ss'+Date.now();
+  for(let j=ei+1;j<aw.exercises.length&&aw.exercises[j].supersetId===id;j++) aw.exercises[j].supersetId=fresh;
+  [id,fresh].forEach(g=>{ const m=aw.exercises.filter(e=>e.supersetId===g); if(m.length===1) delete m[0].supersetId; });
   renderWS();
 }
 

@@ -226,38 +226,35 @@ final class WorkoutSession: ObservableObject {
 
     // MARK: supersets + order (tapSuperset / unlinkSuperset / reorder)
 
-    /// The exercise waiting for its superset partner (aw._pairFrom); never saved.
-    @Published var pairFrom: Int?
     @Published var notice: String?
 
-    func tapSuperset(_ ei: Int) {
-        guard var a = active, a.exercises.indices.contains(ei) else { return }
-        if a.exercises[ei].supersetId != nil { unlinkSuperset(ei); return }
-        guard let other = pairFrom, other != ei, a.exercises.indices.contains(other) else {
-            pairFrom = pairFrom == ei ? nil : ei; return
-        }
-        pairFrom = nil
-        if a.exercises[other].supersetId != nil { notice = "That exercise is already paired"; return }
-        let id = "ss\(Self.nowMs)"
-        a.exercises[ei].supersetId = id; a.exercises[other].supersetId = id
-        let lo = min(ei, other), hi = max(ei, other)
-        if hi - lo > 1 { let m = a.exercises.remove(at: hi); a.exercises.insert(m, at: lo + 1) }
+    /// Chain exercise `ei` to the one right below it (adjacent pairs; 3+ chains share one id).
+    func linkSuperset(_ ei: Int) {
+        guard var a = active, a.exercises.indices.contains(ei), a.exercises.indices.contains(ei + 1) else { return }
+        let up = a.exercises[ei].supersetId, dn = a.exercises[ei + 1].supersetId
+        let id = up ?? dn ?? "ss\(Self.nowMs)"
+        if let dn, dn != id { for i in a.exercises.indices where a.exercises[i].supersetId == dn { a.exercises[i].supersetId = id } }
+        a.exercises[ei].supersetId = id; a.exercises[ei + 1].supersetId = id
         active = a
-        toast = "Paired as a superset"
+        toast = "Linked as a superset"
     }
 
+    /// Break the link between `ei` and the exercise below it; the rest of a longer chain stays chained.
     func unlinkSuperset(_ ei: Int) {
-        guard var a = active, a.exercises.indices.contains(ei), let id = a.exercises[ei].supersetId else { return }
-        for i in a.exercises.indices where a.exercises[i].supersetId == id { a.exercises[i].supersetId = nil }
+        guard var a = active, a.exercises.indices.contains(ei), a.exercises.indices.contains(ei + 1),
+              let id = a.exercises[ei].supersetId, a.exercises[ei + 1].supersetId == id else { return }
+        var j = ei + 1
+        let fresh = "ss\(Self.nowMs)"
+        while j < a.exercises.count, a.exercises[j].supersetId == id { a.exercises[j].supersetId = fresh; j += 1 }
+        // A chain segment of one exercise is not a superset.
+        for g in [id, fresh] {
+            let m = a.exercises.indices.filter { a.exercises[$0].supersetId == g }
+            if m.count == 1 { a.exercises[m[0]].supersetId = nil }
+        }
         active = a
     }
 
-    func supersetPartner(_ ei: Int) -> String {
-        guard let a = active, a.exercises.indices.contains(ei), let id = a.exercises[ei].supersetId else { return "" }
-        return a.exercises.enumerated().first { $0.offset != ei && $0.element.supersetId == id }?.element.name ?? ""
-    }
-
-    func moveExercises(from: IndexSet, to: Int) { pairFrom = nil; active?.exercises.move(fromOffsets: from, toOffset: to) }
+    func moveExercises(from: IndexSet, to: Int) { active?.exercises.move(fromOffsets: from, toOffset: to) }
 
     func removeExercise(_ ei: Int) { if active?.exercises.indices.contains(ei) == true { active?.exercises.remove(at: ei) } }
 

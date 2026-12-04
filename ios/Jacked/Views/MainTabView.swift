@@ -173,7 +173,7 @@ extension MainTabView {
                 }
                 _ = i
             }
-            for i in DevHooks.superset { session.tapSuperset(i) }
+            for i in DevHooks.superset { session.linkSuperset(i) }
             if let u = DevHooks.durUnit {
                 for (i, e) in (session.active?.exercises ?? []).enumerated() where e.tracking == "duration" { session.setDurUnit(i, u) }
             }
