@@ -258,7 +258,8 @@ struct ProfileSheet: View {
                             }
                         }
                     }
-                if !FlagShake.shared.jatbot.isEmpty {
+                // Shake to flag: toggle hidden 2026-12-04 (screenshot is the one trigger); module kept, off by default.
+                if false, !FlagShake.shared.jatbot.isEmpty {
                     rowDivider
                     toggleRow("Shake to flag", "Shake the phone inside Jacked to flag what you see", isOn: $shakeFlag)
                         .onChange(of: shakeFlag) { _, on in FlagShake.enabled = on }

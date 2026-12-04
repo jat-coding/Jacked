@@ -27,8 +27,9 @@ final class FlagShake: NSObject {
     private var readers: [FileHandle] = []
 
     static var enabled: Bool {
-        get { !UserDefaults.standard.bool(forKey: offKey) }
-        set { UserDefaults.standard.set(!newValue, forKey: offKey) }
+        // 2026-12-04: OFF BY DEFAULT. The screenshot is the one trigger on phones. Opt in only with UserDefaults "flagShake.on" = true.
+        get { UserDefaults.standard.bool(forKey: "flagShake.on") && !UserDefaults.standard.bool(forKey: offKey) }
+        set { UserDefaults.standard.set(newValue, forKey: "flagShake.on"); UserDefaults.standard.set(!newValue, forKey: offKey) }
     }
 
     var jatbot: String {

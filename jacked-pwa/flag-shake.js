@@ -46,8 +46,9 @@
   addEventListener('unhandledrejection', function (e) { push('error', 'unhandled rejection ' + fmt([e.reason])); });
 
   /* ---------- settings ---------- */
-  function enabled() { return LS.getItem(K + 'off') !== '1' && !/[?&]flagshake=off/.test(location.search); }
-  function setEnabled(v) { if (v) LS.removeItem(K + 'off'); else LS.setItem(K + 'off', '1'); }
+  // 2026-12-04: shake is DISABLED BY DEFAULT (the screenshot is the one trigger on phones). Opt in only with localStorage flagShake.on = '1' or ?flagshake=on.
+  function enabled() { return !/[?&]flagshake=off/.test(location.search) && LS.getItem(K + 'off') !== '1' && (LS.getItem(K + 'on') === '1' || /[?&]flagshake=on/.test(location.search)); }
+  function setEnabled(v) { if (v) { LS.removeItem(K + 'off'); LS.setItem(K + 'on', '1'); } else { LS.removeItem(K + 'on'); LS.setItem(K + 'off', '1'); } }
   function setSensitivity(s) { if (TH[s]) { cfg.sensitivity = s; LS.setItem(K + 'sens', s); } }
 
   /* ---------- shake detection ---------- */
@@ -229,6 +230,7 @@
     if (!cfg.jatbot) cfg.jatbot = LS.getItem(K + 'jatbot') || '';   // where JatBot's flag screen lives; 'self' = this origin
     if (!cfg.jatbot) { push('warn', 'flag-shake: no JatBot address set (data-jatbot or localStorage flagShake.jatbot); shake disabled'); return; }
     if (cfg.jatbot === 'self') cfg.jatbot = '';
+    if (!enabled()) return;                                // off by default: no motion listener, no iOS permission card, nothing on screen
     style();
     if (typeof DeviceMotionEvent === 'undefined') return;
     if (!needsPerm) listen();                              // Android Chrome etc: no permission
