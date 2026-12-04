@@ -24,6 +24,7 @@ struct ProfileSheet: View {
     @State private var repMin = ""
     @State private var repMax = ""
     @State private var autoRest = true
+    @State private var shakeFlag = FlagShake.enabled
     @State private var healthOn = HealthLog.enabled
     @State private var faceOn = AppLock.enabled
     @State private var sex = "male"
@@ -257,6 +258,11 @@ struct ProfileSheet: View {
                             }
                         }
                     }
+                if !FlagShake.shared.jatbot.isEmpty {
+                    rowDivider
+                    toggleRow("Shake to flag", "Shake the phone inside Jacked to flag what you see", isOn: $shakeFlag)
+                        .onChange(of: shakeFlag) { _, on in FlagShake.enabled = on }
+                }
             }
         }
     }

@@ -43,7 +43,7 @@ struct MainTabView: View {
             tabPane(.friends) { FriendsView() }
         }
         .transaction { $0.animation = nil }
-        .onChange(of: tab, initial: true) { _, t in visited.insert(t) }
+        .onChange(of: tab, initial: true) { _, t in visited.insert(t); FlagShake.shared.route = "tab/\(t.rawValue)" }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // ONE shared bottom inset (Mr. Roni 2026-11-18: Monthly Recaps' last rows sat under the capsule AND the
             // Return-to-workout bar). The capsule and, while a workout is open, the resume bar above it are laid

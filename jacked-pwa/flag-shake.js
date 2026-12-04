@@ -117,7 +117,7 @@
   function styleOf(el) {
     var cs = getComputedStyle(el), df = defaultsFor(el.tagName.toLowerCase()), t = '';
     for (var i = 0; i < cs.length; i++) { var p = cs[i], v = cs.getPropertyValue(p); if (df[p] !== v) t += p + ':' + v + ';'; }
-    return t;
+    return t + 'box-sizing:' + cs.boxSizing + ';';   // always: the blank sandbox page is in quirks mode, where inputs default to border-box, so the diff would drop it and fields rendered too big
   }
   function capture() {
     var W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), jobs = [];
@@ -130,7 +130,7 @@
       var tag = s.tagName;
       if (tag === 'CANVAS') { try { var im = document.createElement('img'); im.src = s.toDataURL(); im.setAttribute('style', txt); d.parentNode && d.parentNode.replaceChild(im, d); } catch (e) {} return; }
       if (tag === 'IMG') { var u = s.currentSrc || s.src; if (u && u.slice(0, 5) !== 'data:') jobs.push(fetch(u).then(function (r) { return r.blob(); }).then(blobToData).then(function (dd) { if (dd) { d.removeAttribute('srcset'); d.setAttribute('src', dd); } }).catch(function () { d.removeAttribute('src'); })); }
-      if (tag === 'INPUT' || tag === 'TEXTAREA') { var sec = s.type === 'password' || SECRET_KEY.test((s.name || '') + (s.id || '') + (s.autocomplete || '')); var v = sec ? '••••••' : s.value; if (tag === 'TEXTAREA') d.textContent = v; else d.setAttribute('value', v); }
+      if (tag === 'INPUT' || tag === 'TEXTAREA') { var sec = s.type === 'password' || SECRET_KEY.test((s.name || '') + (s.id || '') + (s.autocomplete || '')); var v = sec ? (s.value ? '••••••' : '') : s.value; if (tag === 'TEXTAREA') d.textContent = v; else d.setAttribute('value', v); }
       var sk = [], dk = Array.prototype.slice.call(d.children), k = 0;
       for (var c = s.firstElementChild; c; c = c.nextElementSibling) { if (/fs-(card|frame|flash)/.test(c.className || '') || c.tagName === 'SCRIPT' || c.tagName === 'NOSCRIPT') continue; sk.push(c); }
       var dd2 = dk.filter(function (n) { return n.tagName !== 'SCRIPT' && n.tagName !== 'NOSCRIPT'; });
