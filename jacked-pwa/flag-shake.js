@@ -117,7 +117,41 @@
   function styleOf(el) {
     var cs = getComputedStyle(el), df = defaultsFor(el.tagName.toLowerCase()), t = '';
     for (var i = 0; i < cs.length; i++) { var p = cs[i], v = cs.getPropertyValue(p); if (df[p] !== v) t += p + ':' + v + ';'; }
-    return t + 'box-sizing:' + cs.boxSizing + ';';   // always: the blank sandbox page is in quirks mode, where inputs default to border-box, so the diff would drop it and fields rendered too big
+    for (var q = 0; q < 4; q++) { var sd = ['top', 'right', 'bottom', 'left'][q]; t += 'border-' + sd + '-width:' + cs.getPropertyValue('border-' + sd + '-width') + ';'; }   // style 'solid' without its 0px width would draw a 3px frame
+    return t + 'box-sizing:' + cs.boxSizing + ';outline-width:' + cs.outlineWidth + ';';   // always: the blank sandbox page is in quirks mode, where inputs default to border-box, so the diff would drop it and fields rendered too big
+  }
+  // The snapshot is rendered as an image, which cannot load web fonts: embed the loaded ones as data URIs so text wraps like the real screen.
+  var fontStyle = '';
+  function fontCss() {
+    var loaded = []; try { document.fonts.forEach(function (f) { if (f.status === 'loaded') loaded.push(f); }); } catch (e) { return Promise.resolve(''); }
+    if (!loaded.length) return Promise.resolve('');
+    var norm = function (v) { return String(v || '').replace(/["'\s]/g, ''); }, descs = [], pending = [];
+    function add(get, base) { descs.push({ get: get, base: base }); }
+    Array.prototype.forEach.call(document.styleSheets, function (sh) {
+      var rules; try { rules = sh.cssRules; } catch (e) {
+        // cross-origin sheet (Google Fonts): read its text instead; those hosts allow CORS
+        if (sh.href) pending.push(fetch(sh.href).then(function (r) { return r.text(); }).then(function (t) {
+          (t.match(/@font-face\s*\{[^}]*\}/g) || []).forEach(function (blk) {
+            add(function (k) { var m = new RegExp('(?:^|[;{\\s])' + k + '\\s*:\\s*([^;}]*)').exec(blk); return m ? m[1].trim() : ''; }, sh.href); });
+        }, function () {}));
+        return;
+      }
+      Array.prototype.forEach.call(rules || [], function (r) { if (r.type === 5) add(function (k) { return r.style.getPropertyValue(k); }, sh.href || location.href); });
+    });
+    return Promise.all(pending).then(function () {
+      var jobs = [];
+      descs.forEach(function (d) {
+        var fam = norm(d.get('font-family')), ur = norm(d.get('unicode-range') || 'U+0-10FFFF');
+        var latin = /^U\+0*-0*FF,/i.test(ur) || ur === 'U+0-10FFFF';   // a range written U+0000-00FF in one place and U+0-FF in another: compare the Latin subset by shape
+        if (!loaded.some(function (f) { var fr = norm(f.unicodeRange || 'U+0-10FFFF'); return norm(f.family) === fam && (fr === ur || (latin && /^U\+0*-0*FF,/i.test(fr))); })) return;
+        var m = /url\(["']?([^"')]+)["']?\)/.exec(d.get('src')); if (!m) return;
+        var url; try { url = new URL(m[1], d.base).href; } catch (e) { return; }
+        jobs.push(fetch(url).then(function (x) { return x.blob(); }).then(blobToData).then(function (data) {
+          return data ? '@font-face{font-family:' + d.get('font-family') + ';font-weight:' + (d.get('font-weight') || 'normal') + ';font-style:' + (d.get('font-style') || 'normal') + ';unicode-range:' + (d.get('unicode-range') || 'U+0-10FFFF') + ';src:url(' + data + ')}' : '';
+        }, function () { return ''; }));
+      });
+      return Promise.all(jobs).then(function (a) { return a.join(''); });
+    });
   }
   function capture() {
     var W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), jobs = [];
@@ -139,11 +173,13 @@
     var bg = getComputedStyle(document.body).backgroundColor, hbg = getComputedStyle(document.documentElement).backgroundColor;
     var fill = (hbg && hbg !== 'rgba(0, 0, 0, 0)') ? hbg : (bg && bg !== 'rgba(0, 0, 0, 0)' ? bg : '#fff');
     if (sandbox) { sandbox.remove(); sandbox = null; defs = {}; }
+    jobs.push(fontCss().then(function (css) { fontStyle = css; }));
     return Promise.all(jobs).then(function () {
       var wrap = document.createElement('div');
       wrap.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
       wrap.setAttribute('style', 'width:' + W + 'px;height:' + H + 'px;overflow:hidden;position:relative;background:' + fill);
       bc.style.cssText += ';margin:0;position:absolute;left:' + (-scrollX) + 'px;top:' + (-scrollY) + 'px;width:' + document.documentElement.clientWidth + 'px;';
+      if (fontStyle) { var fs = document.createElement('style'); fs.textContent = fontStyle; wrap.appendChild(fs); }
       wrap.appendChild(bc);
       var xml = new XMLSerializer().serializeToString(wrap);
       var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '"><foreignObject width="100%" height="100%">' + xml + '</foreignObject></svg>';
