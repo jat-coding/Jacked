@@ -31,6 +31,7 @@ and logs every row here (#id = Supabase row id). Worth-building items stay `new`
 | 2026-11-29 | jackberry1111@gmail.com | TF:APN_80EVL4u--lr-IpjcNRc [TestFlight screenshot] The PR Star under the exercise looks bronze not gold (screenshot attached in ASC) | ✅ 2026-11-28 | Fixed in the new TestFlight build (iOS and PWA kept aligned where it applies) |
 | 2026-11-29 | jackberry1111@gmail.com | TF:ACImUxTh5JF-bKx2S-RnaCo [TestFlight screenshot] It’s not telling me that I should go up in weight after I’ve done more than 12 reps for multiple workouts (screenshot attached in ASC) | ⛔ 2026-11-28 | Deliberately not changed: the go-up-in-weight hint follows his own 3-workouts-in-a-row rule |
 | 2026-11-29 | jackberry1111@gmail.com | TF:ANGxhtE5UxuCI1k-WmvRmHw [TestFlight screenshot] The nav bar should be black not whatever muted brown that is. It should be more transparent frosted black (screenshot attached in ASC) | ⛔ 2026-11-28 | Darker/black part already in the build; "more transparent frosted" part deliberately not changed |
+| 2026-12-03 | jackberry1111@gmail.com | TF:ADQu2dyGX2K4nKhet0pFWy8 [TestFlight screenshot] When the set is checked the reps and weight should both be white nothing should be left grey (screenshot attached in ASC) | 🆕 2026-12-03 | Small, clear UI fix: done set rows in ActiveWorkoutView.swift:416-442 still show grey placeholder/muted text; make them white when the set is done. |
 
 ---
 _Last synced from Supabase: 2026-10-09 (auto, daily 6pm: scripts/jacked-feedback-review.py)._
