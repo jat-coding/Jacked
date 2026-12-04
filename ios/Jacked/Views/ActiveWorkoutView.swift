@@ -26,7 +26,9 @@ struct ActiveWorkoutView: View {
                                 Color.clear.preference(key: StatsBottomKey.self, value: g.frame(in: .named("awScroll")).maxY)
                             })
                         ForEach(Array(a.exercises.enumerated()), id: \.element.uid) { ei, ex in
-                            ExerciseCard(ei: ei, ex: ex, settings: settings)
+                            ExerciseCard(ei: ei, ex: ex, settings: settings,
+                                         linkedAbove: ei > 0 && ex.supersetId != nil && a.exercises[ei - 1].supersetId == ex.supersetId,
+                                         linkedBelow: ei + 1 < a.exercises.count && ex.supersetId != nil && a.exercises[ei + 1].supersetId == ex.supersetId)
                         }
                         if a.exercises.isEmpty {
                             Text("No exercises yet. Add one to start logging.")
@@ -208,6 +210,9 @@ struct ExerciseCard: View {
     let ei: Int
     let ex: LogExercise
     let settings: Settings
+    /// Superset chain: this card is joined to the neighbour above / below (adjacent pairs only).
+    var linkedAbove = false
+    var linkedBelow = false
     @State private var confirmRemove = false
     @State private var showSwitch = false
     @State private var showReorder = false
@@ -217,16 +222,6 @@ struct ExerciseCard: View {
         let prIdx = WorkoutMath.prIndex(ex, raw: store.backup.raw)
         let paired = ex.supersetId != nil, picking = session.pairFrom == ei
         VStack(alignment: .leading, spacing: 8) {
-            if paired {
-                HStack(spacing: 6) {
-                    JIcon("link", 11)
-                    Text("Superset with \(session.supersetPartner(ei))").font(Theme.body(11, .bold))
-                    Spacer()
-                    Button { session.unlinkSuperset(ei) } label: { SFIcon("xmark.circle").tapTarget(Circle(), width: 24, height: 24) }
-                        .accessibilityLabel("Unlink")
-                }
-                .foregroundStyle(Theme.blue)
-            }
             if picking {
                 Text("Tap another exercise's link icon to pair").font(Theme.body(11, .bold)).foregroundStyle(Theme.accent)
             }
@@ -243,7 +238,7 @@ struct ExerciseCard: View {
                 }
                 Spacer()
                 Button { session.tapSuperset(ei) } label: {
-                    SFIcon("link").foregroundStyle(picking ? Theme.accent : paired ? Theme.blue : Theme.text2).frame(width: 32, height: 32).tapTarget(Rectangle(), width: 32, height: 32)
+                    SFIcon("link").foregroundStyle((picking || paired) ? Theme.accent : Theme.text2).frame(width: 32, height: 32).tapTarget(Rectangle(), width: 32, height: 32)
                 }
                 .accessibilityLabel("Superset")
                 Menu {
@@ -314,8 +309,22 @@ struct ExerciseCard: View {
         }
         .padding(14)
         .card()
-        .overlay(alignment: .leading) {
-            if paired { RoundedRectangle(cornerRadius: 2).fill(Theme.blue).frame(width: 3).padding(.vertical, 10) }
+        // Superset = a chain between the two cards: accent on the facing edges + a link on the seam.
+        .overlay(alignment: .top) {
+            if linkedAbove { Capsule().fill(Theme.accent).frame(height: 3).padding(.horizontal, 14) }
+        }
+        .overlay(alignment: .bottom) {
+            if linkedBelow { Capsule().fill(Theme.accent).frame(height: 3).padding(.horizontal, 14) }
+        }
+        .overlay(alignment: .top) {
+            if linkedAbove {
+                JIcon("link", 14).foregroundStyle(Theme.accent)
+                    .frame(width: 26, height: 26)
+                    .background(Circle().fill(Theme.bg))
+                    .overlay(Circle().stroke(Theme.accent, lineWidth: 1.5))
+                    .offset(y: -20)   // centred on the 14pt gap between the cards
+                    .accessibilityHidden(true)
+            }
         }
         .sheet(isPresented: $showReorder) { ReorderSheet().popup() }
         .confirmationDialog(removePrompt, isPresented: $confirmRemove, titleVisibility: .visible) {

@@ -373,7 +373,10 @@ body.wmini-on .ab{border-bottom-color:transparent}
 .wmini b{color:var(--accent);font-weight:800;font-size:12px}
 .wstats-v{font-family:var(--fh);font-size:24px;font-weight:800;color:var(--accent);line-height:1}
 .wstats-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
-.eb{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:14px;margin-bottom:12px}
+.eb{position:relative;background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:14px;margin-bottom:12px}
+.eb.ss-up::before,.eb.ss-dn::after{content:'';position:absolute;left:14px;right:14px;height:3px;border-radius:2px;background:var(--accent)}
+.eb.ss-up::before{top:-1px}.eb.ss-dn::after{bottom:-1px}
+.ss-chain{position:absolute;left:50%;top:-20px;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;background:var(--bg);border:1.5px solid var(--accent);display:flex;align-items:center;justify-content:center;z-index:2;pointer-events:none}
 .ebh{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
 .ebi{width:58px;height:58px;border-radius:9px;object-fit:cover;background:var(--bg4);flex-shrink:0}
 .ebp{width:58px;height:58px;border-radius:9px;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
@@ -4382,7 +4385,10 @@ function renderWS() {
     const dispW=v=>isW?dW(v):isDur?toDispDur(v,exUnit):(v||0);
     const picking=aw._pairFrom===ei;
     const paired=!!ex.supersetId;
-    const linkBtnColor=picking?'var(--accent)':paired?'var(--blue)':'currentColor';
+    // Superset = chain between adjacent cards: accent on the facing edges + a link on the seam.
+    const ssUp=paired&&ei>0&&aw.exercises[ei-1].supersetId===ex.supersetId;
+    const ssDn=paired&&ei+1<aw.exercises.length&&aw.exercises[ei+1].supersetId===ex.supersetId;
+    const linkBtnColor=(picking||paired)?'var(--accent)':'currentColor';
     // Progressive-overload badge: computed live from saved history (never
     // today's in-progress numbers) so it's visible on the card throughout
     // this workout. A PR tonight always wins over a "lighter" suggestion —
@@ -4409,8 +4415,7 @@ function renderWS() {
     // characters before the browser evaluates this as JS, so escaping the whole thing is
     // transparent to the structural quotes/commas and still catches a hostile name.
     const mBadgeOnclick=mTierBadge?esc(`metricBadgeInfo('${mTierBadge.key}','${mTierBadge.tier}',${mTierBadge.value},'${String(ex.name||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')`):'';
-    return `<div class="eb" id="eb${ei}" style="${paired?'border-left:3px solid var(--blue)':''}">
-      ${paired?`<div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--blue);font-weight:700;margin-bottom:6px">${uic('link','var(--blue)',13)} Superset with ${supersetPartnerName(ei)}<button class="btn bg ic xs" style="margin-left:auto" onclick="unlinkSuperset(${ei})" aria-label="Unlink">${uic('unlink',undefined,12)}</button></div>`:''}
+    return `<div class="eb${ssUp?' ss-up':''}${ssDn?' ss-dn':''}" id="eb${ei}">${ssUp?`<span class="ss-chain">${uic('link','var(--accent)',14)}</span>`:''}
       ${picking?`<div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:6px">Tap another exercise's link icon to pair</div>`:''}
       <div class="ebh">${ih}
         <div style="flex:1;min-width:0">
