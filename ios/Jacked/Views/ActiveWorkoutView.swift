@@ -422,24 +422,24 @@ struct SetRow: View {
                     if ex.tracking == "duration" {
                         let u = WorkoutMath.durUnit(ex)
                         NumberField(value: set.weight, placeholder: sug.w, format: { WorkoutMath.toDispDur($0, u) },
-                                    parse: { WorkoutMath.fromDispDur($0, u) }) { session.set(ei, si, weight: $0) }
+                                    parse: { WorkoutMath.fromDispDur($0, u) }, done: set.done) { session.set(ei, si, weight: $0) }
                             .id(u)
                     } else {
-                        NumberField(value: shown(set.weight, weightLike: true), placeholder: shown(sug.w, weightLike: true)) {
+                        NumberField(value: shown(set.weight, weightLike: true), placeholder: shown(sug.w, weightLike: true), done: set.done) {
                             session.set(ei, si, weight: stored($0, weightLike: true))
                         }
                         .accessibilityIdentifier("set-weight-\(ei)-\(si)")
                     }
-                } else { Text("—").frame(maxWidth: .infinity).foregroundStyle(Theme.muted) }
+                } else { Text("—").frame(maxWidth: .infinity).foregroundStyle(set.done ? Theme.text : Theme.muted) }
                 if ex.tracking != "duration" {
                     if ex.tracking == "distance" {
-                        NumberField(value: set.reps, placeholder: sug.r, format: WorkoutMath.minToClock, parse: WorkoutMath.clockToMin) {
+                        NumberField(value: set.reps, placeholder: sug.r, format: WorkoutMath.minToClock, parse: WorkoutMath.clockToMin, done: set.done) {
                             session.set(ei, si, reps: $0)
                         }
                     } else {
-                        NumberField(value: set.reps, placeholder: sug.r, keyboard: .numberPad) { session.set(ei, si, reps: $0) }
+                        NumberField(value: set.reps, placeholder: sug.r, keyboard: .numberPad, done: set.done) { session.set(ei, si, reps: $0) }
                     }
-                } else { Text("—").frame(maxWidth: .infinity).foregroundStyle(Theme.muted) }
+                } else { Text("—").frame(maxWidth: .infinity).foregroundStyle(set.done ? Theme.text : Theme.muted) }
             }
             .padding(.vertical, 2)
             .background(set.done ? Theme.accent.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 9))
@@ -491,6 +491,7 @@ struct NumberField: View {
     var format: ((Double) -> String)? = nil
     var parse: ((String) -> Double)? = nil
     var keyboard: UIKeyboardType = .decimalPad
+    var done = false
     let commit: (Double) -> Void
     @State private var text = ""
     @FocusState private var focused: Bool
@@ -501,7 +502,7 @@ struct NumberField: View {
     @State private var skipClear = false
 
     var body: some View {
-        TextField(held ?? fmt(placeholder), text: $text)
+        TextField("", text: $text, prompt: Text(held ?? fmt(placeholder)).foregroundColor(done ? Theme.text : nil))
             .keyboardType(keyboard)
             .multilineTextAlignment(.center)
             .font(Theme.body(15, .semibold)).monospacedDigit()
