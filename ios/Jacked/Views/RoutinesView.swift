@@ -6,10 +6,12 @@ import SwiftUI
 struct RoutinesView: View {
     @EnvironmentObject private var store: BackupStore
     @EnvironmentObject private var session: WorkoutSession
+    @EnvironmentObject private var authStore: AuthStore
     @State private var editing: RoutineDraft?
 
     var body: some View {
         let raw = store.backup.raw
+        let nRemovedPrograms = Curated.programs.filter { p in (raw["jk_hiddenCurated"]?.array ?? []).compactMap(\.string).contains(p.name) }.count
         let blocks = RoutineMath.sections(raw, catalog: catalog)
         ScrollView {
             VStack(spacing: 12) {
@@ -70,6 +72,13 @@ struct RoutinesView: View {
                 }
                 }
                 .padding(18).background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))
+                // Mr. Roni 12/4: the restore link for removed trusted programs lives at the very bottom of Routines.
+                if nRemovedPrograms > 0 {
+                    Button("Restore removed programs (\(nRemovedPrograms))") {
+                        Task { _ = await store.edit(auth: authStore) { r in r["jk_hiddenCurated"] = .array([]) } }
+                    }
+                    .font(Theme.body(12)).foregroundStyle(Theme.muted).underline().padding(.vertical, 6)
+                }
             }
             .padding(.horizontal, 16).padding(.bottom, 30)
         }
@@ -158,7 +167,6 @@ struct TrustedPrograms: View {
         let pick = MetricsMath(raw: raw, lib: ExLib(db: catalog.db, raw: raw)).todaysCuratedPick(today: JackedDate.dayKey(Date())).pick
         let hidden = Set((raw["jk_hiddenCurated"]?.array ?? []).compactMap(\.string))
         let allGone = Curated.programs.allSatisfy { hidden.contains($0.name) }
-        let nHidden = Curated.programs.filter { hidden.contains($0.name) }.count
         VStack(spacing: 6) {
         if !allGone {
         VStack(alignment: .leading, spacing: 10) {
@@ -204,10 +212,6 @@ struct TrustedPrograms: View {
         }
         .padding(14).card()
         }
-        if nHidden > 0 {
-            Button("Restore removed programs (\(nHidden))") { restoreHidden() }
-                .font(Theme.body(12)).foregroundStyle(Theme.muted).underline().padding(.vertical, 6)
-        }
         }
         .task {
             #if DEBUG
@@ -224,11 +228,6 @@ struct TrustedPrograms: View {
             r["jk_hiddenCurated"] = .array(h.map(JSONValue.string))
         } }
     }
-    /// restoreCurated: writes [] (not a deleted key) so the empty list wins the merge against the cloud's old one.
-    private func restoreHidden() {
-        Task { _ = await store.edit(auth: auth) { r in r["jk_hiddenCurated"] = .array([]) } }
-    }
-
     /// addCurated: every workout of the program becomes one of your routines, desc "<program> · <source>".
     private func add(_ i: Int) async {
         let p = Curated.programs[i]

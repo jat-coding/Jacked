@@ -815,6 +815,8 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
     <div class="chips" id="curatedList" style="gap:10px"></div>
   </div>
   <div class="sec"><div class="blk-head"><div class="blk-t">My routines</div><div style="display:flex;gap:6px"><button class="btn bg sm" onclick="openRoutineOrder()">Reorder</button></div></div><div id="routinesList"></div></div>
+  <!-- Mr. Roni 12/4: the restore link for removed trusted programs lives at the very bottom of Routines. -->
+  <div id="curatedRestoreSlot"></div>
 </div>
 
 <!-- EXERCISES / LIBRARY -->
@@ -2805,7 +2807,7 @@ function renderCurated() {
   let rest=document.getElementById('curatedRestore');
   if(!nHid){ if(rest) rest.remove(); }
   else{
-    if(!rest){ rest=document.createElement('button'); rest.id='curatedRestore'; rest.className='cur-restore'; rest.onclick=restoreCurated; wrap.appendChild(rest); }
+    if(!rest){ rest=document.createElement('button'); rest.id='curatedRestore'; rest.className='cur-restore'; rest.onclick=restoreCurated; (document.getElementById('curatedRestoreSlot')||wrap).appendChild(rest); }
     rest.textContent=`Restore removed programs (${nHid})`;
   }
   const strip=document.getElementById('curatedHead');

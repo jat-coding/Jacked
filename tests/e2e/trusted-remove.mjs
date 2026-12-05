@@ -20,6 +20,9 @@ await page.locator('#curatedList .cur-x').first().click();
 check('trp: tap hides card immediately', (await cards()) === N - 1);
 check('trp: stored in jk_hiddenCurated as names', await page.evaluate(n => JSON.stringify(JSON.parse(localStorage.getItem('jk_hiddenCurated'))) === JSON.stringify([n]), name0));
 check('trp: restore button shows (1)', (await page.locator('#curatedRestore').innerText()) === 'Restore removed programs (1)');
+check('trp: restore link sits below the routines list (bottom of screen)', await page.evaluate(() => document.getElementById('curatedRestore').getBoundingClientRect().top >= document.getElementById('routinesList').getBoundingClientRect().bottom));
+await page.evaluate(() => document.getElementById('curatedRestore').scrollIntoView());
+await page.screenshot({ path: SHOTS + '/trp-bottom.png' });
 const pick = await page.evaluate(() => todaysCuratedPick(dayKey(new Date())));
 check('trp: cached pick from removed program is dropped', pick && pick.pi !== 0, JSON.stringify(pick));
 // Many days of picks never land on a hidden program.
