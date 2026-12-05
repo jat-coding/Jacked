@@ -7,14 +7,16 @@ struct RoutinesView: View {
     @EnvironmentObject private var store: BackupStore
     @EnvironmentObject private var session: WorkoutSession
     @State private var editing: RoutineDraft?
+    @AppStorage("jk_hideTrusted") private var trustedHidden = false
 
     var body: some View {
         let _ = Perf.hit("Routines")
         let raw = store.backup.raw
         let blocks = RoutineMath.sections(raw, catalog: catalog)
         ScrollView {
+            ScrollViewReader { proxy in
             VStack(spacing: 12) {
-                TrustedPrograms()
+                TrustedPrograms().id("trustedTop")
                 VStack(spacing: 12) {
                 HStack {
                     BlockTitle(text: "My Routines")
@@ -64,8 +66,17 @@ struct RoutinesView: View {
                 }
                 }
                 .padding(18).background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))
+                // Mr. Roni 12/4: the "Show trusted programs" link lives at the very bottom, below the routines list.
+                if trustedHidden {
+                    Button { trustedHidden = false; withAnimation { proxy.scrollTo("trustedTop", anchor: .top) } } label: {
+                        Text("Show trusted programs").font(Theme.body(12, .semibold)).foregroundStyle(Theme.muted)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 30)
+            }
         }
         .pinnedPageHeader("Routines") {
             Button("+ New") { editing = RoutineDraft(id: nil, name: "", desc: "", sectionId: "", exercises: []) }
@@ -159,10 +170,8 @@ struct TrustedPrograms: View {
     @AppStorage("jk_hideTrusted") private var hidden = false
 
     var body: some View {
-        if hidden {
-            Button { hidden = false } label: { Text("Show trusted programs").font(Theme.body(12, .semibold)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity).padding(.vertical, 6) }
-                .buttonStyle(.plain)
-        } else { content }
+        // Hidden: nothing at the top. The "Show trusted programs" link is at the bottom of RoutinesView.
+        if !hidden { content }
     }
 
     @ViewBuilder private var content: some View {

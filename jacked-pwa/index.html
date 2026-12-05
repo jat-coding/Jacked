@@ -773,8 +773,9 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
     <div class="blk-t"><svg viewBox='0 0 24 24' width='18' height='18' fill='#ffd700' stroke='#ffd700' stroke-width='1' style='vertical-align:-2px'><path d='M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245'/></svg> Trusted Programs<button class="btn bg xs" style="float:right" aria-label="Hide trusted programs" onclick="localStorage.setItem('jk_hideTrusted','1');renderCuratedVis()">&#10005;</button></div>
     <div class="chips" id="curatedList" style="gap:10px"></div>
   </div>
-  <div id="curatedShow" style="display:none;text-align:center;margin:6px 0"><button class="btn bg xs" onclick="localStorage.removeItem('jk_hideTrusted');renderCuratedVis()">Show trusted programs</button></div>
   <div class="sec"><div class="blk-head"><div class="blk-t">My routines</div><div style="display:flex;gap:6px"><button class="btn bg sm" onclick="openRoutineOrder()">Reorder</button></div></div><div id="routinesList"></div></div>
+  <!-- Mr. Roni 12/4: "Show trusted programs" sits at the very bottom, below the routines list. -->
+  <div id="curatedShow" style="display:none;text-align:center;margin:6px 0"><button class="btn bg xs" onclick="showTrustedPrograms()">Show trusted programs</button></div>
 </div>
 
 <!-- EXERCISES / LIBRARY -->
@@ -2665,6 +2666,7 @@ function openExInfo(exId){
 // ============================================================
 // CURATED PROGRAMS (top of Library)
 // ============================================================
+function showTrustedPrograms(){ localStorage.removeItem('jk_hideTrusted'); renderCuratedVis(); const w=document.getElementById('curatedWrap'); if(w) w.scrollIntoView({behavior:'smooth',block:'start'}); }
 function renderCuratedVis(){
   const h=localStorage.getItem('jk_hideTrusted')==='1';
   const w=document.getElementById('curatedWrap'), b=document.getElementById('curatedShow');
