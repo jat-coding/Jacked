@@ -1,5 +1,9 @@
 # Archive the native iPhone app (ios/) and upload it to TestFlight.
-# Manual only (Actions tab > "iOS TestFlight" > Run workflow) to protect macOS minutes.
+# Manual only (Actions tab > "iOS TestFlight" > Run workflow, or scripts/jacked-testflight-run.sh --now).
+# Rule (2026-12-04): no push trigger, no weekly cron. This repo is PUBLIC, so GitHub-hosted macOS
+# minutes are free; a cron would also never fire from this branch (schedules only run from the
+# default branch). A superseded queued run is replaced by the concurrency group below; a run
+# already archiving/uploading is left to finish so an upload is never cut in half.
 # Needs repo secrets ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (base64 of the .p8). See ios/README.md.
 name: iOS TestFlight
 

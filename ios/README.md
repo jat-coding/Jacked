@@ -91,8 +91,8 @@ writes it to the runner's temp dir with 0600 permissions and deletes it in an `i
 
 ### Running it
 
-1. GitHub > Actions > **iOS TestFlight** > **Run workflow** (branch `main`). It is manual only, to
-   save macOS minutes (each run is roughly 10 to 20 runner minutes, billed at the macOS rate).
+1. GitHub > Actions > **iOS TestFlight** > **Run workflow** (branch `main`). It is manual only: no push trigger, no weekly cron.
+   Each run is roughly 5 to 15 runner minutes, and this repo is public, so macOS minutes cost nothing (checked 2026-12-04).
 2. The build number is the workflow's run number (`github.run_number`), so every run uploads a new,
    higher build. The version shown to testers is `MARKETING_VERSION` in the project (currently 0.1.0);
    bump it in the project when you want a new version line.

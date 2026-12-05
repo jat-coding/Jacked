@@ -512,3 +512,7 @@ The PWA cannot reach HealthKit (browsers have no access to it), so this is an iO
 - Units: Health stores kg; Jacked converts to the lb or kg setting for display (same 2.20462 constant as the rest of the app).
 - Background: an observer query plus background delivery on body mass, re-armed at launch. Best effort, iOS decides when to wake the app. With no screen loaded the readings wait in a pending list and go into the backup the next time the app opens or comes forward.
 - Code: Jacked/Features/HealthLog.swift, rules in Jacked/Data/HealthMath.swift, checked by Tests/health-check.sh.
+
+## TestFlight build rule (2026-12-04)
+
+Builds are on request only: Actions > iOS TestFlight > Run workflow, or `scripts/jacked-testflight-run.sh --now`. There is no push trigger and no weekly schedule. The repo is public, so GitHub-hosted macOS runner minutes are free; a weekly batch would only delay builds, and a cron cannot fire from the ios-testflight branch anyway.
