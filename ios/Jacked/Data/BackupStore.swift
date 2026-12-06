@@ -99,14 +99,27 @@ final class BackupStore: ObservableObject {
     /// out on the next sync.
     @discardableResult
     func edit(auth: AuthStore, _ change: (inout [String: JSONValue]) -> Void) async -> Bool {
-        guard let code = loadedCode else { return false }
+        switch editLocal(change) {
+        case .noAccount: return false
+        case .unchanged: return true
+        case .saved: return await push(auth: auth)
+        }
+    }
+
+    enum LocalEdit { case noAccount, unchanged, saved }
+
+    /// The first half of edit(): change the local blob and keep it on disk (dirty), without
+    /// waiting on the network. The caller sends it with push(auth:) when it is ready to, so a
+    /// screen can move on at once (the finish summary) while the write goes out behind it.
+    func editLocal(_ change: (inout [String: JSONValue]) -> Void) -> LocalEdit {
+        guard let code = loadedCode else { return .noAccount }
         var raw = backup.raw
         change(&raw)
-        guard raw != backup.raw else { return true }
+        guard raw != backup.raw else { return .unchanged }
         backup = Backup(raw: raw)
         dirty = true
         saveToDisk(code: code)
-        return await push(auth: auth)
+        return .saved
     }
 
     /// setExNote: the per-exercise note ("remembered next time"), blank removes it. Marked pending

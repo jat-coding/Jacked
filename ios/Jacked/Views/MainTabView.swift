@@ -193,8 +193,11 @@ extension MainTabView {
         if DevHooks.finish, session.active != nil {
             session.presented = true
             try? await Task.sleep(nanoseconds: 1_500_000_000)
+            let t0 = Date()
             await session.finish(store: store, auth: auth)
-            DevHooks.log("dev workout finished, saved to server: \(session.summary?.savedToServer ?? false), prs \(session.summary?.prs.count ?? -1)")
+            let shownMs = Int(Date().timeIntervalSince(t0) * 1000)
+            let saved = await session.lastSave?.value ?? false
+            DevHooks.log("dev workout finished, summary shown in \(shownMs)ms, saved to server: \(saved), prs \(session.summary?.prs.count ?? -1)")
         } else if session.active != nil && DevHooks.logScript != nil {
             session.presented = true
         }

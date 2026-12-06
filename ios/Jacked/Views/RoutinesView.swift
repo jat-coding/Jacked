@@ -123,7 +123,6 @@ struct RoutinesView: View {
             #endif
         }
     }
-    @EnvironmentObject private var authStore: AuthStore
     @EnvironmentObject private var catalog: ExerciseCatalog
     @State private var renaming: RoutineMath.Block?
     @State private var renameDraft = ""
