@@ -62,6 +62,8 @@ final class WorkoutSession: ObservableObject {
     @Published var toast: String?
     @Published var summary: Summary?
     @Published var presented = false
+    /// The background server write started by the last finish(); true once the server has it.
+    private(set) var lastSave: Task<Bool, Never>?
 
     struct Summary: Identifiable {
         let id = UUID()
@@ -453,7 +455,10 @@ final class WorkoutSession: ObservableObject {
             pre[e.exId] = WorkoutMath.evaluateProgress(exId: e.exId, history: store.backup.raw["jk_hist"]?.array ?? [],
                                                        settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
         }
-        let ok = await store.edit(auth: auth) { raw in
+        // Kept on the phone first (on disk, dirty), then the summary shows straight away; the server
+        // write (fresh read + merge + compare-and-swap, up to 4 rounds) goes out behind it instead of
+        // holding the summary back (Mr. Roni's 12/5 flag: "Slow save" after Finish).
+        let kept = store.editLocal { raw in
             var f = WorkoutMath.buildFinishRec(a, endMs: endMs ?? Double(Self.nowMs), raw: &raw, now: Self.isoNow())
             if rev > 0 { f = WorkoutMath.Finished(rec: f.rec.merging(["lrev": .number(Double(rev))]) { _, n in n }, prs: f.prs, suggested: f.suggested,
                                                   volume: f.volume, duration: f.duration, sets: f.sets) }   // the live row's rev this entry was built from
@@ -465,15 +470,24 @@ final class WorkoutSession: ObservableObject {
                 if was != a.exercises.map(\.exId) { routine = (rid, r["name"]?.string ?? "Routine") }
             }
         }
-        guard let f = result else { finishUnsaved(); return }
+        guard kept != .noAccount, let f = result else { finishUnsaved(); return }
         let notes = WorkoutMath.progressNotes(exercises: a.exercises, pre: pre, postHistory: store.backup.raw["jk_hist"]?.array ?? [],
                                               prNames: Set(f.prs.map(\.name)), settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
         summary = Summary(name: f.rec["name"]?.string ?? a.name, duration: f.duration, sets: f.sets, volume: f.volume,
                           prs: f.prs, suggested: f.suggested, exerciseIds: a.exercises.map(\.exId), routine: routine,
-                          notes: notes, savedToServer: ok)
+                          notes: notes, savedToServer: true)
         active = nil
         presented = false
         Haptics.success()
+        let sid = summary?.id
+        lastSave = Task { @MainActor [weak self] in
+            var ok = true
+            if kept == .saved { ok = await store.push(auth: auth) }
+            // Didn't reach the server: say so on the summary if it is still up (the workout stays on
+            // this phone, dirty on disk, and goes out on the next sync).
+            if !ok, let self, self.summary?.id == sid { self.summary?.savedToServer = false }
+            return ok
+        }
         // Apple Health (write only, never blocks, silent when denied). Backdated workouts are not written:
         // Health would stamp them with today's clock times.
         let endD = Date(timeIntervalSince1970: (endMs ?? Double(Self.nowMs)) / 1000)
