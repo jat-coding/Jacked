@@ -143,7 +143,7 @@ enum DevHooks {
         for step in setBtn {
             log("[setbtn] t=\(Date().timeIntervalSince1970) \(step)")
             await MainActor.run { step == "add" ? add() : remove() }
-            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            try? await Task.sleep(nanoseconds: UInt64((Double(env["JACKED_DEV_SETBTN_GAP"] ?? "") ?? 2.5) * 1_000_000_000))
         }
         log("[setbtn] done")
     }

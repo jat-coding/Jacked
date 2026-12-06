@@ -24,7 +24,7 @@ struct ActiveWorkoutView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     if let a = session.active {
-                        LiveStats(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
+                        LiveStats(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"])) { showPlates = true }
                             .trackBottom(in: "awScroll") { tileBottom = $0 }
                         ForEach(Array(a.exercises.enumerated()), id: \.element.uid) { ei, ex in
                             ExerciseCard(ei: ei, ex: ex, settings: settings, partner: session.supersetPartner(ei)).equatable()
@@ -58,7 +58,7 @@ struct ActiveWorkoutView: View {
             .overlay(alignment: .top) {
                 // PWA .wmini (mockup A): full-width strip attached directly under the header.
                 if miniShown {   // not mounted while hidden: no per-set recompute of the totals
-                    LiveMiniBar(workout: session.active, settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
+                    LiveMiniBar(workout: session.active, settings: settings, bw: jsNum(store.backup.raw["jk_bw"])) { showPlates = true }
                         // flush under the header: no side inset, no gap (overlay already starts at the nav bar's bottom edge)
                         .transition(.opacity.combined(with: .offset(y: -6)))
                 }
@@ -91,13 +91,8 @@ struct ActiveWorkoutView: View {
                         LiveStatsLine(live: session.share)
                     }
                 }
-                // Separate items so Finish gets its own pill and its label is centered in it
-                // (inside a shared group it sat off-center next to the plate icon).
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showPlates = true } label: { SFIcon("plus.forwardslash.minus").foregroundStyle(Theme.text).frame(width: 40, height: 36).flatGlass(Capsule()).fixedSize() }
-                        .buttonStyle(.plain).accessibilityLabel("Plate calculator")
-                }
-                .noSystemGlass()
+                // The plate calculator lives in the stats tile (and the slim bar while scrolled), not up here:
+                // Mr. Roni 2026-12-05 flag, "move the calculator ... into the stats tile".
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { confirmFinish = true } label: { HStack(spacing: 5) {   // PWA: check + Finish. Never truncates: fixedSize + no scaling/limits, the title gives way instead.
                         SFIcon("checkmark", 13)
@@ -155,34 +150,55 @@ private func liveTotals(_ workout: ActiveWorkout, bw: Double) -> (done: Int, vol
     return (done, vol)
 }
 
-/// #wMini: the slim stat bar shown while the big tile is scrolled away.
+/// The plate calculator button (the +/- icon that used to sit in the top bar). One look in both stat views.
+struct PlateCalcButton: View {
+    var size: CGFloat = 36
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            SFIcon("plus.forwardslash.minus", size >= 30 ? 16 : 13).foregroundStyle(Theme.text)
+                .frame(width: size * 1.1, height: size).flatGlass(Capsule()).fixedSize()
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityLabel("Plate calculator")
+    }
+}
+
+/// #wMini: the slim stat bar shown while the big tile is scrolled away. Same three items as the tile
+/// (lifted, sets done, plate calculator), each in an equal third so they sit evenly.
 struct LiveMiniBar: View {
     let workout: ActiveWorkout?
     let settings: Settings
     let bw: Double
+    let onCalc: () -> Void
     var body: some View {
         let _ = Perf.hit("MiniStatBar")
         let t = workout.map { liveTotals($0, bw: bw) } ?? (done: 0, vol: 0)
         // Mockup A: a flush strip attached under the header (same Theme.navBar fill = PWA .ab/.wmini 10,10,11),
         // no card, no radius, no side inset; the header's own bottom line is hidden while this shows.
-        HStack(spacing: 14) {
+        HStack(spacing: 0) {
             (Text("\(HomeMath.fmtV(settings.display(t.vol))) \(settings.unitLabel)").font(Theme.body(12, .heavy)).foregroundColor(Theme.accent) + Text(" lifted"))
+                .frame(maxWidth: .infinity)
             Rectangle().fill(Theme.border).frame(width: 1, height: 12)
             (Text("\(t.done)").font(Theme.body(12, .heavy)).foregroundColor(Theme.accent) + Text(" sets done"))
+                .frame(maxWidth: .infinity)
+            Rectangle().fill(Theme.border).frame(width: 1, height: 12)
+            PlateCalcButton(size: 26, action: onCalc).frame(maxWidth: .infinity)
         }
         .font(Theme.body(12)).foregroundStyle(Theme.muted)
-        .frame(maxWidth: .infinity).padding(.top, 7).padding(.bottom, 8)
+        .frame(maxWidth: .infinity).padding(.top, 4).padding(.bottom, 5)
         .background(Theme.navBar)
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.border2).frame(height: 1) }
-        .allowsHitTesting(false)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.border2).frame(height: 1).allowsHitTesting(false) }
     }
 }
 
-/// The .wstats card at the top of the live workout: volume lifted so far and sets done.
+/// The .wstats card at the top of the live workout: volume lifted so far, sets done and the plate
+/// calculator, three equal thirds (Mr. Roni 2026-12-05: "space the info on that tile evenly (3 items)").
 struct LiveStats: View {
     let workout: ActiveWorkout
     let settings: Settings
     let bw: Double
+    let onCalc: () -> Void
     var body: some View {
         let _ = Perf.hit("LiveStats")
         let (done, vol) = liveTotals(workout, bw: bw)
@@ -190,6 +206,12 @@ struct LiveStats: View {
             stat(HomeMath.fmtV(settings.display(vol)), "\(settings.unitLabel) lifted")
             Rectangle().fill(Theme.border).frame(width: 1, height: 36)
             stat("\(done)", "sets done")
+            Rectangle().fill(Theme.border).frame(width: 1, height: 36)
+            VStack(spacing: 2) {
+                PlateCalcButton(size: 30, action: onCalc)
+                Text("PLATES").font(Theme.body(11, .semibold)).foregroundStyle(Theme.muted)
+            }
+            .frame(maxWidth: .infinity)
         }
         .padding(.vertical, 14).frame(maxWidth: .infinity).card()
     }
@@ -1137,18 +1159,23 @@ struct SetCountButtons: View {
     let add: () -> Void
     let remove: () -> Void
     var body: some View {
-        // One container: both buttons are children of this single HStack, so they share one frame, one
-        // position and one transaction; only the container is moved by the card's layout animation.
+        // One container, one row: both buttons are children of this single HStack with the SAME fixed height, and the
+        // HStack is a geometry group, so the pair is resolved and moved as ONE unit by the card's layout animation. Neither
+        // button can be placed or animated on its own (before: the minus button could sit ~6pt lower than Add Set while
+        // rows were removed, because each child's frame was animated separately under overlapping transactions).
         HStack(spacing: 8) {
             button("Add Set", "plus", enabled: true, add)
             button("Remove Set", "minus", enabled: canRemove, remove)
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .animation(SetCountMotion.animation, value: canRemove)
+        .frame(height: Self.height)
+        .geometryGroup()
     }
+    /// One height for both buttons (the PWA's .setbtns .btn is the same 44).
+    static let height: CGFloat = 44
     private func button(_ title: String, _ icon: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Label(title, systemImage: icon) }
+        Button(action: action) { Label(title, systemImage: icon).frame(maxHeight: .infinity) }
             .buttonStyle(GhostButtonStyle())
+            .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height)
             .disabled(!enabled).opacity(enabled ? 1 : 0.35)
     }
 }
