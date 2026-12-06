@@ -363,7 +363,7 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 .ab{position:fixed;top:0;left:0;right:0;background:rgba(10,10,11,.96);border-bottom:1px solid var(--border2);padding:calc(10px + var(--sat)) 16px 10px;z-index:90;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .td{font-family:var(--fh);font-size:32px;font-weight:900;color:var(--accent);letter-spacing:2px;line-height:1}
 .ws{padding-top:calc(76px + var(--sat))}
-.wstats{display:flex;align-items:center;justify-content:center;gap:22px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:12px;margin-bottom:14px;text-align:center}
+.wstats{display:flex;align-items:center;justify-content:center;gap:0;background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:12px;margin-bottom:14px;text-align:center}
 /* Mini stat bar, just below the fixed .ab header -- shown only once the big .wstats tile has
    scrolled out of view (Mr. Roni, 2026-10-05 9:46pm: lost sight of weight/sets once scrolled
    into the exercise list). Low-profile on purpose -- a thin line, not a second big tile. */
@@ -371,6 +371,14 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 /* Attached strip (Mr. Roni, 2026-12-01, mockup A): flush under .ab, same fill, no card. The header's own bottom hairline drops while the strip is out so the two read as one block with a single line underneath. */
 body.wmini-on .ab{border-bottom-color:transparent}
 .wmini.show{opacity:1;transform:translateY(0)}
+.wstats>div:not(.wstats-d){flex:1 1 0;display:flex;flex-direction:column;align-items:center}
+.wstats-d{width:1px;align-self:stretch;background:var(--border)}
+.wpc{width:40px;height:31px;border-radius:16px;border:1px solid var(--border2);background:var(--bg3,rgba(255,255,255,.04));color:var(--text);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.wpc svg{width:17px;height:17px}
+.wpc.sm{width:34px;height:24px}.wpc.sm svg{width:14px;height:14px}
+.wmini>span{flex:1 1 0;display:flex;justify-content:center;align-items:center;gap:3px}
+.wmini>i{width:1px;height:12px;background:var(--border)}
+.wmini.show .wpc{pointer-events:auto}
 .wmini b{color:var(--accent);font-weight:800;font-size:12px}
 .wstats-v{font-family:var(--fh);font-size:24px;font-weight:800;color:var(--accent);line-height:1}
 .wstats-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
@@ -4340,9 +4348,11 @@ function renderWS() {
   const prs=gPR();
   const doneAll=aw.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
   const volAll=aw.exercises.reduce((a,e)=>a+(isWT(e)?e.sets.filter(s=>s.done).reduce((b,s)=>b+(volWeight(e,s,aw)*s.reps),0):0),0);
-  let h=`<div class="wstats"><div><div class="wstats-v">${fmtW(volAll)}</div><div class="wstats-l">${uL()} lifted</div></div><div style="width:1px;background:var(--border)"></div><div><div class="wstats-v">${doneAll}</div><div class="wstats-l">sets done</div></div></div>`;
+  // Three even thirds: lifted, sets done, plate calculator (Mr. Roni 2026-12-05 flag: calculator moves into this tile; same on iOS).
+  const pcBtn=(cls)=>`<button class="${cls}" onclick="openPlate()" aria-label="Plate calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h6M8 4v6M19 4L5 20M13 17h6"/></svg></button>`;
+  let h=`<div class="wstats"><div><div class="wstats-v">${fmtW(volAll)}</div><div class="wstats-l">${uL()} lifted</div></div><div class="wstats-d"></div><div><div class="wstats-v">${doneAll}</div><div class="wstats-l">sets done</div></div><div class="wstats-d"></div><div>${pcBtn('wpc')}<div class="wstats-l">plates</div></div></div>`;
   const wMiniEl=document.getElementById('wMini');
-  if(wMiniEl) wMiniEl.innerHTML=`<b>${fmtW(volAll)} ${uL()}</b> lifted<span style="width:1px;height:12px;background:var(--border)"></span><b>${doneAll}</b> sets done`;
+  if(wMiniEl) wMiniEl.innerHTML=`<span><b>${fmtW(volAll)} ${uL()}</b> lifted</span><i></i><span><b>${doneAll}</b> sets done</span><i></i><span>${pcBtn('wpc sm')}</span>`;
   h+=aw.exercises.map((ex,ei)=>{
     const pr=prs[vId(ex)];
     const ih=ex.imgUrl
