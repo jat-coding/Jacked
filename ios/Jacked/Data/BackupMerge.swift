@@ -45,7 +45,7 @@ enum BackupMerge {
             for w in lh { if let id = histId(w) { byId[id] = w } }
             for w in ch {
                 guard let id = histId(w) else { continue }
-                if let l = byId[id], !(lrev(w) > lrev(l)) { continue }
+                if let l = byId[id], !(lrev(w) > lrev(l) || (lrev(w) == lrev(l) && eat(w) > eat(l))) { continue }
                 byId[id] = w
             }
             var merged: [JSONValue] = [], seen = Set<JSONValue>()
@@ -150,6 +150,13 @@ enum BackupMerge {
     private static func histId(_ w: JSONValue) -> JSONValue? {
         guard w.truthy, let o = w.object, let id = o["id"], id != .null else { return nil }
         return id
+    }
+
+    /// `eat`: the PWA's edit stamp (ms) on a user-edited finished workout; breaks an lrev tie so the newer edit wins.
+    private static func eat(_ w: JSONValue) -> Double {
+        guard let v = w["eat"] else { return 0 }
+        let n = v.jsNumber
+        return n.isNaN ? 0 : n
     }
 
     private static func lrev(_ w: JSONValue) -> Double {

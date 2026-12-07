@@ -764,7 +764,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
     <div style="font-size:13px;color:var(--muted);margin-top:14px">Already have an account? <button type="button" onclick="obShowLogin()" style="background:none;border:none;padding:0;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer;font-size:13px">Log in</button></div>
   </div>
 
-  <div class="ob-step" id="ob2">
+  <div class="ob-step" id="ob3">
     <div style="margin-bottom:10px"><svg viewBox='0 0 24 24' width='32' height='32' fill='none' stroke='var(--green)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0'/><path d='M9 12l2 2l4 -4'/></svg></div>
     <div style="font-family:var(--fh);font-size:22px;font-weight:700;margin-bottom:8px">You're all set</div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:16px">Share your username so friends can add you</div>
@@ -1919,7 +1919,7 @@ async function obNext1() {
   S.s('prof', { name, username: u, code: u });
   document.getElementById('obCode').textContent = u;
   document.getElementById('ob1').classList.remove('active');
-  document.getElementById('ob2').classList.add('active');
+  document.getElementById('ob3').classList.add('active');
 }
 
 function copyObCode() {
@@ -2126,6 +2126,14 @@ function deleteEx(id){
   }
 }
 function exName(id,base){ return gRenameEx()[id]||base; }
+// The built-in name BEFORE any user rename (byId().name already has the rename applied).
+function origExName(id){
+  const w=WARMUPS.find(e=>e.id===id)||MACHINES.find(e=>e.id===id)||RUNS.find(e=>e.id===id);
+  if (w) return w.name;
+  const d=allDB.find(e=>e.id===id);
+  if (d) return prettyDB(d.name,d.equipment);
+  return id.replace(/_/g,' ').replace(/-/g,' ');
+}
 // Per-exercise field overrides for built-in DB/warm-up exercises (equip,
 // category, notes, assist) — set via the Library's Edit Exercise form.
 // Never touches muscle group or tracking type; those stay database-driven so
@@ -2966,6 +2974,9 @@ async function startCuratedRoutine(pi,ri){
   // partial workout rather than silently dropping exercises.
   if(!dbLoaded) { toast('Loading exercises…'); loadDB(); for(let j=0;j<50&&dbLoading;j++) await new Promise(r=>setTimeout(r,100)); }
   if(!dbLoaded) { toast('Couldn’t load exercises — check your connection and try again','err'); return; }
+  // A workout may have been started (or sets logged) while we waited on the load above:
+  // never replace it. Re-check after the await.
+  if(aw) { toast('A workout is already in progress'); return; }
   const ids=rt.exercises.map(resolveExercise).filter(Boolean);
   cm('qsModal'); cm('crModal');
   awStart=Date.now();
@@ -2985,6 +2996,7 @@ async function startCuratedRoutine(pi,ri){
 // ============================================================
 let _ceReturn = null;   // 'ae' when the create form was opened from inside the exercise picker
 let _ceEditId = null;   // exercise id being edited, or null when creating a new one
+let _ceEquipOrig = null;   // equipment shown when Edit opened (see openEditEx/saveCE)
 let _cePhotoData = null;    // pending new photo (data URL), applied to the exercise id on Save
 let _cePhotoRemoved = false; // pending photo removal, applied on Save
 let _cePhotoEligible = false; // true only for a real user custom exercise (see isUserCustomEx) — gates both the UI row and saveCE()
@@ -3038,6 +3050,9 @@ function openEditEx(id){
   document.getElementById('ceCategory').value=ex.category||'strength';
   const isBW=(ex.equip||'')==='body only';
   document.getElementById('ceEquip').value=isBW?'bodyweight':(['barbell','dumbbell','cable','machine','bodyweight','kettlebell','resistance_band','ez_bar','trap_bar'].includes(ex.equip)?ex.equip:'other');
+  // Remember what the form showed on open so an untouched dropdown never overwrites a real
+  // equipment value the dropdown can't express (e.g. 'e-z curl bar') with 'other'.
+  _ceEquipOrig={ equip:ex.equip||'', sel:document.getElementById('ceEquip').value, bw:isBW };
   document.getElementById('ceTracking').value=ex.tracking||'weight_reps';
   document.getElementById('ceDurUnit').value=ex.durUnit||'sec';
   document.getElementById('ceBodyweightTog').classList.toggle('on',isBW);
@@ -3158,7 +3173,8 @@ function saveCE() {
   const assistRow=document.getElementById('bwAssistRow');
   const assist=assistRow&&assistRow.style.display!=='none'&&document.getElementById('bwAssistTog').classList.contains('on');
   const isBW=document.getElementById('ceBodyweightTog').classList.contains('on');
-  const equip=isBW?'body only':document.getElementById('ceEquip').value;
+  let equip=isBW?'body only':document.getElementById('ceEquip').value;
+  if (_ceEditId && _ceEquipOrig && _ceEquipOrig.bw===isBW && _ceEquipOrig.sel===document.getElementById('ceEquip').value) equip=_ceEquipOrig.equip||equip;
   const notes=document.getElementById('ceNotes').value.trim();
   const durUnit=document.getElementById('ceDurUnit').value;
 
@@ -3182,7 +3198,7 @@ function saveCE() {
       // Built-in DB/warm-up exercise: name still rides the existing rename
       // map, everything else goes in a small override layer (see gExOverride)
       // merged in by byId()/allEx() — the underlying dataset is never touched.
-      const rn=gRenameEx(); const base=byId(id).name;
+      const rn=gRenameEx(); const base=origExName(id);
       if (dispName && dispName!==base) rn[id]=dispName; else delete rn[id];
       S.s('exRename',rn);
       const ov=gExOverride();
@@ -3974,6 +3990,15 @@ function liveShowStats(row){
 // Our session is open here, and another device has a different one live.
 async function liveOtherSession(row){
   if(_liveAsk===aw.id||_cfResolve) return 'asking';   // never stack on another open confirm (one resolver)
+  // The session on the row is one this phone ALREADY finished and saved (its finish is still queued
+  // because the connection was slow, not offline). Never fold a new workout into it: its id would
+  // match history on Finish and the new sets would be dropped. Settle the old row and keep this
+  // workout separate (same guard liveIdle has).
+  if(gH().some(w=>w&&w.id===row.session_id)){
+    _liveSolo=aw.id;
+    try{ await liveFlushFinishQ(); }catch(e){ console.warn('live finish flush',e); }
+    return 'solo';
+  }
   const mineId=aw.id; _liveAsk=mineId;
   const yes=await showConfirm(`A workout is already in progress on your ${liveWho(row)}. Add this workout's sets to it?`,{okText:'Add to it',cancelText:'Keep separate'});
   _liveAsk=null;
@@ -6729,6 +6754,7 @@ function saveWE(){
   const vol=weDraft.exercises.reduce((a,e)=>a+(isWT(e)?(e.sets||[]).filter(s=>s.done).reduce((b,s)=>b+(volWeight(e,s,weDraft)*Math.max(0,s.reps||0)),0):0),0);
   weDraft.sets=ts; weDraft.totalVolume=Math.round(vol);
   const h=gH(); const idx=h.findIndex(x=>x.id===weId), old=idx>=0?h[idx]:null;
+  weDraft.eat=Date.now();   // edit stamp: lets the newer edit win a cross-device merge (mergeBackup)
   if(idx>=0){ if(old.date===weDraft.date) h[idx]=weDraft; else { h.splice(idx,1); histInsert(h,weDraft); } }   // a new date moves it to its place in time
   // Any exercise whose sets/tracking/position/date changed gets its PR badge + record
   // rebuilt from history (2026-10-08 cardio/hold, broadened to weight lifts 2026-10-26).
@@ -9070,7 +9096,7 @@ function mergeBackup(cloud, local, pendingNotes){
   if(ch.length||lh.length){
     const byId=new Map();
     lh.forEach(w=>{ if(w&&w.id!=null) byId.set(w.id,w); });
-    ch.forEach(w=>{ if(w&&w.id!=null){ const l=byId.get(w.id); if(!l || (Number(w.lrev)||0)>(Number(l.lrev)||0)) byId.set(w.id,w); } });
+    ch.forEach(w=>{ if(w&&w.id!=null){ const l=byId.get(w.id); if(!l || (Number(w.lrev)||0)>(Number(l.lrev)||0) || ((Number(w.lrev)||0)===(Number(l.lrev)||0) && (Number(w.eat)||0)>(Number(l.eat)||0))) byId.set(w.id,w); } });
     // A workout only the cloud has (logged on the other phone, or the watch) was appended after this device's, so an
     // older one landed as the "latest": Home's recent list, the next session's pre-filled numbers and the progress
     // streaks read it as newest (pass 3 fixed this for Finish and Edit only; adversarial pass 4). This device's order
@@ -9722,6 +9748,9 @@ async function saveProf() {
   const birthday=document.getElementById('profBirthday').value||'';
 
   if (newU!==oldU) {
+    // Server unreachable (offline cold start: SUPA never created): a local-only rename would leave
+    // this device on a name the server doesn't know and nobody checked for uniqueness. Refuse.
+    if (oldU && !supaOnline()) { toast('Connect to the internet to change your username','err'); return; }
     if (await usernameTaken(newU, oldU)) { toast('That username is already taken','err'); return; }
     if (supaOnline() && oldU) {
       if (!supaEnabled()) { toast('Sign in first to change your username','err'); return; }
@@ -9864,11 +9893,14 @@ function restoreKeys(bundle){
 // the new data is written; if any write is refused (quota) the snapshot goes back and the
 // caller is told nothing changed. `wipe` clears every jk_ key first (login: the account's
 // snapshot REPLACES the device); without it the bundle is laid over what is there (import).
-function applyBundle(bundle,{wipe=false}={}){
+// `keep`: device-identity keys that survive a wipe when the bundle doesn't carry them (import:
+// a file without a profile must not sign this device out of its own account).
+function applyBundle(bundle,{wipe=false,keep=[]}={}){
   const jk=()=>Object.keys(localStorage).filter(k=>k.startsWith('jk_'));
   const before={}; jk().forEach(k=>before[k]=localStorage.getItem(k));
   if(wipe) jk().forEach(k=>localStorage.removeItem(k));
   const res=restoreKeys(bundle);
+  if(wipe) [...keep,...res.rejected].forEach(k=>{ if(!res.written.includes(k) && before[k]!=null){ try{ localStorage.setItem(k,before[k]); }catch(_){ res.failed.push(k); } } });
   if(res.failed.length){
     jk().forEach(k=>localStorage.removeItem(k));
     Object.keys(before).forEach(k=>{ try{ localStorage.setItem(k,before[k]); }catch(_){} });
@@ -9914,11 +9946,14 @@ function importJsonBackup(t) {
   if (!keys.length) { toast('No Jacked data found in file','err'); return; }
   showConfirm('Import will REPLACE all current data on this device. Continue?').then(ok=>{
     if(!ok) return;
-    const bundle={}; keys.forEach(k=>{ bundle[k]=data[k]; });
-    const r=applyBundle(bundle);
+    // jk_lastCloudBackup is this device's own sync marker (SYNC_SKIP), never part of an import.
+    const bundle={}; keys.forEach(k=>{ if(k!=='jk_lastCloudBackup') bundle[k]=data[k]; });
+    // The confirm says REPLACE, so wipe first: keys the file lacks (older exports) must not survive as a mix.
+    const r=applyBundle(bundle,{wipe:true,keep:['jk_prof','jk_lastCloudBackup']});
     if(!r.ok){ toast('Import failed — not enough storage. Nothing was changed.','err'); return; }
     if(!r.written.length){ toast('Nothing importable in that file — nothing was changed.','err'); return; }
     localStorage.setItem('jk_appVersion', APP_VERSION);
+    markDirty();   // imported data is unsynced: push it to the cloud, and don't let sign-out call it "backed up"
     toast(r.rejected.length?`Imported — skipped ${r.rejected.length} malformed section(s). Reloading…`:'Data imported — reloading…','ok');
     setTimeout(()=>window.location.reload(),r.rejected.length?1800:700);
   });
@@ -10378,7 +10413,7 @@ window.addEventListener('appinstalled',()=>{document.getElementById('installBann
 // BOOT
 // ============================================================
 // Display/build version shown at the bottom of the app. Bump on every release.
-const BUILD = 'v1.11.0';
+const BUILD = 'v1.11.2';
 // Data-reset stamp — bump ONLY to wipe all user data / force re-onboard. Kept at
 // v1.0.0 so the V2 update (additive schema) preserves existing user data.
 const APP_VERSION = 'v1.0.0';
