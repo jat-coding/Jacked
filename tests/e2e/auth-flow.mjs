@@ -65,7 +65,7 @@ async function signupEmailFieldLocal() {
   await page.locator('#ob1 button[type=submit]').tap();
   await page.waitForTimeout(150);
   check('sign-up: a blank email does not block signing up (it is optional)',
-    await page.evaluate(() => document.getElementById('ob2').classList.contains('active')));
+    await page.evaluate(() => document.getElementById('ob3').classList.contains('active')));
   check('sign-up: no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 }
@@ -95,7 +95,7 @@ async function signupEmailOnline() {
   await page.waitForTimeout(150);
   const [name, body] = (await page.evaluate(() => window.__invokes))[0];
   check('sign-up online: the sign-up request carries the typed email through to jacked-auth', name === 'jacked-auth' && body.email === 'newlifter@example.com', JSON.stringify(body));
-  check('sign-up online: a successful create advances past the username step', await page.evaluate(() => document.getElementById('ob2').classList.contains('active')));
+  check('sign-up online: a successful create advances past the username step', await page.evaluate(() => document.getElementById('ob3').classList.contains('active')));
   check('sign-up online: no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 

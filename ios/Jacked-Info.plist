@@ -17,9 +17,9 @@
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Jacked reads your body weight (for example from a smart scale) and your steps from Apple Health so your weight and activity stay up to date in Jacked. It only reads after you tap Connect Apple Health and allow it.</string>
+	<string>Jacked never reads your Health data.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Jacked saves each finished workout, with the calories burned, and your body weight to Apple Health after you tap Connect Apple Health and allow it.</string>
+	<string>Jacked saves each finished workout to Health as a strength training workout.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Jacked uses Face ID to unlock the app when the lock is turned on in My Profile.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

@@ -17,8 +17,8 @@ enum BadgeUI {
             return Color(hex: UInt32(h, radix: 16) ?? 0x20D3C2)
         }
     }
-    static let tierColor: [String: Color] = ["bronze": Color(hex: 0xCD7F32), "silver": Color(hex: 0xB8B8C8), "gold": Theme.gold]
-    static let teal = Theme.accent, lockedGrey = Theme.muted
+    static let tierColor: [String: Color] = ["bronze": Color(hex: 0xCD7F32), "silver": Color(hex: 0xB8B8C8), "gold": Color(hex: 0xFFD700)]
+    static let teal = Color(hex: 0x20D3C2), lockedGrey = Color(hex: 0x70707F)
 
     // MARK: earned-tier highlight (same award math: Badge.tier / Badge.ladder.reached from computeBadges)
     /// Colour for tier `i` (1 bronze ... 3 gold) when `rank` tiers are earned: unearned muted, earned in the
@@ -82,13 +82,13 @@ struct BadgesCardRow: View {
         let list = BadgeUI.visible(badges).filter { $0.name != "Coward-Maxing" }
         Button(action: open) {
             HStack(spacing: 10) {
-                SFIcon("medal.fill").foregroundStyle(Theme.amber)
+                SFIcon("medal.fill").foregroundStyle(Color(hex: 0xFFCA4D))
                 Text("Badges earned").font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
                 Spacer()
                 Text("\(list.filter(\.earned).count) / \(list.count)").font(Theme.heading(18, .extraBold)).foregroundStyle(Theme.accent)
                 SFIcon("chevron.right").foregroundStyle(Theme.muted)
             }
-            .contentShape(Rectangle())
+            .padding(.vertical, 4).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -114,23 +114,20 @@ struct AchievementsSheet: View {
                     Text("Achievements").font(Theme.heading(30, .extraBold)).foregroundStyle(Theme.text)
                     Spacer()
                     Button { dismiss() } label: { JIcon("close", 14).foregroundStyle(Theme.text2)
-                        .frame(width: 32, height: 32).background(Theme.bg3, in: Circle()) }.buttonStyle(.plain)
+                        .frame(width: 32, height: 32).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 32, height: 32) }.buttonStyle(.plain)
                 }
                 .padding(.bottom, 14)
                 if let jk {
-                    // D082: plain grey border and all caps by default; gold border, gold text and the shimmer
-                    // sweep only while Jacked is held (jk.earned), so the gold-look build and this coexist.
-                    let held = jk.earned
                     Button { openBadge = jk } label: {
                         HStack(spacing: 10) {
-                            JIcon("crown", 24).foregroundStyle(held ? Theme.gold : BadgeUI.lockedGrey)
-                            Text("JACKED").font(Theme.heading(26, .extraBold)).tracking(2).foregroundStyle(held ? Theme.gold : Theme.muted)
+                            JIcon("crown", 24).foregroundStyle(jk.earned ? Color(hex: 0xFFD700) : BadgeUI.lockedGrey)
+                            Text("Jacked").font(Theme.heading(26, .extraBold)).foregroundStyle(jk.earned ? Color(hex: 0xFFD700) : Theme.muted)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 14)
                         .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
-                        .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(held ? Theme.gold.opacity(0.8) : Theme.border2, lineWidth: held ? 1.5 : 1))
-                        .goldShimmer(held)
-                        .clipShape(RoundedRectangle(cornerRadius: Theme.radius))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Color(hex: 0xFFD700).opacity(jk.earned ? 0.8 : 0.25), lineWidth: 1.5))
+                        .opacity(jk.earned ? 1 : 0.6)
+                        .contentShape(RoundedRectangle(cornerRadius: Theme.radius))
                     }
                     .buttonStyle(.plain).padding(.bottom, 6)
                 }
@@ -140,33 +137,29 @@ struct AchievementsSheet: View {
                         Text(BadgeUI.groups[gi].uppercased()).font(Theme.body(11, .bold)).tracking(1.5).foregroundStyle(Theme.muted)
                             .padding(.top, 18).padding(.bottom, 4)
                         ForEach(rows) { b in
-                            Button { openBadge = b } label: { row(b) }.buttonStyle(.plain)
+                            Button { openBadge = b } label: { row(b).contentShape(Rectangle()) }.buttonStyle(.plain)
                         }
                     }
                 }
             }
-            .padding(20)
+            .padding(20).padding(.top, 10)
         }
         .background(Theme.bg2.ignoresSafeArea())
         .sheet(item: $openBadge) { BadgeDetailSheet(b: $0, m: m, T: result.ladders, onStart: onStart).popup() }
     }
 
-    /// D084: tight one-line rows; only the icon and text dim while locked, so the Locked pill stays readable.
     private func row(_ b: Badge) -> some View {
         HStack(spacing: 12) {
-            HStack(spacing: 12) {
-                BadgeUI.icon(b, size: 26)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(b.name).font(Theme.body(14, .bold)).foregroundStyle(Theme.text).lineLimit(1)
-                    Text(BadgeUI.ladderText(b.desc, ladder: b.ladder, base: Theme.muted)).font(Theme.body(12)).lineLimit(1).minimumScaleFactor(0.8)
-                }
+            BadgeUI.icon(b, size: 28)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(b.name).font(Theme.body(14, .bold)).foregroundStyle(Theme.text)
+                Text(BadgeUI.ladderText(b.desc, ladder: b.ladder, base: Theme.muted)).font(Theme.body(12)).fixedSize(horizontal: false, vertical: true)
             }
-            .opacity(b.earned ? 1 : 0.55)
             Spacer(minLength: 6)
             status(b)
         }
-        .padding(.vertical, 7).contentShape(Rectangle())
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) }
+        .padding(.vertical, 10).opacity(b.earned ? 1 : 0.45).contentShape(Rectangle())
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 1) }
     }
 
     @ViewBuilder private func status(_ b: Badge) -> some View {
@@ -177,7 +170,7 @@ struct AchievementsSheet: View {
         } else if b.earned {
             pill("Earned", Theme.green, Theme.green.opacity(0.13), .clear)
         } else {
-            pill("Locked", Theme.text2, Theme.bg4, Theme.border2)
+            pill("Locked", Theme.muted, Theme.bg3, .clear)
         }
     }
     private func pill(_ t: String, _ fg: Color, _ bg: Color, _ stroke: Color) -> some View {
@@ -207,7 +200,7 @@ struct BadgeDetailSheet: View {
         let xKey = MetricsMath.BADGE_KEY[b.name]
         let cross = xKey.map { m.tierCrossingDetail($0, m.last3mo(), T) } ?? [:]
         let teal = b.earned && b.tier == nil && b.name != "Coward-Maxing" && b.name != "Jacked"
-        let col: Color = b.tier.flatMap { BadgeUI.tierColor[$0] } ?? (b.name == "Jacked" && b.earned ? Theme.gold : teal ? BadgeUI.teal : b.earned ? Theme.green : BadgeUI.lockedGrey)
+        let col: Color = b.tier.flatMap { BadgeUI.tierColor[$0] } ?? (b.name == "Jacked" && b.earned ? Color(hex: 0xFFD700) : teal ? BadgeUI.teal : b.earned ? Theme.green : BadgeUI.lockedGrey)
         let status = b.tier ?? (b.earned ? "earned" : "locked")
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
@@ -292,10 +285,10 @@ struct BadgeDetailSheet: View {
                 }
                 if let n = how.note { h("Resets"); para(n) }
             }
-            .padding(20)
+            .padding(20).padding(.top, 10)
         }
         .background(Theme.bg2.ignoresSafeArea())
-        .sheetChrome()
+        .sheetGrabber()
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 8) {
                 if let plan = m.badgePlan(b, db: catalog.db), let onStart {
@@ -346,46 +339,5 @@ extension MetricsView {
             let r = MetricsMath(raw: raw, lib: ExLib(db: db, raw: raw)).computeBadges()
             if r.dirty { raw["jk_monthBadges"] = .object(r.monthBadges) }
         }
-    }
-}
-
-/// `.jh`: the Jacked box. Crown + name, gold gradient outline, gold glow and a light glint that sweeps across (jhSweep 3.6s,
-/// jhTxt 3.6s). Locked (not held) it is the plain grey box. Reduce Motion: no sweep, no text drift.
-struct JackedBanner: View {
-    let earned: Bool
-    @Environment(\.accessibilityReduceMotion) private var still
-    private static let goldEdge = LinearGradient(stops: [.init(color: Color(hex: 0xFFF6C2), location: 0), .init(color: Theme.gold, location: 0.28),
-        .init(color: Color(hex: 0xB8860B), location: 0.52), .init(color: Color(hex: 0xFFE680), location: 0.74), .init(color: Color(hex: 0xC99700), location: 1)],
-        startPoint: .topLeading, endPoint: .bottomTrailing)
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 16)
-        TimelineView(.animation(paused: still || !earned)) { ctx in
-            let p = (ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.6)) / 3.6
-            // jhSweep: rests for the first 55%, then the glint runs from -45% to 130% of the width.
-            let sweep = still || !earned ? -1.0 : (p < 0.55 ? -0.45 : -0.45 + (p - 0.55) / 0.45 * 1.75)
-            // jhTxt: the text gradient drifts down and back, ease-in-out.
-            let drift = still || !earned ? 0.0 : 0.5 - 0.5 * cos(p * 2 * .pi)
-            HStack(spacing: 12) {
-                JIcon("crown", 26).foregroundStyle(earned ? Theme.gold : BadgeUI.lockedGrey)
-                    .shadow(color: earned ? Theme.gold.opacity(0.6) : .clear, radius: 6)
-                Text("JACKED").font(Theme.heading(30, .extraBold)).tracking(2)
-                    .foregroundStyle(earned ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0xFFF6C2), Theme.gold, Color(hex: 0xC99700)],
-                                                                          startPoint: UnitPoint(x: 0.5, y: -drift * 0.6), endPoint: UnitPoint(x: 0.5, y: 1 + (1 - drift) * 0.6)))
-                                            : AnyShapeStyle(Color(hex: 0x70707F)))
-            }
-            .frame(maxWidth: .infinity).padding(.vertical, 12).padding(.horizontal, 16)
-            .background(earned ? Color(hex: 0x26241D) : Theme.bg3, in: shape)
-            .overlay {
-                if earned {
-                    GeometryReader { g in
-                        LinearGradient(colors: [.clear, Color(hex: 0xFFF6C2).opacity(0.55), .clear], startPoint: .leading, endPoint: .trailing)
-                            .frame(width: g.size.width * 0.38).offset(x: g.size.width * sweep).transformEffect(CGAffineTransform(a: 1, b: 0, c: -0.32, d: 1, tx: 0, ty: 0))
-                    }.clipShape(shape).allowsHitTesting(false)
-                }
-            }
-            .overlay(shape.strokeBorder(earned ? AnyShapeStyle(Self.goldEdge) : AnyShapeStyle(Color(hex: 0x363642)), lineWidth: 2))
-            .shadow(color: earned ? Theme.gold.opacity(0.35) : .clear, radius: 10)
-        }
-        .opacity(earned ? 1 : 0.85)
     }
 }

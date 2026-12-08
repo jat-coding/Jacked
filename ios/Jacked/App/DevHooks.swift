@@ -57,8 +57,11 @@ import Foundation
 ///   SIMCTL_CHILD_JACKED_DEV_FINISH        1: finish the open workout through the real save path
 ///   SIMCTL_CHILD_JACKED_DEV_REST          <seconds>: with LOG, start the rest timer (drives the Live Activity)
 ///   SIMCTL_CHILD_JACKED_DEV_SHARECARD     <png path on the Mac>: render a SAMPLE finished-workout share card there (nothing is finished or shared)
-///   SIMCTL_CHILD_JACKED_DEV_GOLD          1 | 0: force the gold "holding Jacked" look on / off (screenshots; not saved)
 ///   SIMCTL_CHILD_JACKED_DEV_LOCK          1: show the Face ID lock screen and stay on it (no prompt, setting not saved)
+///   SIMCTL_CHILD_JACKED_DEV_SEEDWORKOUT   <n>: TEST MODE for the tap-speed test. Start an empty workout holding n catalog
+///                                         exercises with 3 unlogged sets each and open it, so a timing test can type a weight
+///                                         and tap the check on a big workout (needs the DEV_USER/PASS test account).
+///                                         The weight box is "set-weight-<ex>-<set>", the check button "set-check-<ex>-<set>".
 /// Compiled out of Release builds entirely. Never point these at a real person's account
 /// (ios/REWRITE_BUILD_BRIEF.md guardrail 2).
 enum DevHooks {
@@ -69,10 +72,6 @@ enum DevHooks {
         return (u, p)
     }
     static var tab: String? { env["JACKED_DEV_TAB"] }
-    /// SIMCTL_CHILD_JACKED_DEV_SCROLL=<points>: a few seconds after launch, scroll the visible tab's scroll view down that far.
-    static var scroll: CGFloat? { env["JACKED_DEV_SCROLL"].flatMap { Double($0) }.map { CGFloat($0) } }
-    /// JACKED_DEV_FAKEBADGE=<n>: after a 5 s settle, forces the app icon badge to n (simulator check).
-    static var fakeBadge: Int? { env["JACKED_DEV_FAKEBADGE"].flatMap { Int($0) } }
     /// "add" opens the workout's Add Exercise picker, "switch" the Switch picker on exercise 0.
     static var picker: String? { env["JACKED_DEV_PICKER"].flatMap { $0.isEmpty ? nil : $0 } }
     static var open: String? { env["JACKED_DEV_OPEN"] }
@@ -81,18 +80,13 @@ enum DevHooks {
         return (i, String(r[r.index(after: bar)...]))
     }
     static var casDelay: Double { Double(env["JACKED_DEV_CAS_DELAY"] ?? "") ?? 0 }
-    static var tapBench: Bool { env["JACKED_DEV_TAPBENCH"] == "1" }
-    /// JACKED_DEV_APPBENCH=1: app-wide tap bench (tab switches with a minimized workout) + the main-thread hang watchdog.
-    static var appBench: Bool { env["JACKED_DEV_APPBENCH"] == "1" }
-    static var hangWatch: Bool { env["JACKED_DEV_HANG"] == "1" || appBench }
     static var logScript: String? { env["JACKED_DEV_LOG"].flatMap { $0.isEmpty ? nil : $0 } }
     static var routine: String? { env["JACKED_DEV_ROUTINE"].flatMap { $0.isEmpty ? nil : $0 } }
     static var finish: Bool { env["JACKED_DEV_FINISH"] == "1" }
     static var restDemo: Int? { env["JACKED_DEV_REST"].flatMap { Int($0) } }
     static var shareCardOut: String? { env["JACKED_DEV_SHARECARD"].flatMap { $0.isEmpty ? nil : $0 } }
     static var lockDemo: Bool { env["JACKED_DEV_LOCK"] == "1" }
-    /// 1 / 0: force the gold "holding Jacked" look on / off for a screenshot (not saved, badge math skipped).
-    static var gold: Bool? { env["JACKED_DEV_GOLD"].flatMap { $0 == "1" ? true : $0 == "0" ? false : nil } }
+    static var seedWorkout: Int? { env["JACKED_DEV_SEEDWORKOUT"].flatMap { Int($0) }.flatMap { $0 > 0 ? $0 : nil } }
     static var cancel: Bool { env["JACKED_DEV_CANCEL"] == "1" }
     static var search: String? { env["JACKED_DEV_SEARCH"].flatMap { $0.isEmpty ? nil : $0 } }
     static var fav: String? { env["JACKED_DEV_FAV"].flatMap { $0.isEmpty ? nil : $0 } }
@@ -134,19 +128,6 @@ enum DevHooks {
     /// True while the IMPORT hook drives the import itself (it answers the questions, no alert is shown).
     static var headless: Bool { importFile != nil }
     static func log(_ s: String) { print("[jacked-sync] " + s); fflush(stdout) }
-    /// JACKED_DEV_SETBTN="add,remove,...": after a 4 s settle, runs the Add Set / minus Set button actions on
-    /// exercise 0, 2.5 s apart, logging "[setbtn] t=<s> <step>" (and every Haptics call, see Haptics.swift).
-    static var setBtn: [String] { (env["JACKED_DEV_SETBTN"] ?? "").split(separator: ",").map(String.init) }
-    static func driveSetButtons(ei: Int, add: @MainActor () -> Void, remove: @MainActor () -> Void) async {
-        guard ei == 0, !setBtn.isEmpty else { return }
-        try? await Task.sleep(nanoseconds: 4_000_000_000)
-        for step in setBtn {
-            log("[setbtn] t=\(Date().timeIntervalSince1970) \(step)")
-            await MainActor.run { step == "add" ? add() : remove() }
-            try? await Task.sleep(nanoseconds: UInt64((Double(env["JACKED_DEV_SETBTN_GAP"] ?? "") ?? 2.5) * 1_000_000_000))
-        }
-        log("[setbtn] done")
-    }
     #else
     static var importFile: String? { nil }
     static var importUnit: String? { nil }
@@ -174,20 +155,15 @@ enum DevHooks {
     static func log(_ s: String) {}
     static var login: (user: String, pass: String)? { nil }
     static var tab: String? { nil }
-    static var scroll: CGFloat? { nil }
-    static var fakeBadge: Int? { nil }
     static var open: String? { nil }
     static var rename: (index: Int, name: String)? { nil }
     static var logScript: String? { nil }
-    static var tapBench: Bool { false }
-    static var appBench: Bool { false }
-    static var hangWatch: Bool { false }
     static var routine: String? { nil }
     static var finish: Bool { false }
     static var restDemo: Int? { nil }
     static var shareCardOut: String? { nil }
     static var lockDemo: Bool { false }
-    static var gold: Bool? { nil }
+    static var seedWorkout: Int? { nil }
     static var cancel: Bool { false }
     static var search: String? { nil }
     static var fav: String? { nil }
@@ -203,56 +179,3 @@ enum DevHooks {
     static var cardOrder: String? { nil }
     #endif
 }
-
-/// Render counters: every view body of interest calls Perf.hit("Name"). DEBUG only; Release is a no-op.
-enum Perf {
-    #if DEBUG
-    static var counts: [String: Int] = [:]
-    static var total = 0
-    static func hit(_ n: String) { counts[n, default: 0] += 1; total += 1 }
-    static func reset() { counts = [:]; total = 0 }
-    #else
-    @inline(__always) static func hit(_ n: String) {}
-    #endif
-}
-
-#if DEBUG
-import QuartzCore
-import os
-/// Main-thread hang watchdog (DEBUG, JACKED_DEV_HANG=1): a runloop observer times every turn of the main runloop
-/// (wake -> back to sleep) and logs any turn over 50 ms with a signpost; a background thread pings the main queue
-/// every 20 ms, which is the delay a tap would see before its handler could even start.
-enum HangWatch {
-    static let log = OSLog(subsystem: "app.jacked", category: "hang")
-    static var turnStart: CFAbsoluteTime = 0
-    static var stalls: [Double] = []      // runloop turns > 50 ms, ms
-    static var pings: [Double] = []       // main-queue latency of the ping, ms
-    static var started = false
-    static func start() {
-        guard !started else { return }; started = true
-        let obs = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.afterWaiting.rawValue | CFRunLoopActivity.beforeWaiting.rawValue, true, 0) { _, act in
-            if act == .afterWaiting { turnStart = CFAbsoluteTimeGetCurrent() }
-            else if turnStart > 0 {
-                let ms = (CFAbsoluteTimeGetCurrent() - turnStart) * 1000
-                if ms > 50 { stalls.append(ms); os_signpost(.event, log: log, name: "stall", "%.0f ms", ms); DevHooks.log(String(format: "HANG runloop turn %.0f ms", ms)) }
-                turnStart = 0
-            }
-        }
-        CFRunLoopAddObserver(CFRunLoopGetMain(), obs, .commonModes)
-        let t = Thread {
-            while true {
-                let sent = CFAbsoluteTimeGetCurrent()
-                DispatchQueue.main.async { pings.append((CFAbsoluteTimeGetCurrent() - sent) * 1000) }
-                Thread.sleep(forTimeInterval: 0.02)
-            }
-        }
-        t.qualityOfService = .userInteractive; t.start()
-    }
-    static func mark() -> (Int, Int) { (stalls.count, pings.count) }
-    static func summary(since m: (Int, Int)) -> String {
-        let st = Array(stalls[m.0...]), pg = Array(pings[m.1...]).sorted()
-        let p = pg.isEmpty ? 0 : pg[min(pg.count - 1, Int(Double(pg.count) * 0.95))]
-        return String(format: "stalls>50ms=%d (max %.0f) | main-queue latency p95 %.1f max %.1f ms (n=%d)", st.count, st.max() ?? 0, p, pg.last ?? 0, pg.count)
-    }
-}
-#endif

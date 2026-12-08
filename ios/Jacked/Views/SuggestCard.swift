@@ -9,7 +9,6 @@ struct SuggestCard: View {
     @EnvironmentObject private var catalog: ExerciseCatalog
 
     var body: some View {
-        let _ = Perf.hit("SuggestCard")
         let raw = store.backup.raw, today = JackedDate.dayKey(Date())
         let m = MetricsMath(raw: raw, lib: ExLib(db: catalog.db, raw: raw))
         if raw["jk_suggestDismiss"]?.string != today {
@@ -19,17 +18,19 @@ struct SuggestCard: View {
                     Text((sug == nil ? "Let's get started" : "Suggested today").uppercased())
                         .font(Theme.heading(24, .extraBold)).tracking(0.6).foregroundStyle(Theme.text)
                     Spacer()
-                    // D065: outlined rounded-square dismiss (a card dismiss, not a sheet close)
-                    Button { dismiss(today) } label: { JIcon("close", 11) }
-                        .buttonStyle(SquareIconButtonStyle(size: 28)).accessibilityLabel("Dismiss")
+                    Button { dismiss(today) } label: {
+                        JIcon("close", 11).foregroundStyle(Theme.text2)
+                            .frame(width: 26, height: 26).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 26, height: 26)
+                    }
+                    .buttonStyle(.plain).accessibilityLabel("Dismiss")
                 }
-                .padding(.bottom, Theme.cardTitleGap)
+                .padding(.bottom, 8)
                 Text(sug == nil ? "Pick a routine, or start an empty workout." : "A few good options \u{2014} mix it up.")
                     .font(Theme.body(12)).foregroundStyle(Theme.text2).padding(.bottom, 2)
                 ForEach(sug ?? []) { s in
                     row(divider: true) {
-                        (Text(s.label.capitalized).font(Theme.body(16, .bold)).foregroundStyle(Theme.text)
-                         + Text(" \u{00B7} " + s.sub).font(Theme.body(12)).foregroundStyle(Theme.muted))
+                        (Text(s.label.capitalized).font(Theme.body(14, .bold)).foregroundStyle(Theme.text)
+                         + Text(" \u{00B7} " + s.sub).font(Theme.body(11)).foregroundStyle(Theme.muted))
                     } button: {
                         startButton(s.routine.map { "Start " + ($0["name"]?.string ?? "") } ?? "Start") { start(s, m, raw: raw) }
                     }
@@ -38,8 +39,8 @@ struct SuggestCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("TRUSTED PICK OF THE DAY").font(Theme.body(10, .bold)).tracking(0.5).foregroundStyle(Theme.muted)
                         row(divider: false) {
-                            (Text(p.name).font(Theme.body(16, .bold)).foregroundStyle(Theme.text)
-                             + Text(" \u{00B7} \(p.program) (\(p.source))").font(Theme.body(12)).foregroundStyle(Theme.muted))
+                            (Text(p.name).font(Theme.body(14, .bold)).foregroundStyle(Theme.text)
+                             + Text(" \u{00B7} \(p.program) (\(p.source))").font(Theme.body(11)).foregroundStyle(Theme.muted))
                         } button: { startButton("Start") { startCurated(p, raw: raw) } }
                     }
                     .padding(.top, 8).padding(.top, 2)
@@ -47,9 +48,10 @@ struct SuggestCard: View {
                     .padding(.top, 10)
                 }
             }
-            .cwCard()
-            .overlay(RoundedRectangle(cornerRadius: Theme.radiusCard).stroke(Theme.blue.opacity(0.3), lineWidth: 1))
-            .padding(.bottom, Theme.blockGap)
+            .padding(18)
+            .background(Theme.bg2, in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color(red: 77 / 255, green: 158 / 255, blue: 1).opacity(0.3), lineWidth: 1))
+            .padding(.bottom, 22)
             .task(id: "\(today)|\(store.loadedCode ?? "")|\(store.freshThisLaunch)") {
                 // todaysCuratedPick caches the pick per day in the synced blob, like the web app.
                 // Only after this launch's server read: a pick made from an old disk copy could disagree with
@@ -81,7 +83,7 @@ struct SuggestCard: View {
 
     private func row<L: View, B: View>(divider: Bool, @ViewBuilder label: () -> L, @ViewBuilder button: () -> B) -> some View {
         HStack(spacing: 8) { label().lineLimit(2); Spacer(minLength: 4); button() }
-            .padding(.vertical, 8)
+            .padding(.vertical, 6)
             .overlay(alignment: .top) { if divider { Rectangle().fill(Theme.border).frame(height: 1) } }
     }
 
@@ -89,7 +91,7 @@ struct SuggestCard: View {
         Button(action: action) {
             Text(title).lineLimit(1)
         }
-        .buttonStyle(SmallAccentButtonStyle(fontSize: 13, vertical: 8))
+        .buttonStyle(SmallAccentButtonStyle())
     }
 
     /// dismissSuggest(): hidden until tomorrow, saved through the careful save layer.

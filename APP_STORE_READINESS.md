@@ -50,13 +50,19 @@ live `index.html` still has the GitHub `IMG_BASE`.
 | 18 | Push notifications | 🟢 Wanted | M | Native entitlement. Rest timer can use local notifications (no server) first. |
 | 19 | Offline support | 🟢 Wanted | S | PWA: see #3 `sw.js` gap. Native: local store + queued sync by design. |
 | 20 | Exercise DB licence | ✅ Clear | — | free-exercise-db is Unlicense/public domain. Data + images fine to ship. |
-| 21 | **Password-reset email** | 🟢 Wanted | S | Tabled 2026-09-21. Accounts can now carry an optional real email (#1), but no reset flow is built. See detail below. |
+| 21 | **Password-reset email** | 🟡 Built, not live | S | Built 2026-12-03 (edge function `jacked-reset`, migration `20261203_password_reset.sql`, PWA + iOS UI, tests). Waits on: domain bought, Resend verified, key saved, migration applied, function deployed. See detail below. |
 
 Effort: XS < S < M < L.
 
 ---
 
-## 21 — Password-reset email (tabled)
+## 21 — Password-reset email (built 2026-12-03, not live)
+
+**Built.** `supabase/functions/jacked-reset` (actions `request` / `confirm`): looks up `profiles.email` by email or @username, mails a one-time link + code via Resend, sets the password with the Auth admin API. Always answers "ok" to a request (no account enumeration); 10 requests/h per IP, 3/h per account (silent); token = 32 random bytes, SHA-256 stored, 30 min, single use, newer request voids older; password 8-72. Tables in `20261203_password_reset.sql` (rollback in `supabase/rollback/`). UI: "Forgot password?" on PWA onboarding log-in and iOS `AuthView`. Tests: `supabase/tests/password_reset_logic_test.mjs`, `tests/e2e/password-reset.mjs`. iOS gets the code from the same email (no universal link until the domain exists).
+
+**Go-live checklist (all his):** buy domain (Home card) -> Resend account + verified DNS (card) -> key to `config/resend.key` (card) -> apply the migration -> `supabase secrets set RESEND_API_KEY RESET_FROM RESET_APP_URL` and deploy `jacked-reset` with verify_jwt=false -> Netlify push of the PWA. Known gap: existing signed-in sessions are not revoked on reset.
+
+Original note (2026-09-21):
 
 Mr. Roni asked 2026-09-21 whether he could make an email address for this himself; answer below
 is recorded so it's not re-derived. The Supabase Auth login id is still a synthetic

@@ -7,17 +7,12 @@ struct JackedApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
-        #if DEBUG
-        if DevHooks.hangWatch { DispatchQueue.main.async { HangWatch.start() } }
-        #endif
         // Search fields (.searchable) default to a brownish/translucent system tint; pin them to
         // the app's dark surfaces (--bg3 field on --bg bar) like every other input.
-        // No "Undo Typing" popup when the phone shakes between sets.
-        UIApplication.shared.applicationSupportsShakeToEdit = false
-        // Apple Health: re-arm the scale-weight observer so a background wake can deliver new readings.
-        HealthLog.startWatching()
         let field = UISearchTextField.appearance(whenContainedInInstancesOf: [UISearchBar.self])
         field.backgroundColor = UIColor(red: 0x1E/255, green: 0x1E/255, blue: 0x26/255, alpha: 1)
+        FlagShake.shared.start()
+        LiveActivityControls.install()   // Live Activity buttons run in this process, possibly with no screen
         let nav = UINavigationBarAppearance()
         nav.configureWithOpaqueBackground()
         nav.backgroundColor = .black
@@ -36,7 +31,6 @@ struct JackedApp: App {
                 .environmentObject(lock)
                 .task { await auth.restore(); lock.refreshWindow() }
                 .onChange(of: scenePhase) { _, p in lock.scenePhase(p) }
-                .onOpenURL { InviteLink.shared.handle($0) }   // universal link: ?add=<username>
         }
     }
 }

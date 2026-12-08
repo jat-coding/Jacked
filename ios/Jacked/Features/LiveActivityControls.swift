@@ -1,0 +1,60 @@
+import Foundation
+
+/// Lets the Live Activity's buttons reach the workout. In the running app they go through the live
+/// WorkoutSession (so the open screen, the watch handoff and the save all see the change); in a background
+/// launch with no screen they edit the saved active-workout file the same way and the next launch loads it.
+@MainActor
+enum LiveActivityControls {
+    private static weak var session: WorkoutSession?
+    private static weak var store: BackupStore?
+    private static let ctxKey = "jk_liveact_ctx"
+
+    /// What a screen-less launch needs: whose file, and the few blob keys the set maths reads.
+    private struct Ctx: Codable { var code: String; var raw: [String: JSONValue] }
+
+    /// Called once at app launch: from here on a button press finds its way in.
+    static func install() {
+        LiveActivityBridge.handler = { action in await LiveActivityControls.handle(action) }
+    }
+
+    static func register(session: WorkoutSession, store: BackupStore) {
+        self.session = session; self.store = store
+    }
+
+    /// The blob keys the maths reads, from the live store or, failing that, the copy kept for background launches.
+    static func currentRaw() -> [String: JSONValue] {
+        if let r = store?.backup.raw, !r.isEmpty {
+            let keep: [String: JSONValue] = ["jk_settings", "jk_prs", "jk_holdPR", "jk_bw"].reduce(into: [:]) { if let v = r[$1] { $0[$1] = v } }
+            if let code = session?.code { remember(code: code, raw: keep) }
+            return r
+        }
+        return loadCtx()?.raw ?? [:]
+    }
+
+    private static func remember(code: String, raw: [String: JSONValue]) {
+        guard let d = try? JSONEncoder().encode(Ctx(code: code, raw: raw)) else { return }
+        UserDefaults.standard.set(d, forKey: ctxKey)
+    }
+    private static func loadCtx() -> Ctx? {
+        UserDefaults.standard.data(forKey: ctxKey).flatMap { try? JSONDecoder().decode(Ctx.self, from: $0) }
+    }
+
+    static func handle(_ action: String) async {
+        if let live = session, let st = store {
+            // Live app: same property the screen edits, so its didSet saves, mirrors to the watch and refreshes the card.
+            guard var a = live.active else { return }
+            if LiveActivityOps.apply(action, to: &a, raw: st.backup.raw) { live.active = a }
+            await RestLiveActivity.syncNow(live.active, raw: st.backup.raw)
+            return
+        }
+        // Background launch, no screen yet: work on the saved file.
+        guard let ctx = loadCtx() else { return }
+        let url = WorkoutSession.fileURL(ctx.code)
+        guard let d = try? Data(contentsOf: url), var a = try? JSONDecoder().decode(ActiveWorkout.self, from: d) else { return }
+        if LiveActivityOps.apply(action, to: &a, raw: ctx.raw), let out = try? JSONEncoder().encode(a) {
+            try? out.write(to: url, options: .atomic)
+            UserDefaults.standard.set(Double(WorkoutSession.nowMs), forKey: WorkoutSession.touchKey(ctx.code))
+        }
+        await RestLiveActivity.syncNow(a, raw: ctx.raw)
+    }
+}

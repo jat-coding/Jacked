@@ -16,7 +16,6 @@ struct MetricsView: View {
     @State private var devBadge: Badge?
 
     var body: some View {
-        let _ = Perf.hit("Metrics")
         let raw = store.backup.raw
         let m = MetricsMath(raw: raw, lib: ExLib(db: catalog.db, raw: raw))
         let sraw = raw["jk_settings"]?.object ?? [:]
@@ -26,25 +25,25 @@ struct MetricsView: View {
           ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    PageHeader(title: "Metrics") {
+                        Button("Reorder") { showOrder = true }.buttonStyle(HeaderPillStyle())
+                    }
                     ForEach(cards, id: \.self) { id in
                         VStack(alignment: .leading, spacing: 0) {
                             HStack(alignment: .top) {
                                 BlockTitle(text: MetricsMath.cardTitles[id] ?? id)
                                 Button { Task { await Self.toggleCard(id, store: store, auth: auth) } } label: {
                                     JIcon("close", 11).foregroundStyle(Theme.text2)
-                                        .frame(width: 26, height: 26).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
+                                        .frame(width: 26, height: 26).background(Theme.bg3, in: RoundedRectangle(cornerRadius: 8)).tapTarget(RoundedRectangle(cornerRadius: 8), width: 26, height: 26)
                                 }
                                 .buttonStyle(.plain).accessibilityLabel("Hide card")
                             }
                             cardBody(id, m)
                         }
-                        .cwCard().id(id)
+                        .padding(16).card().id(id)
                     }
                 }
-                .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 30)
-            }
-            .pinnedPageHeader("Metrics") {
-                Button("Reorder") { showOrder = true }.buttonStyle(HeaderPillStyle())
+                .padding(.horizontal, 16).padding(.bottom, 30)
             }
             .task {
                 #if DEBUG
@@ -57,7 +56,7 @@ struct MetricsView: View {
           }
             .background(Theme.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
-        }.blackNavBar()
+        }
         .sheet(isPresented: $showOrder) { CardOrderSheet().popup() }
         .sheet(item: $recap) { RecapSheet(r: $0, settings: store.backup.settings).popup() }
         .sheet(isPresented: $showScoring) { MuscleScoringSheet(sex: m.sex).popup() }
@@ -87,7 +86,6 @@ struct MetricsView: View {
             // Unstructured, like the buttons: a view's own .task is cancelled with the view, and its write with it.
             let (st, au) = (store, auth)
             if let kg = DevHooks.logWeight { Task { DevHooks.log("dev weight logged=\(await Self.logWeight(kg, store: st, auth: au))") } }
-            if DevHooks.open == "order" { showOrder = true }
             if let o = DevHooks.cardOrder {
                 _ = await st.edit(auth: au) { raw in
                     var s = raw["jk_settings"]?.object ?? [:]
@@ -134,7 +132,7 @@ struct MetricsView: View {
             }
             if let t = l.top {
                 HStack(spacing: 10) {
-                    JIcon("trophy", 22).foregroundStyle(Theme.gold)
+                    JIcon("trophy", 22).foregroundStyle(Color(hex: 0xFFD700))
                     VStack(alignment: .leading, spacing: 2) {
                         Text("TOP PR").font(Theme.body(11, .semibold)).tracking(0.5).foregroundStyle(Theme.muted)
                         Text(t.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
@@ -161,7 +159,7 @@ struct MetricsView: View {
                             HStack(spacing: 5) {
                                 Text("\(r.label) \(String(r.y))").font(Theme.body(14, .bold)).foregroundStyle(Theme.text)
                                 if crowned && r.y * 12 + (r.m + 1) == now.year! * 12 + now.month! - 1 {
-                                    JIcon("crown", 12).foregroundStyle(Theme.gold)
+                                    JIcon("crown", 12).foregroundStyle(Color(hex: 0xFFD700))
                                 }
                             }
                             Text(Self.recapLine(r, s)).font(Theme.body(12)).foregroundStyle(Theme.muted)
@@ -216,25 +214,27 @@ struct MetricsView: View {
     /// logWeight(kg): current body weight AND today's jk_bwlog entry, sorted by day.
     static func logWeight(_ kg: Double, store: BackupStore, auth: AuthStore) async -> Bool {
         guard kg > 0 else { return false }
-        let ok = await store.edit(auth: auth) { raw in
-            BWLog.setTyped(kg, into: &raw)
+        return await store.edit(auth: auth) { raw in
+            raw["jk_bw"] = .number(kg)
+            var log = (raw["jk_bwlog"]?.array ?? []).compactMap(\.object)
+            let today = JackedDate.dayKey(Date())
+            if let i = log.firstIndex(where: { $0["d"]?.string == today }) { log[i]["kg"] = .number(kg) } else { log.append(["d": .string(today), "kg": .number(kg)]) }
+            log.sort { ($0["d"]?.string ?? "") < ($1["d"]?.string ?? "") }
+            raw["jk_bwlog"] = .array(log.map(JSONValue.object))
         }
-        HealthLog.recordWeight(kg: kg)
-        return ok
     }
 }
 
 /// `.sc` / `.sv` / `.sl`: dark tile, teal condensed number, small uppercase label, left-aligned.
-/// `centered` is the workout detail / finish summary variant (Mr. Roni: PWA look, but centred).
 struct StatTile: View {
-    let v: String; let l: String; var size: CGFloat = 26; var color: Color = Theme.accent; var centered = false
+    let v: String; let l: String; var size: CGFloat = 26; var color: Color = Theme.accent
     var body: some View {
-        VStack(alignment: centered ? .center : .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 1) {
             Text(v).font(Theme.heading(size, .extraBold)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
             Text(l.uppercased()).font(Theme.body(10, .semibold)).tracking(0.5).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.7)
         }
-        .frame(maxWidth: .infinity, alignment: centered ? .center : .leading).padding(12)
-        .background(Theme.well, in: RoundedRectangle(cornerRadius: Theme.radiusTile))
+        .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+        .background(Color(hex: 0x0D0D11), in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
@@ -335,7 +335,7 @@ struct MuscleMapCard: View {
                     .font(Theme.body(12)).foregroundStyle(Theme.muted)
                 Spacer(minLength: 0)
                 if r.mode == "strength" {
-                    Button(action: info) { JIcon("info", 16).foregroundStyle(Theme.text2) }
+                    Button(action: info) { JIcon("info", 16).foregroundStyle(Theme.text2).frame(width: 16, height: 16).tapTarget(Rectangle(), width: 16, height: 16) }
                         .buttonStyle(.plain).accessibilityLabel("How the muscle rankings are scored")
                 }
             }
@@ -392,10 +392,10 @@ private struct MuscleScoringSheet: View {
                     Divider().overlay(Theme.border)
                 }
             }
-            .padding(20)
+            .padding(20).padding(.top, 10)
         }
         .background(Theme.bg2.ignoresSafeArea())
-        .sheetChrome()
+        .sheetGrabber()
     }
     private func section(_ h: String, _ b: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -419,26 +419,27 @@ private struct CardOrderSheet: View {
         NavigationStack {
             List {
                 Section {
-                    ForEach(ids, id: \.self) { Text(MetricsMath.cardTitles[$0] ?? $0).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text) }
+                    ForEach(ids, id: \.self) { Text(MetricsMath.cardTitles[$0] ?? $0).font(Theme.body(14, .semibold)) }
                         .onMove { ids.move(fromOffsets: $0, toOffset: $1); save() }
-                        .sheetRowCard()
+                        .listRowBackground(Theme.bg3)
                 }
                 if !hidden.isEmpty {
-                    Section {
+                    Section("Hidden sections") {
                         ForEach(hidden, id: \.self) { id in
                             Button("+ " + (MetricsMath.cardTitles[id] ?? id)) {
                                 Task { await MetricsView.toggleCard(id, store: store, auth: auth); reload() }
                             }
                             .foregroundStyle(Theme.accent)
                         }
-                        .sheetRowCard()
-                    } header: { SheetSectionTitle(text: "Hidden sections") }
+                        .listRowBackground(Theme.bg3)
+                    }
                 }
             }
             .environment(\.editMode, .constant(.active))
-            .sheetList()
-            .sheetScreen("Reorder Sections") { SheetButton(title: "Done", primary: true) { dismiss() } }
-        }.blackNavBar()
+            .scrollContentBackground(.hidden).background(Theme.bg2)
+            .navigationTitle("Reorder Sections").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
         .onAppear(perform: reload)
     }
     private func reload() {
@@ -482,7 +483,7 @@ struct RecapSheet: View {
         let you = m.yourStats(code: auth.session?.code ?? "", badges: badges)
         let crown = isPrev && m.crownCodes([you] + friends.friends.filter { !$0.pending }).contains(you.code)
         ScrollView {
-            content(crown: crown, tiered: tiered).padding(20)
+            content(crown: crown, tiered: tiered).padding(20).padding(.top, 10)
             // shareRecap: the recap as a picture plus a one-line caption, through the share sheet.
             if let img = ImageRenderer(content: content(crown: crown, tiered: tiered).padding(24).frame(width: 400).background(Theme.bg)
                                         .environment(\.colorScheme, .dark)).uiImage.map(Image.init(uiImage:)) {
@@ -494,7 +495,7 @@ struct RecapSheet: View {
             }
         }
         .background(Theme.bg2.ignoresSafeArea())
-        .sheetChrome()
+        .sheetGrabber()
     }
 
     /// shareRecap's caption.
@@ -518,7 +519,7 @@ struct RecapSheet: View {
                     StatTile(v: "\(r.prs)", l: "PRs", color: Theme.text); StatTile(v: "\(r.days)", l: "Days trained", color: Theme.text)
                 }
                 if let b = r.best {
-                    row("trophy.fill", Theme.gold, "Best lift", "\(b.name) \u{2014} \(MetricsView.dW(b.w, s)) \(s.unitLabel) \u{00D7} \(WorkoutMath.n(b.r))")
+                    row("trophy.fill", Color(hex: 0xFFD700), "Best lift", "\(b.name) \u{2014} \(MetricsView.dW(b.w, s)) \(s.unitLabel) \u{00D7} \(WorkoutMath.n(b.r))")
                 }
                 if let w = r.bestWeek {
                     row("calendar", Theme.accent, "Best week", "Week of \(Self.md.string(from: w.start)) \u{2014} \(HomeMath.fmtV(s.display(w.vol))) \(s.unitLabel) in \(w.n) session\(w.n != 1 ? "s" : "")")
@@ -530,9 +531,9 @@ struct RecapSheet: View {
                     HStack(spacing: 6) {
                         ForEach(chips, id: \.1) { c in
                             HStack(spacing: 5) { SFIcon(c.0, 12); Text(c.1.uppercased()).font(Theme.body(11, .heavy)).tracking(0.5) }
-                                .foregroundStyle(Theme.gold).padding(.horizontal, 10).padding(.vertical, 4)
-                                .background(Theme.gold.opacity(0.08), in: Capsule())
-                                .overlay(Capsule().stroke(Theme.gold.opacity(0.4), lineWidth: 1))
+                                .foregroundStyle(Color(hex: 0xFFD700)).padding(.horizontal, 10).padding(.vertical, 4)
+                                .background(Color(hex: 0xFFD700).opacity(0.08), in: Capsule())
+                                .overlay(Capsule().stroke(Color(hex: 0xFFD700).opacity(0.4), lineWidth: 1))
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -599,11 +600,11 @@ struct HomeRecapCard: View {
                     Task { await store.edit(auth: auth) { $0["jk_recapDismissed"] = .string(key) } }
                 } label: {
                     JIcon("close", 11).foregroundStyle(Theme.text2)
-                        .frame(width: 26, height: 26).background(Theme.bg3, in: Circle())
+                        .frame(width: 26, height: 26).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 26, height: 26)
                 }
                 .buttonStyle(.plain).accessibilityLabel("Dismiss")
             }
-            .cwCard().contentShape(Rectangle())
+            .padding(16).card().contentShape(Rectangle())
             .onTapGesture { open = d }
             .padding(.bottom, 20)
             .sheet(item: $open) { RecapSheet(r: $0, settings: s).popup() }

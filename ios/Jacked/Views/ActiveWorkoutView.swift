@@ -3,7 +3,6 @@ import SwiftUI
 /// The PWA's #page-active: running clock, exercise cards with set rows (weight / reps / done),
 /// the rest bar, the plate calculator, add exercise, cancel and finish.
 struct ActiveWorkoutView: View {
-    @ObservedObject var live: WorkoutLive
     @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var store: BackupStore
     @EnvironmentObject private var session: WorkoutSession
@@ -13,21 +12,24 @@ struct ActiveWorkoutView: View {
     @State private var confirmFinish = false
     @State private var confirmCancel = false
     @State private var finishing = false
-    @State private var tileBottom: CGFloat = 1000   // LiveStats' bottom edge in the scroll view's space
-    private var miniShown: Bool { session.active != nil && tileBottom < topInset + 4 }
-    @State private var topInset: CGFloat = 0        // nav-bar height the scroll view extends under (0 if its frame starts below the bar)
+    /// PWA _wMiniSync: true once the .wstats tile's bottom edge has scrolled above the header.
+    @State private var statsGone = false
 
     var body: some View {
-        let _ = Perf.hit("ActiveWorkoutView")
         let settings = store.backup.settings
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
                     if let a = session.active {
-                        LiveStats(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"])) { showPlates = true }
-                            .trackBottom(in: "awScroll") { tileBottom = $0 }
+                        LiveStats(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
+                            .background(GeometryReader { g in
+                                Color.clear.preference(key: StatsBottomKey.self, value: g.frame(in: .named("awScroll")).maxY)
+                            })
                         ForEach(Array(a.exercises.enumerated()), id: \.element.uid) { ei, ex in
-                            ExerciseCard(ei: ei, ex: ex, settings: settings, partner: session.supersetPartner(ei)).equatable()
+                            ExerciseCard(ei: ei, ex: ex, settings: settings,
+                                         linkedAbove: ei > 0 && ex.supersetId != nil && a.exercises[ei - 1].supersetId == ex.supersetId,
+                                         linkedBelow: ei + 1 < a.exercises.count && ex.supersetId != nil && a.exercises[ei + 1].supersetId == ex.supersetId,
+                                         hasPrev: ei > 0, hasNext: ei + 1 < a.exercises.count)
                         }
                         if a.exercises.isEmpty {
                             Text("No exercises yet. Add one to start logging.")
@@ -43,78 +45,55 @@ struct ActiveWorkoutView: View {
                 .padding(.horizontal, 16).padding(.top, 8)
             }
             .coordinateSpace(name: "awScroll")
-            .scrollDismissesKeyboard(.interactively)
-            .background(Theme.navBar.ignoresSafeArea())   // one colour with the header strip: no black behind the scroll
-            // wMini: once the big lifted / sets tile scrolls off the top, a slim bar keeps the two numbers in view.
-            // The scroll space's origin is the top of the scroll view, which sits UNDER the nav bar, so "scrolled off"
-            // means the tile's bottom passed the nav bar's bottom edge (topInset), not 0; the bar is pushed down by it too.
-            .overlay(alignment: .top) {
-                GeometryReader { g in
-                    Color.clear.onAppear { topInset = g.safeAreaInsets.top }
-                        .onChange(of: g.safeAreaInsets.top) { _, v in topInset = v }
-                }.allowsHitTesting(false)
+            .onPreferenceChange(StatsBottomKey.self) { bottom in
+                // scroll space origin is the top of the visible scroll area (just under the nav bar),
+                // so bottom < 0 means the tile has gone up under the header.
+                let gone = bottom < 0
+                if gone != statsGone { withAnimation(.easeOut(duration: 0.15)) { statsGone = gone } }
             }
-            .animation(.easeOut(duration: 0.15), value: miniShown)
             .overlay(alignment: .top) {
-                // PWA .wmini (mockup A): full-width strip attached directly under the header.
-                if miniShown {   // not mounted while hidden: no per-set recompute of the totals
-                    LiveMiniBar(workout: session.active, settings: settings, bw: jsNum(store.backup.raw["jk_bw"])) { showPlates = true }
-                        // flush under the header: no side inset, no gap (overlay already starts at the nav bar's bottom edge)
-                        .transition(.opacity.combined(with: .offset(y: -6)))
+                if let a = session.active {
+                    MiniStatBar(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
+                        .padding(.horizontal, 16).padding(.top, 6)
+                        .opacity(statsGone ? 1 : 0)
+                        .offset(y: statsGone ? 0 : -6)
+                        .allowsHitTesting(false)
                 }
             }
-            // PWA .ab border-bottom: 1px --border2 under the header.
-            // The global UINavigationBarAppearance (pure black) beats toolbarBackground(color), so this bar's own
-            // fill is drawn here instead: the system bar background is hidden and this strip (rgba(10,10,11,.96) =
-            // sampled 10,10,11) covers the nav bar's height, with the 1px --border2 line at its bottom edge.
-            .overlay(alignment: .top) {
-                Theme.navBar.frame(height: topInset)
-                    .overlay(alignment: .bottom) { Rectangle().fill(Theme.border2).frame(height: 1).opacity(miniShown ? 0 : 1) }
-                    .offset(y: -topInset)
-                    .allowsHitTesting(false)
-            }
-            .toolbarBackground(.hidden, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            .safeAreaInset(edge: .bottom) { RestBar(live: live) }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Theme.bg.ignoresSafeArea())
+            .safeAreaInset(edge: .bottom) { RestBar() }
             .overlay(alignment: .top) { ToastView(text: $session.toast) }
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { confirmCancel = true } label: { SFIcon("xmark").foregroundStyle(Theme.text).frame(width: 36, height: 36).flatGlass(Circle()).fixedSize() }
-                        .buttonStyle(.plain).accessibilityLabel("Cancel workout")
-                }
-                .noSystemGlass()
                 ToolbarItem(placement: .principal) {
-                    VStack(spacing: 0) {   // title yields first: it shrinks/truncates before any button does
+                    VStack(spacing: 0) {
                         Text(session.active?.name ?? "Workout").font(Theme.heading(20, .extraBold)).foregroundStyle(Theme.text)
-                            .lineLimit(1).minimumScaleFactor(0.6)
                         ElapsedClock(start: session.active?.startedAt ?? 0)
-                        LiveStatsLine(live: session.share)
                     }
                 }
-                // The plate calculator lives in the stats tile (and the slim bar while scrolled), not up here:
-                // Mr. Roni 2026-12-05 flag, "move the calculator ... into the stats tile".
+                // Separate items so Finish gets its own pill and its label is centered in it
+                // (inside a shared group it sat off-center next to the plate icon).
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { confirmFinish = true } label: { HStack(spacing: 5) {   // PWA: check + Finish. Never truncates: fixedSize + no scaling/limits, the title gives way instead.
-                        SFIcon("checkmark", 13)
-                        Text("Finish").font(Theme.body(15, .bold)).lineLimit(1).fixedSize(horizontal: true, vertical: false)
-                    }.foregroundStyle(Theme.text).padding(.horizontal, 14).frame(height: 36).flatGlass(Capsule()).fixedSize().layoutPriority(1) }
-                        .buttonStyle(.plain).disabled(finishing)
+                    Button { showPlates = true } label: { SFIcon("circle.circle") }.accessibilityLabel("Plate calculator")
                 }
-                .noSystemGlass()
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Finish") { confirmFinish = true }.font(Theme.body(15, .bold)).disabled(finishing)
+                }
             }
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Theme.bg2, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
         }
         .padding(.top, 14)   // room between the sheet grabber and the title
-        .background(Theme.navBar.ignoresSafeArea())
-        .sheet(isPresented: $showAdd) { AddExerciseSheet().presentationDetents([.fraction(0.9), .large]).popup() }
-        .onAppear { Haptics.warm() }
+        .background(Theme.bg2.ignoresSafeArea())
+        .sheet(isPresented: $showAdd) { AddExerciseSheet().popup() }
         #if DEBUG
         .task { if DevHooks.picker == "add" { try? await Task.sleep(nanoseconds: 1_200_000_000); showAdd = true } }
         #endif
         .alert(session.notice ?? "", isPresented: Binding(get: { session.notice != nil }, set: { if !$0 { session.notice = nil } })) {
             Button("OK", role: .cancel) {}
         }
-        .sheet(isPresented: $showPlates) { PlateCalcSheet(settings: settings).presentationDetents([.large]).popup() }
+        .sheet(isPresented: $showPlates) { PlateCalcSheet(settings: settings).presentationDetents([.medium]).popup() }
         .confirmationDialog(finishPrompt, isPresented: $confirmFinish, titleVisibility: .visible) {
             Button("Finish and save") { Task { finishing = true; await session.finish(store: store, auth: auth); finishing = false } }
         }
@@ -129,89 +108,58 @@ struct ActiveWorkoutView: View {
     }
 }
 
-private extension View {
-    /// Reports this view's bottom edge in a named coordinate space as it scrolls. A GeometryReader +
-    /// PreferenceKey here never delivered a value from inside the sheet's ScrollView (the mini bar's
-    /// input stayed at its default on a real scroll, measured in the simulator), so this observes the geometry with onChange instead (onGeometryChange is iOS 18; target is 17).
-    func trackBottom(in space: String, _ set: @escaping (CGFloat) -> Void) -> some View {
-        background(GeometryReader { g in
-            Color.clear.onChange(of: g.frame(in: .named(space)).maxY, initial: true) { _, v in set(v) }
-        })
-    }
+private struct StatsBottomKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
 
-/// The two numbers both stat views show: volume lifted so far and sets done.
-private func liveTotals(_ workout: ActiveWorkout, bw: Double) -> (done: Int, vol: Double) {
-    let exs = workout.exercises
-    let done = exs.reduce(0) { $0 + $1.sets.filter(\.done).count }
-    let vol = exs.reduce(0.0) { acc, e in
-        WorkoutMath.isWT(e) ? acc + e.sets.filter(\.done).reduce(0.0) { $0 + WorkoutMath.volWeight(e, $1, workoutId: workout.id, bw: bw) * $1.reps } : acc
-    }
-    return (done, vol)
-}
-
-/// The plate calculator button (the +/- icon that used to sit in the top bar). One look in both stat views.
-struct PlateCalcButton: View {
-    var size: CGFloat = 36
-    let action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            SFIcon("plus.forwardslash.minus", size >= 30 ? 16 : 13).foregroundStyle(Theme.text)
-                .frame(width: size * 1.1, height: size).flatGlass(Capsule()).fixedSize()
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain).accessibilityLabel("Plate calculator")
-    }
-}
-
-/// #wMini: the slim stat bar shown while the big tile is scrolled away. Same three items as the tile
-/// (lifted, sets done, plate calculator), each in an equal third so they sit evenly.
-struct LiveMiniBar: View {
-    let workout: ActiveWorkout?
+/// The PWA's #wMini: "<vol> <unit> lifted | <n> sets done", shown under the header once the
+/// big stats tile has scrolled away. .wmini CSS: 11px muted, bold 12px accent numbers,
+/// 1px divider 12pt tall, 14pt gaps, 10pt radius, border2 outline, near-black fill.
+struct MiniStatBar: View {
+    let workout: ActiveWorkout
     let settings: Settings
     let bw: Double
-    let onCalc: () -> Void
     var body: some View {
-        let _ = Perf.hit("MiniStatBar")
-        let t = workout.map { liveTotals($0, bw: bw) } ?? (done: 0, vol: 0)
-        // Mockup A: a flush strip attached under the header (same Theme.navBar fill = PWA .ab/.wmini 10,10,11),
-        // no card, no radius, no side inset; the header's own bottom line is hidden while this shows.
-        HStack(spacing: 0) {
-            (Text("\(HomeMath.fmtV(settings.display(t.vol))) \(settings.unitLabel)").font(Theme.body(12, .heavy)).foregroundColor(Theme.accent) + Text(" lifted"))
-                .frame(maxWidth: .infinity)
-            Rectangle().fill(Theme.border).frame(width: 1, height: 12)
-            (Text("\(t.done)").font(Theme.body(12, .heavy)).foregroundColor(Theme.accent) + Text(" sets done"))
-                .frame(maxWidth: .infinity)
-            Rectangle().fill(Theme.border).frame(width: 1, height: 12)
-            PlateCalcButton(size: 26, action: onCalc).frame(maxWidth: .infinity)
+        let exs = workout.exercises
+        let done = exs.reduce(0) { $0 + $1.sets.filter(\.done).count }
+        let vol = exs.reduce(0.0) { acc, e in
+            WorkoutMath.isWT(e) ? acc + e.sets.filter(\.done).reduce(0.0) { $0 + WorkoutMath.volWeight(e, $1, workoutId: workout.id, bw: bw) * $1.reps } : acc
         }
-        .font(Theme.body(12)).foregroundStyle(Theme.muted)
-        .frame(maxWidth: .infinity).padding(.top, 4).padding(.bottom, 5)
-        .background(Theme.navBar)
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.border2).frame(height: 1).allowsHitTesting(false) }
+        HStack(spacing: 14) {
+            HStack(spacing: 3) {
+                Text("\(HomeMath.fmtV(settings.display(vol))) \(settings.unitLabel)").font(Theme.body(12, .heavy)).foregroundStyle(Theme.accent)
+                Text("lifted")
+            }
+            Rectangle().fill(Theme.border).frame(width: 1, height: 12)
+            HStack(spacing: 3) {
+                Text("\(done)").font(Theme.body(12, .heavy)).foregroundStyle(Theme.accent)
+                Text("sets done")
+            }
+        }
+        .font(Theme.body(11)).foregroundStyle(Theme.muted)
+        .padding(.horizontal, 14).padding(.vertical, 5)
+        .frame(maxWidth: .infinity)
+        .background(Color(red: 10/255, green: 10/255, blue: 11/255).opacity(0.96), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border2, lineWidth: 1))
     }
 }
 
-/// The .wstats card at the top of the live workout: volume lifted so far, sets done and the plate
-/// calculator, three equal thirds (Mr. Roni 2026-12-05: "space the info on that tile evenly (3 items)").
+/// The .wstats card at the top of the live workout: volume lifted so far and sets done.
 struct LiveStats: View {
     let workout: ActiveWorkout
     let settings: Settings
     let bw: Double
-    let onCalc: () -> Void
     var body: some View {
-        let _ = Perf.hit("LiveStats")
-        let (done, vol) = liveTotals(workout, bw: bw)
+        let exs = workout.exercises
+        let done = exs.reduce(0) { $0 + $1.sets.filter(\.done).count }
+        let vol = exs.reduce(0.0) { acc, e in
+            WorkoutMath.isWT(e) ? acc + e.sets.filter(\.done).reduce(0.0) { $0 + WorkoutMath.volWeight(e, $1, workoutId: workout.id, bw: bw) * $1.reps } : acc
+        }
         HStack(spacing: 0) {
             stat(HomeMath.fmtV(settings.display(vol)), "\(settings.unitLabel) lifted")
             Rectangle().fill(Theme.border).frame(width: 1, height: 36)
             stat("\(done)", "sets done")
-            Rectangle().fill(Theme.border).frame(width: 1, height: 36)
-            VStack(spacing: 2) {
-                PlateCalcButton(size: 30, action: onCalc)
-                Text("PLATES").font(Theme.body(11, .semibold)).foregroundStyle(Theme.muted)
-            }
-            .frame(maxWidth: .infinity)
         }
         .padding(.vertical, 14).frame(maxWidth: .infinity).card()
     }
@@ -242,17 +190,6 @@ struct LiveStats: View {
     }
 }
 
-/// awLive: the watch's heart rate / calories under the timer, while fresh (< 30 s old).
-struct LiveStatsLine: View {
-    @ObservedObject var live: LiveSync
-    var body: some View {
-        if let s = live.stats, !s.text.isEmpty {
-            HStack(spacing: 4) { JIcon("heart", 11); Text(s.text).font(Theme.body(11, .semibold)) }
-                .foregroundStyle(Color(hex: 0xFF5D6C))
-        }
-    }
-}
-
 struct ElapsedClock: View {
     let start: Double
     var color: Color = Theme.accent
@@ -265,33 +202,8 @@ struct ElapsedClock: View {
     }
 }
 
-/// metricBadgeInfo(): the tap popup on a live tier chip. Tier, badge, which exercise, the exact number that crossed the line, the rule.
-struct LiveTierSheet: View {
-    let tier: LiveTier
-    let exName: String
-    let m: MetricsMath
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        let i = m.liveTierInfo(tier, exName: exName), c = BadgeUI.tierColor[tier.tier] ?? Theme.gold
-        VStack(spacing: 8) {
-            JIcon(tier.key == "cardio" ? "heart" : "dumbbell", 48).foregroundStyle(c).padding(.top, 8)
-            Text(tier.tier.prefix(1).uppercased() + tier.tier.dropFirst()).font(Theme.heading(26, .extraBold)).foregroundStyle(c)
-            Text(i.title).font(Theme.heading(22, .bold)).foregroundStyle(Theme.text)
-            if !i.forLine.isEmpty { Text(i.forLine).font(Theme.body(12)).foregroundStyle(Theme.muted) }
-            (Text(i.achieved).bold().foregroundColor(c) + Text(" \u{2014} that's what just crossed the \(tier.tier.capitalized) line."))
-                .font(Theme.body(13)).foregroundStyle(Theme.text).multilineTextAlignment(.center).padding(.top, 6)
-            Text(i.rule).font(Theme.body(12)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
-            Spacer(minLength: 0)
-            Button("OK") { dismiss() }.buttonStyle(AccentButtonStyle())
-        }
-        .padding(20).frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.bg2.ignoresSafeArea())
-    }
-}
-extension LiveTier: Identifiable { var id: String { key + tier } }
-
 /// One exercise and its sets (renderWS).
-struct ExerciseCard: View, Equatable {
-    static func == (a: ExerciseCard, b: ExerciseCard) -> Bool { a.ei == b.ei && a.ex == b.ex && a.settings == b.settings && a.partner == b.partner }
+struct ExerciseCard: View {
     @EnvironmentObject private var store: BackupStore
     @EnvironmentObject private var session: WorkoutSession
     @EnvironmentObject private var catalog: ExerciseCatalog
@@ -299,84 +211,66 @@ struct ExerciseCard: View, Equatable {
     let ei: Int
     let ex: LogExercise
     let settings: Settings
-    /// The superset partner's name, read by the parent (so this card needs no live workout of its own).
-    let partner: String
+    /// Superset chain: this card is joined to the neighbour above / below (adjacent pairs only).
+    var linkedAbove = false
+    var linkedBelow = false
+    var hasPrev = false
+    var hasNext = false
     @State private var confirmRemove = false
     @State private var showSwitch = false
     @State private var showReorder = false
     @State private var info: String?
-    @State private var liveTierInfo: LiveTier?
 
     var body: some View {
-        let _ = Perf.hit("ExerciseCard")
         let prIdx = WorkoutMath.prIndex(ex, raw: store.backup.raw)
-        let paired = ex.supersetId != nil, picking = session.pairFrom == ei
-        VStack(alignment: .leading, spacing: 8) {
-            if paired {
-                HStack(spacing: 6) {
-                    JIcon("link", 11)
-                    Text("Superset with \(partner)").font(Theme.body(11, .bold))
-                    Spacer()
-                    Button { session.unlinkSuperset(ei) } label: { SFIcon("xmark.circle") }
-                        .accessibilityLabel("Unlink")
-                }
-                .foregroundStyle(Theme.blue)
-            }
-            if picking {
-                Text("Tap another exercise's link icon to pair").font(Theme.body(11, .bold)).foregroundStyle(Theme.accent)
-            }
+                VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 LogThumb(url: ex.imgUrl.map(ExerciseImages.rewrite).flatMap(URL.init(string:)), muscle: ex.muscle)
                 VStack(alignment: .leading, spacing: 2) {
                     // openExInfo: tap the name for the exercise's info page.
                     Button { infoEx = catalog.byId(ex.exId, raw: store.backup.raw) } label: {
                         Text(ex.name).font(Theme.body(15, .semibold)).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).accessibilityHint("Opens the exercise info")
                     if let pr = prLine { Text(pr).font(Theme.body(11)).foregroundStyle(Theme.muted) }
                 }
                 Spacer()
-                Button { session.tapSuperset(ei) } label: {
-                    SFIcon("link").foregroundStyle(picking ? Theme.accent : paired ? Theme.blue : Theme.text2).frame(width: 32, height: 32)
-                }
-                .accessibilityLabel("Superset")
                 Menu {
+                    if hasNext && !linkedBelow { Button { session.linkSuperset(ei) } label: { Label("Superset with exercise below", systemImage: "link") } }
+                    if hasPrev && !linkedAbove { Button { session.linkSuperset(ei - 1) } label: { Label("Superset with exercise above", systemImage: "link") } }
+                    if linkedAbove { Button { session.unlinkSuperset(ei - 1) } label: { Label("Unlink from exercise above", systemImage: "link.badge.plus") } }
+                    if linkedBelow { Button { session.unlinkSuperset(ei) } label: { Label("Unlink from exercise below", systemImage: "link.badge.plus") } }
                     Button { showReorder = true } label: { Label("Reorder exercises", image: "ic-sort") }
                     Button { showSwitch = true } label: { Label("Switch exercise", image: "ic-replace") }
-                    Button(role: .destructive) {
+                    Button("Remove exercise", role: .destructive) {
                         if ex.sets.contains(where: \.done) { confirmRemove = true } else { session.removeExercise(ei) }
-                    } label: { Label("Remove exercise", image: "ic-trash") }
+                    }
                 } label: { SFIcon("ellipsis").foregroundStyle(Theme.text2).frame(width: 32, height: 32) }
             }
             let chips = makeChips(prIdx: prIdx)
             if !chips.isEmpty {
                 HStack(spacing: 6) {
                     ForEach(chips, id: \.text) { c in
-                        Button { if let t = c.tier { liveTierInfo = t } else if let m = c.info { info = m } } label: {
-                            HStack(spacing: 3) {
-                                if c.tier != nil { JIcon("trophy", 11) }
-                                Text(c.text)
-                            }
-                            .font(Theme.body(11, .bold)).foregroundStyle(c.color)
+                        Button { if let m = c.info { info = m } } label: {
+                            Text(c.text).font(Theme.body(11, .bold)).foregroundStyle(c.color)
                                 .padding(.horizontal, 8).padding(.vertical, 3)
                                 .background(c.color.opacity(0.12), in: Capsule())
                                 .overlay(Capsule().stroke(c.color.opacity(0.4), lineWidth: 1))
+                                .contentShape(Capsule())
                         }
-                        .buttonStyle(.plain).allowsHitTesting(c.info != nil || c.tier != nil)   // not .disabled: that dimmed the gold PR chip to bronze
+                        .buttonStyle(.plain).disabled(c.info == nil)
                     }
                 }
             }
-            if ex.equip.lowercased().contains("cable") {
-                OptionRow(label: "Cable", options: [("Pulley", "pulley"), ("Single", "single")], selected: ex.cable ?? "pulley") { session.setCable(ei, $0, history: store.backup.raw["jk_hist"]?.array ?? []) }
-            }
             if PWATables.SINGLE_BOTH_IDS.contains(ex.exId) && ex.tracking == "weight_reps" {
                 OptionRow(label: "Arm", options: [("Single", true), ("Both", false)], selected: WorkoutMath.exSingleUI(ex)) {
-                    session.setSingle(ei, $0, history: store.backup.raw["jk_hist"]?.array ?? [])
+                    session.setSingle(ei, $0)
                 }
             }
             if WorkoutMath.bwCapable(ex) {
                 OptionRow(label: "Load", options: [("Bodyweight", "body"), ("+ Added", "added"), ("− Assist", "assist")],
-                          selected: WorkoutMath.bwMode(ex)) { session.setBWMode(ei, $0, history: store.backup.raw["jk_hist"]?.array ?? []) }
+                          selected: WorkoutMath.bwMode(ex)) { session.setBWMode(ei, $0) }
             }
             if ex.tracking == "duration" {
                 OptionRow(label: "Unit", options: [("Sec", "sec"), ("Min", "min"), ("Hr", "hr")], selected: WorkoutMath.durUnit(ex)) {
@@ -393,54 +287,65 @@ struct ExerciseCard: View, Equatable {
             }
             .font(Theme.body(10, .bold)).foregroundStyle(Theme.muted)
             ForEach(Array(ex.sets.enumerated()), id: \.offset) { si, s in
-                Group {
-                    SetRow(ei: ei, si: si, ex: ex, set: s, settings: settings, star: prIdx == si).equatable()
-                    if ex.tracking == "distance" && s.weight > 0 && s.reps > 0 {
-                        Text("Pace \(WorkoutMath.fmtPace(WorkoutMath.pacePerMile(s.weight, s.reps)))")
-                            .font(Theme.body(11)).foregroundStyle(Theme.accent)
-                            .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 44)
-                    }
+                SetRow(ei: ei, si: si, ex: ex, set: s, settings: settings, star: prIdx == si)
+                if ex.tracking == "distance" && s.weight > 0 && s.reps > 0 {
+                    Text("Pace \(WorkoutMath.fmtPace(WorkoutMath.pacePerMile(s.weight, s.reps)))")
+                        .font(Theme.body(11)).foregroundStyle(Theme.accent)
+                        .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 44)
                 }
-                .transition(SetCountMotion.rowTransition)
             }
-            SetCountButtons(canRemove: ex.sets.count > 1, add: tapAddSet, remove: tapRemoveSet)
+            HStack(spacing: 8) {
+                Button { session.addSet(ei); Haptics.light() } label: { Text("+ Add Set") }
+                    .buttonStyle(GhostButtonStyle()).frame(height: 44)
+                // Always laid out (dimmed at one set) so Add Set never resizes and the pair moves as one row.
+                Button { session.removeSet(ei, ex.sets.count - 1) } label: { Text("− Set") }
+                    .buttonStyle(GhostButtonStyle()).frame(width: 90, height: 44)
+                    .disabled(ex.sets.count <= 1).opacity(ex.sets.count > 1 ? 1 : 0.35)
+                    .accessibilityLabel("Remove last set")
+            }
+            .frame(height: 44)
+            .transaction { $0.animation = nil }
         }
-        .setCountAnimated(ex.sets.count)
-        .cwCard()
-        .overlay(alignment: .leading) {
-            if paired { RoundedRectangle(cornerRadius: 2).fill(Theme.blue).frame(width: 3).padding(.vertical, 10) }
+        .padding(14)
+        .card()
+        // Superset = a chain between the two cards: accent on the facing edges + a link on the seam.
+        .overlay(alignment: .top) {
+            if linkedAbove { Capsule().fill(Theme.accent).frame(height: 3).padding(.horizontal, 14) }
         }
-        .sheet(isPresented: $showReorder) { ReorderSheet(live: session.live).popup() }
-        #if DEBUG
-        .task { await DevHooks.driveSetButtons(ei: ei, add: tapAddSet, remove: tapRemoveSet) }
-        #endif
+        .overlay(alignment: .bottom) {
+            if linkedBelow { Capsule().fill(Theme.accent).frame(height: 3).padding(.horizontal, 14) }
+        }
+        .overlay(alignment: .top) {
+            if linkedAbove {
+                JIcon("link", 14).foregroundStyle(Theme.accent)
+                    .frame(width: 26, height: 26)
+                    .background(Circle().fill(Theme.bg))
+                    .overlay(Circle().stroke(Theme.accent, lineWidth: 1.5))
+                    .offset(y: -20)   // centred on the 14pt gap between the cards
+                    .onTapGesture { session.unlinkSuperset(ei - 1) }
+                    .accessibilityLabel("Unlink superset").accessibilityAddTraits(.isButton)
+            }
+        }
+        .sheet(isPresented: $showReorder) { ReorderSheet().popup() }
         .confirmationDialog(removePrompt, isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { Haptics.warning(); session.removeExercise(ei) }
         }
         .alert(info ?? "", isPresented: Binding(get: { info != nil }, set: { if !$0 { info = nil } })) {
             Button("Got it", role: .cancel) {}
         }
-        .sheet(isPresented: $showSwitch) { AddExerciseSheet(replacing: ei).presentationDetents([.fraction(0.9), .large]).popup() }
+        .sheet(isPresented: $showSwitch) { AddExerciseSheet(replacing: ei).popup() }
         #if DEBUG
         .task { if DevHooks.picker == "switch" && ei == 0 { try? await Task.sleep(nanoseconds: 1_200_000_000); showSwitch = true } }
-        .task { if DevHooks.picker == "reorder" && ei == 0 { try? await Task.sleep(nanoseconds: 1_200_000_000); showReorder = true } }
         #endif
         .sheet(item: $infoEx) { ExerciseInfoSheet(ex: $0).popup() }
-        .sheet(item: $liveTierInfo) { t in
-            LiveTierSheet(tier: t, exName: ex.name, m: MetricsMath(raw: store.backup.raw, lib: ExLib(db: catalog.db, raw: store.backup.raw)))
-                .presentationDetents([.height(330)]).popup()
-        }
     }
-
-    private func tapAddSet() { SetCountMotion.perform { session.addSet(ei) } }
-    private func tapRemoveSet() { SetCountMotion.perform { session.removeSet(ei, ex.sets.count - 1) } }
 
     private var removePrompt: String {
         let n = ex.sets.filter(\.done).count
         return "Remove \(ex.name) and its \(n) logged set\(n != 1 ? "s" : "") from this workout?"
     }
 
-    private struct Chip { let text: String; let color: Color; let info: String?; var tier: LiveTier? = nil }
+    private struct Chip { let text: String; let color: Color; let info: String? }
 
     /// The badge row: ★ PR once a set beats the record, then Go up / Lighter from saved history
     /// (never tonight's numbers). A PR tonight hides Lighter, like the PWA.
@@ -448,11 +353,7 @@ struct ExerciseCard: View, Equatable {
         let raw = store.backup.raw
         let gotPR = prIdx != nil
         var out: [Chip] = []
-        if gotPR { out.append(Chip(text: "★ PR", color: Theme.gold, info: nil)) }
-        // D019 mTierBadge: the Maxing tier this exercise's ticked sets just pushed up (Bronze / Silver / Gold).
-        if let t = LiveTierCache.shared.tier(for: ex, raw: raw, db: catalog.db) {
-            out.append(Chip(text: t.tier.prefix(1).uppercased() + t.tier.dropFirst(), color: BadgeUI.tierColor[t.tier] ?? Theme.gold, info: nil, tier: t))
-        }
+        if gotPR { out.append(Chip(text: "★ PR", color: Color(hex: 0xFFD700), info: nil)) }
         guard WorkoutMath.progressTrackable(ex.tracking) else { return out }
         let p = ProgressCache.shared.progress(exId: ex.exId, raw: raw, settings: settings)
         if p.up {
@@ -485,12 +386,12 @@ struct ExerciseCard: View, Equatable {
     private var prLine: String? {
         let raw = store.backup.raw
         if WorkoutMath.isCardio(ex) {
-            guard let c = raw["jk_cardioPR"]?[WorkoutMath.vId(ex)]?.object, jsNum(c["time"]) > 0 else { return "No cardio PR yet" }
+            guard let c = raw["jk_cardioPR"]?[ex.exId]?.object, jsNum(c["time"]) > 0 else { return "No cardio PR yet" }
             let longest = jsNum(c["maxDist"])
             return "Best \(WorkoutMath.fmtPace(WorkoutMath.pacePerMile(jsNum(c["dist"]), jsNum(c["time"]))))"
                 + (longest > 0 ? " · Longest \(WorkoutMath.n(longest)) mi" : "")
         }
-        let pr = raw["jk_prs"]?[WorkoutMath.vId(ex)]?.object, sug = raw["jk_prSug"]?[WorkoutMath.vId(ex)]?.object
+        let pr = raw["jk_prs"]?[ex.exId]?.object, sug = raw["jk_prSug"]?[ex.exId]?.object
         var t = pr.map { "PR: \(dW($0["weight"]))\(settings.unitLabel) × \(WorkoutMath.n(jsNum($0["reps"])))" } ?? "No PR yet"
         if WorkoutMath.isWT(ex), let sug, WorkoutMath.prE1rm(sug) > jsNum(pr?["weight"]) + WorkoutMath.sugEps {
             t += " · Suggested \(WorkoutMath.n((settings.display(WorkoutMath.prE1rm(sug)) * 10).rounded() / 10))\(settings.unitLabel)"
@@ -502,10 +403,7 @@ struct ExerciseCard: View, Equatable {
 }
 
 /// One set: number fields in the display unit, greyed with the suggestion, and the done check.
-struct SetRow: View, Equatable {
-    static func == (a: SetRow, b: SetRow) -> Bool {
-        a.ei == b.ei && a.si == b.si && a.ex == b.ex && a.set == b.set && a.settings == b.settings && a.star == b.star
-    }
+struct SetRow: View {
     @EnvironmentObject private var store: BackupStore
     @EnvironmentObject private var session: WorkoutSession
     let ei: Int, si: Int
@@ -513,18 +411,14 @@ struct SetRow: View, Equatable {
     let set: LogSet
     let settings: Settings
     let star: Bool
-    /// The check's own look, flipped synchronously in the tap; the model write follows a runloop turn later.
-    @State private var localDone: Bool?
-    private var shownDone: Bool { localDone ?? set.done }
 
     var body: some View {
-        let _ = Perf.hit("SetRow")
         let sug = WorkoutMath.suggestion(ex, si, raw: store.backup.raw)
         HStack {
             HStack {
                 HStack(spacing: 2) {
                     Text("\(si + 1)").font(Theme.body(14, .bold))
-                    if star { JIcon("starfill", 9).foregroundStyle(Theme.gold) }
+                    if star { JIcon("starfill", 9).foregroundStyle(Color(hex: 0xFFD700)) }
                 }
                 .padding(.leading, 10)  // breathing room from the done-row highlight's left edge
                 .frame(width: 34, alignment: .leading).foregroundStyle(set.done ? Theme.accent : Theme.text2)
@@ -537,48 +431,39 @@ struct SetRow: View, Equatable {
                     if ex.tracking == "duration" {
                         let u = WorkoutMath.durUnit(ex)
                         NumberField(value: set.weight, placeholder: sug.w, format: { WorkoutMath.toDispDur($0, u) },
-                                    parse: { WorkoutMath.fromDispDur($0, u) }) { session.set(ei, si, weight: $0) }
+                                    parse: { WorkoutMath.fromDispDur($0, u) }, done: set.done) { session.set(ei, si, weight: $0) }
                             .id(u)
                     } else {
-                        NumberField(value: shown(set.weight, weightLike: true), placeholder: shown(sug.w, weightLike: true)) {
+                        NumberField(value: shown(set.weight, weightLike: true), placeholder: shown(sug.w, weightLike: true), done: set.done) {
                             session.set(ei, si, weight: stored($0, weightLike: true))
                         }
+                        .accessibilityIdentifier("set-weight-\(ei)-\(si)")
                     }
-                } else { Text("—").frame(maxWidth: .infinity).foregroundStyle(Theme.muted) }
+                } else { Text("—").frame(maxWidth: .infinity).foregroundStyle(set.done ? Theme.text : Theme.muted) }
                 if ex.tracking != "duration" {
                     if ex.tracking == "distance" {
-                        NumberField(value: set.reps, placeholder: sug.r, format: WorkoutMath.minToClock, parse: WorkoutMath.clockToMin) {
+                        NumberField(value: set.reps, placeholder: sug.r, format: WorkoutMath.minToClock, parse: WorkoutMath.clockToMin, done: set.done) {
                             session.set(ei, si, reps: $0)
                         }
                     } else {
-                        NumberField(value: set.reps, placeholder: sug.r, keyboard: .numberPad) { session.set(ei, si, reps: $0) }
+                        NumberField(value: set.reps, placeholder: sug.r, keyboard: .numberPad, done: set.done) { session.set(ei, si, reps: $0) }
                     }
-                } else { Text("—").frame(maxWidth: .infinity).foregroundStyle(Theme.muted) }
+                } else { Text("—").frame(maxWidth: .infinity).foregroundStyle(set.done ? Theme.text : Theme.muted) }
             }
             .padding(.vertical, 2)
-            .background(set.done ? Theme.accent.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
-            Button {
-                // Haptic first, then the local flip; everything heavy (flush, suggestion, PR line, rest timer,
-                // autosave, other rows' re-render) runs after the tap has been drawn.
-                let target = !shownDone
-                if target { Haptics.medium() } else { Haptics.light() }
-                // Checking a set drops the keypad: no focused field left for shake-to-undo to act on.
-                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-                localDone = target
-                let raw = store.backup.raw, ei = ei, si = si, settings = settings
-                DispatchQueue.main.async { session.toggle(ei, si, raw: raw, settings: settings, to: target) }
-            } label: {
+            .background(set.done ? Theme.accent.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 9))
+            Button { session.toggle(ei, si, raw: store.backup.raw, settings: settings) } label: {
                 JIcon("tick", 14)
-                    .foregroundStyle(shownDone ? Theme.onAccent : Theme.muted)
+                    .foregroundStyle(set.done ? Theme.onAccent : Theme.muted)
                     .frame(width: 40, height: 34)
-                    .background(shownDone ? Theme.accent : Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
+                    .background(set.done ? Theme.accent : Theme.bg3, in: RoundedRectangle(cornerRadius: 9))
+                    .contentShape(RoundedRectangle(cornerRadius: 9))
             }
-            .transaction { $0.animation = nil }
-            .onChange(of: set.done) { _, d in if localDone == d { localDone = nil } }
-            .accessibilityLabel(shownDone ? "Set \(si + 1) done" : "Mark set \(si + 1) done")
+            .accessibilityLabel(set.done ? "Set \(si + 1) done" : "Mark set \(si + 1) done")
+            .accessibilityIdentifier("set-check-\(ei)-\(si)")
         }
         .frame(maxWidth: .infinity)
-        .contextMenu { Button("Delete set", role: .destructive) { SetCountMotion.perform { session.removeSet(ei, si) } } }
+        .contextMenu { Button("Delete set", role: .destructive) { session.removeSet(ei, si) } }
     }
 
     /// The PREV column: last session's numbers for this set, else the PR, else a dash.
@@ -609,22 +494,13 @@ struct SetRow: View, Equatable {
     }
 }
 
-/// Typed-but-not-yet-committed set fields. toggle()/finish() flush these first so a tick right after typing
-/// sees the number.
-@MainActor final class InputFlush {
-    static let shared = InputFlush()
-    private var pending: [UUID: () -> Void] = [:]
-    func register(_ k: UUID, _ f: @escaping () -> Void) { pending[k] = f }
-    @discardableResult func unregister(_ k: UUID) -> Bool { pending.removeValue(forKey: k) != nil }
-    func flushAll() { for f in Array(pending.values) { f() } }
-}
-
 struct NumberField: View {
     let value: Double
     let placeholder: Double
     var format: ((Double) -> String)? = nil
     var parse: ((String) -> Double)? = nil
     var keyboard: UIKeyboardType = .decimalPad
+    var done = false
     let commit: (Double) -> Void
     @State private var text = ""
     @FocusState private var focused: Bool
@@ -635,13 +511,13 @@ struct NumberField: View {
     @State private var skipClear = false
 
     var body: some View {
-        TextField(held ?? fmt(placeholder), text: $text)
+        TextField("", text: $text, prompt: Text(held ?? fmt(placeholder)).foregroundColor(done ? Theme.text : nil))
             .keyboardType(keyboard)
             .multilineTextAlignment(.center)
             .font(Theme.body(15, .semibold)).monospacedDigit()
             .foregroundStyle(Theme.text)
             .padding(.vertical, 7)
-            .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
+            .background(Theme.bg3, in: RoundedRectangle(cornerRadius: 9))
             .frame(maxWidth: .infinity)
             .focused($focused)
             .onAppear { text = value > 0 ? fmt(value) : "" }
@@ -649,38 +525,15 @@ struct NumberField: View {
             .onChange(of: focused) { _, f in
                 if f {
                     if !text.isEmpty { held = text; skipClear = true; text = "" }
-                } else {
-                    if let h = held {
-                        held = nil
-                        if text.isEmpty { text = h }
-                    }
-                    commitNow()
+                } else if let h = held {
+                    held = nil
+                    if text.isEmpty { text = h; commit(value(h)) }
                 }
             }
             .onChange(of: text) { _, t in
                 if skipClear { skipClear = false; return }
-                if focused { scheduleCommit() }
+                if focused { commit(value(t)) }
             }
-    }
-
-    /// Typing only touches this field's own @State. Pushing every keystroke into the shared workout
-    /// republished it to ActiveWorkoutView, every ExerciseCard and every SetRow (suggestions, PR walk,
-    /// chips, stats) before the keypad could draw the next digit. Now the workout hears about it 350ms
-    /// after the last key, on blur, or the instant anything else needs it (tick, finish: InputFlush).
-    @State private var pending: Task<Void, Never>?
-    @State private var flushKey = UUID()
-    @MainActor private func scheduleCommit() {
-        pending?.cancel()
-        InputFlush.shared.register(flushKey) { commitNow() }
-        pending = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 350_000_000)
-            if !Task.isCancelled { commitNow() }
-        }
-    }
-    @MainActor private func commitNow() {
-        pending?.cancel(); pending = nil
-        guard InputFlush.shared.unregister(flushKey) else { return }
-        commit(value(text))
     }
 
     private func value(_ t: String) -> Double { parse?(t) ?? (Double(t.replacingOccurrences(of: ",", with: ".")) ?? 0) }
@@ -693,24 +546,11 @@ struct NumberField: View {
     }
 }
 
-/// D034: #restBar floats over every page while resting (the PWA's restTick). The tabs are deliberately not rebuilt
-/// on every workout change, so this small view alone watches the workout's own channel; it shows only while a rest
-/// is running and the workout sheet is closed (the sheet carries its own copy).
-struct GlobalRestBar: View {
-    @ObservedObject var live: WorkoutLive
-    @EnvironmentObject private var session: WorkoutSession
-    var body: some View {
-        if session.active?.restEndsAt != nil && !session.presented { RestBar(live: live) }
-    }
-}
-
 /// #restBar: counts down, -15 / +15 / skip.
 struct RestBar: View {
-    @ObservedObject var live: WorkoutLive
     @EnvironmentObject private var session: WorkoutSession
 
     var body: some View {
-        let _ = Perf.hit("RestBar")
         if let end = session.active?.restEndsAt {
             TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
                 let left = max(0, Int(((end / 1000) - ctx.date.timeIntervalSince1970).rounded()))
@@ -725,8 +565,8 @@ struct RestBar: View {
                 }
                 .font(Theme.body(14, .semibold))
                 .padding(.horizontal, 18).padding(.vertical, 12)
-                .background(Theme.navBar)
-                .overlay(alignment: .top) { Rectangle().fill(Theme.border2).frame(height: 1) }
+                .background(Theme.bg2)
+                .overlay(alignment: .top) { Rectangle().fill(Theme.border).frame(height: 1) }
                 .onChange(of: left == 0) { _, done in if done { Haptics.success(); session.skipRest() } }
             }
         }
@@ -741,12 +581,11 @@ struct NoteField: View {
     let exId: String
     @State private var text = ""
     var body: some View {
-        let _ = Perf.hit("NoteField")
         let note = store.backup.raw["jk_exNotes"]?[exId]?.string ?? ""
         TextField(note.isEmpty ? "Add note (remembered next time)…" : note, text: $text)
             .font(Theme.body(13)).foregroundStyle(Theme.text)
             .padding(.horizontal, 12).padding(.vertical, 8)
-            .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
+            .background(Theme.bg3, in: RoundedRectangle(cornerRadius: 9))
             .submitLabel(.done)
             .onSubmit {
                 let v = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -759,22 +598,21 @@ struct NoteField: View {
 
 /// #reorderModal: drag exercises into a new order.
 struct ReorderSheet: View {
-    @ObservedObject var live: WorkoutLive
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var session: WorkoutSession
     var body: some View {
         NavigationStack {
             List {
                 ForEach(session.active?.exercises ?? []) { e in
-                    Text(e.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
+                    Text(e.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text).listRowBackground(Theme.bg2)
                 }
                 .onMove { session.moveExercises(from: $0, to: $1) }
-                .sheetRowCard()
             }
             .environment(\.editMode, .constant(.active))
-            .sheetList()
-            .sheetScreen("Reorder") { SheetButton(title: "Done", primary: true) { dismiss() } }
-        }.blackNavBar()
+            .scrollContentBackground(.hidden).background(Theme.bg)
+            .navigationTitle("Reorder").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
     }
 }
 
@@ -794,6 +632,7 @@ struct OptionRow<V: Equatable>: View {
                         .foregroundStyle(on ? Theme.onAccent : Theme.text2)
                         .padding(.horizontal, 10).padding(.vertical, 5)
                         .background(on ? Theme.accent : Theme.bg3, in: Capsule())
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
             }
@@ -822,24 +661,13 @@ struct AddExerciseSheet: View {
         NavigationStack {
             List {
                 Section {
+                    if replacing == nil {
+                        // aeModal's "+ Create new exercise": it goes straight into the workout once saved.
+                        Button { showCreate = true } label: { Text("+ Create new exercise").font(Theme.body(14, .semibold)) }
+                            .listRowBackground(Theme.bg2)
+                    }
                     MuscleChipRow(chip: $chip)
                         .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12)).listRowBackground(Color.clear)
-                }
-                if replacing == nil {
-                    // aeModal's "+ Create new exercise": a small card of its own, set apart from the chips; it goes
-                    // straight into the workout once saved.
-                    Section {
-                        Button { showCreate = true } label: {
-                            HStack(spacing: 8) {
-                                SFIcon("plus", 14).foregroundStyle(Theme.accent)
-                                Text("Create new exercise").font(Theme.body(13, .semibold)).foregroundStyle(Theme.accent)
-                                Spacer(minLength: 0)
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .sheetRowCard()
-                    }
-                    .listSectionSpacing(14)
                 }
                 if !l.recent.isEmpty {
                     Section { ForEach(l.recent) { row($0) } } header: { groupTitle("\u{21BA} Used before") }
@@ -851,18 +679,20 @@ struct AddExerciseSheet: View {
                             .frame(maxWidth: .infinity).listRowBackground(Color.clear)
                     }
                     if l.recent.isEmpty && l.rest.isEmpty {
-                        EmptyState(title: "No results").listRowBackground(Color.clear)
+                        Text("No results").font(Theme.heading(18, .bold)).foregroundStyle(Theme.muted)
+                            .frame(maxWidth: .infinity).padding(.vertical, 20).listRowBackground(Color.clear)
                     }
                 } header: { if !l.recent.isEmpty { groupTitle("All exercises") } }
             }
-            .sheetList()
-            .listSectionSpacing(.compact)
-            .contentMargins(.top, 0, for: .scrollContent)
-            .safeAreaInset(edge: .top, spacing: 0) { SearchBox(text: $q, prompt: "Search exercises").padding(.horizontal, 18).padding(.bottom, 8) }
-            .sheetScreen(replacing == nil ? "Add Exercise" : "Switch Exercise") { EmptyView() }   // no Close, no X: swipe down (standing rule 11/30)
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
+            .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search exercises")
+            .toolbarBackground(Theme.bg, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
+            .navigationTitle(replacing == nil ? "Add Exercise" : "Switch Exercise").navigationBarTitleDisplayMode(.inline)
             .alert("Already in workout", isPresented: $already) { Button("OK", role: .cancel) {} }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
             .overlay { if all.count <= PWATables.builtIns.count { ProgressView().tint(Theme.accent) } }
-        }.blackNavBar()
+        }
         .onAppear {
             // openAEModal: Switch opens pre-filtered to the old exercise's own muscle group.
             guard !chipSet else { return }
@@ -883,7 +713,7 @@ struct AddExerciseSheet: View {
     }
 
     private func groupTitle(_ t: String) -> some View {
-        SheetSectionTitle(text: t)
+        Text(t).font(Theme.body(11, .bold)).foregroundStyle(Theme.muted).textCase(nil)
     }
 
     private func row(_ e: CatalogExercise) -> some View {
@@ -901,7 +731,7 @@ struct AddExerciseSheet: View {
                 }
             }
         }
-        .sheetRowCard()
+        .listRowBackground(Theme.bg2)
     }
 }
 
@@ -932,63 +762,52 @@ struct MuscleChipRow: View {
     }
 }
 
-/// #pcModal: tap plates to load one side of the bar; the total is the bar plus both sides.
+/// #pcModal: plates per side for a target weight, in the user's unit.
 struct PlateCalcSheet: View {
     let settings: Settings
+    /// openPlate: the numbers stay between opens, and reset only when the unit changes.
+    @AppStorage("jk_plateTarget") private var target = ""
     @AppStorage("jk_plateBar") private var bar = ""
     @AppStorage("jk_plateUnit") private var plateUnit = ""
-    @State private var perSide: [Double] = []
 
     var body: some View {
         let lb = settings.isLb, u = settings.unitLabel
-        let b = Double(bar) ?? (lb ? 45 : 20)
-        let plates: [Double] = lb ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25]
-        let side = perSide.reduce(0, +)
-        VStack(spacing: 16) {
+        let t = Double(target) ?? 0, b = Double(bar) ?? (lb ? 45 : 20)
+        VStack(spacing: 14) {
             Text("PLATE CALCULATOR").font(Theme.heading(22, .extraBold)).foregroundStyle(Theme.text)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Bar (\(u))").font(Theme.body(11, .bold)).foregroundStyle(Theme.muted)
-                TextField(lb ? "45" : "20", text: $bar).keyboardType(.decimalPad).modifier(JackedFieldStyle(focused: false))
+            HStack {
+                field("Target (\(u))", $target, "0")
+                field("Bar (\(u))", $bar, lb ? "45" : "20")
             }
-            // The bar, one side: the plates tapped so far, heaviest nearest the middle.
-            HStack(spacing: 3) {
-                RoundedRectangle(cornerRadius: 3).fill(Theme.muted).frame(width: 46, height: 10)
-                ForEach(Array(perSide.enumerated()), id: \.offset) { _, p in
-                    RoundedRectangle(cornerRadius: 4).fill(Theme.accent)
-                        .frame(width: 12, height: 34 + min(46, CGFloat(p / (plates.first ?? 1)) * 46))
-                }
-                Spacer(minLength: 0)
-            }
-            .frame(height: 84).padding(.horizontal, 12)
-            .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
-            Text("TAP PLATES TO ADD TO EACH SIDE").font(Theme.body(11, .bold)).foregroundStyle(Theme.muted)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 8)], spacing: 8) {
-                ForEach(plates, id: \.self) { p in
-                    Button { Haptics.light(); perSide.append(p); perSide.sort(by: >) } label: {
-                        Text(WorkoutMath.n(p)).font(Theme.heading(20, .bold)).foregroundStyle(Theme.accent)
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .background(Theme.accent.opacity(0.15), in: RoundedRectangle(cornerRadius: Theme.radius))
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            VStack(spacing: 2) {
-                Text("\(WorkoutMath.n(b + side * 2)) \(u)").font(Theme.heading(34, .extraBold)).foregroundStyle(Theme.text)
-                Text(perSide.isEmpty ? "Just the bar" : "\(WorkoutMath.n(side)) \(u) each side")
+            if t <= 0 {
+                Text("Enter a target weight.").font(Theme.body(13)).foregroundStyle(Theme.muted)
+            } else if t < b {
+                Text("Target is below the bar weight.").font(Theme.body(13)).foregroundStyle(Theme.orange)
+            } else {
+                let r = WorkoutMath.plates(target: t, bar: b, isLb: lb)
+                let groups = Dictionary(grouping: r.perSide, by: { $0 }).sorted { $0.key > $1.key }
+                Text("EACH SIDE").font(Theme.body(11, .bold)).foregroundStyle(Theme.muted)
+                if groups.isEmpty { Text("Just the bar").font(Theme.body(13)).foregroundStyle(Theme.muted) }
+                HStack { ForEach(groups, id: \.key) { p, n in
+                    Text("\(n.count) × \(WorkoutMath.n(p))").font(Theme.body(14, .semibold)).padding(.horizontal, 12).padding(.vertical, 8)
+                        .background(Theme.accent.opacity(0.15), in: Capsule()).foregroundStyle(Theme.accent)
+                } }
+                let loaded = b + r.perSide.reduce(0, +) * 2
+                Text("\(WorkoutMath.n(loaded)) \(u) loaded" + (r.leftover > 0.001 ? " · \(WorkoutMath.n(r.leftover)) \(u) short" : ""))
                     .font(Theme.body(13)).foregroundStyle(Theme.text2)
-            }
-            HStack(spacing: 10) {
-                Button { if !perSide.isEmpty { perSide.removeLast() } } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
-                    .buttonStyle(GhostButtonStyle()).disabled(perSide.isEmpty)
-                Button { perSide = [] } label: { Text("Clear") }
-                    .buttonStyle(GhostButtonStyle()).disabled(perSide.isEmpty)
             }
             Spacer()
         }
         .padding(20)
         .background(Theme.bg2.ignoresSafeArea())
-        .onAppear { if plateUnit != u { bar = ""; plateUnit = u } }
+        .onAppear { if plateUnit != u { target = ""; bar = ""; plateUnit = u } }
+    }
+
+    private func field(_ label: String, _ v: Binding<String>, _ ph: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).font(Theme.body(11, .bold)).foregroundStyle(Theme.muted)
+            TextField(ph, text: v).keyboardType(.decimalPad).modifier(JackedFieldStyle(focused: false))
+        }
     }
 }
 
@@ -1002,6 +821,7 @@ struct FinishSummarySheet: View {
     @State private var naming = false
     @State private var routineName = ""
     @State private var done: String?
+    @State private var card: Image?
     @EnvironmentObject private var catalog: ExerciseCatalog
 
     /// The changes against the saved routine: switches (A \u{2192} B), adds, removes, and a new order.
@@ -1024,39 +844,41 @@ struct FinishSummarySheet: View {
         ScrollView {
             VStack(spacing: 12) {
                 SFIcon(s.prs.isEmpty ? "dumbbell" : "trophy.fill", 38)
-                    .foregroundStyle(s.prs.isEmpty ? Theme.muted : Theme.gold).padding(.top, 24)
+                    .foregroundStyle(s.prs.isEmpty ? Theme.muted : Color(hex: 0xFFD700)).padding(.top, 24)
                 Text(s.name).font(Theme.heading(26, .extraBold)).foregroundStyle(Theme.text)
                 Text(s.savedToServer ? "Workout complete" : "Workout complete · saved on this phone, will sync when online")
                     .font(Theme.body(12)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                 HStack(spacing: 8) {
-                    StatTile(v: Self.clock(s.duration), l: "Time", size: 22, centered: true); StatTile(v: "\(s.sets)", l: "Sets", size: 22, centered: true)
-                    StatTile(v: HomeMath.fmtV(settings.display(s.volume)), l: "\(settings.unitLabel) Lifted", size: 22, centered: true)
+                    stat(s.duration, "Time"); stat("\(s.sets)", "Sets"); stat(HomeMath.fmtV(settings.display(s.volume)), "\(settings.unitLabel) Lifted")
                 }
-                StatTile(v: "\(s.prs.count)", l: "Personal Records", size: 22, color: Theme.gold, centered: true)
+                stat("\(s.prs.count)", "Personal Records", gold: true)
                 if !s.prs.isEmpty { BlockTitle(text: "New PRs").padding(.top, 6) }
                 ForEach(Array(s.prs.enumerated()), id: \.offset) { _, p in
-                    VStack(spacing: 2) {
-                        Text("★ \(p.name)").font(Theme.body(13, .semibold)).multilineTextAlignment(.center)
+                    HStack {
+                        Text("★ \(p.name)").font(Theme.body(13, .semibold))
+                        Spacer()
                         Text(p.label ?? "\(WorkoutMath.n(settings.display(p.weight)))\(settings.unitLabel) × \(Int(p.reps))")
                             .font(Theme.heading(16, .bold)).foregroundStyle(Theme.accent)
                     }
-                    .frame(maxWidth: .infinity).padding(12).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                    .padding(12).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
                 }
                 if !s.suggested.isEmpty { BlockTitle(text: "Suggested PRs").padding(.top, 6) }
                 ForEach(Array(s.suggested.enumerated()), id: \.offset) { _, p in
                     let implied = WorkoutMath.e1rm(p.weight, p.reps)
-                    VStack(spacing: 3) {
-                        Text(p.name).font(Theme.body(13, .semibold))
-                        Text("\(WorkoutMath.n((settings.display(implied) * 10).rounded() / 10))\(settings.unitLabel)")
-                            .font(Theme.heading(16, .bold)).foregroundStyle(Theme.goldSoft)
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack {
+                            Text(p.name).font(Theme.body(13, .semibold)); Spacer()
+                            Text("\(WorkoutMath.n((settings.display(implied) * 10).rounded() / 10))\(settings.unitLabel)")
+                                .font(Theme.heading(16, .bold)).foregroundStyle(Color(hex: 0xD9B84A))
+                        }
                         Text("Estimated from \(WorkoutMath.n(settings.display(p.weight)))\(settings.unitLabel) × \(Int(p.reps)). Becomes your PR once you lift \(WorkoutMath.n((settings.display(implied) * 10).rounded() / 10))\(settings.unitLabel).")
-                            .font(Theme.body(11)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                            .font(Theme.body(11)).foregroundStyle(Theme.muted)
                     }
-                    .frame(maxWidth: .infinity).padding(12).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                    .padding(12).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
                 }
                 ForEach(Array(s.notes.enumerated()), id: \.offset) { _, n in
                     HStack(alignment: .top, spacing: 8) {
-                        Text(n.up ? "▲" : "▼"); Text(n.text).frame(maxWidth: .infinity, alignment: .center).multilineTextAlignment(.center)
+                        Text(n.up ? "▲" : "▼"); Text(n.text).frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .font(Theme.body(12.5)).foregroundStyle(n.up ? Theme.accentBright : Theme.muted)
                     .padding(.horizontal, 12).padding(.vertical, 9)
@@ -1065,7 +887,7 @@ struct FinishSummarySheet: View {
                 if let done { Text(done).font(Theme.body(13, .semibold)).foregroundStyle(Theme.accent) }
                 if let r = s.routine, done == nil {
                     // maybeUpdateRoutine: one question listing what changed against the routine.
-                    VStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 8) {
                         Text("Update \"\(r.name)\"?").font(Theme.body(15, .bold)).foregroundStyle(Theme.text)
                         ForEach(routineChanges(r.id), id: \.self) { line in
                             Text(line).font(Theme.body(13)).foregroundStyle(Theme.text2)
@@ -1077,19 +899,24 @@ struct FinishSummarySheet: View {
                             }.buttonStyle(AccentButtonStyle())
                         }
                     }
-                    .padding(14).frame(maxWidth: .infinity)
+                    .padding(14).frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
                 }
                 if done == nil {
                     Button("Save as a new routine…") { naming = true }.buttonStyle(GhostButtonStyle())
                 }
+                if let card {
+                    ShareLink(item: card, message: Text("Finished \(s.name) on Jacked: \(s.duration), \(s.sets) sets, \(HomeMath.fmtV(settings.display(s.volume))) \(settings.unitLabel) lifted."),
+                              preview: SharePreview("\(s.name) on Jacked", image: card)) {
+                        Text("Share workout").frame(maxWidth: .infinity)
+                    }.buttonStyle(GhostButtonStyle())
+                }
                 Button("Done") { dismiss() }.buttonStyle(AccentButtonStyle()).padding(.top, 4)
             }
             .padding(.horizontal, 18).padding(.bottom, 30)
         }
-        .background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusCard + 6))
-        .overlay(RoundedRectangle(cornerRadius: Theme.radiusCard + 6).stroke(Theme.border2, lineWidth: 1))
-        .padding(.horizontal, 10).padding(.bottom, 10)   // floating: the card clears the screen edges (D062)
+        .background(Theme.bg2.ignoresSafeArea())
+        .task { card = WorkoutShareCard(summary: s, settings: settings).render().map(Image.init(uiImage:)) }
         .onAppear {
             // New-PR moment: a second, distinct success tap just after the finish one.
             if !s.prs.isEmpty { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { Haptics.success() } }
@@ -1106,12 +933,13 @@ struct FinishSummarySheet: View {
         }
     }
 
-    /// D063: the stored "00:42" shows as "0:42" (minutes unpadded; hours keep their own colon).
-    static func clock(_ d: String) -> String {
-        var parts = d.split(separator: ":").map(String.init)
-        guard parts.count >= 2, let first = parts.first, let n = Int(first) else { return d }
-        parts[0] = String(n)
-        return parts.joined(separator: ":")
+    private func stat(_ v: String, _ l: String, gold: Bool = false) -> some View {
+        VStack(spacing: 2) {
+            Text(v).font(Theme.heading(24, .black)).foregroundStyle(gold ? Color(hex: 0xFFD700) : Theme.text)
+            Text(l).font(Theme.body(11)).foregroundStyle(Theme.muted)
+        }
+        .frame(maxWidth: .infinity).padding(.vertical, 12)
+        .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
     }
 }
 
@@ -1121,79 +949,4 @@ struct LogThumb: View {
     let muscle: String
     var size: CGFloat = 40
     var body: some View { ExPhoto(url: url, muscle: muscle, size: size) }
-}
-
-/// The one behaviour of the Add Set / minus Set pair, in both directions and in both places that have
-/// the pair (the live workout card and the Edit Workout sheet): the same light haptic, the same press
-/// style, and the same animation for the layout and for the set row coming in or going out.
-enum SetCountMotion {
-    /// ONE curve and duration for the whole set add / remove: rows, card height, the button pair and
-    /// everything below the card. The PWA runs the same numbers (SET_MOTION in index.html: 220 ms,
-    /// cubic-bezier(.42,0,.58,1)); .timingCurve with these points is exactly that CSS curve.
-    static let duration = 0.22
-    #if DEBUG
-    /// JACKED_DEV_SETBTN_SLOW=<n>: stretch the duration n times so a 23 fps simulator video resolves the motion.
-    static let animation = Animation.timingCurve(0.42, 0, 0.58, 1, duration: duration * (Double(ProcessInfo.processInfo.environment["JACKED_DEV_SETBTN_SLOW"] ?? "") ?? 1))
-    #else
-    static let animation = Animation.timingCurve(0.42, 0, 0.58, 1, duration: duration)
-    #endif
-    /// Symmetric: a row fades and scales in from the top edge on add and does the reverse on remove.
-    static let rowTransition = AnyTransition.opacity.combined(with: .scale(scale: 0.96, anchor: .top))
-    @MainActor static func perform(_ change: () -> Void) {
-        Haptics.light()
-        withAnimation(animation) { change() }
-    }
-}
-
-extension View {
-    /// Puts a card's layout under the set-count animation whenever its set count changes, from ANY source (a tap,
-    /// the watch, a live merge), so rows, the card, the button pair and the content below can never be driven by
-    /// different transactions.
-    func setCountAnimated(_ count: Int) -> some View { animation(SetCountMotion.animation, value: count) }
-}
-
-/// The Add Set / minus Set pair. Both buttons come from one function, so label, style, size and
-/// dimming cannot drift apart; the minus button is always laid out and dimmed at one set.
-struct SetCountButtons: View {
-    let canRemove: Bool
-    let add: () -> Void
-    let remove: () -> Void
-    var body: some View {
-        // One container, one row: both buttons are children of this single HStack with the SAME fixed height, and the
-        // HStack is a geometry group, so the pair is resolved and moved as ONE unit by the card's layout animation. Neither
-        // button can be placed or animated on its own (before: the minus button could sit ~6pt lower than Add Set while
-        // rows were removed, because each child's frame was animated separately under overlapping transactions).
-        HStack(spacing: 8) {
-            button("Add Set", "plus", enabled: true, add)
-            button("Remove Set", "minus", enabled: canRemove, remove)
-        }
-        .frame(height: Self.height)
-        .geometryGroup()
-    }
-    /// One height for both buttons (the PWA's .setbtns .btn is the same 44).
-    static let height: CGFloat = 44
-    private func button(_ title: String, _ icon: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Label(title, systemImage: icon).frame(maxHeight: .infinity) }
-            .buttonStyle(GhostButtonStyle())
-            .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height)
-            .disabled(!enabled).opacity(enabled ? 1 : 0.35)
-    }
-}
-
-// Header buttons used to be iOS 26 system glass, which samples the content behind it and went warm gray. These are
-// the flat PWA glass colors (Theme.glassFill / glassBorder) instead, with the system pill switched off.
-extension View {
-    func flatGlass<S: InsettableShape>(_ shape: S) -> some View {
-        background(Theme.glassFill, in: shape).overlay(shape.strokeBorder(Theme.glassBorder, lineWidth: 1)).contentShape(shape)
-    }
-}
-extension ToolbarContent {
-    @ToolbarContentBuilder func noSystemGlass() -> some ToolbarContent {
-        // sharedBackgroundVisibility only exists in the iOS 26 SDK (Swift 6.2+); older Xcodes build without it.
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) { self.sharedBackgroundVisibility(.hidden) } else { self }
-        #else
-        self
-        #endif
-    }
 }

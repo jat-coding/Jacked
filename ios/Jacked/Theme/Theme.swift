@@ -4,12 +4,6 @@ import SwiftUI
 /// Change colors there and here together.
 enum Theme {
     static let bg = Color(hex: 0x000000)          // --bg
-    static let navBar = Color(hex: 0x0A0A0B)      // PWA .ab / .wmini background rgba(10,10,11,.96) over #000 (sampled 10,10,11)
-    // Glass surfaces (tab bar, workout header buttons). Sampled from the PWA tab bar photo: fill #111016 (CSS
-    // rgba(22,22,30,.62) over black), hairline #2B2C30 (rgba(255,255,255,.12)). Solid colors on purpose: a system
-    // material blurs whatever is behind it, and warm content behind it turned the bar brownish-gray.
-    static let glassFill = Color(hex: 0x111016)
-    static let glassBorder = Color(hex: 0x2B2C30)
     static let bg2 = Color(hex: 0x16161C)         // --bg2
     static let bg3 = Color(hex: 0x1E1E26)         // --bg3  (inputs)
     static let bg4 = Color(hex: 0x292932)         // --bg4
@@ -27,28 +21,8 @@ enum Theme {
     static let text = Color(hex: 0xF3F3F8)        // --text
     static let text2 = Color(hex: 0xA4A4B4)       // --text2
 
-    // Extra colours the PWA hard-codes in its CSS (one name each, so screens stop retyping hex).
-    static let gold = Color(hex: 0xFFD700)        // PR stars, crown, Jacked badge, gold tier
-    static let goldSoft = Color(hex: 0xD9B84A)    // "suggested" PR tag and suggested-weight text
-    static let amber = Color(hex: 0xFFCA4D)       // badge medal
-    static let missed = Color(hex: 0xFF4D4D)      // calendar days without a workout
-    static let alert = Color(hex: 0xFF453A)       // unread dot / count badge
-    static let hairline = Color(hex: 0x23232B)    // .sec row dividers
-    static let well = Color(hex: 0x0D0D11)        // .sc stat tile / dark well inside a card
-
-    // Corner radii. One scale; screens use these names, not bare numbers.
-    static let radiusXS: CGFloat = 6              // calendar day cell, segmented-control inner pill
-    static let radiusSM: CGFloat = 8              // .ic / small pills, set boxes, thumbnails
-    static let radius: CGFloat = 12               // --r  (buttons, inputs, inner cards)
-    static let radiusLarge: CGFloat = 18          // --rl (legacy: outlined sub-panels)
-    static let radiusTile: CGFloat = 14           // .sc stat tile
-    static let radiusCard: CGFloat = 20           // .cw / .sec: the one card radius
-
-    /// Card inner padding (.cw padding:18) and the gap between two blocks (22).
-    static let cardPad: CGFloat = 18
-    static let blockGap: CGFloat = 22
-    /// Title-to-first-content gap inside every card on every tab (Metrics reference: 12 title margin + 4 row inset = 16). PWA: --title-gap.
-    static let cardTitleGap: CGFloat = 16
+    static let radius: CGFloat = 12               // --r
+    static let radiusLarge: CGFloat = 18          // --rl
 
     /// --fh: Barlow Condensed (bundled, OFL). Falls back to the system font if missing.
     static func heading(_ size: CGFloat, _ weight: HeadingWeight = .bold) -> Font {
@@ -101,7 +75,6 @@ struct AccentButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity)
             .padding(.vertical, vertical)
             .accentFill(RoundedRectangle(cornerRadius: Theme.radius), pressed: configuration.isPressed)
-            .contentShape(RoundedRectangle(cornerRadius: Theme.radius))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.18), value: configuration.isPressed)
     }
@@ -113,18 +86,16 @@ struct OutlinedButtonStyle: ButtonStyle {
     var text: Color = Theme.text2
     var border: Color = Theme.border2
     var pressedFill: Color = Theme.bg3
-    var fontSize: CGFloat = 14
-    var vertical: CGFloat = 11
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Theme.body(fontSize, .semibold))
+            .font(Theme.body(14, .semibold))
             .foregroundStyle(text)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, vertical)
+            .padding(.vertical, 11)
             .background(configuration.isPressed ? pressedFill : Color.clear,
                         in: RoundedRectangle(cornerRadius: Theme.radius))
             .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(border, lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: Theme.radius))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.radius))   // the whole rectangle taps, not just the lettering
     }
 }
 
@@ -154,22 +125,19 @@ struct DestructiveFilledButtonStyle: ButtonStyle {
             .padding(.vertical, 13)
             .background(Theme.red.opacity(armed ? (configuration.isPressed ? 0.8 : 1) : 0.35),
                         in: RoundedRectangle(cornerRadius: Theme.radius))
-            .contentShape(RoundedRectangle(cornerRadius: Theme.radius))
     }
 }
 
-/// Page-header action (+ Custom, Reorder, + New, + Friend, Back): the PWA's `.btn.bg.sm`, an outlined
-/// 12pt-radius button (not a capsule), 12pt semibold text, 7x14 padding.
+/// Page-header action pill (+ Custom, Reorder, + New, + Friend, Back): outlined capsule.
 struct HeaderPillStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Theme.body(12, .semibold))
-            .foregroundStyle(Theme.text2)
-            .padding(.horizontal, 14).padding(.vertical, 7)
-            .frame(minHeight: 32)
-            .background(configuration.isPressed ? Theme.bg3 : Color.clear, in: RoundedRectangle(cornerRadius: Theme.radius))
-            .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border2, lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: Theme.radius))
+            .font(Theme.body(14, .semibold))
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, 14).padding(.vertical, 8)
+            .background(configuration.isPressed ? Theme.bg3 : Color.clear, in: Capsule())
+            .overlay(Capsule().stroke(Theme.border2, lineWidth: 1))
+            .contentShape(Capsule())
     }
 }
 
@@ -193,19 +161,16 @@ struct SmallPill: ButtonStyle {
     let fill: Color; let fg: Color
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(Theme.body(12, .bold)).foregroundStyle(fg).padding(.horizontal, 10).padding(.vertical, 6)
-            .background(fill, in: RoundedRectangle(cornerRadius: 8)).contentShape(RoundedRectangle(cornerRadius: 8)).opacity(configuration.isPressed ? 0.7 : 1)
+            .background(fill, in: RoundedRectangle(cornerRadius: 8)).opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
 
 /// Small primary (+ Add to Routines, Start): the gradient fill at pill size.
 struct SmallAccentButtonStyle: ButtonStyle {
-    var fontSize: CGFloat = 12
-    var vertical: CGFloat = 6
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(Theme.body(fontSize, .bold)).foregroundStyle(Theme.onAccent)
-            .padding(.horizontal, 12).padding(.vertical, vertical)
+        configuration.label.font(Theme.body(12, .bold)).foregroundStyle(Theme.onAccent)
+            .padding(.horizontal, 12).padding(.vertical, 6)
             .accentFill(RoundedRectangle(cornerRadius: 8), pressed: configuration.isPressed)
-            .contentShape(RoundedRectangle(cornerRadius: 8))
     }
 }
 
@@ -235,89 +200,13 @@ extension View {
     }
 }
 
-// MARK: - Shared components (one look app-wide; screens use these, not their own copies)
-
-extension Theme {
-    /// A real hairline: one device pixel, for the thin dividers between rows (.sec row dividers).
-    static let hairlineWidth: CGFloat = 1 / UIScreen.main.scale
-}
-
-/// Outlined rounded-square icon button (the PWA's `.btn.bg.ic.xs`): Home card dismiss, close-buddy star.
-struct SquareIconButtonStyle: ButtonStyle {
-    var tint: Color = Theme.text2
-    var border: Color = Theme.border2
-    var size: CGFloat = 28
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(tint)
-            .frame(width: size, height: size)
-            .background(configuration.isPressed ? Theme.bg3 : Color.clear, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
-            .overlay(RoundedRectangle(cornerRadius: Theme.radiusSM).stroke(border, lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: Theme.radiusSM))
-    }
-}
-
-/// Form label above a field: 12pt semibold, secondary text, caps (the PWA's global `label`).
-struct FieldLabel: View {
-    let text: String
-    init(_ text: String) { self.text = text }
-    var body: some View {
-        Text(text.uppercased()).font(Theme.body(12, .semibold)).tracking(0.4).foregroundStyle(Theme.text2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// The gold glint: a bright band sweeps across the content every 3.6s (PWA .jh::after / jhSweep).
-/// Only ever applied while Jacked is held; the unheld state stays grey and still. Reduce Motion = no sweep.
-struct GoldShimmer: ViewModifier {
-    var active: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    func body(content: Content) -> some View {
-        content.overlay {
-            if active && !reduceMotion {
-                TimelineView(.animation) { tl in
-                    GeometryReader { g in
-                        let t = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.6) / 3.6
-                        let p = min(1, max(0, (t - 0.0) / 0.45))      // sweep during the first 45% of each cycle, then rest
-                        LinearGradient(colors: [.clear, Color(hex: 0xFFF6C2).opacity(0.55), .clear], startPoint: .leading, endPoint: .trailing)
-                            .frame(width: g.size.width * 0.38)
-                            .offset(x: -g.size.width * 0.45 + p * g.size.width * 1.75)
-                    }
-                    .allowsHitTesting(false)
-                }
-                .clipped()
-                .allowsHitTesting(false)
-            }
-        }
-    }
-}
 extension View {
-    func goldShimmer(_ active: Bool) -> some View { modifier(GoldShimmer(active: active)) }
-    /// A PWA-style backdrop for a sheet: while `active`, the page behind is blurred as well as darkened.
-    func backdropBlur(_ active: Bool) -> some View {
-        blur(radius: active ? 7 : 0).brightness(active ? -0.12 : 0).animation(.easeOut(duration: 0.25), value: active)
-    }
-}
-
-/// The app's own confirm card (PWA #confirm): dimmed backdrop, centred bg2 card, title, message, stacked buttons.
-/// Used instead of the grey system action sheet where a decision should look like the rest of the app.
-struct ConfirmCard<Buttons: View>: View {
-    let title: String
-    var message: String? = nil
-    @ViewBuilder var buttons: () -> Buttons
-    var body: some View {
-        ZStack {
-            Color.black.opacity(0.55).ignoresSafeArea()
-            VStack(spacing: 14) {
-                Text(title).font(Theme.heading(24, .extraBold)).foregroundStyle(Theme.text).multilineTextAlignment(.center)
-                if let message { Text(message).font(Theme.body(13)).foregroundStyle(Theme.text2).multilineTextAlignment(.center) }
-                VStack(spacing: 8) { buttons() }.padding(.top, 2)
-            }
-            .padding(22).frame(maxWidth: 320)
-            .background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusCard))
-            .overlay(RoundedRectangle(cornerRadius: Theme.radiusCard).stroke(Theme.border2, lineWidth: 1))
-            .padding(.horizontal, 28)
-        }
-        .transition(.opacity)
+    /// Tap area at least 44x44pt around a small control without changing layout or visuals:
+    /// pad out, set the hit shape, pad back in (negative padding keeps the layout footprint).
+    func tapTarget<S: Shape>(_ shape: S, width w: CGFloat, height h: CGFloat) -> some View {
+        let px = max(0, (44 - w) / 2), py = max(0, (44 - h) / 2)
+        return self.padding(.horizontal, px).padding(.vertical, py)
+            .contentShape(shape)
+            .padding(.horizontal, -px).padding(.vertical, -py)
     }
 }

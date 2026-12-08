@@ -1,0 +1,79 @@
+// Logic check for the Live Activity buttons (LiveActivityOps): current set, set N of M, check advances + starts rest,
+// +/-5 lb or +/-2.5 kg, +/-1 rep, unit handling, all-done. Run with liveactivity-run.sh (compiled on the Mac).
+import Foundation
+
+// Stand-in for Shared/RestActivityAttributes.swift (ActivityKit is iOS-only); keep the fields in step with it.
+struct RestActivityAttributes {
+    struct ContentState: Hashable {
+        var endsAt: Date?; var exercise: String; var setNo: Int; var setCount: Int
+        var weightText: String; var repsText: String; var canWeight: Bool; var canReps: Bool; var weightStep: String; var allDone: Bool
+    }
+}
+
+var fails = 0
+func check(_ ok: Bool, _ what: String) { if !ok { fails += 1; print("FAIL: \(what)") } else { print("ok:   \(what)") } }
+func near(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.01 }
+
+func workout() -> ActiveWorkout {
+    ActiveWorkout(id: "w1", routineId: nil, name: "Push", date: "2026-12-08T00:00:00.000Z", exercises: [
+        LogExercise(exId: "bench", name: "Bench Press", sets: [LogSet(weight: 61.2349, reps: 8, pw: 61.2349, pr: 8), LogSet(pw: 61.2349, pr: 8), LogSet()]),
+        LogExercise(exId: "plank", name: "Plank", tracking: "duration", sets: [LogSet(weight: 60)]),
+        LogExercise(exId: "dip", name: "Dips", tracking: "reps_only", sets: [LogSet(reps: 10)]),
+    ], startedAt: 1_000)
+}
+func rawFor(_ unit: String) -> [String: JSONValue] { ["jk_settings": .object(["wUnit": .string(unit), "restDefault": .number(90), "autoRest": .bool(true)])] }
+
+@main struct LiveActivityMain {
+    static func main() {
+        let lb = rawFor("lb"), kg = rawFor("kg")
+        var a = workout()
+
+        var s = LiveActivityOps.state(for: a, raw: lb)
+        check(s.exercise == "Bench Press" && s.setNo == 1 && s.setCount == 3, "starts on bench set 1 of 3")
+        check(s.weightText == "135 lb" && s.repsText == "8" && s.weightStep == "5", "shows 135 lb x 8, step 5 (lb)")
+        check(LiveActivityOps.state(for: a, raw: kg).weightText == "61.2 kg" && LiveActivityOps.state(for: a, raw: kg).weightStep == "2.5", "kg user sees kg, step 2.5")
+
+        check(LiveActivityOps.apply("w+", to: &a, raw: lb), "w+ applies")
+        check(near(a.exercises[0].sets[0].weight, 140 / 2.20462), "+5 lb -> 140 lb stored as kg")
+        _ = LiveActivityOps.apply("w-", to: &a, raw: lb); _ = LiveActivityOps.apply("w-", to: &a, raw: lb)
+        check(near(a.exercises[0].sets[0].weight, 130 / 2.20462), "-5 -5 from 140 -> 130 lb")
+        _ = LiveActivityOps.apply("r+", to: &a, raw: lb)
+        check(a.exercises[0].sets[0].reps == 9, "+1 rep -> 9")
+        _ = LiveActivityOps.apply("r-", to: &a, raw: lb); _ = LiveActivityOps.apply("r-", to: &a, raw: lb)
+        check(a.exercises[0].sets[0].reps == 7, "-1 -1 -> 7")
+        var k = workout()
+        _ = LiveActivityOps.apply("w+", to: &k, raw: kg)
+        check(near(k.exercises[0].sets[0].weight, 63.7), "kg: 61.2 + 2.5 = 63.7")
+        check(a.exercises[0].sets[1].weight == 0 && a.exercises[0].sets[2].weight == 0, "other sets untouched")
+
+        // Check: done, rest starts, advances to set 2.
+        let before = Date().timeIntervalSince1970 * 1000
+        check(LiveActivityOps.apply("done", to: &a, raw: lb), "done applies")
+        check(a.exercises[0].sets[0].done, "set 1 done")
+        check((a.restEndsAt ?? 0) >= before + 89_000 && (a.restEndsAt ?? 0) <= before + 91_000, "rest timer started (90 s)")
+        s = LiveActivityOps.state(for: a, raw: lb)
+        check(s.setNo == 2 && s.setCount == 3 && s.endsAt != nil, "advances to set 2 of 3 with a rest countdown")
+        check(LiveActivityOps.apply("done", to: &a, raw: lb) && a.exercises[0].sets[1].weight > 0 && a.exercises[0].sets[1].reps == 8, "blank set adopts the suggestion on check")
+
+        var n = workout(); let off: [String: JSONValue] = ["jk_settings": .object(["wUnit": .string("lb"), "autoRest": .bool(false)])]
+        _ = LiveActivityOps.apply("done", to: &n, raw: off)
+        check(n.restEndsAt == nil, "auto rest off -> no timer")
+
+        var h = workout(); for i in 0..<3 { h.exercises[0].sets[i].done = true }
+        s = LiveActivityOps.state(for: h, raw: lb)
+        check(s.exercise == "Plank" && !s.canWeight && !s.canReps, "hold: check only")
+        check(!LiveActivityOps.apply("w+", to: &h, raw: lb), "hold: weight step refused")
+        h.exercises[1].sets[0].done = true
+        s = LiveActivityOps.state(for: h, raw: lb)
+        check(s.exercise == "Dips" && !s.canWeight && s.canReps && s.repsText == "10", "reps-only: reps step only")
+
+        h.exercises[2].sets[0].done = true
+        s = LiveActivityOps.state(for: h, raw: lb)
+        check(s.allDone && !LiveActivityOps.apply("done", to: &h, raw: lb), "all done: card says so, check does nothing")
+
+        var e = workout(); e.restEndsAt = Date().timeIntervalSince1970 * 1000 - 5000
+        check(LiveActivityOps.state(for: e, raw: lb).endsAt == nil, "finished rest -> no countdown")
+        print(fails == 0 ? "ALL PASS" : "\(fails) FAILED")
+        exit(fails == 0 ? 0 : 1)
+    }
+}

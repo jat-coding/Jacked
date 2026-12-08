@@ -1,0 +1,669 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0c0c10"><title>Demo A - muscle chips</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--title-gap:16px;
+  --bg:#000;--bg2:#16161c;--bg3:#1e1e26;--bg4:#292932;
+  --border:#26262f;--border2:#363642;
+  --accent:#20d3c2;--accent2:#14a99b;--accent-bright:#5ce9da;--on-accent:#04140a;
+  --red:#ff5d6c;--green:#3ddc97;--blue:#5aa9ff;--orange:#ff9f4d;--purple:#b07cff;
+  --muted:#70707f;--text:#f3f3f8;--text2:#a4a4b4;
+  --fh:'Barlow Condensed',sans-serif;--fb:'DM Sans',sans-serif;
+  --r:12px;--rl:18px;
+  --shadow:0 10px 28px -12px rgba(0,0,0,.6);
+  /* Safe-area insets go through variables so the landscape fake-lock (see #rotateGuard) can remap
+     them: when the app is counter-rotated, its top/bottom sit on the phone's left/right edges. */
+  --sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);
+  /* iOS standalone viewport shortfall (WebKit bug 301994) -- set in px by the head script, 0 everywhere
+     else. --fixedBottom is the `bottom` a fixed inset:0 layer needs to reach the real screen bottom. */
+  --standaloneGap:0px;--fixedBottom:calc(0px - var(--standaloneGap));
+  /* App-frame height for vh-based sizing; 100vw while counter-rotated (frame is landscape-tall).
+     Portrait adds the standalone gap so .page / .md sizing covers the real screen height. */
+  --ah:calc(100vh + var(--standaloneGap));
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* 2026-10-12 (recurrence of the 10/2 nav-float bug, this time with no popup involved): the
+   document itself must never scroll. iOS WebKit can re-layout a position:fixed element a frame
+   or more behind a touch-driven scroll of a scrolling ANCESTOR, letting it visibly detach and
+   float mid-content -- independent of any JS scroll-lock, which only ever addressed the popup
+   case. html/body are pinned to the viewport and never scroll; #jkRoot (below) becomes the one
+   real scroll container, same pattern already used for the rotated landscape frame.
+   -webkit-overflow-scrolling:touch is dropped here -- it only ever does anything on an
+   overflow:auto/scroll element, never on the document root, so it was dead.
+   2026-10-21 (3rd recurrence): the 10/12 fix still nested nav INSIDE #jkRoot, so it remained a
+   position:fixed descendant of the one scrolling ancestor -- still exactly the WebKit trigger
+   condition above. nav is now a sibling of #jkRoot (see its own markup, right before
+   #jkRoot's opening tag) so it is never nested inside anything that scrolls. */
+html,body{height:calc(100% + var(--standaloneGap));overscroll-behavior:none;position:fixed;inset:0;overflow:hidden}
+/* Browser tab (jk-doc, set in <head>): the document is the scroller so pages run on under iOS 26
+   Safari's floating address bar. Not in the home-screen app, and not in the rotated landscape
+   frame, which needs its own #jkRoot scroller. */
+html.jk-doc:not([data-rot]),html.jk-doc:not([data-rot]) body{position:static;height:auto;overflow:visible}
+html.jk-doc:not([data-rot]) #jkRoot{position:static;overflow:visible}
+/* Phone-first: stop pinch/double-tap zoom and rubber-band sliding. */
+body{background:var(--bg);color:var(--text);font-family:var(--fb);touch-action:pan-y}
+
+/* ONE source of truth for the bottom nav footprint (Mr. Roni 2026-11-11: nothing may sit behind the nav).
+   --navH = nav height, --navTop = distance from screen bottom to the nav's top edge. Anything bottom-pinned,
+   or any sheet/overlay padding, must use --navTop (or --navTop + gap), never a literal 62px/70px/80px. */
+html{--navB:max(8px,calc(var(--sab) - 14px));--navH:62px;--navTop:calc(var(--navH) + var(--navB))}
+/* ONE shared bottom inset (Mr. Roni 2026-11-18, Monthly Recaps' last rows under the nav AND the Return-to-workout bar):
+   --navClear = nav capsule (--navTop) + the resume bar's extra height while a workout is open (--resumeX, set by
+   body.resumeOn from updateResumeBar). Every scroll container's bottom padding uses --navClear, never --navTop alone. */
+html,body{--resumeX:0px;--navClear:calc(var(--navTop) + var(--resumeX))}
+body.resumeOn{--resumeX:56px}
+nav{position:fixed;left:12px;right:12px;bottom:calc(var(--navB) - var(--standaloneGap));background:var(--bg2);border:1px solid var(--border);border-radius:30px;display:flex;z-index:100;padding:5px}
+.nb{flex:1;padding:8px 2px 7px;border-radius:24px;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:var(--muted);font-family:var(--fb);font-size:9px;font-weight:600;cursor:pointer;transition:color .2s;letter-spacing:.3px;text-transform:uppercase;-webkit-appearance:none}
+.nb.active{color:var(--accent)}
+.nb svg{width:20px;height:20px;stroke-width:1.8}
+.page{display:none;min-height:var(--ah);padding:0 16px calc(114px + var(--navB) + var(--resumeX))}
+.page.active{display:block}
+/* Sticky page header — tracks scroll and clears the iPhone status-bar/notch. */
+.ph{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:space-between;
+  background:var(--bg);padding-top:calc(var(--sat) + 14px);padding-bottom:12px;margin-bottom:12px}
+/* Secondary sticky rows (search/chips/tabs) sit just under the header. */
+.sticky-sub{position:sticky;z-index:55;background:var(--bg);top:calc(var(--sat) + 62px)}
+.pt{font-family:var(--fh);font-size:36px;font-weight:900;letter-spacing:1px}
+.pt span{color:var(--accent)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;border-radius:var(--r);border:none;cursor:pointer;font-family:var(--fb);font-weight:600;font-size:14px;transition:all .18s;-webkit-appearance:none;touch-action:manipulation}
+.ba{background:var(--accent);color:var(--on-accent)}.ba:active{background:var(--accent2);transform:scale(.97)}
+.bg{background:transparent;color:var(--text2);border:1px solid var(--border2)}.bg:active{background:var(--bg3)}
+.bd{background:rgba(255,77,77,.1);color:var(--red);border:1px solid rgba(255,77,77,.2)}
+.sm{padding:7px 14px;font-size:12px}.setbtns .btn{height:44px;box-sizing:border-box;transition:none;margin:0;line-height:1}.ic{padding:8px;border-radius:8px}
+.xs{padding:4px 9px;font-size:11px;border-radius:7px}.wf{width:100%}
+
+input,select,textarea{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--fb);font-size:15px;padding:11px 13px;width:100%;outline:none;transition:border-color .2s;-webkit-appearance:none;appearance:none}
+input:focus,select:focus{border-color:var(--accent)}
+input::placeholder{color:var(--muted)}
+select option{background:var(--bg3)}
+label{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;display:block;text-transform:uppercase;letter-spacing:.4px}
+
+/* TOGGLE SWITCH */
+.tog-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0}
+.tog{width:44px;height:24px;background:var(--bg4);border-radius:12px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;border:none}
+.tog.on{background:var(--accent)}
+.tog::after{content:'';position:absolute;width:18px;height:18px;background:var(--text2);border-radius:50%;top:3px;left:3px;transition:transform .2s,background .2s}
+.tog.on::after{transform:translateX(20px);background:var(--on-accent)}
+
+/* MODAL */
+.mo{position:fixed;inset:0;bottom:var(--fixedBottom);background:rgba(0,0,0,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:200;display:none;align-items:flex-end;justify-content:center}
+.mo.open{display:flex}
+html.popup-lock,html.popup-lock body{overscroll-behavior:none}
+.mo,.mo .md,#achFull,#badgeFull,#recapFull,#gymYears{overscroll-behavior:contain}
+#achFull{position:fixed;inset:0;bottom:var(--fixedBottom);z-index:700;background:var(--bg);display:none;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#achFull.open{display:flex;animation:pageIn .2s ease-out}
+.agrow{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--border);cursor:pointer}
+.agt{font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--text2);min-width:104px}
+.agi{display:flex;gap:5px;flex:1;min-width:0;flex-wrap:wrap}.agc{font-size:12px;font-weight:800;color:var(--muted)}.agx{font-size:20px;color:var(--muted);line-height:1}
+/* #badgeFull gets its own rule (2026-10-23, 5th nav-buffer attempt): a real-WebKit audit
+   (tests/e2e/nav-buffer-audit.mjs) measured its Close button landing 28-50px past where the
+   floating nav's top edge would be, because this shared rule only reserved sab+20px at the
+   bottom -- nothing for the nav's own ~62px footprint + --navB, unlike .page/.md which already
+   reserve both. #recapFull/#gymYears measured clean in that run's modest SEED data -- both
+   turned out to have the same unreserved padding here and needed their own fixes too, below
+   (2026-10-23 exhaustive sweep, after worst-case/stress content exposed both). */
+#badgeFull{position:fixed;inset:0;bottom:var(--fixedBottom);z-index:720;background:var(--bg);display:none;flex-direction:column;overflow-y:auto;padding:calc(14px + var(--sat)) 22px calc(20px + var(--navClear));-webkit-overflow-scrolling:touch}
+#recapFull,#gymYears{position:fixed;inset:0;bottom:var(--fixedBottom);z-index:720;background:var(--bg);display:none;flex-direction:column;overflow-y:auto;padding:calc(14px + var(--sat)) 22px calc(20px + var(--sab));-webkit-overflow-scrolling:touch}
+#badgeFull.open,#recapFull.open,#gymYears.open{display:flex;animation:pageIn .2s ease-out}
+/* Gym years (2026-10-16, redesigned 2026-10-23 per voice memo): every day of a person's history, one square per
+   day, lit = trained. One flat grid per year -- no month breakout, no gaps between months -- fixed column count
+   (18) so rows just keep stacking, like a GitHub contribution graph; 18 keeps each square ~17-18px at both 375px
+   (iPhone SE) and 393px (iPhone 16) rather than shrinking to fit a wider grid on screen. */
+/* padding-bottom made nav-aware 2026-10-23: the shared #recapFull,#gymYears rule above reserves
+   only sab+20px, no allowance for the nav's own ~62px footprint. With only a couple months of
+   history the day-square grid never gets tall enough to reach it (confirmed clean), but a real
+   WebKit measurement seeded with 4 years of training data found the last day square landing
+   23-45px past the nav's reserved zone -- a years-into-use user would hit this for real. #gymYears
+   is still the scroll container itself after the flat-grid redesign, so this padding still lives
+   here regardless of the inner grid structure change. */
+#gymYears{padding-left:16px;padding-right:16px;padding-bottom:calc(20px + var(--navClear))}
+.gy-year{margin:0 0 18px;text-align:left}
+.gy-yh{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 8px;padding-top:12px;border-top:1px solid var(--border)}
+.gy-yh b{font-family:var(--fh);font-size:22px;font-weight:800}
+.gy-yh span{font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+.gy-grid{display:grid;grid-template-columns:repeat(18,1fr);gap:2px}
+.gy-d{aspect-ratio:1;border-radius:2px;background:var(--bg3)}
+.gy-d.on{background:var(--accent)}
+.gy-d.fut{background:transparent}
+.bf-x{position:fixed;top:calc(14px + var(--sat));right:16px;width:38px;height:38px;font-size:18px}
+.bf-wrap{max-width:460px;width:100%;margin:0 auto;padding-top:34px;text-align:center;flex:1}
+.bf-icon{width:132px;height:132px;border-radius:50%;background:var(--bg2);display:flex;align-items:center;justify-content:center;margin:0 auto 18px}
+.bf-status{font-size:13px;font-weight:800;letter-spacing:3px;text-transform:uppercase;margin-bottom:6px}
+.bf-title{font-family:var(--fh);font-size:38px;font-weight:800;line-height:1.05;margin-bottom:8px;text-wrap:balance}
+.bf-stat{font-size:15px;font-weight:600;color:var(--text2);line-height:1.4}
+.bf-sep{height:1px;background:var(--border);margin:26px 0 22px}
+.bf-h{font-family:var(--fh);font-size:14px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted);text-align:left;margin:0 0 8px}
+.bf-body{font-size:16px;line-height:1.6;color:var(--text);text-align:left;margin-bottom:24px}
+.bf-tiers{display:flex;flex-direction:column;gap:8px;margin-bottom:24px}
+.bf-tier{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px 14px;border:1px solid var(--border);border-radius:14px;font-size:15px;text-align:left}
+.bf-tier.on{border-width:1.5px}
+.bf-tier.wl{flex-wrap:wrap;row-gap:6px}
+.bf-lift{flex-basis:100%;display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--text2);font-weight:700}
+.bf-you{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--text2);background:var(--bg4);border-radius:10px;padding:2px 8px}
+.bf-tier.tap{cursor:pointer}
+.bf-chev{color:var(--muted);font-size:18px;line-height:1}
+.bf-tier-xp{padding:10px 14px;border:1px dashed var(--border);border-radius:14px;font-size:13px;line-height:1.5;color:var(--text2);text-align:left}
+.rc-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.rc-tile{border:1px solid var(--border2);border-radius:12px;padding:8px 12px;text-align:left;background:var(--bg2)}
+.rc-tile .v{font-family:var(--fh);font-size:24px;font-weight:800;line-height:1.1}
+.rc-tile .l{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin-top:2px}
+.rc-row{display:flex;align-items:center;gap:10px;border:1px solid var(--border2);border-radius:12px;padding:8px 11px;margin-bottom:6px;text-align:left;background:var(--bg2)}
+.rc-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:2px 0 8px}
+.rc-chip{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;border:1px solid #ffd70066;color:#ffd700;background:#ffd70014;border-radius:20px;padding:4px 10px}
+.rc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rc-b{border:1px solid var(--border2);border-radius:12px;padding:8px 4px;text-align:center;background:var(--bg2);min-width:0}
+.rc-b .n{font-weight:800;font-size:13px;margin-top:3px}.rc-b .t{font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;margin-top:1px}.rc-b .c{font-size:11px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-height:700px){.rc-tile{padding:6px 12px}.rc-tile .v{font-size:20px}.rc-tiles{margin-bottom:4px}.rc-row{padding:4px 11px;margin-bottom:2px}.rc-b{padding:6px 4px}.rc-b .n{margin-top:1px}.rc-chips{margin:0 0 3px}.rc-grid{gap:6px}}
+/* 2026-10-24: the 2026-10-23 nav-buffer fix below added 62px+navB of required bottom
+   padding to #recapFull so the Share button clears the floating nav -- correct, but on the
+   smallest supported screen (360x640) that reserved space alone pushes worst-case recap
+   content (crown+challenge+comeback chips, best lift, best week, 6 gold tiers) 21px past
+   the viewport, forcing a scroll the 2026-09-24 "one screen, no scroll" rule forbids
+   (tests/e2e/run.mjs, "recap fits one screen"). The nav-safety padding has to stay; trim
+   the recap's own internal spacing further at this one height instead. */
+@media (max-height:660px){#recapFullBody .bf-title{margin-bottom:4px!important}#recapFullBody .bf-status{margin-bottom:0!important}#recapFullBody .bf-h{margin:6px 0 3px!important}.rc-tiles{margin-bottom:2px}.rc-row{padding:2px 11px;margin-bottom:1px}.rc-b{padding:4px 4px}.rc-grid{gap:4px}.rc-chips{margin:0 0 1px}}
+@media (min-height:780px){.rc-tile{padding:14px 14px}.rc-tile .v{font-size:30px}.rc-row{padding:13px 12px;margin-bottom:9px}.rc-tiles,.rc-grid{gap:10px}.rc-b{padding:16px 4px}.rc-b .n{font-size:15px;margin-top:6px}.rc-b .c{font-size:12px}.rc-chips{margin:6px 0 12px}}
+#recapFullBody{display:flex;flex-direction:column;justify-content:center}
+/* padding-bottom made nav-aware 2026-10-23 (exhaustive nav-buffer sweep): this override reserved
+   only sab+10px, same gap as #achFull's base rule had before #badgeFull's own fix -- a real
+   WebKit measurement (tests/e2e/nav-buffer-audit.mjs, "Monthly recap") found the Share button
+   60px past the nav's reserved zone (negative = hidden under it) on every phone/orientation
+   tested. Matches the established 62px nav height + navB pattern used everywhere else. */
+#recapFull{overflow-y:auto;padding-top:calc(10px + var(--sat));padding-bottom:calc(10px + var(--navClear))}
+#recapFull .bf-foot{display:flex;justify-content:center}#recapShareBtn{width:min(100%,280px)}
+#recapFull .bf-x{top:calc(8px + var(--sat))}
+.bgrp{font-size:10px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);opacity:.6;margin:12px 0 0}
+/* Jacked achievements box (always shown; .lock = greyed while not held): short crown + name box, gold outline, shimmer (Mr. Roni's pick, 2026-09-24). */
+.jh{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 16px;margin:0 0 12px;border-radius:16px;cursor:pointer;border:2px solid transparent;
+  background:linear-gradient(#26241d,#1e1e22) padding-box,linear-gradient(135deg,#fff6c2,#ffd700 28%,#b8860b 52%,#ffe680 74%,#c99700) border-box;
+  box-shadow:0 0 18px -4px rgba(255,215,0,.55),inset 0 1px 0 rgba(255,246,194,.25)}
+.jh-t{font-family:var(--fh);font-size:30px;font-weight:800;letter-spacing:2px;text-transform:uppercase;line-height:1;
+  background:linear-gradient(180deg,#fff6c2 0%,#ffd700 45%,#c99700 100%);background-size:100% 220%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:jhTxt 3.6s ease-in-out infinite}
+.jh-ic{display:flex;filter:drop-shadow(0 0 6px rgba(255,215,0,.6))}
+.jh.lock{background:linear-gradient(#1e1e22,#1e1e22) padding-box,linear-gradient(135deg,#4a4a54,#2e2e36) border-box;box-shadow:none}
+.jh.lock .jh-ic{filter:none}
+.jh.lock .jh-t{background:none;-webkit-text-fill-color:currentColor;color:#70707f;animation:none}
+.jh.lock::after{display:none}
+.jh::after{content:'';position:absolute;top:0;bottom:0;width:38%;left:-45%;background:linear-gradient(105deg,transparent,rgba(255,246,194,.55),transparent);transform:skewX(-18deg);animation:jhSweep 3.6s ease-in-out infinite;pointer-events:none}
+@keyframes jhSweep{0%,55%{left:-45%}100%{left:130%}}
+@keyframes jhTxt{0%,100%{background-position:0 0}50%{background-position:0 100%}}
+/* While Jacked is held, every tab title is shimmering gold: a bright glint sweeps across gold letters. */
+:root[data-jacked] .pt{background:linear-gradient(105deg,#c99700 0%,#ffd700 36%,#fff6c2 50%,#ffd700 64%,#c99700 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:ptSweep 3.6s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(255,215,0,.35))}
+:root[data-jacked] .pt span{text-shadow:none}   /* the dot after JACKED joins the gold */
+/* While Jacked is held: a soft gold glow from the screen edges (Mr. Roni's pick, toned down). */
+:root[data-jacked] body::before{content:'';position:fixed;inset:0;bottom:var(--fixedBottom);z-index:9989;pointer-events:none;box-shadow:inset 0 0 26px 1px rgba(255,215,0,.26),inset 0 0 64px 4px rgba(255,180,0,.09);animation:jGlow 4.5s ease-in-out infinite}
+@keyframes jGlow{0%,100%{opacity:.6}50%{opacity:.95}}
+/* Every section/card gets a gold outline (outline follows the radius and adds no layout shift). */
+:root[data-jacked] :is(.sec,.metric-card,.cw,.card,.card-dark,.eb,.wstats,.rc){outline:1.5px solid rgba(255,215,0,.5);outline-offset:-1.5px}
+:root[data-jacked] .sec .rc{outline:none}
+/* The bottom tab pill goes gold too: gold outline, gold selected tab and sliding highlight. */
+:root[data-jacked] nav{border-color:rgba(255,215,0,.5)}
+:root[data-jacked] .nb.active{color:#ffd700}
+:root[data-jacked] .nb.active svg{filter:drop-shadow(0 0 9px rgba(255,215,0,.7))}
+:root[data-jacked] #navInd{background:rgba(255,215,0,.16);box-shadow:inset 0 0 0 1px rgba(255,215,0,.5)}
+@keyframes ptSweep{0%,45%{background-position:100% 0}100%{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.jh *,.jh::after,:root[data-jacked] .pt,:root[data-jacked] body::before{animation:none!important}}
+#recapCard{cursor:pointer;padding:16px;margin-bottom:20px}
+.bf-foot{max-width:460px;width:100%;margin:8px auto 0}.mo.ctr{align-items:center;padding-top:calc(var(--sat) + 8px)}
+.md{background:var(--bg2);border:1px solid var(--border2);border-radius:24px 24px 0 0;width:100%;max-width:640px;max-height:calc(var(--ah)*.92);overflow-y:auto;padding:6px 20px calc(40px + var(--navTop));overscroll-behavior:contain}
+.mo.ctr .md{border-radius:20px;max-width:400px;padding:24px;max-height:calc(var(--ah)*.92 - var(--sat))}
+/* #profModal is tall/scrollable (Body Metrics, Data & Backup, Feedback, Account) and its last
+   buttons (Sign Out) can reach the real bottom -- the shared .mo.ctr .md rule above gives it a
+   flat 24px with no nav allowance at all, unlike .md's own base rule. Confirmed broken on a real
+   device screenshot 2026-10-23 (Sign Out nearly touching the nav) even though the headless audit
+   called Profile/Settings clean -- scoped to this modal only, not applied to the shorter .mo.ctr
+   dialogs (confirm/plate-calc/etc.) that don't reach the bottom and don't need it. */
+#profModal .md{padding-bottom:calc(24px + var(--navTop))}
+/* Same latent bug as #profModal above, found by the same exhaustive sweep (2026-10-23): these
+   two other `.mo.ctr` dialogs looked clean under the modest nav-buffer-audit SEED because their
+   content never got tall enough to actually need to scroll -- a real WebKit measurement with
+   worst-case content (6 PRs/4 suggested/4 notes for the finish summary; two workouts logged on
+   one day, 8 exercises each, for the day-detail popup) pushed both past max-height and found
+   their last button 22-27px past the nav's reserved zone with the flat 24px .mo.ctr .md padding. */
+#fsModal .md,#dayModal .md{padding-bottom:calc(24px + var(--navTop))}
+.drag-handle{width:40px;height:4px;background:var(--border2);border-radius:2px;margin:12px auto 16px;flex-shrink:0}
+.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.mt{font-family:var(--fh);font-size:26px;font-weight:800}
+.rc-more{width:44px;height:44px;margin:-10px -10px 0 0;background:transparent;border:none;border-radius:12px;color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.rc-more:active{background:var(--bg3)}
+.rmenu-row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 4px;background:none;border:none;border-top:1px solid var(--border);color:var(--text);font-size:15px;font-weight:600;text-align:left;cursor:pointer}
+.rmenu-row:active{background:var(--bg3)}
+.rmenu-row.del{color:var(--red)}
+.cb{background:var(--bg4);border:none;color:var(--text2);width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.cb svg{width:44%;height:44%;display:block;pointer-events:none}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:16px}
+.card-dark{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rl);padding:14px}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.bm{background:var(--bg4);color:var(--text2);border:1px solid var(--border)}
+.bgreen{background:rgba(77,255,145,.1);color:var(--green);border:1px solid rgba(77,255,145,.2)}
+.baccent{background:rgba(32,211,194,.1);color:var(--accent);border:1px solid rgba(32,211,194,.2)}
+.bgold{background:rgba(255,210,77,.12);color:#ffd24d;border:1px solid rgba(255,210,77,.3)}
+.bblue{background:rgba(77,158,255,.1);color:var(--blue);border:1px solid rgba(77,158,255,.2)}
+.bred{background:rgba(255,77,77,.1);color:var(--red);border:1px solid rgba(255,77,77,.2)}
+.borange{background:rgba(255,140,77,.1);color:var(--orange);border:1px solid rgba(255,140,77,.2)}
+
+/* STATS */
+.stats-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px}
+.stats-g2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
+.sc{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px 8px;text-align:center}
+.sv{font-family:var(--fh);font-size:26px;font-weight:800;color:var(--accent)}
+.sl{font-size:10px;color:var(--muted);margin-top:1px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+
+/* CALENDAR */
+.cw{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:14px;margin-bottom:20px}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cm-label{font-family:var(--fh);font-size:19px;font-weight:700}
+.cn{background:var(--bg4);border:none;color:var(--text2);width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cdl{font-size:9px;color:var(--muted);text-align:center;padding:3px 0;font-weight:700;text-transform:uppercase}
+.cd{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;cursor:default;position:relative}
+.cd.today{border:1.5px solid var(--accent);color:var(--accent)}
+.cd.worked{background:rgba(32,211,194,.2);color:var(--accent);font-weight:700}
+.cd.worked::after{content:'';position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:3px;height:3px;border-radius:50%;background:var(--accent)}
+.cd.missed{background:rgba(255,77,77,.07);color:rgba(255,77,77,.4)}
+.cd.future{color:var(--muted)}
+
+/* WORKOUT LOG ITEM */
+.wli{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:12px;cursor:pointer;-webkit-user-select:none;user-select:none}
+.wli:active{border-color:var(--accent);background:var(--bg4)}
+
+/* ROUTINE CARD */
+.rc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:14px;margin-bottom:12px}
+.rn{font-family:var(--fh);font-size:22px;font-weight:800;line-height:1.1}
+.rsb{background:var(--accent);color:var(--on-accent);border:none;border-radius:9px;padding:9px 18px;font-weight:700;font-size:13px;cursor:pointer;font-family:var(--fb);margin-top:10px;display:inline-flex;align-items:center;gap:6px}
+.rsb:active{background:var(--accent2);transform:scale(.97)}
+
+/* ROUTINE EDITOR exercise card (name+photo bar, labeled action buttons) */
+.rep-card{background:var(--bg3);border:1px solid var(--border);border-radius:11px;padding:11px;margin-bottom:14px}
+.rep-bar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.rep-thumb{width:40px;height:40px;border-radius:8px;object-fit:cover;background:var(--bg4);flex-shrink:0}
+.rep-thumb-empty{background:var(--bg4)}
+.rep-name{flex:1;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rep-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.repb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border-radius:8px;border:1px solid var(--border2);background:var(--bg4);color:var(--text2);cursor:pointer;font-family:var(--fb);-webkit-appearance:none}
+.repb span{font-size:16px;line-height:1}
+.repb small{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.repb:active{background:var(--bg2)}
+.repb.del{color:var(--red);border-color:rgba(255,77,77,.3)}
+
+/* EXERCISE LIST */
+.eli{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:10px;margin-bottom:7px;display:flex;align-items:center;gap:10px}
+.eth{width:52px;height:52px;border-radius:8px;object-fit:cover;background:var(--bg4);flex-shrink:0}
+.etp{width:52px;height:52px;border-radius:8px;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+
+/* EXERCISE SELECT ITEM (picker) */
+.esr{display:flex;align-items:center;gap:10px;padding:10px 8px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s;border-radius:8px;position:relative}
+.esr:active{background:var(--bg4)}
+.esr.selected{background:rgba(32,211,194,.07);border-color:rgba(32,211,194,.2)}
+.esr-check{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--border2);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;background:var(--bg4)}
+.esr.selected .esr-check{background:var(--accent);border-color:var(--accent)}
+
+/* ACTIVE WORKOUT */
+.ab{position:fixed;top:0;left:0;right:0;background:rgba(10,10,11,.96);border-bottom:1px solid var(--border2);padding:calc(10px + var(--sat)) 16px 10px;z-index:90;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.td{font-family:var(--fh);font-size:32px;font-weight:900;color:var(--accent);letter-spacing:2px;line-height:1}
+.ws{padding-top:calc(76px + var(--sat))}
+.wstats{display:flex;align-items:center;justify-content:center;gap:0;background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:12px;margin-bottom:14px;text-align:center}
+/* Mini stat bar, just below the fixed .ab header -- shown only once the big .wstats tile has
+   scrolled out of view (Mr. Roni, 2026-10-05 9:46pm: lost sight of weight/sets once scrolled
+   into the exercise list). Low-profile on purpose -- a thin line, not a second big tile. */
+.wmini{position:fixed;top:calc(76px + var(--sat));left:0;right:0;z-index:89;background:rgba(10,10,11,.96);border-bottom:1px solid var(--border2);border-radius:0;padding:7px 16px 8px;display:flex;align-items:center;justify-content:center;gap:14px;font-size:12px;color:var(--muted);opacity:0;transform:translateY(-100%);pointer-events:none;transition:opacity .15s,transform .15s;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+/* Attached strip (Mr. Roni, 2026-12-01, mockup A): flush under .ab, same fill, no card. The header's own bottom hairline drops while the strip is out so the two read as one block with a single line underneath. */
+body.wmini-on .ab{border-bottom-color:transparent}
+.wmini.show{opacity:1;transform:translateY(0)}
+.wstats>div:not(.wstats-d){flex:1 1 0;display:flex;flex-direction:column;align-items:center}
+.wstats-d{width:1px;align-self:stretch;background:var(--border)}
+.wpc{width:40px;height:31px;border-radius:16px;border:1px solid var(--border2);background:var(--bg3,rgba(255,255,255,.04));color:var(--text);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.wpc svg{width:17px;height:17px}
+.wpc.sm{width:34px;height:24px}.wpc.sm svg{width:14px;height:14px}
+.wmini>span{flex:1 1 0;display:flex;justify-content:center;align-items:center;gap:3px}
+.wmini>i{width:1px;height:12px;background:var(--border)}
+.wmini.show .wpc{pointer-events:auto}
+.wmini b{color:var(--accent);font-weight:800;font-size:12px}
+.wstats-v{font-family:var(--fh);font-size:24px;font-weight:800;color:var(--accent);line-height:1}
+.wstats-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+.eb{position:relative;background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:14px;margin-bottom:12px}
+.eb.ss-up::before,.eb.ss-dn::after{content:'';position:absolute;left:14px;right:14px;height:3px;border-radius:2px;background:var(--accent)}
+.eb.ss-up::before{top:-1px}.eb.ss-dn::after{bottom:-1px}
+.ss-chain{position:absolute;left:50%;top:-20px;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;background:var(--bg);border:1.5px solid var(--accent);display:flex;align-items:center;justify-content:center;z-index:2;padding:0;cursor:pointer}
+.ss-chain.off{border-color:var(--border2);opacity:.45;width:22px;height:22px;top:-18px}
+.ebh{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
+.ebi{width:58px;height:58px;border-radius:9px;object-fit:cover;background:var(--bg4);flex-shrink:0}
+.ebp{width:58px;height:58px;border-radius:9px;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+.ebn{font-family:var(--fh);font-size:20px;font-weight:800;color:var(--accent);line-height:1.1}
+.shr{display:grid;grid-template-columns:28px 1fr 1fr 1fr 36px;gap:5px;margin-bottom:4px;padding:0 2px}
+.shr span{font-size:9px;color:var(--muted);text-align:center;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.sr{display:grid;grid-template-columns:28px 1fr 1fr 1fr 36px;gap:5px;align-items:center;padding:6px 2px;border-bottom:1px solid var(--border)}
+.sn{font-size:11px;color:var(--muted);text-align:center;font-weight:700}
+.si{background:var(--bg4);border:1px solid var(--border);border-radius:7px;color:var(--text);text-align:center;padding:8px 2px;font-size:14px;font-weight:600;font-family:var(--fb);min-width:0}
+.si:focus{border-color:var(--accent);outline:none}
+.si.sidone::placeholder{color:var(--text);opacity:1}
+.si.sidone{color:var(--text);border-color:rgba(77,255,145,.45);background:rgba(77,255,145,.08)}
+.ex-note{background:var(--bg4);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:var(--fb);font-size:12px;padding:7px 9px;width:100%;margin:8px 0 4px;-webkit-appearance:none}
+.ex-note::placeholder{color:var(--muted)}
+.ro-row{display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:10px;margin-bottom:7px}
+.sd{width:32px;height:32px;border-radius:8px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;background:var(--bg4);transition:all .2s;flex-shrink:0}
+.sd.done{background:rgba(77,255,145,.2)}
+.ps{font-size:10px;color:var(--muted);text-align:center;line-height:1.2}
+/* per-set cable type selector */
+.cable-row{display:flex;align-items:center;gap:6px;padding:4px 2px 8px 30px}
+.cable-lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:700}
+.cab-opt{font-family:var(--fb);font-size:11px;font-weight:600;padding:4px 10px;border-radius:14px;border:1px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer;-webkit-appearance:none}
+.cab-opt.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+
+/* progressive-overload badge: small chip under the exercise card's action
+   buttons, right-aligned, so it never adds a row before the set/rep table */
+.sug-tag{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.4px;color:#d9b84a;border:1px dashed rgba(217,184,74,.6);border-radius:10px;padding:0 6px;line-height:15px;vertical-align:1px;text-transform:uppercase;white-space:nowrap}
+.progress-chip{display:inline-flex;align-items:center;gap:4px;font-family:var(--fb);font-size:10.5px;font-weight:700;border-radius:20px;padding:3px 9px 3px 7px;white-space:nowrap;cursor:pointer;-webkit-appearance:none;border:1px solid transparent}
+.progress-chip.up{color:var(--accent-bright);background:rgba(92,233,218,.1);border-color:rgba(92,233,218,.35)}
+.progress-chip.down{color:var(--muted);background:var(--bg3);border-color:var(--border2)}
+/* When both a metric-tier badge and a progression badge land on the same
+   exercise at once, they scroll horizontally within the action-buttons'
+   own width instead of forcing the header/exercise-name column wider. */
+.badge-row{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:100%}
+.badge-row::-webkit-scrollbar{display:none}
+/* Very narrow phones (<360px): the name column was squeezed to a few
+   characters and ran underneath the action buttons. Let the header wrap so
+   the buttons + badges drop below the name instead of beside it. Widths
+   360px and up keep the exact layout they had. */
+@media (max-width:359px){
+  .ebh{flex-wrap:wrap}
+  .ebh .eb-actions{width:100%!important;max-width:none!important;align-items:flex-start!important}
+}
+
+/* METRICS */
+.metric-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:20px;margin-bottom:0}
+#metricsCards{display:flex;flex-direction:column;padding-bottom:6px}
+.bmi-val{font-family:var(--fh);font-size:56px;font-weight:900;text-align:center;line-height:1}
+.bmi-cat{text-align:center;font-size:13px;font-weight:600;margin-top:6px}
+.mr-item{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border)}
+.mr-bar{flex:2;height:6px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.mr-fill{height:6px;border-radius:3px;transition:width .7s ease}
+
+/* LEADERBOARD */
+.lbt{display:flex;gap:6px;margin-bottom:16px;overflow-x:auto;padding-bottom:2px;-ms-overflow-style:none;scrollbar-width:none}
+.lbt::-webkit-scrollbar{display:none}
+.lbtn{padding:7px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .2s;font-family:var(--fb);-webkit-appearance:none}
+.lbtn.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.lbi{display:flex;align-items:center;gap:12px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px;margin-bottom:8px}
+.lbr{font-family:var(--fh);font-size:22px;font-weight:800;width:32px;text-align:center;flex-shrink:0}
+.gold{color:#ffd700}.silver{color:#b8b8c8}.bronze{color:#cd7f32}.other{color:var(--muted)}
+.av{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:17px;font-weight:800;flex-shrink:0}
+.lbyou{border-color:var(--accent)!important;background:rgba(32,211,194,.04)!important}
+.gilded,.fc.gilded,.lbi.gilded,.sec .fc.gilded{border:1px solid rgba(255,215,0,.55)!important;border-radius:var(--r)!important;padding:12px!important;margin-bottom:8px!important;background:linear-gradient(135deg,rgba(255,215,0,.10),rgba(255,215,0,.02) 60%)!important;box-shadow:0 0 0 1px rgba(255,215,0,.25),0 0 16px -2px rgba(255,215,0,.45)!important}
+.fc{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.qc{background:var(--bg3);border:1px solid rgba(32,211,194,.25);border-radius:var(--r);padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+
+/* ONBOARDING */
+.ob-wrap{position:fixed;inset:0;bottom:var(--fixedBottom);background:var(--bg);z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;text-align:center}
+.ob-logo{font-family:var(--fh);font-size:64px;font-weight:900;color:var(--accent);margin-bottom:8px;letter-spacing:2px}
+.ob-sub{font-size:16px;color:var(--text2);margin-bottom:40px}
+.ob-step{display:none}.ob-step.active{display:block;width:100%;max-width:380px}
+
+/* TOAST */
+.tc{position:fixed;top:calc(var(--sat) + 14px);left:50%;transform:translateX(-50%);z-index:999;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;width:90%;max-width:320px}
+.toast{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r);padding:10px 16px;font-size:13px;font-weight:600;opacity:0;transform:translateY(-16px);transition:all .3s;text-align:center;width:100%}
+.toast.show{opacity:1;transform:none}
+.toast.ok{border-color:rgba(77,255,145,.4);color:var(--green)}
+.toast.pr{border-color:rgba(32,211,194,.4);color:var(--accent);background:rgba(32,211,194,.05)}
+.toast.err{border-color:rgba(255,77,77,.4);color:var(--red)}
+
+/* MISC */
+.sep{height:1px;background:var(--border);margin:14px 0}
+.es{text-align:center;padding:44px 20px;color:var(--muted)}
+.es h3{font-family:var(--fh);font-size:22px;font-weight:700;color:var(--text2);margin-bottom:6px}
+.fg{margin-bottom:14px}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fr.one{grid-template-columns:minmax(0,220px);justify-content:center}   /* single-button confirm (Got it): centered at the bottom, Mr. Roni 2026-09-25 */
+.sw{position:relative;margin-bottom:14px}
+.sw input{padding-left:36px}
+.sw-ic{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:15px;pointer-events:none}
+.pw{position:relative}
+.pw input{padding-right:40px}
+.pw-tog{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:flex;align-items:center;justify-content:center;color:var(--muted);background:none;border:none;padding:0;cursor:pointer}
+.pw-tog:active{color:var(--text2)}
+.chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin-bottom:14px;padding-bottom:2px;-ms-overflow-style:none;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.cdrag{touch-action:none;cursor:grab;color:var(--muted);padding:6px 4px;display:flex;align-items:center;-webkit-user-select:none;user-select:none}
+.chip{padding:6px 13px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:11px;font-weight:600;cursor:pointer;font-family:var(--fb);transition:all .2s;white-space:nowrap;flex-shrink:0;-webkit-appearance:none}
+.chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+/* selected picker chip: pinned first, check + clear mark, heavier weight and a ring so it reads as the active filter */
+.chip.sel{display:inline-flex;align-items:center;gap:5px;font-weight:800;padding:6px 10px 6px 9px;margin:4px 2px 4px 4px;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent)}
+.chip.sel .chip-x{opacity:.7;margin-left:1px}
+.cur-card{position:relative;flex:0 0 auto;width:200px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);padding:14px;white-space:normal}
+.spin{display:inline-block;width:20px;height:20px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.invite-code{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:16px;text-align:center;margin-bottom:14px}
+.code-display{font-family:var(--fh);font-size:32px;font-weight:900;color:var(--accent);letter-spacing:6px;margin:8px 0}
+.unit-tog{display:flex;background:var(--bg4);border-radius:8px;padding:3px;gap:3px;margin-bottom:16px}
+.unit-tog button{flex:1;padding:7px;border:none;border-radius:6px;background:transparent;color:var(--muted);font-family:var(--fb);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s}
+.unit-tog button.active{background:var(--accent);color:var(--on-accent)}
+
+/* Profile modal tabs (2026-09-29, his pick "folder A"): the active tab rises into the card that
+   holds its fields; the other tab sits behind, blended into the modal so it doesn't look cut off. */
+.ptabs-panel>#profTab-main>:last-child,.ptabs-panel>#profTab-body>:last-child{margin-bottom:14px}
+.ptabs-after{margin-top:22px}
+.ptabs .ptabs-tog{background:none;padding:0;gap:6px;margin:0;align-items:flex-end;position:relative;z-index:1}
+.ptabs .ptabs-tog button{border-radius:14px 14px 0 0;padding:11px 7px 10px;background:var(--bg2);color:var(--muted);border:1px solid transparent;border-bottom:none;margin-top:9px;opacity:.55}
+.ptabs .ptabs-tog button.active{background:#0d0d12;color:var(--text);border-color:var(--border2);margin-top:0;padding-top:14px;margin-bottom:-1px;padding-bottom:11px;opacity:1;box-shadow:inset 0 3px 0 var(--accent)}
+.ptabs .ptabs-panel{background:#0d0d12;border:1px solid var(--border2);border-radius:18px;padding:18px}
+.ptabs[data-tab=main] .ptabs-panel{border-top-left-radius:0}
+.ptabs[data-tab=body] .ptabs-panel{border-top-right-radius:0}
+:root[data-jacked] .ptabs :is(.ptabs-panel,.ptabs-tog button.active){border-color:rgba(255,215,0,.5)}
+.prog{height:12px;background:var(--bg4);border-radius:6px;position:relative;overflow:hidden;margin:12px 0 4px}
+.prog-fill{height:12px;border-radius:6px;transition:width .8s ease}
+/* Add-exercise picker: fixed-height sheet, search pinned at top, list scrolls,
+   action bar at the bottom so the keyboard OVERLAYS it instead of pushing it up. */
+.ae-md{display:flex;flex-direction:column;height:calc(var(--ah)*.9);max-height:calc(var(--ah)*.9);padding:0 20px;overflow:hidden}
+.ae-top{flex-shrink:0;padding-top:6px}
+/* padding-bottom nav-aware since 2026-10-23 (5th nav-buffer attempt): #aeModal's own `.md`
+   class gets overridden by `.ae-md{padding:0 20px;overflow:hidden}` (later in source order),
+   so .ae-list -- not the shared .md rule -- is this sheet's real bottom reserve; the audit
+   measured the last exercise row landing under the nav's reserved zone with the old flat 10px. */
+.ae-list{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(10px + var(--navClear))}
+.ae-grp{font-family:var(--fh);font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);padding:10px 2px 6px;position:sticky;top:0;z-index:3;background:var(--bg2);box-shadow:0 4px 6px -4px var(--bg2)}
+/* Picker confirm bar (Grant Berry, 2026-11-11: "add button is hidden behind the routine/home tabs"):
+   the bar used to sit flush at the screen bottom, i.e. inside the fixed nav's footprint, and the
+   nav can paint over a sheet on a real iPhone. The bar now ends ABOVE the nav's zone (62px + navB),
+   matching every other sheet's bottom reserve; the sheet's own background fills the strip below it. */
+.ms-bar{flex-shrink:0;position:relative;z-index:5;background:var(--bg2);border-top:1px solid var(--border2);padding:12px 16px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 -20px calc(var(--navTop))}
+/* bar showing: it already clears the nav, so the list only needs a small tail */
+.ae-md.has-bar .ae-list{padding-bottom:10px}
+/* While typing, hide fixed bottom chrome so the keyboard overlays it cleanly. */
+body.kb nav,body.kb .install-banner,body.kb #resumeBar{display:none!important}
+/* Persistent return-to-workout bar, sits just above the bottom nav. */
+#resumeBar{display:none;position:fixed;left:12px;right:12px;border-radius:16px;bottom:calc(var(--navTop) + 8px - var(--standaloneGap));z-index:96;background:var(--accent);color:var(--on-accent);font-family:var(--fb);font-weight:700;font-size:14px;text-align:center;padding:11px 16px;cursor:pointer;box-shadow:0 -4px 16px rgba(0,0,0,.35)}
+#resumeBar.show{display:block}
+/* Compact rest-timer bar, above the bottom nav. */
+#restBar{display:none;position:fixed;left:12px;right:12px;border-radius:16px;bottom:calc(var(--navTop) + 8px - var(--standaloneGap));z-index:97;background:var(--bg2);border:1px solid var(--border2);padding:8px 14px;align-items:center;justify-content:center;gap:12px;box-shadow:0 -4px 16px rgba(0,0,0,.4)}
+#restBar.show{display:flex}
+body.kb #restBar{display:none!important}
+/* When the rest bar is showing, lift the return-to-workout bar above it. */
+body.resting #resumeBar{bottom:calc(var(--navTop) + 56px);z-index:98}
+/* No visible scrollbar anywhere (Mr. Roni, 2026-09-25): a styled ::-webkit-scrollbar makes iOS draw a permanent scroll bar on every popup, even when nothing scrolls. Content still scrolls by touch. */
+*{scrollbar-width:none}
+::-webkit-scrollbar{display:none;width:0;height:0}
+
+/* install banner */
+.install-banner{position:fixed;bottom:calc(var(--navTop) + 18px - var(--standaloneGap));left:16px;right:16px;background:var(--bg2);border:1px solid rgba(32,211,194,.3);border-radius:var(--rl);padding:14px 16px;z-index:99;display:flex;align-items:center;gap:12px;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+.install-banner.hidden{display:none}
+
+/* ===== Visual revamp (v0.14): periwinkle accent + depth ===== */
+/* Soft periwinkle glow washing down from the top of the canvas. */
+/* v1.8.21: flat black canvas (no gradient). Sticky header has a fixed height so the sticky
+   search/chips row sits exactly under it (was hardcoded 62px vs a taller header -> search clipped). */
+html,body{background:#000}
+body{background-image:none}
+.ph{height:calc(var(--sat) + 62px);box-sizing:border-box;padding:var(--sat) 0 0;margin-bottom:0;background:#000}
+.page>.ph:not(:has(+.sticky-sub)){margin-bottom:12px}   /* 12px under every page header, even when the first block is hidden (Home's recap card) */
+.sticky-sub{background:#000;padding-top:4px}
+/* Lift the main surfaces off the canvas with a soft shadow. */
+.cur-x{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;border:1px solid var(--border2);background:var(--bg3);color:var(--muted);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.cur-x:active{color:var(--text);background:var(--border2)}
+.cur-restore{font-family:inherit;display:block;margin:10px auto 0;background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;padding:6px;cursor:pointer}
+.card,.rc,.eb,.metric-card,.cw,.cur-card{box-shadow:var(--shadow)}
+/* Primary buttons get a subtle vertical gradient + accent glow. */
+.ba,.rsb{background:linear-gradient(180deg,var(--accent-bright),var(--accent));box-shadow:0 8px 20px -8px rgba(32,211,194,.65)}
+.ba:active,.rsb:active{box-shadow:none}
+/* Stat tiles get a gentle inner gradient so they read as objects, not flat boxes. */
+.sc,.wstats{background:linear-gradient(165deg,var(--bg3),var(--bg2))}
+/* Floating capsule bottom nav, frosted glass (Mr. Roni 2026-09-20), sitting low above the home line. */
+nav{background:rgba(8,8,12,.78);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 30px -8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
+.nb.active svg{filter:drop-shadow(0 0 9px rgba(32,211,194,.7))}
+.frdot{display:inline-block;min-width:16px;height:16px;line-height:16px;padding:0 4px;margin-left:4px;border-radius:8px;background:#ff453a;color:#fff;font-size:10px;font-weight:800;text-align:center;vertical-align:1px}
+.nb.has-req::after{content:"";position:absolute;top:5px;left:calc(50% + 6px);width:8px;height:8px;border-radius:50%;background:#ff453a;box-shadow:0 0 0 2px var(--bg,#0b0b10)}
+/* Sliding selected-tab pill: a soft teal tint on the glass that glides to the tapped tab. */
+.nb{position:relative;z-index:1}
+#navInd{position:absolute;left:0;top:0;border-radius:24px;background:rgba(32,211,194,.16);box-shadow:inset 0 0 0 1px rgba(32,211,194,.28);pointer-events:none;opacity:0;
+  transition:transform .38s cubic-bezier(.3,.8,.25,1),width .38s cubic-bezier(.3,.8,.25,1),opacity .2s}
+#navInd.snap{transition:none}
+.page.active{animation:pageIn .22s ease-out}
+@keyframes pageIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#navInd{transition:opacity .2s}.page.active{animation:none}}
+/* Accent glow on the page title's coloured word + big timer/stat numbers. */
+.pt span,.td{text-shadow:0 0 24px rgba(32,211,194,.5)}
+.sv,.ebn{text-shadow:0 0 18px rgba(32,211,194,.35)}
+/* Slightly stronger focus ring for inputs in the new accent. */
+input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(32,211,194,.18)}
+/* Portrait-only. The manifest's "orientation":"portrait" only binds the INSTALLED
+   Android PWA; in a browser tab it's ignored, and iOS honours neither that nor
+   screen.orientation.lock(). So on a phone-sized screen in landscape we FAKE the lock:
+   the whole app frame (body) is counter-rotated 90deg so the UI stays upright relative to
+   the phone body while the screen itself turns (see the html[data-rot] rules below; the
+   head script sets data-rot to the device angle, 90 or 270). If the angle is unknown, or
+   the device's natural orientation is landscape (tablet/desktop window, angle 0), data-rot
+   is unset and we fall back to hiding the app behind a rotate prompt. max-height:600px keeps
+   desktop/tablet landscape usable. Runtime screen.orientation.lock() is also attempted.
+   Everything else lives under #jkRoot: it is the one scroll container in portrait now too
+   (2026-10-12 -- see the html,body comment above), filling the fixed/non-scrolling body via
+   inset:0, so position:fixed layers inside it (modals, toasts, sheets) stay outside the
+   scrolling layer and resolve against the real viewport; in the rotated frame it becomes the
+   scroller inside the transformed body instead, so those same fixed layers resolve against the
+   transformed body and rotate with it without scrolling. nav (2026-10-21) is a sibling of
+   #jkRoot, not inside it (iOS WebKit can detach a position:fixed descendant of a scrolling
+   ancestor) -- it resolves against the real viewport in portrait, and against the transformed
+   body in the rotated frame, the same as before, since #jkRoot itself has no transform. */
+#rotateGuard{display:none}
+#jkRoot{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:none;-webkit-overflow-scrolling:touch}
+/* min-width guard: with interactive-widget=resizes-content, the on-screen keyboard
+   shrinks the LAYOUT viewport, and CSS `orientation` is derived from the viewport —
+   not the device. A keyboard-shrunk portrait viewport reads as landscape and used to
+   trip this guard, display:none-ing the focused input out from under the IME (keyboard
+   flashed up, then vanished, on every field in the app). Real phone landscape puts the
+   long edge on the x-axis (~780px), so min-width keeps the guard working there while
+   a keyboard-shrunk portrait viewport (~360px wide) can never match. The same media
+   query is mirrored in JS as _LOCK_MQ (drag-to-reorder) — keep them in sync. */
+@media (orientation:landscape) and (max-height:600px) and (min-width:480px){
+  html:not([data-rot]) #jkRoot>*:not(#rotateGuard):not(.tc){display:none!important}
+  html:not([data-rot]) body>nav{display:none!important}
+  html:not([data-rot]) #rotateGuard{display:flex;position:fixed;inset:0;bottom:var(--fixedBottom);z-index:9998;background:var(--bg);
+    flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    gap:16px;padding:32px;color:var(--text)}
+  #rotateGuard .rg-ic{font-size:52px;animation:rgspin 2.4s ease-in-out infinite}
+  #rotateGuard .rg-t{font-family:var(--fh);font-size:22px;font-weight:800}
+  #rotateGuard .rg-s{font-size:14px;color:var(--muted);max-width:280px}
+  /* Fake portrait lock. Frame is (short edge) x (long edge) — width:100vh x height:100vw —
+     rotated about its top-left corner and slid back on screen. data-rot 90 = device turned
+     counter-clockwise (window.orientation 90, phone top on the screen's left): rotate -90deg.
+     data-rot 270 = turned clockwise (phone top on the right): rotate +90deg. */
+  html[data-rot]{--ah:100vw;--aw:calc(100vh + var(--standaloneGap))}
+  html[data-rot] body{position:fixed;top:0;left:0;width:var(--aw);height:var(--ah);overflow:hidden;padding:0;
+    transform-origin:0 0;touch-action:pan-x pan-y}
+  html[data-rot="90"]{--sat:env(safe-area-inset-left);--sab:env(safe-area-inset-right)}
+  html[data-rot="90"] body{transform:translateY(var(--aw)) rotate(-90deg)}
+  html[data-rot="270"]{--sat:env(safe-area-inset-right);--sab:env(safe-area-inset-left)}
+  html[data-rot="270"] body{transform:translateX(var(--ah)) rotate(90deg)}
+  /* overflow:auto, not overflow-x:hidden — Chromium refuses touch-scroll on a rotated scroller whose x-axis is
+     hidden (it tests the finger's screen direction against the scroller's local axes). Nothing overflows sideways. */
+  html[data-rot] #jkRoot{display:block;position:absolute;inset:0;overflow:auto;overscroll-behavior:none}
+  /* #rotateGuard stays hidden (base rule); it is only the no-lock fallback. */
+}
+@supports (height:100dvh){@media (orientation:landscape) and (max-height:600px) and (min-width:480px){html[data-rot]{--aw:calc(100dvh + var(--standaloneGap))}}}
+@keyframes rgspin{0%,60%,100%{transform:rotate(0)}30%{transform:rotate(-90deg)}}
+
+/* ===== Hybrid layout (2026-09-21 test): big titles, one soft card per section, dark stat wells, hairline rows ===== */
+.sec,.metric-card,.cw{background:linear-gradient(180deg,#1a1a21,#131318);border:0;border-radius:20px;padding:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 30px -14px rgba(0,0,0,.8);margin:0 0 22px}
+.sub-t{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:2px 0 6px}
+.blk-t{font-family:var(--fh);font-size:24px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--text);line-height:1;margin:0 0 var(--title-gap,16px);padding:0;border:0}
+/* Type and spacing rulebook (artifacts/jacked-type-and-spacing-rules.md, Home is the standard): ONE block-title class (.blk-t),
+   one title row (.blk-head), 22px between any two blocks (margin on the block, never also a container gap). */
+.blk-t:not(:first-child){margin-top:22px}
+.blk-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:24px;margin-bottom:var(--title-gap,16px)}
+.blk-head>.blk-t{margin:0}
+.blk-head>:not(.blk-t){margin-top:-12px;margin-bottom:-12px}   /* actions up to 48px tall (44px tap targets) keep the row at title height */
+.blk-head+*{margin-top:0!important}
+.rsec+.rsec{margin-top:22px}
+/* Routine section headers (sectionBlockHtml(), My routines list) are one scale down from the
+   shared .blk-t (24px -- see the rulebook comment above; Home/Metrics/etc. must stay untouched)
+   with a thin rule under the row. Scoped to .rsec so no other .blk-t is affected. Size matches
+   .rosec-name (~5147), the same section label's look in the Reorder modal. */
+.rsec .blk-head{border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:0}
+/* the header's own rule is the only line above the first routine: no second top rule, no gap band */
+.rsec>.blk-head+.rc,.sec .rsec>.blk-head+.rc{border-top:0}
+.rsec .blk-head>.blk-t{font-size:13px;font-weight:700;letter-spacing:.4px}
+.blk-t[contenteditable]{cursor:text;outline:none;border-bottom:1px dashed transparent}
+.blk-t[contenteditable]:focus{border-bottom-color:var(--border)}
+.rsec>.blk-head{cursor:pointer}
+.blk-chev{display:inline-flex;flex-shrink:0;color:var(--muted);transition:transform .16s ease}
+.rsec.collapsed>.blk-head .blk-chev{transform:rotate(-90deg)}
+:is(.sec,.metric-card,.cw)>:last-child{margin-bottom:0!important}   /* the card's own 18px padding is the bottom space */
+.blk-act{display:inline-flex;align-items:center;gap:4px;font-family:var(--fb);font-size:11px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);cursor:pointer;padding:4px 0 4px 8px}
+.sec .stats-g,.sec .stats-g2{margin-bottom:0}
+.sc{background:#0d0d11;border:0;border-radius:14px;text-align:left;padding:12px 12px}
+.sec .wli,.sec .eli,.sec .rc,.sec .fc{background:none;border:0;border-top:1px solid #23232b;border-radius:0;padding:12px 0;margin:0;box-shadow:none}
+.sec .wli:first-child,.sec .eli:first-child,.sec .rc:first-child,.sec .fc:first-child{border-top:0}
+#exLoadState{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap}
+html,body{height:100%;margin:0}
+body{overflow:hidden;position:fixed;inset:0}
+.mo{bottom:0;display:flex}
+.md{max-height:92vh;padding-bottom:36px}
+.fill{position:fixed;inset:0;padding:60px 20px;color:var(--muted)}
+.fill .pt2{font-family:var(--fh);font-size:40px;font-weight:900;color:var(--text)}
+.fill .btn{width:100%;margin-top:16px;background:var(--accent);color:var(--on-accent);font-size:16px;padding:14px}
+.dm-tag{position:fixed;top:10px;left:0;right:0;text-align:center;font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:var(--text2);z-index:300;pointer-events:none}
+.cnt{opacity:.6;margin-left:4px;font-weight:600}
+.chips{margin:0 -20px 14px;padding:0 20px 2px}
+.chip{padding:8px 14px;font-size:12px}
+.gg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.gt{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rl);padding:16px 14px;cursor:pointer;text-align:left;color:var(--text);font-family:var(--fb);transition:transform .12s,border-color .2s}
+.gt:active{transform:scale(.96);border-color:var(--accent)}
+.gt svg{width:30px;height:30px;color:var(--accent);display:block;margin-bottom:10px}
+.gt .gn{font-family:var(--fh);font-size:22px;font-weight:800;line-height:1}
+.gt .gc{font-size:11px;color:var(--muted);margin-top:3px}
+.gt.all{grid-column:1/3;display:flex;align-items:center;gap:12px}
+.gt.all svg{margin:0;width:24px;height:24px}
+.back{display:inline-flex;align-items:center;gap:6px;background:none;border:none;color:var(--accent);font-family:var(--fb);font-weight:600;font-size:13px;padding:2px 0 12px;cursor:pointer}
+.empty{color:var(--muted);font-size:13px;padding:14px 0;text-align:center}
+.dmt{position:fixed;left:16px;right:16px;bottom:24px;background:var(--bg4);border:1px solid var(--border2);border-radius:14px;padding:12px 14px;font-size:13px;z-index:400;opacity:0;transform:translateY(10px);transition:all .2s;pointer-events:none;text-align:center}
+.dmt.on{opacity:1;transform:none}
+</style></head><body>
+<div class="fill"><div class="pt2">JACKED.</div><div>Today</div><button class="btn">Start Workout</button></div>
+<div class="dm-tag">Mockup - Demo A - muscle chips</div>
+<div class="mo" id="qs"><div class="md"><div class="drag-handle"></div>
+<div class="mh"><div class="mt">Start Workout</div><button class="cb"><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' aria-hidden='true'><path d='M6 6l12 12M18 6L6 18'/></svg></button></div>
+<button class="btn bg wf" onclick="toast('Would start an empty workout')"><svg viewBox='0 0 24 24' width='14' height='14' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px'><path d='M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11'/></svg> Empty Workout</button>
+<div class="sep"></div>
+<div class="blk-t">Choose Routine</div>
+<div class="chips" id="chips"></div>
+<div id="list"></div>
+</div></div><div class="dmt" id="toast"></div>
+<script>
+const R=[{"n": "StrongLifts A", "e": ["Barbell Squat", "Bench Press", "Barbell Row"], "g": ["Legs", "Chest", "Back"]}, {"n": "StrongLifts B", "e": ["Barbell Squat", "Overhead Press", "Deadlift"], "g": ["Legs", "Shoulders", "Back"]}, {"n": "Push", "e": ["Bench Press", "Overhead Press", "Incline Dumbbell Press", "Triceps Pushdown", "Lateral Raise"], "g": ["Chest", "Shoulders", "Arms"]}, {"n": "Pull", "e": ["Deadlift", "Pullup", "Barbell Row", "Face Pull", "Barbell Curl"], "g": ["Back", "Arms"]}, {"n": "Legs", "e": ["Barbell Squat", "Romanian Deadlift", "Leg Press", "Leg Curl", "Calf Raise"], "g": ["Legs"]}, {"n": "Upper", "e": ["Bench Press", "Barbell Row", "Overhead Press", "Pullup", "Barbell Curl"], "g": ["Chest", "Back", "Shoulders", "Arms"]}, {"n": "Lower", "e": ["Barbell Squat", "Romanian Deadlift", "Leg Press", "Calf Raise", "Leg Raise"], "g": ["Legs", "Core"]}, {"n": "Starting Strength A", "e": ["Barbell Squat", "Bench Press", "Deadlift"], "g": ["Legs", "Chest", "Back"]}, {"n": "Starting Strength B", "e": ["Barbell Squat", "Overhead Press", "Power Clean"], "g": ["Legs", "Shoulders", "Back"]}];const G=["Chest", "Back", "Shoulders", "Arms", "Legs", "Core"];const IC={"Chest": "<path d='M3 8c3-2 6-2 9 0c3-2 6-2 9 0v4c-3 3-6 3-9 1c-3 2-6 2-9-1z'/><path d='M12 8v5'/>", "Back": "<path d='M5 4l7 3l7-3l-1 9l-6 7l-6-7z'/><path d='M12 7v13'/>", "Shoulders": "<path d='M3 12a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5'/><path d='M3 12v7M21 12v7'/><path d='M9 7v-2h6v2'/>", "Arms": "<path d='M5 18l5-5l3 1l5-6'/><path d='M16 5l3 1l-1 3'/><path d='M4 19l2 2'/>", "Legs": "<path d='M9 3h6l1 8l-2 10h-3l-1-8l-1 8h-3z'/>", "Core": "<rect x='7' y='4' width='10' height='16' rx='3'/><path d='M7 9h10M7 14h10M12 4v16'/>"};
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');clearTimeout(window._t);window._t=setTimeout(()=>e.classList.remove('on'),1600)}
+function card(r){return `<div class="rc" style="cursor:pointer;margin-bottom:8px" onclick="toast('Would start: '+this.dataset.n)" data-n="${r.n}">
+<div class="rn" style="font-size:19px">${r.n}</div>
+<div style="font-size:11px;color:var(--muted);margin-top:2px">${r.g.join(' / ')}</div>
+<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px">${r.e.slice(0,4).map(e=>`<span class="badge bm">${e}</span>`).join('')}${r.e.length>4?`<span class="badge bm">+${r.e.length-4}</span>`:''}</div></div>`}
+const cnt=g=>R.filter(r=>r.g.includes(g)).length;
+let sel='All';
+function draw(){const gs=['All',...G];
+document.getElementById('chips').innerHTML=gs.map(g=>`<button class="chip ${g===sel?'on':''}" onclick="sel='${g}';draw()">${g}<span class="cnt">${g==='All'?R.length:cnt(g)}</span></button>`).join('');
+const l=R.filter(r=>sel==='All'||r.g.includes(sel));
+document.getElementById('list').innerHTML=l.map(card).join('')||'<div class="empty">No routines for this muscle group yet.</div>'}
+draw();
+</script></body></html>

@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#0a0a0b">
+<meta name="theme-color" content="#0c0c10">
 <script>try{if(localStorage.getItem('jkui_gold')==='1')document.documentElement.setAttribute('data-jacked','')}catch(e){}</script>
+<script src="flag-shake.js" data-project="jacked" defer></script>
 <script>
 /* data-rot = the device's physical landscape angle (90 or 270) when it is a portrait-natural device
    turned sideways; unset otherwise. CSS uses it to counter-rotate the app (fake portrait lock).
@@ -45,7 +46,9 @@ if(navigator.standalone!==true&&!mm('(display-mode: standalone)')&&!mm('(display
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Jacked">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=2">
 <title>Jacked — Workout Tracker</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <!-- Supabase client (used only if SUPABASE_URL/KEY are filled in below; degrades to local).
@@ -56,7 +59,7 @@ if(navigator.standalone!==true&&!mm('(display-mode: standalone)')&&!mm('(display
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous"></script>
 <style>
 :root{--title-gap:16px;
-  --wk:#0a0a0b;--bg:#000;--bg2:#16161c;--bg3:#1e1e26;--bg4:#292932;
+  --bg:#000;--bg2:#16161c;--bg3:#1e1e26;--bg4:#292932;
   --border:#26262f;--border2:#363642;
   --accent:#20d3c2;--accent2:#14a99b;--accent-bright:#5ce9da;--on-accent:#04140a;
   --red:#ff5d6c;--green:#3ddc97;--blue:#5aa9ff;--orange:#ff9f4d;--purple:#b07cff;
@@ -100,11 +103,16 @@ body{background:var(--bg);color:var(--text);font-family:var(--fb);touch-action:p
    --navH = nav height, --navTop = distance from screen bottom to the nav's top edge. Anything bottom-pinned,
    or any sheet/overlay padding, must use --navTop (or --navTop + gap), never a literal 62px/70px/80px. */
 html{--navB:max(8px,calc(var(--sab) - 14px));--navH:62px;--navTop:calc(var(--navH) + var(--navB))}
+/* ONE shared bottom inset (Mr. Roni 2026-11-18, Monthly Recaps' last rows under the nav AND the Return-to-workout bar):
+   --navClear = nav capsule (--navTop) + the resume bar's extra height while a workout is open (--resumeX, set by
+   body.resumeOn from updateResumeBar). Every scroll container's bottom padding uses --navClear, never --navTop alone. */
+html,body{--resumeX:0px;--navClear:calc(var(--navTop) + var(--resumeX))}
+body.resumeOn{--resumeX:56px}
 nav{position:fixed;left:12px;right:12px;bottom:calc(var(--navB) - var(--standaloneGap));background:var(--bg2);border:1px solid var(--border);border-radius:30px;display:flex;z-index:100;padding:5px}
 .nb{flex:1;padding:8px 2px 7px;border-radius:24px;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:var(--muted);font-family:var(--fb);font-size:9px;font-weight:600;cursor:pointer;transition:color .2s;letter-spacing:.3px;text-transform:uppercase;-webkit-appearance:none}
 .nb.active{color:var(--accent)}
 .nb svg{width:20px;height:20px;stroke-width:1.8}
-.page{display:none;min-height:var(--ah);padding:0 16px calc(114px + var(--navB))}
+.page{display:none;min-height:var(--ah);padding:0 16px calc(114px + var(--navB) + var(--resumeX))}
 .page.active{display:block}
 /* Sticky page header — tracks scroll and clears the iPhone status-bar/notch. */
 .ph{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:space-between;
@@ -118,7 +126,7 @@ nav{position:fixed;left:12px;right:12px;bottom:calc(var(--navB) - var(--standalo
 .ba{background:var(--accent);color:var(--on-accent)}.ba:active{background:var(--accent2);transform:scale(.97)}
 .bg{background:transparent;color:var(--text2);border:1px solid var(--border2)}.bg:active{background:var(--bg3)}
 .bd{background:rgba(255,77,77,.1);color:var(--red);border:1px solid rgba(255,77,77,.2)}
-.sm{padding:7px 14px;font-size:12px}.ic{padding:8px;border-radius:8px}
+.sm{padding:7px 14px;font-size:12px}.setbtns .btn{height:44px;box-sizing:border-box;transition:none;margin:0;line-height:1}.ic{padding:8px;border-radius:8px}
 .xs{padding:4px 9px;font-size:11px;border-radius:7px}.wf{width:100%}
 
 input,select,textarea{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--fb);font-size:15px;padding:11px 13px;width:100%;outline:none;transition:border-color .2s;-webkit-appearance:none;appearance:none}
@@ -151,7 +159,7 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
    reserve both. #recapFull/#gymYears measured clean in that run's modest SEED data -- both
    turned out to have the same unreserved padding here and needed their own fixes too, below
    (2026-10-23 exhaustive sweep, after worst-case/stress content exposed both). */
-#badgeFull{position:fixed;inset:0;bottom:var(--fixedBottom);z-index:720;background:var(--bg);display:none;flex-direction:column;overflow-y:auto;padding:calc(14px + var(--sat)) 22px calc(20px + var(--navTop));-webkit-overflow-scrolling:touch}
+#badgeFull{position:fixed;inset:0;bottom:var(--fixedBottom);z-index:720;background:var(--bg);display:none;flex-direction:column;overflow-y:auto;padding:calc(14px + var(--sat)) 22px calc(20px + var(--navClear));-webkit-overflow-scrolling:touch}
 #recapFull,#gymYears{position:fixed;inset:0;bottom:var(--fixedBottom);z-index:720;background:var(--bg);display:none;flex-direction:column;overflow-y:auto;padding:calc(14px + var(--sat)) 22px calc(20px + var(--sab));-webkit-overflow-scrolling:touch}
 #badgeFull.open,#recapFull.open,#gymYears.open{display:flex;animation:pageIn .2s ease-out}
 /* Gym years (2026-10-16, redesigned 2026-10-23 per voice memo): every day of a person's history, one square per
@@ -165,7 +173,7 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
    23-45px past the nav's reserved zone -- a years-into-use user would hit this for real. #gymYears
    is still the scroll container itself after the flat-grid redesign, so this padding still lives
    here regardless of the inner grid structure change. */
-#gymYears{padding-left:16px;padding-right:16px;padding-bottom:calc(20px + var(--navTop))}
+#gymYears{padding-left:16px;padding-right:16px;padding-bottom:calc(20px + var(--navClear))}
 .gy-year{margin:0 0 18px;text-align:left}
 .gy-yh{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 8px;padding-top:12px;border-top:1px solid var(--border)}
 .gy-yh b{font-family:var(--fh);font-size:22px;font-weight:800}
@@ -218,7 +226,7 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
    WebKit measurement (tests/e2e/nav-buffer-audit.mjs, "Monthly recap") found the Share button
    60px past the nav's reserved zone (negative = hidden under it) on every phone/orientation
    tested. Matches the established 62px nav height + navB pattern used everywhere else. */
-#recapFull{overflow-y:auto;padding-top:calc(10px + var(--sat));padding-bottom:calc(10px + var(--navTop))}
+#recapFull{overflow-y:auto;padding-top:calc(10px + var(--sat));padding-bottom:calc(10px + var(--navClear))}
 #recapFull .bf-foot{display:flex;justify-content:center}#recapShareBtn{width:min(100%,280px)}
 #recapFull .bf-x{top:calc(8px + var(--sat))}
 .bgrp{font-size:10px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);opacity:.6;margin:12px 0 0}
@@ -352,35 +360,45 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 .esr.selected .esr-check{background:var(--accent);border-color:var(--accent)}
 
 /* ACTIVE WORKOUT */
-.ab{position:fixed;top:0;left:0;right:0;background:var(--wk);border-bottom:1px solid var(--border2);padding:calc(10px + var(--sat)) 16px 10px;z-index:90;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ab{position:fixed;top:0;left:0;right:0;background:rgba(10,10,11,.96);border-bottom:1px solid var(--border2);padding:calc(10px + var(--sat)) 16px 10px;z-index:90;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .td{font-family:var(--fh);font-size:32px;font-weight:900;color:var(--accent);letter-spacing:2px;line-height:1}
 .ws{padding-top:calc(76px + var(--sat))}
-.wstats{display:flex;align-items:center;justify-content:center;gap:22px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:12px;margin-bottom:14px;text-align:center}
+.wstats{display:flex;align-items:center;justify-content:center;gap:0;background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:12px;margin-bottom:14px;text-align:center}
 /* Mini stat bar, just below the fixed .ab header -- shown only once the big .wstats tile has
    scrolled out of view (Mr. Roni, 2026-10-05 9:46pm: lost sight of weight/sets once scrolled
    into the exercise list). Low-profile on purpose -- a thin line, not a second big tile. */
-.wmini{position:fixed;top:calc(76px + var(--sat));left:0;right:0;z-index:89;background:var(--wk);border-bottom:1px solid var(--border2);border-radius:0;padding:7px 16px 8px;display:flex;align-items:center;justify-content:center;gap:14px;font-size:12px;color:var(--muted);opacity:0;transform:translateY(-100%);pointer-events:none;transition:opacity .15s,transform .15s;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.wmini{position:fixed;top:calc(76px + var(--sat));left:0;right:0;z-index:89;background:rgba(10,10,11,.96);border-bottom:1px solid var(--border2);border-radius:0;padding:7px 16px 8px;display:flex;align-items:center;justify-content:center;gap:14px;font-size:12px;color:var(--muted);opacity:0;transform:translateY(-100%);pointer-events:none;transition:opacity .15s,transform .15s;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 /* Attached strip (Mr. Roni, 2026-12-01, mockup A): flush under .ab, same fill, no card. The header's own bottom hairline drops while the strip is out so the two read as one block with a single line underneath. */
 body.wmini-on .ab{border-bottom-color:transparent}
 .wmini.show{opacity:1;transform:translateY(0)}
+.wstats>div:not(.wstats-d){flex:1 1 0;display:flex;flex-direction:column;align-items:center}
+.wstats-d{width:1px;align-self:stretch;background:var(--border)}
+.wpc{width:40px;height:31px;border-radius:16px;border:1px solid var(--border2);background:var(--bg3,rgba(255,255,255,.04));color:var(--text);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.wpc svg{width:17px;height:17px}
+.wpc.sm{width:34px;height:24px}.wpc.sm svg{width:14px;height:14px}
+.wmini>span{flex:1 1 0;display:flex;justify-content:center;align-items:center;gap:3px}
+.wmini>i{width:1px;height:12px;background:var(--border)}
+.wmini.show .wpc{pointer-events:auto}
 .wmini b{color:var(--accent);font-weight:800;font-size:12px}
 .wstats-v{font-family:var(--fh);font-size:24px;font-weight:800;color:var(--accent);line-height:1}
 .wstats-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
-.eb{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:14px;margin-bottom:12px}
+.eb{position:relative;background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:14px;margin-bottom:12px}
+.eb.ss-up::before,.eb.ss-dn::after{content:'';position:absolute;left:14px;right:14px;height:3px;border-radius:2px;background:var(--accent)}
+.eb.ss-up::before{top:-1px}.eb.ss-dn::after{bottom:-1px}
+.ss-chain{position:absolute;left:50%;top:-20px;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;background:var(--bg);border:1.5px solid var(--accent);display:flex;align-items:center;justify-content:center;z-index:2;padding:0;cursor:pointer}
+.ss-chain.off{border-color:var(--border2);opacity:.45;width:22px;height:22px;top:-18px}
 .ebh{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
 .ebi{width:58px;height:58px;border-radius:9px;object-fit:cover;background:var(--bg4);flex-shrink:0}
 .ebp{width:58px;height:58px;border-radius:9px;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
 .ebn{font-family:var(--fh);font-size:20px;font-weight:800;color:var(--accent);line-height:1.1}
 .shr{display:grid;grid-template-columns:28px 1fr 1fr 1fr 36px;gap:5px;margin-bottom:4px;padding:0 2px}
 .shr span{font-size:9px;color:var(--muted);text-align:center;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
-.setbtns{display:flex;align-items:stretch;gap:8px;margin-top:8px;height:44px}
-.setbtns .btn{flex:1 1 0;height:44px;min-height:44px;margin:0;box-sizing:border-box;transition:opacity .22s cubic-bezier(.42,0,.58,1),background .18s,border-color .18s}   /* never layout properties, so neither button can animate on its own */
-.setbtns .btn.dim{opacity:.35}
 .sr{display:grid;grid-template-columns:28px 1fr 1fr 1fr 36px;gap:5px;align-items:center;padding:6px 2px;border-bottom:1px solid var(--border)}
 .sn{font-size:11px;color:var(--muted);text-align:center;font-weight:700}
 .si{background:var(--bg4);border:1px solid var(--border);border-radius:7px;color:var(--text);text-align:center;padding:8px 2px;font-size:14px;font-weight:600;font-family:var(--fb);min-width:0}
 .si:focus{border-color:var(--accent);outline:none}
-.si.sidone{color:var(--green);border-color:rgba(77,255,145,.45);background:rgba(77,255,145,.08)}
+.si.sidone::placeholder{color:var(--text);opacity:1}
+.si.sidone{color:var(--text);border-color:rgba(77,255,145,.45);background:rgba(77,255,145,.08)}
 .ex-note{background:var(--bg4);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:var(--fb);font-size:12px;padding:7px 9px;width:100%;margin:8px 0 4px;-webkit-appearance:none}
 .ex-note::placeholder{color:var(--muted)}
 .ro-row{display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:10px;margin-bottom:7px}
@@ -472,7 +490,7 @@ body.wmini-on .ab{border-bottom-color:transparent}
 /* selected picker chip: pinned first, check + clear mark, heavier weight and a ring so it reads as the active filter */
 .chip.sel{display:inline-flex;align-items:center;gap:5px;font-weight:800;padding:6px 10px 6px 9px;margin:4px 2px 4px 4px;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent)}
 .chip.sel .chip-x{opacity:.7;margin-left:1px}
-.cur-card{flex:0 0 auto;width:200px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);padding:14px;white-space:normal}
+.cur-card{position:relative;flex:0 0 auto;width:200px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);padding:14px;white-space:normal}
 .spin{display:inline-block;width:20px;height:20px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .invite-code{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:16px;text-align:center;margin-bottom:14px}
@@ -502,7 +520,7 @@ body.wmini-on .ab{border-bottom-color:transparent}
    class gets overridden by `.ae-md{padding:0 20px;overflow:hidden}` (later in source order),
    so .ae-list -- not the shared .md rule -- is this sheet's real bottom reserve; the audit
    measured the last exercise row landing under the nav's reserved zone with the old flat 10px. */
-.ae-list{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(10px + var(--navTop))}
+.ae-list{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(10px + var(--navClear))}
 .ae-grp{font-family:var(--fh);font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);padding:10px 2px 6px;position:sticky;top:0;z-index:3;background:var(--bg2);box-shadow:0 4px 6px -4px var(--bg2)}
 /* Picker confirm bar (Grant Berry, 2026-11-11: "add button is hidden behind the routine/home tabs"):
    the bar used to sit flush at the screen bottom, i.e. inside the fixed nav's footprint, and the
@@ -517,7 +535,7 @@ body.kb nav,body.kb .install-banner,body.kb #resumeBar{display:none!important}
 #resumeBar{display:none;position:fixed;left:12px;right:12px;border-radius:16px;bottom:calc(var(--navTop) + 8px - var(--standaloneGap));z-index:96;background:var(--accent);color:var(--on-accent);font-family:var(--fb);font-weight:700;font-size:14px;text-align:center;padding:11px 16px;cursor:pointer;box-shadow:0 -4px 16px rgba(0,0,0,.35)}
 #resumeBar.show{display:block}
 /* Compact rest-timer bar, above the bottom nav. */
-#restBar{display:none;position:fixed;left:12px;right:12px;border-radius:16px;bottom:calc(var(--navTop) + 8px - var(--standaloneGap));z-index:97;background:var(--wk);border:1px solid var(--border2);padding:8px 14px;align-items:center;justify-content:center;gap:12px;box-shadow:0 -4px 16px rgba(0,0,0,.4)}
+#restBar{display:none;position:fixed;left:12px;right:12px;border-radius:16px;bottom:calc(var(--navTop) + 8px - var(--standaloneGap));z-index:97;background:var(--bg2);border:1px solid var(--border2);padding:8px 14px;align-items:center;justify-content:center;gap:12px;box-shadow:0 -4px 16px rgba(0,0,0,.4)}
 #restBar.show{display:flex}
 body.kb #restBar{display:none!important}
 /* When the rest bar is showing, lift the return-to-workout bar above it. */
@@ -536,12 +554,13 @@ body.resting #resumeBar{bottom:calc(var(--navTop) + 56px);z-index:98}
    search/chips row sits exactly under it (was hardcoded 62px vs a taller header -> search clipped). */
 html,body{background:#000}
 body{background-image:none}
-/* Active workout: one colour for status strip, header, page and bottom area (iOS Theme.navBar) */
-html:has(#page-active.active),body:has(#page-active.active){background:var(--wk)}
 .ph{height:calc(var(--sat) + 62px);box-sizing:border-box;padding:var(--sat) 0 0;margin-bottom:0;background:#000}
 .page>.ph:not(:has(+.sticky-sub)){margin-bottom:12px}   /* 12px under every page header, even when the first block is hidden (Home's recap card) */
 .sticky-sub{background:#000;padding-top:4px}
 /* Lift the main surfaces off the canvas with a soft shadow. */
+.cur-x{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;border:1px solid var(--border2);background:var(--bg3);color:var(--muted);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.cur-x:active{color:var(--text);background:var(--border2)}
+.cur-restore{font-family:inherit;display:block;margin:10px auto 0;background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;padding:6px;cursor:pointer}
 .card,.rc,.eb,.metric-card,.cw,.cur-card{box-shadow:var(--shadow)}
 /* Primary buttons get a subtle vertical gradient + accent glow. */
 .ba,.rsb{background:linear-gradient(180deg,var(--accent-bright),var(--accent));box-shadow:0 8px 20px -8px rgba(32,211,194,.65)}
@@ -549,10 +568,10 @@ html:has(#page-active.active),body:has(#page-active.active){background:var(--wk)
 /* Stat tiles get a gentle inner gradient so they read as objects, not flat boxes. */
 .sc,.wstats{background:linear-gradient(165deg,var(--bg3),var(--bg2))}
 /* Floating capsule bottom nav, frosted glass (Mr. Roni 2026-09-20), sitting low above the home line. */
-nav{background:rgba(22,22,30,.62);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 30px -8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
+nav{background:rgba(8,8,12,.78);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 30px -8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
 .nb.active svg{filter:drop-shadow(0 0 9px rgba(32,211,194,.7))}
 .frdot{display:inline-block;min-width:16px;height:16px;line-height:16px;padding:0 4px;margin-left:4px;border-radius:8px;background:#ff453a;color:#fff;font-size:10px;font-weight:800;text-align:center;vertical-align:1px}
-.nb.has-req::after{content:attr(data-req);position:absolute;top:2px;left:calc(50% + 4px);min-width:16px;height:16px;line-height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#ff453a;color:#fff;font-size:10px;font-weight:800;text-align:center;box-shadow:0 0 0 2px var(--bg,#0b0b10)}
+.nb.has-req::after{content:"";position:absolute;top:5px;left:calc(50% + 6px);width:8px;height:8px;border-radius:50%;background:#ff453a;box-shadow:0 0 0 2px var(--bg,#0b0b10)}
 /* Sliding selected-tab pill: a soft teal tint on the glass that glides to the tapped tab. */
 .nb{position:relative;z-index:1}
 #navInd{position:absolute;left:0;top:0;border-radius:24px;background:rgba(32,211,194,.16);box-shadow:inset 0 0 0 1px rgba(32,211,194,.28);pointer-events:none;opacity:0;
@@ -638,7 +657,9 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
    shared .blk-t (24px -- see the rulebook comment above; Home/Metrics/etc. must stay untouched)
    with a thin rule under the row. Scoped to .rsec so no other .blk-t is affected. Size matches
    .rosec-name (~5147), the same section label's look in the Reorder modal. */
-.rsec .blk-head{border-bottom:1px solid var(--border);padding-bottom:8px}
+.rsec .blk-head{border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:0}
+/* the header's own rule is the only line above the first routine: no second top rule, no gap band */
+.rsec>.blk-head+.rc,.sec .rsec>.blk-head+.rc{border-top:0}
 .rsec .blk-head>.blk-t{font-size:13px;font-weight:700;letter-spacing:.4px}
 .blk-t[contenteditable]{cursor:text;outline:none;border-bottom:1px dashed transparent}
 .blk-t[contenteditable]:focus{border-bottom-color:var(--border)}
@@ -699,9 +720,34 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
     <div id="loginMsg" style="display:none;font-size:12px;color:var(--orange);margin-bottom:10px"></div>
     <button type="submit" class="btn ba wf">Log in &amp; load my data</button>
     </form>
+    <div style="font-size:13px;margin-top:12px"><button type="button" id="forgotLink" onclick="obShowReset()" style="background:none;border:none;padding:0;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer;font-size:13px">Forgot password?</button></div>
     <div style="font-size:11px;color:var(--muted);margin-top:10px">This replaces any data currently on this device.</div>
     <div style="font-size:13px;color:var(--muted);margin-top:18px">Don't have an account? <button type="button" onclick="obShowSignup()" style="background:none;border:none;padding:0;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer;font-size:13px">Sign up</button></div>
     <div style="font-size:12px;color:var(--muted);margin-top:10px"><button type="button" onclick="document.getElementById('importFile').click()" style="background:none;border:none;padding:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:12px">Restore from a backup file</button></div>
+  </div>
+
+  <div class="ob-step" id="ob2">
+    <div style="font-family:var(--fh);font-size:22px;font-weight:700;margin-bottom:8px" id="rsTitle">Reset your password</div>
+    <div id="rsAsk">
+      <div style="font-size:13px;color:var(--muted);margin-bottom:20px">Enter your username or the email on your account. If it has an email, we send a reset link there. Accounts without an email can't reset by email.</div>
+      <form onsubmit="event.preventDefault();resetRequest()" autocomplete="on">
+      <div class="fg"><input type="text" id="rsUser" name="username" placeholder="@username or email" autocapitalize="none" autocorrect="off" autocomplete="username" maxlength="255"></div>
+      <div id="rsAskMsg" style="display:none;font-size:12px;color:var(--orange);margin-bottom:10px"></div>
+      <button type="submit" class="btn ba wf" id="rsAskBtn">Send reset link</button>
+      </form>
+      <div style="font-size:12px;margin-top:14px"><button type="button" onclick="resetShowSet(true)" style="background:none;border:none;padding:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:12px">I already have a reset link or code</button></div>
+    </div>
+    <div id="rsSet" style="display:none">
+      <div style="font-size:13px;color:var(--muted);margin-bottom:20px" id="rsSetSub">Choose a new password (8-72 characters). The link works once and expires after 30 minutes.</div>
+      <form onsubmit="event.preventDefault();resetConfirm()" autocomplete="on">
+      <div class="fg" id="rsTokWrap" style="display:none"><input type="text" id="rsTok" placeholder="Paste reset link or code" autocapitalize="none" autocorrect="off" autocomplete="off"></div>
+      <div class="fg"><input type="password" id="rsPw" name="new-password" placeholder="New password (8+ characters)" autocomplete="new-password"></div>
+      <div class="fg"><input type="password" id="rsPw2" name="new-password-confirm" placeholder="Confirm new password" autocomplete="new-password"></div>
+      <div id="rsSetMsg" style="display:none;font-size:12px;color:var(--orange);margin-bottom:10px"></div>
+      <button type="submit" class="btn ba wf" id="rsSetBtn">Set new password</button>
+      </form>
+    </div>
+    <div style="font-size:13px;color:var(--muted);margin-top:18px"><button type="button" onclick="resetBack()" style="background:none;border:none;padding:0;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer;font-size:13px">Back to log in</button></div>
   </div>
 
   <div class="ob-step" id="ob1">
@@ -718,7 +764,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
     <div style="font-size:13px;color:var(--muted);margin-top:14px">Already have an account? <button type="button" onclick="obShowLogin()" style="background:none;border:none;padding:0;color:var(--accent);font-weight:700;text-decoration:underline;cursor:pointer;font-size:13px">Log in</button></div>
   </div>
 
-  <div class="ob-step" id="ob2">
+  <div class="ob-step" id="ob3">
     <div style="margin-bottom:10px"><svg viewBox='0 0 24 24' width='32' height='32' fill='none' stroke='var(--green)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0'/><path d='M9 12l2 2l4 -4'/></svg></div>
     <div style="font-family:var(--fh);font-size:22px;font-weight:700;margin-bottom:8px">You're all set</div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:16px">Share your username so friends can add you</div>
@@ -773,11 +819,12 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 <div class="page" id="page-routines">
   <div class="ph"><div class="pt">Routines</div><button class="btn bg sm" onclick="openCR()">+ New</button></div>
   <div id="curatedWrap" class="sec">
-    <div class="blk-t"><svg viewBox='0 0 24 24' width='18' height='18' fill='#ffd700' stroke='#ffd700' stroke-width='1' style='vertical-align:-2px'><path d='M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245'/></svg> Trusted Programs<button class="btn bg xs" style="float:right" aria-label="Hide trusted programs" onclick="localStorage.setItem('jk_hideTrusted','1');renderCuratedVis()">&#10005;</button></div>
+    <div class="blk-t" id="curatedHead"><svg viewBox='0 0 24 24' width='18' height='18' fill='#ffd700' stroke='#ffd700' stroke-width='1' style='vertical-align:-2px'><path d='M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245'/></svg> Trusted Programs</div>
     <div class="chips" id="curatedList" style="gap:10px"></div>
   </div>
-  <div id="curatedShow" style="display:none;text-align:center;margin:6px 0"><button class="btn bg xs" onclick="localStorage.removeItem('jk_hideTrusted');renderCuratedVis()">Show trusted programs</button></div>
   <div class="sec"><div class="blk-head"><div class="blk-t">My routines</div><div style="display:flex;gap:6px"><button class="btn bg sm" onclick="openRoutineOrder()">Reorder</button></div></div><div id="routinesList"></div></div>
+  <!-- Mr. Roni 12/4: the restore link for removed trusted programs lives at the very bottom of Routines. -->
+  <div id="curatedRestoreSlot"></div>
 </div>
 
 <!-- EXERCISES / LIBRARY -->
@@ -1257,7 +1304,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 <!-- Full-screen achievements page (Metrics > Achievements > View all) -->
 <div id="achFull" role="dialog" aria-modal="true">
   <div class="ph" style="padding-left:16px;padding-right:16px;flex-shrink:0"><div class="pt">Achievements</div><button class="cb" style="width:38px;height:38px;font-size:18px" onclick="closeAch()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div id="achFullBody" style="padding:12px 16px calc(96px + env(safe-area-inset-bottom))"></div>
+  <div id="achFullBody" style="padding:12px 16px calc(var(--navClear) + 28px)"></div>
 </div>
 
 <div id="badgeFull" role="dialog" aria-modal="true">
@@ -1651,9 +1698,9 @@ async function usernameTaken(u, exceptMine){
 // a wrong-typed value (returns null → the caller's default), and restoreKeys refuses to
 // write one (import / cloud restore). Keys not listed are free-form scalars.
 const KEY_SHAPE={
-  routines:'a',routineSections:'a',collapsedSections:'a',hist:'a',cex:'a',friends:'a',closeBuddies:'a',favEx:'a',hiddenEx:'a',deleted:'a',bwlog:'a',
+  routines:'a',routineSections:'a',collapsedSections:'a',hiddenCurated:'a',hist:'a',cex:'a',friends:'a',closeBuddies:'a',favEx:'a',hiddenEx:'a',deleted:'a',bwlog:'a',
   prof:'o',prs:'o',settings:'o',exRename:'o',exOverride:'o',exNotes:'o',cardioPR:'o',holdPR:'o',metrics:'o',
-  sugToday:'o',sugLog:'o',sugCuratedLog:'o',activeWorkout:'o',monthBadges:'o',prRepair:'o',prReset:'o',prSug:'o'
+  sugToday:'o',sugLog:'o',sugCuratedLog:'o',activeWorkout:'o',monthBadges:'o',prRepair:'o',prReset:'o',prSug:'o',routinesDel:'o'
 };
 function shapeOk(k,v){
   const t=KEY_SHAPE[k];
@@ -1671,6 +1718,11 @@ let _sfWarnAt=0;
 function storageFullWarn(){ if(Date.now()-_sfWarnAt<10000) return; _sfWarnAt=Date.now(); try{ toast("Phone storage is full — changes can't be saved",'err'); }catch(_){} }
 const gCEx    = () => S.g('cex')      || [];
 const gR      = () => S.g('routines') || [];
+// Per-routine merge stamps (WATCH_BRIDGE.md "Routines"): every routine carries updatedAt (ms epoch), written by
+// whoever changed it; a deletion is remembered in jk_routinesDel {routineId: deletedAtMs}. mergeRoutines() uses both.
+const stampR  = (r,t) => { if(r&&typeof r==='object') r.updatedAt=t||Date.now(); return r; };
+const gRDel   = () => S.g('routinesDel') || {};
+function tombR(ids){ const m=gRDel(), t=Date.now(); (Array.isArray(ids)?ids:[ids]).forEach(id=>{ if(id!=null) m[id]=t; }); S.s('routinesDel',m); }
 const gRS     = () => S.g('routineSections') || [];
 const saveRS  = arr => S.s('routineSections', arr);
 const gCollapsedSecs = () => S.g('collapsedSections') || [];
@@ -1742,6 +1794,7 @@ function migrateIdentity() {
 
 function checkOnboarding() {
   const p = gProf();
+  if (/[#&]reset=/.test(location.hash)) { checkResetLink(); return; }
   if (!p || !p.username) {
     document.getElementById('onboarding').style.display = 'flex';
     // hide main app nav while onboarding
@@ -1756,6 +1809,84 @@ function obShowSignup(){
   document.getElementById('ob0').classList.remove('active');
   document.getElementById('ob1').classList.add('active');
 }
+// ── PASSWORD RESET (jacked-reset edge function; emailed one-time link) ───────
+function rsMsg(id,t){ const el=document.getElementById(id); el.textContent=t; el.style.display=t?'block':'none'; }
+function obShowReset(){
+  for (const id of ['ob0','ob1']) document.getElementById(id).classList.remove('active');
+  document.getElementById('ob2').classList.add('active');
+  document.getElementById('rsAsk').style.display = 'block';
+  document.getElementById('rsSet').style.display = 'none';
+  document.getElementById('rsTitle').textContent = 'Reset your password';
+  const u = document.getElementById('loginUser').value.trim(); if (u) document.getElementById('rsUser').value = u;
+}
+function resetShowSet(manual){
+  document.getElementById('rsAsk').style.display = 'none';
+  document.getElementById('rsSet').style.display = 'block';
+  document.getElementById('rsTokWrap').style.display = manual ? 'block' : 'none';
+  document.getElementById('rsTitle').textContent = 'Choose a new password';
+}
+function resetBack(){
+  if (location.hash.indexOf('reset=') >= 0) history.replaceState(null,'',location.pathname+location.search);
+  document.getElementById('ob2').classList.remove('active');
+  if (gProf() && gProf().username) { finishOnboard(); return; }
+  document.getElementById('ob0').classList.add('active');
+  document.getElementById('rsAsk').style.display = 'block';
+  document.getElementById('rsSet').style.display = 'none';
+  document.getElementById('rsTitle').textContent = 'Reset your password';
+}
+async function resetRequest(){
+  if (!supaOnline()) { toast('No connection','err'); return; }
+  const raw = document.getElementById('rsUser').value.trim();
+  if (!raw) { rsMsg('rsAskMsg','Enter your username or email'); return; }
+  rsMsg('rsAskMsg','');
+  const btn = document.getElementById('rsAskBtn'); btn.disabled = true;
+  try {
+    const { data, error } = await SUPA.functions.invoke('jacked-reset',{body:{action:'request', identifier:raw}});
+    if (error || !data) { rsMsg('rsAskMsg',"Couldn't reach the server — try again."); return; }
+    if (data.status === 'rate_limited') { rsMsg('rsAskMsg','Too many requests from this connection — try again later.'); return; }
+    // Same answer whether or not the account exists (no account enumeration).
+    rsMsg('rsAskMsg','');
+    toast('If that account has an email, a reset link is on its way');
+    resetShowSet(true);
+  } catch(e) { console.warn('resetRequest',e); rsMsg('rsAskMsg',"Couldn't reach the server — try again."); }
+  finally { btn.disabled = false; }
+}
+async function resetConfirm(){
+  if (!supaOnline()) { toast('No connection','err'); return; }
+  const m = location.hash.match(/reset=([A-Za-z0-9_-]+)/);
+  const manual = document.getElementById('rsTokWrap').style.display !== 'none';
+  const token = manual ? document.getElementById('rsTok').value.trim() : (m ? m[1] : '');
+  const pw = document.getElementById('rsPw').value, pw2 = document.getElementById('rsPw2').value;
+  if (!token) { rsMsg('rsSetMsg','Paste the reset link or code from your email'); return; }
+  const prob = pwProblem(pw, pw2); if (prob) { rsMsg('rsSetMsg',prob); return; }
+  rsMsg('rsSetMsg','');
+  const btn = document.getElementById('rsSetBtn'); btn.disabled = true;
+  try {
+    const { data, error } = await SUPA.functions.invoke('jacked-reset',{body:{action:'confirm', token, password:pw}});
+    if (error || !data) { rsMsg('rsSetMsg',"Couldn't reach the server — try again."); return; }
+    if (data.status === 'ok') {
+      document.getElementById('rsPw').value = ''; document.getElementById('rsPw2').value = '';
+      toast('Password changed — log in with it');
+      resetBack(); return;
+    }
+    rsMsg('rsSetMsg', ({
+      invalid_token: 'This reset link has expired or was already used. Request a new one.',
+      weak_password: 'That password was refused — use 8-72 characters that are not commonly breached.',
+      rate_limited: 'Too many attempts from this connection — try again later.',
+    })[data.status] || 'Something went wrong — try again.');
+  } catch(e) { console.warn('resetConfirm',e); rsMsg('rsSetMsg',"Couldn't reach the server — try again."); }
+  finally { btn.disabled = false; }
+}
+// Opened from the emailed link (#reset=TOKEN): show the new-password step, even if this device is signed in.
+function checkResetLink(){
+  if (!/[#&]reset=[A-Za-z0-9_-]+/.test(location.hash)) return;
+  document.getElementById('onboarding').style.display = 'flex';
+  document.querySelector('nav').style.display = 'none';
+  for (const id of ['ob0','ob1']) document.getElementById(id).classList.remove('active');
+  document.getElementById('ob2').classList.add('active');
+  resetShowSet(false);
+}
+
 function obShowLogin(){
   document.getElementById('ob1').classList.remove('active');
   document.getElementById('ob0').classList.add('active');
@@ -1788,7 +1919,7 @@ async function obNext1() {
   S.s('prof', { name, username: u, code: u });
   document.getElementById('obCode').textContent = u;
   document.getElementById('ob1').classList.remove('active');
-  document.getElementById('ob2').classList.add('active');
+  document.getElementById('ob3').classList.add('active');
 }
 
 function copyObCode() {
@@ -1981,7 +2112,7 @@ function deleteEx(id){
       if(!ok) return;
       S.s('cex', gCEx().filter(e=>e.id!==id));
       const rs=gR(); let changed=false;
-      rs.forEach(r=>{ const n=(r.exercises||[]).filter(x=>x!==id); if(n.length!==(r.exercises||[]).length){ r.exercises=n; changed=true; } });
+      rs.forEach(r=>{ const n=(r.exercises||[]).filter(x=>x!==id); if(n.length!==(r.exercises||[]).length){ r.exercises=n; stampR(r); changed=true; } });
       if(changed) S.s('routines',rs);
       removeExPhoto(id);   // drop the orphaned local photo along with the exercise
       finish();
@@ -1995,6 +2126,14 @@ function deleteEx(id){
   }
 }
 function exName(id,base){ return gRenameEx()[id]||base; }
+// The built-in name BEFORE any user rename (byId().name already has the rename applied).
+function origExName(id){
+  const w=WARMUPS.find(e=>e.id===id)||MACHINES.find(e=>e.id===id)||RUNS.find(e=>e.id===id);
+  if (w) return w.name;
+  const d=allDB.find(e=>e.id===id);
+  if (d) return prettyDB(d.name,d.equipment);
+  return id.replace(/_/g,' ').replace(/-/g,' ');
+}
 // Per-exercise field overrides for built-in DB/warm-up exercises (equip,
 // category, notes, assist) — set via the Library's Edit Exercise form.
 // Never touches muscle group or tracking type; those stay database-driven so
@@ -2107,7 +2246,7 @@ function thumbH(ex, sz=52) {
   const u = imgUrl(ex);
   const fb = `<div class="etp" style="width:${sz}px;height:${sz}px">${exIcon(ex.muscle,sz)}</div>`;
   if (!u) return fb;
-  return `<img src="${u}" style="width:${sz}px;height:${sz}px;border-radius:8px;object-fit:cover;flex-shrink:0;background:var(--bg4)" loading="lazy" onerror="this.outerHTML=\`${fb.replace(/`/g,"'")}\`">`;
+  return `<img src="${u}" style="width:${sz}px;height:${sz}px;border-radius:8px;object-fit:cover;flex-shrink:0;background:var(--bg4)" loading="lazy" onerror="this.outerHTML=\`${fb.replace(/`/g,"'").replace(/&/g,'&amp;').replace(/"/g,'&quot;')}\`">`;
 }
 
 // ============================================================
@@ -2312,7 +2451,7 @@ window.addEventListener('resize',()=>{ const ind=document.getElementById('navInd
 function updateResumeBar(){
   const bar=document.getElementById('resumeBar'); if(!bar) return;
   const onActive=document.getElementById('page-active').classList.contains('active');
-  bar.classList.toggle('show', !!aw && !onActive);
+  const on=!!aw && !onActive; bar.classList.toggle('show', on); document.body.classList.toggle('resumeOn', on);
 }
 
 // ============================================================
@@ -2376,12 +2515,14 @@ function dismissSuggest(){ S.s('suggestDismiss', dayKey(new Date())); const el=d
 // through every routine across every CURATED program before repeating any of them.
 function todaysCuratedPick(today){
   const cache=S.g('sugToday')||{};
-  if(cache.day===today && cache.curated) return cache.curated;
+  const hid=gHiddenCur();   // removed trusted programs are never picked (a cached pick from one is dropped)
+  const vis=CURATED_FLAT.filter(c=>!hid.has(CURATED[c.pi].name));
+  if(cache.day===today && cache.curated && !hid.has(CURATED[cache.curated.pi]?.name)) return cache.curated;
   const log=S.g('sugCuratedLog')||{};
   const key=c=>c.pi+'_'+c.ri;
   const shownAgo=k=>{ const d=log[k]; return d?Math.round((new Date(today)-new Date(d))/864e5):999; };
-  const ranked=[...CURATED_FLAT].sort((a,b)=>shownAgo(key(b))-shownAgo(key(a)));
-  const pick=ranked.find(c=>shownAgo(key(c))>=CURATED_FLAT.length-1)||ranked[0]||null;
+  const ranked=[...vis].sort((a,b)=>shownAgo(key(b))-shownAgo(key(a)));
+  const pick=ranked.find(c=>shownAgo(key(c))>=vis.length-1)||ranked[0]||null;
   if(pick){ S.s('sugCuratedLog',{...log,[key(pick)]:today}); }
   S.s('sugToday',{...cache,day:today,curated:pick});
   return pick;
@@ -2668,23 +2809,37 @@ function openExInfo(exId){
 // ============================================================
 // CURATED PROGRAMS (top of Library)
 // ============================================================
-function renderCuratedVis(){
-  const h=localStorage.getItem('jk_hideTrusted')==='1';
-  const w=document.getElementById('curatedWrap'), b=document.getElementById('curatedShow');
-  if(w) w.style.display=h?'none':''; if(b) b.style.display=h?'':'none';
-}
+// Removed trusted programs (jk_hiddenCurated: array of program names, synced like any other jk_ key). Restore writes
+// [] rather than deleting the key, so an empty local list wins the merge instead of the cloud's old list coming back.
+const gHiddenCur=()=>new Set(S.g('hiddenCurated')||[]);
+function hideCurated(i){ const p=CURATED[i]; if(!p) return; const h=[...gHiddenCur()]; if(!h.includes(p.name)) h.push(p.name); S.s('hiddenCurated',h); renderCurated(); renderSuggest(); }
+function restoreCurated(){ S.s('hiddenCurated',[]); renderCurated(); renderSuggest(); }
 function renderCurated() {
-  renderCuratedVis();
   const el=document.getElementById('curatedList'); if(!el) return;
+  const hid=gHiddenCur();
+  const wrap=document.getElementById('curatedWrap');
+  const nHid=CURATED.filter(p=>hid.has(p.name)).length;
+  // The restore button exists only while something is hidden (an empty last child would skew the card's bottom spacing).
+  let rest=document.getElementById('curatedRestore');
+  if(!nHid){ if(rest) rest.remove(); }
+  else{
+    if(!rest){ rest=document.createElement('button'); rest.id='curatedRestore'; rest.className='cur-restore'; rest.onclick=restoreCurated; (document.getElementById('curatedRestoreSlot')||wrap).appendChild(rest); }
+    rest.textContent=`Restore removed programs (${nHid})`;
+  }
+  const strip=document.getElementById('curatedHead');
+  const allGone=nHid>=CURATED.length;
+  if(strip) strip.style.display=allGone?'none':''; el.style.display=allGone?'none':'';
   const pick=todaysCuratedPick(dayKey(new Date()));
   el.innerHTML=CURATED.map((p,i)=>{
+    if(hid.has(p.name)) return '';
     const days=p.routines.length;
     const routineList=p.routines.map((rt,ri)=>{
       const isPick=pick&&pick.pi===i&&pick.ri===ri;
       return `<div style="font-size:12px;margin-top:3px;${isPick?'color:var(--blue);font-weight:700':'color:var(--text2)'}">${isPick?"Today's pick · ":''}${esc(rt.name)}</div>`;
     }).join('');
     return `<div class="cur-card">
-      <div style="font-family:var(--fh);font-size:18px;font-weight:800;line-height:1.05">${esc(p.name)}</div>
+      <button class="cur-x" onclick="hideCurated(${i})" aria-label="Remove ${esc(p.name)} from Trusted Programs"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div style="font-family:var(--fh);font-size:18px;font-weight:800;line-height:1.05;padding-right:22px">${esc(p.name)}</div>
       <div style="font-size:11px;color:var(--muted);margin-top:2px">${esc(p.desc)}</div>
       <div style="margin-top:6px">${routineList}</div>
       <div style="font-size:10px;color:var(--muted);margin-top:6px">${days} workout${days!==1?'s':''} · ${p.source}</div>
@@ -2783,7 +2938,7 @@ async function addCurated(i) {
   let added=0;
   prog.routines.forEach(rt=>{
     const ids=rt.exercises.map(resolveExercise).filter(Boolean);
-    const obj={ id:'r'+Date.now()+'_'+added, name:rt.name, desc:prog.name+' · '+prog.source, exercises:ids };
+    const obj={ id:'r'+Date.now()+'_'+added, name:rt.name, desc:prog.name+' · '+prog.source, exercises:ids, updatedAt:Date.now() };
     obj.sectionId=suggestSectionId(obj);
     rs.push(obj);
     added++;
@@ -2819,6 +2974,9 @@ async function startCuratedRoutine(pi,ri){
   // partial workout rather than silently dropping exercises.
   if(!dbLoaded) { toast('Loading exercises…'); loadDB(); for(let j=0;j<50&&dbLoading;j++) await new Promise(r=>setTimeout(r,100)); }
   if(!dbLoaded) { toast('Couldn’t load exercises — check your connection and try again','err'); return; }
+  // A workout may have been started (or sets logged) while we waited on the load above:
+  // never replace it. Re-check after the await.
+  if(aw) { toast('A workout is already in progress'); return; }
   const ids=rt.exercises.map(resolveExercise).filter(Boolean);
   cm('qsModal'); cm('crModal');
   awStart=Date.now();
@@ -2838,6 +2996,7 @@ async function startCuratedRoutine(pi,ri){
 // ============================================================
 let _ceReturn = null;   // 'ae' when the create form was opened from inside the exercise picker
 let _ceEditId = null;   // exercise id being edited, or null when creating a new one
+let _ceEquipOrig = null;   // equipment shown when Edit opened (see openEditEx/saveCE)
 let _cePhotoData = null;    // pending new photo (data URL), applied to the exercise id on Save
 let _cePhotoRemoved = false; // pending photo removal, applied on Save
 let _cePhotoEligible = false; // true only for a real user custom exercise (see isUserCustomEx) — gates both the UI row and saveCE()
@@ -2858,6 +3017,7 @@ function openCE(fromAe) {
   document.getElementById('ceEquip').value='barbell';
   document.getElementById('ceMuscle').value='Chest';
   document.getElementById('ceTracking').value='weight_reps';
+  document.getElementById('ceCategory').value='strength';
   document.getElementById('ceDurUnit').value='sec';
   document.getElementById('trkWR').textContent=`Weight + Reps (e.g. ${wUnit()==='lb'?'135 lb':'60 kg'} × 8)`;
   document.getElementById('ceBodyweightTog').classList.remove('on');
@@ -2890,6 +3050,9 @@ function openEditEx(id){
   document.getElementById('ceCategory').value=ex.category||'strength';
   const isBW=(ex.equip||'')==='body only';
   document.getElementById('ceEquip').value=isBW?'bodyweight':(['barbell','dumbbell','cable','machine','bodyweight','kettlebell','resistance_band','ez_bar','trap_bar'].includes(ex.equip)?ex.equip:'other');
+  // Remember what the form showed on open so an untouched dropdown never overwrites a real
+  // equipment value the dropdown can't express (e.g. 'e-z curl bar') with 'other'.
+  _ceEquipOrig={ equip:ex.equip||'', sel:document.getElementById('ceEquip').value, bw:isBW };
   document.getElementById('ceTracking').value=ex.tracking||'weight_reps';
   document.getElementById('ceDurUnit').value=ex.durUnit||'sec';
   document.getElementById('ceBodyweightTog').classList.toggle('on',isBW);
@@ -3010,7 +3173,8 @@ function saveCE() {
   const assistRow=document.getElementById('bwAssistRow');
   const assist=assistRow&&assistRow.style.display!=='none'&&document.getElementById('bwAssistTog').classList.contains('on');
   const isBW=document.getElementById('ceBodyweightTog').classList.contains('on');
-  const equip=isBW?'body only':document.getElementById('ceEquip').value;
+  let equip=isBW?'body only':document.getElementById('ceEquip').value;
+  if (_ceEditId && _ceEquipOrig && _ceEquipOrig.bw===isBW && _ceEquipOrig.sel===document.getElementById('ceEquip').value) equip=_ceEquipOrig.equip||equip;
   const notes=document.getElementById('ceNotes').value.trim();
   const durUnit=document.getElementById('ceDurUnit').value;
 
@@ -3034,7 +3198,7 @@ function saveCE() {
       // Built-in DB/warm-up exercise: name still rides the existing rename
       // map, everything else goes in a small override layer (see gExOverride)
       // merged in by byId()/allEx() — the underlying dataset is never touched.
-      const rn=gRenameEx(); const base=byId(id).name;
+      const rn=gRenameEx(); const base=origExName(id);
       if (dispName && dispName!==base) rn[id]=dispName; else delete rn[id];
       S.s('exRename',rn);
       const ov=gExOverride();
@@ -3215,7 +3379,7 @@ function rMenuPick(act) {
 }
 function delR(id) {
   showConfirm('Delete this routine?').then(ok=>{ if(!ok) return;
-  S.s('routines',gR().filter(r=>r.id!==id));
+  tombR(id); S.s('routines',gR().filter(r=>r.id!==id));
   renderRoutines(); toast('Routine deleted','ok'); });
 }
 function renderREP() {
@@ -3246,7 +3410,7 @@ function saveR() {
   if (!n) { toast('Enter a routine name','err'); return; }
   const rs=gR();
   const picked=document.getElementById('rSection').value;
-  const obj={name:n,desc:document.getElementById('rDesc').value.trim(),exercises:[...rExs]};
+  const obj={name:n,desc:document.getElementById('rDesc').value.trim(),exercises:[...rExs],updatedAt:Date.now()};
   obj.sectionId=picked||suggestSectionId(obj);
   if (eRid) { const idx=rs.findIndex(r=>r.id===eRid); rs[idx]={...rs[idx],...obj}; }
   else rs.push({id:'r'+Date.now(),...obj});
@@ -3444,8 +3608,9 @@ function awIsStale() { return aw && awStart && ((awTouch && Date.now()-awTouch>S
 
 // Persist the in-progress workout so a reload/crash/screen-lock doesn't lose it.
 let _awFromTab=false;   // true while showing another tab's write: rendering it must not write it back (they'd ping-pong)
-function saveAW() { if(aw&&!_awFromTab){ awTouch=Date.now(); if(liveStamp()) liveSchedule(); S.s('activeWorkout',{aw,awStart,awTouch}); } }
-function clearAW() { try{ localStorage.removeItem('jk_activeWorkout'); }catch(e){} closeWorkoutModals(); }
+let _awSaveT=null;
+function saveAW() { if(_awSaveT){ clearTimeout(_awSaveT); _awSaveT=null; } if(aw&&!_awFromTab){ awTouch=Date.now(); if(liveStamp()) liveSchedule(); S.s('activeWorkout',{aw,awStart,awTouch}); } }
+function clearAW() { if(_awSaveT){ clearTimeout(_awSaveT); _awSaveT=null; } try{ localStorage.removeItem('jk_activeWorkout'); }catch(e){} closeWorkoutModals(); }
 // Every way a workout ends goes through clearAW(). Its own pickers must go with it: ended on the
 // watch / auto-finished / discarded while Reorder Exercises was open left that list over Home, and
 // dragging a row threw (adversarial pass 2, 2026-10-13).
@@ -3825,6 +3990,15 @@ function liveShowStats(row){
 // Our session is open here, and another device has a different one live.
 async function liveOtherSession(row){
   if(_liveAsk===aw.id||_cfResolve) return 'asking';   // never stack on another open confirm (one resolver)
+  // The session on the row is one this phone ALREADY finished and saved (its finish is still queued
+  // because the connection was slow, not offline). Never fold a new workout into it: its id would
+  // match history on Finish and the new sets would be dropped. Settle the old row and keep this
+  // workout separate (same guard liveIdle has).
+  if(gH().some(w=>w&&w.id===row.session_id)){
+    _liveSolo=aw.id;
+    try{ await liveFlushFinishQ(); }catch(e){ console.warn('live finish flush',e); }
+    return 'solo';
+  }
   const mineId=aw.id; _liveAsk=mineId;
   const yes=await showConfirm(`A workout is already in progress on your ${liveWho(row)}. Add this workout's sets to it?`,{okText:'Add to it',cancelText:'Keep separate'});
   _liveAsk=null;
@@ -4193,47 +4367,17 @@ function updWT() {
   const rt2=document.getElementById('resumeTimer'); if(rt2) rt2.textContent=t;
 }
 
-// ---- Add Set / - Set motion --------------------------------------------------------------
-// ONE duration and ONE curve for everything that moves when a set is added or removed: the new row fades+scales in
-// (or the old one out) from its top edge, the card grows or shrinks, the Add Set / - Set pair (one .setbtns container,
-// so they share one position) and everything below the card slide with it. The iOS app runs the same numbers
-// (SetCountMotion in ActiveWorkoutView.swift: .timingCurve(.42,0,.58,1, duration: .22)). renderWS/renderWE rebuild
-// innerHTML, so this is a FLIP: measure, change, then animate from the old geometry to the new with the Web Animations API.
-const SET_MOTION={ms:220,ease:'cubic-bezier(.42,0,.58,1)'};
-function setCountMotion(rootId,cardSel,rowSel,ei,dir,change){
-  const root=document.getElementById(rootId), card=root&&root.querySelectorAll(cardSel)[ei];
-  if(!card||!card.animate||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)){ change(); return; }
-  const slow=window.__setMotionSlow||1, opt={duration:SET_MOTION.ms*slow,easing:SET_MOTION.ease};
-  const movers=c=>{ const l=[c.querySelector('.setbtns')]; for(let n=c.nextElementSibling;n;n=n.nextElementSibling) l.push(n); return l; };
-  const top0=movers(card).map(e=>e?e.getBoundingClientRect().top:null), h0=card.getBoundingClientRect().height;
-  const rows0=card.querySelectorAll(rowSel), last=rows0[rows0.length-1];
-  const ghost=dir<0&&last?{n:last.cloneNode(true),r:last.getBoundingClientRect(),c:card.getBoundingClientRect()}:null;
-  change();
-  const card1=root.querySelectorAll(cardSel)[ei]; if(!card1) return;
-  const cs=getComputedStyle(card1), h1=card1.getBoundingClientRect().height;
-  movers(card1).forEach((e,i)=>{ if(!e||top0[i]==null) return; const dy=top0[i]-e.getBoundingClientRect().top; if(Math.abs(dy)>.5) e.animate([{transform:`translateY(${dy}px)`},{transform:'translateY(0)'}],opt); });
-  if(Math.abs(h1-h0)>.5){   // the card's own box grows/shrinks over the same duration
-    const pad=cs.boxSizing==='border-box'?0:parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);
-    card1.animate([{height:(h0-pad)+'px',overflow:'hidden'},{height:(h1-pad)+'px',overflow:'hidden'}],opt);
-  }
-  const rows1=card1.querySelectorAll(rowSel);
-  if(dir>0&&rows1.length){ const nr=rows1[rows1.length-1]; nr.style.transformOrigin='top'; nr.animate([{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'scale(1)'}],opt); }
-  else if(ghost){
-    if(getComputedStyle(card1).position==='static') card1.style.position='relative';
-    const g=ghost.n; g.style.cssText+=`;position:absolute;left:${ghost.r.left-ghost.c.left}px;top:${ghost.r.top-ghost.c.top}px;width:${ghost.r.width}px;margin:0;pointer-events:none;transform-origin:top`;
-    card1.appendChild(g);
-    g.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.96)'}],{...opt,fill:'forwards'}).onfinish=()=>g.remove();
-  }
-}
 function renderWS() {
   hydrateAWFromLib();   // cheap no-op unless an entry was saved with blank equipment (see the function)
   stampSingle(aw);   // a set's Single / Both choice is explicit from the moment it is drawn
   const prs=gPR();
   const doneAll=aw.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
   const volAll=aw.exercises.reduce((a,e)=>a+(isWT(e)?e.sets.filter(s=>s.done).reduce((b,s)=>b+(volWeight(e,s,aw)*s.reps),0):0),0);
-  let h=`<div class="wstats"><div><div class="wstats-v">${fmtW(volAll)}</div><div class="wstats-l">${uL()} lifted</div></div><div style="width:1px;background:var(--border)"></div><div><div class="wstats-v">${doneAll}</div><div class="wstats-l">sets done</div></div></div>`;
+  // Three even thirds: lifted, sets done, plate calculator (Mr. Roni 2026-12-05 flag: calculator moves into this tile; same on iOS).
+  const pcBtn=(cls)=>`<button class="${cls}" onclick="openPlate()" aria-label="Plate calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h6M8 4v6M19 4L5 20M13 17h6"/></svg></button>`;
+  let h=`<div class="wstats"><div><div class="wstats-v">${fmtW(volAll)}</div><div class="wstats-l">${uL()} lifted</div></div><div class="wstats-d"></div><div><div class="wstats-v">${doneAll}</div><div class="wstats-l">sets done</div></div><div class="wstats-d"></div><div>${pcBtn('wpc')}<div class="wstats-l">plates</div></div></div>`;
   const wMiniEl=document.getElementById('wMini');
-  if(wMiniEl) wMiniEl.innerHTML=`<b>${fmtW(volAll)} ${uL()}</b> lifted<span style="width:1px;height:12px;background:var(--border)"></span><b>${doneAll}</b> sets done`;
+  if(wMiniEl) wMiniEl.innerHTML=`<span><b>${fmtW(volAll)} ${uL()}</b> lifted</span><i></i><span><b>${doneAll}</b> sets done</span><i></i><span>${pcBtn('wpc sm')}</span>`;
   h+=aw.exercises.map((ex,ei)=>{
     const pr=prs[vId(ex)];
     const ih=ex.imgUrl
@@ -4278,9 +4422,10 @@ function renderWS() {
     } else ex.sets.forEach((s,i)=>{ if(s.done&&beatsPR(s)){ const sc=score(s); if(sc>prScore){ prScore=sc; prIdx=i; } } });
     const exGotPR=prIdx>=0;
     const dispW=v=>isW?dW(v):isDur?toDispDur(v,exUnit):(v||0);
-    const picking=aw._pairFrom===ei;
     const paired=!!ex.supersetId;
-    const linkBtnColor=picking?'var(--accent)':paired?'var(--blue)':'currentColor';
+    // Superset = chain between adjacent cards: accent on the facing edges + a link on the seam.
+    const ssUp=paired&&ei>0&&aw.exercises[ei-1].supersetId===ex.supersetId;
+    const ssDn=paired&&ei+1<aw.exercises.length&&aw.exercises[ei+1].supersetId===ex.supersetId;
     // Progressive-overload badge: computed live from saved history (never
     // today's in-progress numbers) so it's visible on the card throughout
     // this workout. A PR tonight always wins over a "lighter" suggestion —
@@ -4307,9 +4452,7 @@ function renderWS() {
     // characters before the browser evaluates this as JS, so escaping the whole thing is
     // transparent to the structural quotes/commas and still catches a hostile name.
     const mBadgeOnclick=mTierBadge?esc(`metricBadgeInfo('${mTierBadge.key}','${mTierBadge.tier}',${mTierBadge.value},'${String(ex.name||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')`):'';
-    return `<div class="eb" id="eb${ei}" style="${paired?'border-left:3px solid var(--blue)':''}">
-      ${paired?`<div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--blue);font-weight:700;margin-bottom:6px">${uic('link','var(--blue)',13)} Superset with ${supersetPartnerName(ei)}<button class="btn bg ic xs" style="margin-left:auto" onclick="unlinkSuperset(${ei})" aria-label="Unlink">${uic('unlink',undefined,12)}</button></div>`:''}
-      ${picking?`<div style="font-size:11px;color:var(--accent);font-weight:700;margin-bottom:6px">Tap another exercise's link icon to pair</div>`:''}
+    return `<div class="eb${ssUp?' ss-up':''}${ssDn?' ss-dn':''}" id="eb${ei}">${ei>0?`<button class="ss-chain${ssUp?'':' off'}" onclick="${ssUp?'unlinkSuperset':'linkSuperset'}(${ei-1})" aria-label="${ssUp?'Unlink superset':'Link as superset'}">${uic('link',ssUp?'var(--accent)':'var(--muted)',14)}</button>`:''}
       <div class="ebh">${ih}
         <div style="flex:1;min-width:0">
           <div class="ebn"><span onclick="openExInfo('${ex.exId}')" style="cursor:pointer;text-decoration:underline;text-decoration-color:var(--border2);text-underline-offset:3px">${esc(ex.name)}</span></div>
@@ -4318,7 +4461,6 @@ function renderWS() {
         <div class="eb-actions" style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;max-width:150px">
           <div style="display:flex;gap:4px">
             <button class="btn bg ic xs" onclick="openReorder()" aria-label="Reorder">${uic('sort',undefined,14)}</button>
-            <button class="btn bg ic xs" style="color:${linkBtnColor}" onclick="tapSuperset(${ei})" aria-label="Superset">${uic('link',linkBtnColor,14)}</button>
             <button class="btn bg ic xs" onclick="switchEx(${ei})" aria-label="Switch exercise">${uic('replace',undefined,14)}</button>
             <button class="btn bd ic xs" onclick="rmExAsk(${ei})" aria-label="Remove">${uic('trash',undefined,14)}</button>
           </div>
@@ -4384,9 +4526,9 @@ function renderWS() {
           </button>
         </div>${tracking==='distance'?`<div class="cardio-pace" id="pace-${ei}-${si}" style="font-size:11px;color:var(--accent);text-align:right;padding:0 34px 6px 0">${(set.weight>0&&set.reps>0)?'Pace '+fmtPace(pacePerMile(set.weight,set.reps)):''}</div>`:''}`;
       }).join('')}
-      <div class="setbtns">
-        <button class="btn bg sm" onclick="addSet(${ei})">+ Add Set</button>
-        <button class="btn bg sm${ex.sets.length>1?'':' dim'}" onclick="removeSet(${ei})" aria-label="Remove last set"${ex.sets.length>1?'':' aria-disabled="true"'}>− Remove Set</button>
+      <div class="setbtns" style="display:flex;gap:8px;margin-top:8px;align-items:stretch">
+        <button class="btn bg sm" style="flex:1" onclick="addSet(${ei})">+ Add Set</button>
+        <button class="btn bg sm" style="width:90px;${ex.sets.length>1?'':'opacity:.35;pointer-events:none'}" onclick="removeSet(${ei})" aria-label="Remove last set">− Set</button>
       </div>
     </div>`;
   }).join('');
@@ -4426,37 +4568,24 @@ function addExToWorkout(id) {
   renderWS();
 }
 
-// Supersets: tap the link icon on one exercise, then tap it on another to pair
-// them (2 exercises per group). Grouping only -- logging/rest-timer behaviour
-// is unchanged, this just labels the pair and keeps them next to each other.
-function supersetPartnerName(ei){
-  const id=aw.exercises[ei].supersetId;
-  const partner=aw.exercises.find((e,i)=>i!==ei&&e.supersetId===id);
-  return partner?partner.name:'';
-}
-function tapSuperset(ei){
-  if(!aw) return;
-  const ex=aw.exercises[ei];
-  if(ex.supersetId){ unlinkSuperset(ei); return; }
-  if(aw._pairFrom===ei){ aw._pairFrom=null; renderWS(); return; }
-  if(aw._pairFrom==null){ aw._pairFrom=ei; renderWS(); return; }
-  const otherIdx=aw._pairFrom, otherEx=aw.exercises[otherIdx];
-  if(!otherEx){ aw._pairFrom=null; renderWS(); return; }
-  if(otherEx.supersetId){ toast('That exercise is already paired','err'); aw._pairFrom=null; renderWS(); return; }
-  const id='ss'+Date.now();
-  ex.supersetId=id; otherEx.supersetId=id;
-  // Keep paired exercises adjacent so the grouping reads clearly: move the
-  // later one to sit right after the earlier one.
-  const lo=Math.min(ei,otherIdx), hi=Math.max(ei,otherIdx);
-  if(hi-lo>1){ const [moved]=aw.exercises.splice(hi,1); aw.exercises.splice(lo+1,0,moved); }
-  aw._pairFrom=null;
+// Supersets: a chain icon on the seam between two adjacent cards links / unlinks them.
+// Chains of 3+ link each adjacent pair (all share one supersetId). Grouping only.
+function linkSuperset(ei){
+  if(!aw||!aw.exercises[ei]||!aw.exercises[ei+1]) return;
+  const a=aw.exercises[ei], b=aw.exercises[ei+1];
+  const id=a.supersetId||b.supersetId||'ss'+Date.now();
+  if(b.supersetId&&b.supersetId!==id) aw.exercises.forEach(e=>{ if(e.supersetId===b.supersetId) e.supersetId=id; });
+  a.supersetId=id; b.supersetId=id;
   renderWS();
-  toast('Paired as a superset','ok');
+  toast('Linked as a superset','ok');
 }
+// Break the link between ei and the exercise below it; the rest of a longer chain stays chained.
 function unlinkSuperset(ei){
-  if(!aw||!aw.exercises[ei]) return;
-  const id=aw.exercises[ei].supersetId; if(!id) return;
-  aw.exercises.forEach(e=>{ if(e.supersetId===id) delete e.supersetId; });
+  if(!aw||!aw.exercises[ei]||!aw.exercises[ei+1]) return;
+  const id=aw.exercises[ei].supersetId; if(!id||aw.exercises[ei+1].supersetId!==id) return;
+  const fresh='ss'+Date.now();
+  for(let j=ei+1;j<aw.exercises.length&&aw.exercises[j].supersetId===id;j++) aw.exercises[j].supersetId=fresh;
+  [id,fresh].forEach(g=>{ const m=aw.exercises.filter(e=>e.supersetId===g); if(m.length===1) delete m[0].supersetId; });
   renderWS();
 }
 
@@ -4491,12 +4620,20 @@ function moveEx(ei,dir) {
 // number pad has a minus key) was stored as is, shown in history as "-135 lb x 5" and offered as next time's number,
 // while the CSV import already clamps the same value to 0 (totals were safe: effWeight clamps) (adversarial pass 4).
 function setVal(ex,v,conv){ return Math.max(0, conv==='dur' ? fromDispDur(v,durUnit(ex)) : conv==='clock' ? clockToMin(v) : conv ? fromDisp(v) : (parseFloat(v)||0)) || 0; }
+// Per-keystroke saveAW() diffed every set (liveStamp) and rewrote the whole workout to localStorage
+// synchronously inside the input event, delaying the keypad. Coalesce while typing; any other saveAW,
+// blur, or backgrounding flushes at once so nothing is lost.
+function saveAWSoon(){ if(_awSaveT) clearTimeout(_awSaveT); _awSaveT=setTimeout(()=>{ _awSaveT=null; saveAW(); },350); }
+function flushAW(){ if(_awSaveT) saveAW(); }
+window.addEventListener('pagehide',flushAW);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) flushAW(); });
+document.addEventListener('focusout',flushAW);
 function uSet(ei,si,f,v,conv) {
   if(!aw) return;
   [ei,si]=wsAt(ei,si); if(ei<0||si<0) return;
   const ex=aw.exercises[ei];
   ex.sets[si][f] = setVal(ex,v,conv);
-  saveAW();
+  saveAWSoon();   // typing: state is updated now, the heavy save (full-workout diff + localStorage write) trails the keystrokes
   if(isCardio(ex)) updPaceLine(ei,si);
 }
 // Live min/mile pace under a cardio set as the user types miles + minutes.
@@ -4518,7 +4655,6 @@ function setSuggestion(ex,si){
 function togSet(ei,si) {
   if (!aw) return;
   [ei,si]=wsAt(ei,si); if(ei<0||si<0) return;
-  { const ae=document.activeElement; if(ae&&ae.blur&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')) ae.blur(); }   // checking a set drops the keypad (and any shake-to-undo target)
   const ex=aw.exercises[ei], set=ex.sets[si];
   set.done=!set.done;
   haptic(set.done?'medium':'light');   // first thing, before the suggestion/PR work below
@@ -4543,7 +4679,8 @@ function addSet(ei) {
   // set added mid-workout doesn't fall back to the exercise's generic default.
   const ex=aw.exercises[ei];
   if(typeof ex.single==='boolean') s.single=ex.single;
-  setCountMotion('wSession','.eb','.sr',ei,1,()=>{ ex.sets.push(s); renderWS(); });
+  ex.sets.push(s);
+  renderWS();
 }
 
 // Single / Both on one set: Single doubles that set's weight in workout volume only (see SINGLE_BOTH_IDS).
@@ -5339,7 +5476,7 @@ function metricBadgeInfo(key,tier,value,exName){
   om('achModal');
 }
 
-function removeSet(ei){ [ei]=wsAt(ei); if(aw&&aw.exercises[ei]){ const s=aw.exercises[ei].sets; if(s.length>1){ setCountMotion('wSession','.eb','.sr',ei,-1,()=>{ s.pop(); renderWS(); }); } } }
+function removeSet(ei){ [ei]=wsAt(ei); if(aw&&aw.exercises[ei]){ const s=aw.exercises[ei].sets; if(s.length>1){ s.pop(); renderWS(); } } }
 
 // Reorder modal — drag (desktop) or arrows (touch-friendly).
 function openReorder(){ if(!aw||!aw.exercises.length) return; renderReorder(); om('reorderModal'); }
@@ -5369,7 +5506,7 @@ function updateRoutineFromWorkout(rid,idsCsv){
   const ids=idsCsv.split(',').filter(Boolean);
   const rs=gR(), idx=rs.findIndex(r=>r.id===rid);
   if(idx<0) return;
-  rs[idx]={...rs[idx],exercises:ids}; S.s('routines',rs);
+  rs[idx]={...rs[idx],exercises:ids,updatedAt:Date.now()}; S.s('routines',rs);
   cm('fsModal'); toast('Routine updated ✓','ok');
 }
 
@@ -5507,18 +5644,23 @@ function prBest(ex){
 // Shared by commitPRs (live) and prReplay (history) so they cannot drift.
 // SUG_EPS (kg): the suggested number is shown rounded to 0.1 lb/kg, so lifting the number on screen must clear it.
 const SUG_EPS=0.05;
+// Two stored weights within W_EPS kg are the same lift: an old import or a repair rounds kg to 2 decimals
+// (225 lb -> 102.06) while a set typed today keeps 102.0584, so === would miss a same-weight, more-reps PR.
+const W_EPS=0.01;
+function sameW(a,b){ return Math.abs(a-b)<W_EPS; }
+function beatsW(w,reps,pw,pReps){ return sameW(w,pw)?reps>pReps:w>pw; }
 function prWeightStep(ex, prev, sug){
   const pw=(prev&&prev.weight)||0, pwReps=(prev&&prev.reps)||0, se=prE1rm(sug);
   let heavy=null, est=null;
   (ex.sets||[]).forEach((s,si)=>{
     if(!(s.done&&(s.weight>0||s.reps>0))) return;
     const w=effWeight(ex,s), reps=s.reps||0; if(!(reps>0)) return;
-    if(!heavy||w>heavy.weight||(w===heavy.weight&&reps>heavy.reps)) heavy={si,weight:w,reps};
+    if(!heavy||beatsW(w,reps,heavy.weight,heavy.reps)) heavy={si,weight:w,reps};
     if(!est||e1rm(w,reps)>e1rm(est.weight,est.reps)) est={si,weight:w,reps};
   });
   // Same weight as the documented PR but strictly more reps is directly proven better
   // (no e1RM/suggested treatment needed) — ties the raw-weight check with a reps tie-break.
-  const doc=heavy&&(heavy.weight>pw||(heavy.weight===pw&&heavy.reps>pwReps))?heavy:null, dw=doc?doc.weight:pw;
+  const doc=heavy&&beatsW(heavy.weight,heavy.reps,pw,pwReps)?heavy:null, dw=doc?doc.weight:pw;
   const ee=est?e1rm(est.weight,est.reps):0, nsug=est&&ee>dw+SUG_EPS&&ee>se?est:null;
   return {doc, sug:nsug, keepSug:!nsug&&se>dw+SUG_EPS};
 }
@@ -5622,9 +5764,9 @@ function prReplay(){
       } else {
         const prev=rec.get(kId)||{weight:0,reps:0}, lp=leg.get(kId)||{weight:0,reps:0};
         if(imported){   // Strong/Hevy import: its own raw rule, never suggested (importWorkoutCsv)
-          isPR=b.weight>prev.weight||(b.weight===prev.weight&&b.reps>prev.reps);
+          isPR=beatsW(b.weight,b.reps,prev.weight,prev.reps);
           if(isPR){ rec.set(kId,{weight:b.weight,reps:b.reps,wid:w.id}); if(!sugStands(sugR.get(kId),rec.get(kId))) sugR.delete(kId); }
-          if(b.weight>lp.weight||(b.weight===lp.weight&&b.reps>lp.reps)) leg.set(kId,{weight:b.weight,reps:b.reps});
+          if(beatsW(b.weight,b.reps,lp.weight,lp.reps)) leg.set(kId,{weight:b.weight,reps:b.reps});
         } else {
           const st=prWeightStep(ex,prev,sugR.get(kId));
           if(st.doc) rec.set(kId,{weight:st.doc.weight,reps:st.doc.reps,wid:w.id});
@@ -6203,7 +6345,7 @@ async function maybeUpdateRoutine(){
   if(removed.length) parts.push('removed '+removed.join(', '));
   if(!parts.length) parts.push('changed the order');
   const yes=await showConfirm('You '+parts.join('; ')+'. Update the routine "'+r.name+'" with these changes?',{okText:'Update routine',cancelText:'Keep original'});
-  if(yes){ r.exercises=after; S.s('routines',rs); toast('Routine updated','ok'); }
+  if(yes){ r.exercises=after; stampR(r); S.s('routines',rs); toast('Routine updated','ok'); }
 }
 // Auto-title an untitled workout after whichever exercise had the highest
 // intensity (best estimated 1RM among weight/bodyweight lifts), falling
@@ -6401,7 +6543,7 @@ function saveAsNewRoutine(idsCsv){
   showConfirm('Name this routine:',{isPrompt:true}).then(nm=>{
     if(nm==null) return;
     const name=nm.trim()||'My Routine';
-    const rs=gR(); rs.push({id:'r'+Date.now(), name, desc:'', exercises:ids}); S.s('routines',rs);
+    const rs=gR(); rs.push({id:'r'+Date.now(), name, desc:'', exercises:ids, updatedAt:Date.now()}); S.s('routines',rs);
     toast('Routine "'+name+'" saved ✓','ok');
   });
 }
@@ -6553,7 +6695,7 @@ function renderWE(){
     const exUnit=isDur?durUnit(ex):'sec';
     const c3=tr==='distance'?'Miles':isDur?DUR_UNIT_LABEL[exUnit]:tr==='reps_only'?'—':uL();
     const c4=tr==='distance'?'Min':isDur?'—':'Reps';
-    return `<div class="card-dark we-card" style="margin-bottom:8px">
+    return `<div class="card-dark" style="margin-bottom:8px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <div style="font-family:var(--fh);font-size:16px;font-weight:700;color:var(--accent);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ex.name)}</div>
         <button class="btn bd ic xs" onclick="weRemoveEx(${ei})" aria-label="Remove exercise" style="flex-shrink:0">${uic('trash',undefined,14)}</button>
@@ -6573,14 +6715,14 @@ function renderWE(){
         const inp4=isDur?`<div class="ps">—</div>`
           :tr==='distance'?`<input class="si" type="number" inputmode="decimal" min="0" step="0.01" value="${rVal}" oninput="weUpd(${ei},${si},'reps',this.value,'clock')">`
           :`<input class="si" type="number" inputmode="numeric" min="0" value="${rVal}" oninput="weUpd(${ei},${si},'reps',this.value)">`;
-        return `<div class="wer" style="${gcol};margin-bottom:4px">
+        return `<div style="${gcol};margin-bottom:4px">
           <div class="sn">${si+1}</div>${inp3}${inp4}
           <button class="sd ${s.done?'done':''}" onclick="weTogDone(${ei},${si})">${weCheck(s.done)}</button>
         </div>`;
       }).join('')}
-      <div class="setbtns">
-        <button class="btn bg sm" onclick="weAddSet(${ei})">+ Add Set</button>
-        <button class="btn bg sm${(ex.sets||[]).length>1?'':' dim'}" onclick="weRemoveSet(${ei})"${(ex.sets||[]).length>1?'':' aria-disabled="true"'}>− Remove Set</button>
+      <div class="setbtns" style="display:flex;gap:8px;margin-top:8px;align-items:stretch">
+        <button class="btn bg sm" style="flex:1" onclick="weAddSet(${ei})">+ Add Set</button>
+        <button class="btn bg sm" style="width:90px;${(ex.sets||[]).length>1?'':'opacity:.35;pointer-events:none'}" onclick="weRemoveSet(${ei})" aria-label="Remove last set">− Set</button>
       </div>
     </div>`;
   }).join('')||'<div style="font-size:12px;color:var(--muted);padding:8px 2px">No exercises left — saving will keep an empty workout, or delete it instead.</div>';
@@ -6590,8 +6732,8 @@ function weUpd(ei,si,f,v,conv){
   s[f] = setVal(ex,v,conv);
 }
 function weTogDone(ei,si){ const s=weDraft.exercises[ei].sets[si]; if(s){ s.done=!s.done; renderWE(); } }
-function weAddSet(ei){ const e=weDraft.exercises[ei]; setCountMotion('weContent','.we-card','.wer',ei,1,()=>{ (e.sets=e.sets||[]).push({weight:0,reps:0,done:true}); renderWE(); }); }
-function weRemoveSet(ei){ const e=weDraft.exercises[ei]; if((e.sets||[]).length>1){ setCountMotion('weContent','.we-card','.wer',ei,-1,()=>{ e.sets.pop(); renderWE(); }); } }
+function weAddSet(ei){ const e=weDraft.exercises[ei]; (e.sets=e.sets||[]).push({weight:0,reps:0,done:true}); renderWE(); }
+function weRemoveSet(ei){ const e=weDraft.exercises[ei]; if((e.sets||[]).length>1){ e.sets.pop(); renderWE(); } }
 function weRemoveEx(ei){ showConfirm('Remove this exercise from the workout?').then(ok=>{ if(!ok) return; weDraft.exercises.splice(ei,1); renderWE(); }); }
 // Adding an exercise to an already-finished workout (Mr. Roni, 2026-10-05 10:51pm: "forgot
 // to add something"). A new set here starts done:true, unlike an active workout's seedSets
@@ -6617,6 +6759,7 @@ function saveWE(){
   const vol=weDraft.exercises.reduce((a,e)=>a+(isWT(e)?(e.sets||[]).filter(s=>s.done).reduce((b,s)=>b+(volWeight(e,s,weDraft)*Math.max(0,s.reps||0)),0):0),0);
   weDraft.sets=ts; weDraft.totalVolume=Math.round(vol);
   const h=gH(); const idx=h.findIndex(x=>x.id===weId), old=idx>=0?h[idx]:null;
+  weDraft.eat=Date.now();   // edit stamp: lets the newer edit win a cross-device merge (mergeBackup)
   if(idx>=0){ if(old.date===weDraft.date) h[idx]=weDraft; else { h.splice(idx,1); histInsert(h,weDraft); } }   // a new date moves it to its place in time
   // Any exercise whose sets/tracking/position/date changed gets its PR badge + record
   // rebuilt from history (2026-10-08 cardio/hold, broadened to weight lifts 2026-10-26).
@@ -6636,7 +6779,7 @@ function saveWorkoutAsRoutine(id){
     if(nm==null) return;
     const name=nm.trim()||'Saved Workout';
     const rs=gR();
-    rs.push({id:'r'+Date.now(), name, desc:'Saved from '+fmtD(w.date), exercises:ids});
+    rs.push({id:'r'+Date.now(), name, desc:'Saved from '+fmtD(w.date), exercises:ids, updatedAt:Date.now()});
     S.s('routines',rs);
     cm('wdModal'); toast('Saved as routine ✓','ok');
   });
@@ -7092,7 +7235,7 @@ function migrateRoutineSections(){
   const rs=gR();
   let changed=false;
   rs.forEach(r=>{
-    if(!r.sectionId||!gRS().some(s=>s.id===r.sectionId)){ r.sectionId=suggestSectionId(r); changed=true; }
+    if(!r.sectionId||!gRS().some(s=>s.id===r.sectionId)){ r.sectionId=suggestSectionId(r); stampR(r); changed=true; }
   });
   if(changed) S.s('routines',rs);
 }
@@ -7458,7 +7601,7 @@ function musclePerf(){
   // Bodyweight / 0-lb core work has no weight ratio to score; any logged core set in the window counts as trained.
   if(!(score.core>0)){
     const since=Date.now()-STR_WINDOW_DAYS*864e5;
-    const trained=gH().some(w=>+new Date(w.date)>=since&&(w.exercises||[]).some(ex=>(strGroup(ex)==='core'||exGroups(ex).has('core'))&&(ex.sets||[]).some(s=>s.done||+s.weight>0)));
+    const trained=gH().some(w=>+new Date(w.date)>=since&&(w.exercises||[]).some(ex=>(strGroup(ex)==='core'||[...exGroups(ex)].includes('core'))&&(ex.sets||[]).some(s=>s.done||+s.weight>0)));
     if(trained) score.core=TIER_CUT[0]/2;
   }
   return {mode:'strength',score};
@@ -7884,7 +8027,7 @@ function cardDragStart(e){
     if(cont.id.startsWith('secROList-')){
       // Routines within one section: save this section's manual order.
       const secId=cont.id.slice('secROList-'.length), secs=gRS(), idx=secs.findIndex(s=>s.id===secId);
-      if(idx>=0){ secs[idx]={...secs[idx],order:ids}; saveRS(secs); }
+      if(idx>=0){ secs[idx]={...secs[idx],order:ids}; saveRS(secs); const t=Date.now(), rs=gR(); rs.forEach(r=>{ if(ids.includes(r.id)) stampR(r,t); }); S.s('routines',rs); }
       renderRoutineOrderList(); renderRoutines(); return;
     }
     const s=gSet();
@@ -8419,7 +8562,7 @@ function renderLB() {
 
   // Incoming requests: count on the + Friend button and a dot on the Friends tab.
   const ab=document.getElementById('afBtn'); if(ab) ab.innerHTML='+ Friend'+(pending.length?`<span class="frdot">${pending.length}</span>`:'');
-  const nbf=document.getElementById('nav-leaderboard'); if(nbf){ nbf.dataset.req=pending.length>99?'99+':String(pending.length); nbf.classList.toggle('has-req',pending.length>0); }
+  const nbf=document.getElementById('nav-leaderboard'); if(nbf) nbf.classList.toggle('has-req',pending.length>0);
   const sw=document.getElementById('sentWrap');
   const sent=(supaEnabled()?liveSent:[]);
   if(sent.length){sw.style.display='block';document.getElementById('sentList').innerHTML=sent.map(f=>`
@@ -8892,12 +9035,45 @@ function mergeExNotes(cloudNotes, localNotes, pending){
 const EMPTY_LOCAL_YIELDS=['jk_cex','jk_routines','jk_friends'];
 const isEmptyish=v=>v==null || (Array.isArray(v)&&v.length===0) || (typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===0);
 
+// jk_routines merged PER ROUTINE ID (Mr. Roni 2026-11-18; WATCH_BRIDGE.md "Routines"). Each routine carries
+// updatedAt (ms epoch, missing = 0 = oldest); the newer side wins whole-routine, a tie keeps local. An id only one
+// side has is kept (a watch's new routine). A deletion lives in jk_routinesDel {id: deletedAtMs}: tombstones are
+// unioned (latest wins) and a routine is dropped when its tombstone is >= its updatedAt, so a routine edited AFTER
+// it was deleted elsewhere comes back. Entries without a usable id stay as the local side had them.
+const _rT=r=>{ const n=Number(r&&r.updatedAt); return n>0?n:0; };
+function mergeRoutines(cloudR, localR, cloudDel, localDel){
+  const obj=v=>(v&&typeof v==='object'&&!Array.isArray(v))?v:{};
+  const del={...obj(cloudDel)};
+  Object.entries(obj(localDel)).forEach(([id,t])=>{ if(!Object.prototype.hasOwnProperty.call(del,id) || !(Number(del[id])>=Number(t))) del[id]=t; });
+  const ok=r=>r&&typeof r==='object'&&!Array.isArray(r)&&r.id!=null;
+  const lr=Array.isArray(localR)?localR:[], cr=Array.isArray(cloudR)?cloudR:[];
+  const byId=new Map(); lr.forEach(r=>{ if(ok(r)&&!byId.has(r.id)) byId.set(r.id,r); });
+  const cById=new Map(); cr.forEach(r=>{ if(ok(r)&&!cById.has(r.id)) cById.set(r.id,r); });
+  const alive=r=>!(typeof r.id==='string' && Object.prototype.hasOwnProperty.call(del,r.id)) || !(Number(del[r.id])>=_rT(r));
+  const out=[], seen=new Set();
+  lr.forEach(r=>{
+    if(!ok(r)){ out.push(r); return; }
+    if(seen.has(r.id)) return; seen.add(r.id);
+    const c=cById.get(r.id), pick=(c&&_rT(c)>_rT(r))?c:byId.get(r.id);
+    if(alive(pick)) out.push(pick);
+  });
+  cr.forEach(r=>{ if(ok(r)&&!seen.has(r.id)){ seen.add(r.id); if(alive(r)) out.push(r); } });
+  return {routines:out, del};
+}
+
 function mergeBackup(cloud, local, pendingNotes){
   cloud=(cloud&&typeof cloud==='object')?cloud:{};
   local=(local&&typeof local==='object')?local:{};
   const out={...cloud, ...local};   // last-write-wins baseline (local wins)
 
   EMPTY_LOCAL_YIELDS.forEach(k=>{ if(isEmptyish(local[k]) && !isEmptyish(cloud[k])) out[k]=cloud[k]; });
+
+  // Routines: per id, newest updatedAt wins, cloud-only kept, tombstones remembered (see mergeRoutines).
+  if(Array.isArray(cloud.jk_routines)||Array.isArray(local.jk_routines)||cloud.jk_routinesDel||local.jk_routinesDel){
+    const mr=mergeRoutines(cloud.jk_routines, local.jk_routines, cloud.jk_routinesDel, local.jk_routinesDel);
+    out.jk_routines=mr.routines;
+    if(Object.keys(mr.del).length) out.jk_routinesDel=mr.del; else delete out.jk_routinesDel;
+  }
 
   // One-time bootstrap on the first merge after this rule shipped: notes that exist only
   // on this device (never backed up) become pending so they are not dropped; keys both
@@ -8925,7 +9101,7 @@ function mergeBackup(cloud, local, pendingNotes){
   if(ch.length||lh.length){
     const byId=new Map();
     lh.forEach(w=>{ if(w&&w.id!=null) byId.set(w.id,w); });
-    ch.forEach(w=>{ if(w&&w.id!=null){ const l=byId.get(w.id); if(!l || (Number(w.lrev)||0)>(Number(l.lrev)||0)) byId.set(w.id,w); } });
+    ch.forEach(w=>{ if(w&&w.id!=null){ const l=byId.get(w.id); if(!l || (Number(w.lrev)||0)>(Number(l.lrev)||0) || ((Number(w.lrev)||0)===(Number(l.lrev)||0) && (Number(w.eat)||0)>(Number(l.eat)||0))) byId.set(w.id,w); } });
     // A workout only the cloud has (logged on the other phone, or the watch) was appended after this device's, so an
     // older one landed as the "latest": Home's recent list, the next session's pre-filled numbers and the progress
     // streaks read it as newest (pass 3 fixed this for Finish and Edit only; adversarial pass 4). This device's order
@@ -9153,8 +9329,6 @@ async function refreshFriends() {
     ].map(cleanPerson).filter(Boolean);
     liveSent=sentOut.filter(cleanCode).map(c=>{ const f=mk(c); return {code:c,name:f.name,username:f.username,avatarUrl:f.avatarUrl}; }).map(cleanPerson).filter(Boolean);
     try{ localStorage.setItem('jk_friendsCache',JSON.stringify(liveFriends)); }catch(_){}
-    // App-icon badge = pending friend requests (installed PWA only; no-op where unsupported).
-    try{ const n=liveFriends.filter(f=>f.pending).length; if(navigator.setAppBadge){ if(n>0) navigator.setAppBadge(n); else navigator.clearAppBadge&&navigator.clearAppBadge(); } }catch(_){}
   } catch(e){ console.warn('refreshFriends',e); }
   renderLB();
 }
@@ -9579,6 +9753,9 @@ async function saveProf() {
   const birthday=document.getElementById('profBirthday').value||'';
 
   if (newU!==oldU) {
+    // Server unreachable (offline cold start: SUPA never created): a local-only rename would leave
+    // this device on a name the server doesn't know and nobody checked for uniqueness. Refuse.
+    if (oldU && !supaOnline()) { toast('Connect to the internet to change your username','err'); return; }
     if (await usernameTaken(newU, oldU)) { toast('That username is already taken','err'); return; }
     if (supaOnline() && oldU) {
       if (!supaEnabled()) { toast('Sign in first to change your username','err'); return; }
@@ -9721,11 +9898,14 @@ function restoreKeys(bundle){
 // the new data is written; if any write is refused (quota) the snapshot goes back and the
 // caller is told nothing changed. `wipe` clears every jk_ key first (login: the account's
 // snapshot REPLACES the device); without it the bundle is laid over what is there (import).
-function applyBundle(bundle,{wipe=false}={}){
+// `keep`: device-identity keys that survive a wipe when the bundle doesn't carry them (import:
+// a file without a profile must not sign this device out of its own account).
+function applyBundle(bundle,{wipe=false,keep=[]}={}){
   const jk=()=>Object.keys(localStorage).filter(k=>k.startsWith('jk_'));
   const before={}; jk().forEach(k=>before[k]=localStorage.getItem(k));
   if(wipe) jk().forEach(k=>localStorage.removeItem(k));
   const res=restoreKeys(bundle);
+  if(wipe) [...keep,...res.rejected].forEach(k=>{ if(!res.written.includes(k) && before[k]!=null){ try{ localStorage.setItem(k,before[k]); }catch(_){ res.failed.push(k); } } });
   if(res.failed.length){
     jk().forEach(k=>localStorage.removeItem(k));
     Object.keys(before).forEach(k=>{ try{ localStorage.setItem(k,before[k]); }catch(_){} });
@@ -9771,11 +9951,14 @@ function importJsonBackup(t) {
   if (!keys.length) { toast('No Jacked data found in file','err'); return; }
   showConfirm('Import will REPLACE all current data on this device. Continue?').then(ok=>{
     if(!ok) return;
-    const bundle={}; keys.forEach(k=>{ bundle[k]=data[k]; });
-    const r=applyBundle(bundle);
+    // jk_lastCloudBackup is this device's own sync marker (SYNC_SKIP), never part of an import.
+    const bundle={}; keys.forEach(k=>{ if(k!=='jk_lastCloudBackup') bundle[k]=data[k]; });
+    // The confirm says REPLACE, so wipe first: keys the file lacks (older exports) must not survive as a mix.
+    const r=applyBundle(bundle,{wipe:true,keep:['jk_prof','jk_lastCloudBackup']});
     if(!r.ok){ toast('Import failed — not enough storage. Nothing was changed.','err'); return; }
     if(!r.written.length){ toast('Nothing importable in that file — nothing was changed.','err'); return; }
     localStorage.setItem('jk_appVersion', APP_VERSION);
+    markDirty();   // imported data is unsynced: push it to the cloud, and don't let sign-out call it "backed up"
     toast(r.rejected.length?`Imported — skipped ${r.rejected.length} malformed section(s). Reloading…`:'Data imported — reloading…','ok');
     setTimeout(()=>window.location.reload(),r.rejected.length?1800:700);
   });
@@ -10235,7 +10418,7 @@ window.addEventListener('appinstalled',()=>{document.getElementById('installBann
 // BOOT
 // ============================================================
 // Display/build version shown at the bottom of the app. Bump on every release.
-const BUILD = 'v1.11.0';
+const BUILD = 'v1.11.3';
 // Data-reset stamp — bump ONLY to wipe all user data / force re-onboard. Kept at
 // v1.0.0 so the V2 update (additive schema) preserves existing user data.
 const APP_VERSION = 'v1.0.0';
@@ -10244,7 +10427,7 @@ const APP_VERSION = 'v1.0.0';
   if (stored !== APP_VERSION) {
     // Clear all previous Jacked data so every user starts fresh
     Object.keys(localStorage)
-      .filter(k => k.startsWith('jk_'))
+      .filter(k => k.startsWith('jk_') && k !== 'jk_pendingAdd') // keep invite captured earlier this load
       .forEach(k => localStorage.removeItem(k));
     localStorage.setItem('jk_appVersion', APP_VERSION);
   }

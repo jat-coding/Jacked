@@ -4,6 +4,7 @@ import SwiftUI
 /// Time, six categories), Close buddies and the rest of your friends with the star toggle, incoming
 /// requests, and requests you sent. Numbers come from FriendsMath (parity-checked, Tests/parity/friends-run.sh).
 struct FriendsView: View {
+    @Environment(\.tabActive) private var tabActive
     @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var store: BackupStore
     @EnvironmentObject private var catalog: ExerciseCatalog
@@ -11,23 +12,20 @@ struct FriendsView: View {
     @State private var cmp = "volume"
     @State private var range = "month"
     @State private var showAdd = false
-    @State private var invitePrefill = ""
-    @ObservedObject private var invite = InviteLink.shared
     @State private var open: Person?
     @State private var crownInfo = false
 
     struct Cat { let k, icon: String; let col: Color; let label, how: String }
     static let cats = [
         Cat(k: "volume", icon: "dumbbell.fill", col: Color(hex: 0x5AA9FF), label: "Weight", how: "Total weight lifted since the 1st"),
-        Cat(k: "prs", icon: "trophy.fill", col: Theme.gold, label: "PRs", how: "PRs set since the 1st"),
+        Cat(k: "prs", icon: "trophy.fill", col: Color(hex: 0xFFD700), label: "PRs", how: "PRs set since the 1st"),
         Cat(k: "workouts", icon: "calendar", col: Color(hex: 0x4B3FD6), label: "Sessions", how: "Workouts since the 1st"),
         Cat(k: "streak", icon: "flame.fill", col: Theme.orange, label: "Streak", how: "Longest run of training days this month"),
         Cat(k: "consistency", icon: "chart.bar.fill", col: Color(hex: 0xB07CFF), label: "Consistency", how: "Share of this month's days so far with a workout"),
-        Cat(k: "badges", icon: "medal.fill", col: Theme.amber, label: "Badges", how: "Monthly badges earned this month"),
+        Cat(k: "badges", icon: "medal.fill", col: Color(hex: 0xFFCA4D), label: "Badges", how: "Monthly badges earned this month"),
     ]
 
     var body: some View {
-        let _ = Perf.hit("Friends")
         let raw = store.backup.raw
         let m = MetricsMath(raw: raw, lib: ExLib(db: catalog.db, raw: raw))
         let badges = m.computeBadges().list
@@ -39,6 +37,18 @@ struct FriendsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    PageHeader(title: "Friends") {
+                        Button { showAdd = true } label: {
+                            HStack(spacing: 4) {
+                                Text("+ Friend")
+                                if !pending.isEmpty {
+                                    Text("\(pending.count)").font(Theme.body(10, .semibold)).foregroundStyle(.white)
+                                        .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16).background(Color(hex: 0xFF453A), in: Capsule())
+                                }
+                            }
+                        }
+                        .buttonStyle(HeaderPillStyle())
+                    }
                     board(m: m, you: you, buddies: buddies)
                     VStack(alignment: .leading, spacing: 0) {
                         BlockTitle(text: "Friends")
@@ -53,10 +63,10 @@ struct FriendsView: View {
                             muted(friends.loaded ? "No friends yet. Tap + Friend to add by username." : "Loading friends...")
                         }   // every friend starred: the web app hides the rest-of-friends block entirely
                     }
-                    .cwCard()
+                    .padding(16).card()
                     if !pending.isEmpty {
                         VStack(alignment: .leading, spacing: 0) {
-                            HStack(spacing: 6) { JIcon("hourglass", 16).foregroundStyle(Theme.text).padding(.bottom, Theme.cardTitleGap); BlockTitle(text: "Pending") }
+                            HStack(spacing: 6) { JIcon("hourglass", 16).foregroundStyle(Theme.text).padding(.bottom, 12); BlockTitle(text: "Pending") }
                             ForEach(pending) { p in
                                 reqRow(p, note: nil) {
                                     Button("Accept") { Task { await friends.accept(p.code, auth: auth) } }.buttonStyle(SmallPill(fill: Theme.accent, fg: Theme.onAccent))
@@ -64,7 +74,7 @@ struct FriendsView: View {
                                 }
                             }
                         }
-                        .cwCard()
+                        .padding(16).card()
                     }
                     if !friends.sent.isEmpty {
                         VStack(alignment: .leading, spacing: 0) {
@@ -75,38 +85,17 @@ struct FriendsView: View {
                                 }
                             }
                         }
-                        .cwCard()
+                        .padding(16).card()
                     }
                 }
-                .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 30)
-            }
-            .pinnedPageHeader("Friends") {
-                Button { showAdd = true } label: {
-                    HStack(spacing: 4) {
-                        Text("+ Friend")
-                        if !pending.isEmpty {
-                            Text("\(pending.count)").font(Theme.body(10, .semibold)).foregroundStyle(.white)
-                                .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16).background(Theme.alert, in: Capsule())
-                        }
-                    }
-                }
-                .buttonStyle(HeaderPillStyle())
+                .padding(.horizontal, 16).padding(.bottom, 30)
             }
             .refreshable { await store.refresh(auth: auth); await friends.refresh(auth: auth) }   // same sync as Profile's Sync now, plus the friend list
             .background(Theme.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
-        }.blackNavBar()
-        .overlay(alignment: .top) { ToastView(text: $friends.toast) }
-        .sheet(isPresented: $showAdd) { AddFriendSheet(code: auth.session?.code ?? "", prefill: invitePrefill.isEmpty ? (DevHooks.addFriend ?? "") : invitePrefill).popup() }
-        .onChange(of: invite.pending, initial: true) { _, c in
-            // handleInviteLink: your own link does nothing; anyone else's opens Add Friend filled in, never auto-adds.
-            guard let c else { return }
-            invite.pending = nil
-            NotificationCenter.default.post(name: .jackedOpenTab, object: "friends")
-            if c == auth.session?.code { return }
-            invitePrefill = c; showAdd = true
-            friends.toast = "Tap Add Friend to connect with \(c)"
         }
+        .overlay(alignment: .top) { ToastView(text: $friends.toast) }
+        .sheet(isPresented: $showAdd) { AddFriendSheet(code: auth.session?.code ?? "", prefill: DevHooks.addFriend ?? "").popup() }
         .sheet(item: $open) { p in
             FriendProfileSheet(p: p, m: m, badges: badges, settings: store.backup.settings)
                 .environmentObject(auth).environmentObject(store).environmentObject(friends)
@@ -121,7 +110,8 @@ struct FriendsView: View {
             await runDev(you: you)
             #endif
         }
-        .task {
+        .task(id: tabActive) {
+            guard tabActive else { return }   // panes stay mounted when hidden: poll only while this tab shows
             while !Task.isCancelled {   // the PWA polls every 75 s while the Friends tab is open
                 try? await Task.sleep(nanoseconds: 75_000_000_000)
                 await friends.refresh(auth: auth)
@@ -138,8 +128,9 @@ struct FriendsView: View {
             HStack(alignment: .top) {
                 BlockTitle(text: "Leaderboards")
                 Button { crownInfo = true } label: {
-                    HStack(spacing: 4) { JIcon("crown", 11).foregroundStyle(Theme.gold); Text("Last month's winner") }
+                    HStack(spacing: 4) { JIcon("crown", 11).foregroundStyle(Color(hex: 0xFFD700)); Text("Last month's winner") }
                         .font(Theme.body(12, .semibold)).foregroundStyle(Theme.text2)
+                        .padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
                 }.buttonStyle(.plain).padding(.top, 6)
             }
             HStack(spacing: 3) {
@@ -147,15 +138,16 @@ struct FriendsView: View {
                     Button { range = k } label: {
                         Text(l).font(Theme.body(13, .semibold)).frame(maxWidth: .infinity).padding(.vertical, 7)
                             .foregroundStyle(range == k ? Theme.onAccent : Theme.muted)
-                            .background(range == k ? Theme.accent : .clear, in: RoundedRectangle(cornerRadius: Theme.radiusXS))
+                            .background(range == k ? Theme.accent : .clear, in: RoundedRectangle(cornerRadius: 6))
+                            .contentShape(RoundedRectangle(cornerRadius: 6))
                     }.buttonStyle(.plain)
                 }
             }
-            .padding(3).background(Theme.bg4, in: RoundedRectangle(cornerRadius: Theme.radiusSM)).padding(.bottom, 10)
+            .padding(3).background(Theme.bg4, in: RoundedRectangle(cornerRadius: 8)).padding(.bottom, 10)
             CmpChips(cats: Self.cats, on: $cmp)
             if range == "month" { Text(def.how).font(Theme.body(11)).foregroundStyle(Theme.muted).padding(.bottom, 8) }
             if buddies.isEmpty {
-                (Text("Mark friends as ") + Text("\u{2605}").foregroundColor(Theme.gold) + Text(" close buddies below to compare them here."))
+                (Text("Mark friends as ") + Text("\u{2605}").foregroundColor(Color(hex: 0xFFD700)) + Text(" close buddies below to compare them here."))
                     .font(Theme.body(13)).foregroundStyle(Theme.muted).padding(.vertical, 6)
             } else {
                 let people = [you] + buddies
@@ -176,7 +168,7 @@ struct FriendsView: View {
                         HStack(spacing: 12) {
                             Group {
                                 if z { Text("\u{2013}").foregroundStyle(Theme.muted) }
-                                else if i < 3 { SFIcon("medal.fill").foregroundStyle([Theme.gold, Color(hex: 0xB8B8C8), Color(hex: 0xCD7F32)][i]) }
+                                else if i < 3 { SFIcon("medal.fill").foregroundStyle([Color(hex: 0xFFD700), Color(hex: 0xB8B8C8), Color(hex: 0xCD7F32)][i]) }
                                 else { Text("#\(i + 1)").foregroundStyle(Theme.muted) }
                             }
                             .font(Theme.heading(20, .extraBold)).frame(width: 32)
@@ -189,11 +181,12 @@ struct FriendsView: View {
                             .font(Theme.heading(20, .extraBold)).foregroundStyle(i == 0 && !z ? Theme.accent : Theme.text2)
                         }
                         .padding(12).modifier(RowBox(gilded: hasJacked(p, m: m, badges: nil), you: p.isYou))
+                        .contentShape(Rectangle())
                     }.buttonStyle(.plain)
                 }
             }
         }
-        .cwCard()
+        .padding(16).card()
     }
 
     private func value(_ k: String, _ p: Person, _ m: MetricsMath) -> Double {
@@ -223,11 +216,12 @@ struct FriendsView: View {
             HStack(spacing: 10) {
                 Avatar(p: p, size: 42)
                 nameBlock(p, sub: "\(p.username) \u{00B7} \(WorkoutMath.n(p.workouts)) workouts \u{00B7} \(WorkoutMath.n(p.badges))", medal: true, crown: crown.contains(p.code))
-                // D077: outlined square star (shared SquareIconButtonStyle), gold outline when they are a close buddy
-                let isCB = cb.contains(p.code)
-                Button { Task { await toggleCB(p.code) } } label: { Text("\u{2605}").font(.system(size: 15)) }
-                    .buttonStyle(SquareIconButtonStyle(tint: isCB ? Theme.gold : Theme.muted, border: isCB ? Theme.gold.opacity(0.6) : Theme.border2, size: 32))
-                    .accessibilityLabel("Close buddy")
+                Button { Task { await toggleCB(p.code) } } label: {
+                    Text("\u{2605}").font(.system(size: 16)).foregroundStyle(cb.contains(p.code) ? Color(hex: 0xFFD700) : Theme.muted)
+                        .frame(width: 34, height: 30).background(Theme.bg4, in: RoundedRectangle(cornerRadius: 8))
+                        .tapTarget(RoundedRectangle(cornerRadius: 8), width: 34, height: 30)
+                }
+                .buttonStyle(.plain).accessibilityLabel("Close buddy")
             }
             .padding(.vertical, 12).contentShape(Rectangle())
             .modifier(RowBox(gilded: p.hasJacked, plain: !p.hasJacked))
@@ -247,7 +241,7 @@ struct FriendsView: View {
     private func nameBlock(_ p: Person, sub: String, medal: Bool = false, crown: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 5) {
-                if crown { JIcon("crown", 12).foregroundStyle(Theme.gold) }
+                if crown { JIcon("crown", 12).foregroundStyle(Color(hex: 0xFFD700)) }
                 Text(p.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
                 if p.isYou { Text("(You)").font(Theme.body(10, .bold)).foregroundStyle(Theme.accent) }
             }
@@ -262,7 +256,7 @@ struct FriendsView: View {
 
     private func subTitle(star: Bool, _ t: String) -> some View {
         HStack(spacing: 4) {
-            if star { JIcon("starfill", 11).foregroundStyle(Theme.gold) }
+            if star { JIcon("starfill", 11).foregroundStyle(Color(hex: 0xFFD700)) }
             Text(t.uppercased())
         }
         .font(Theme.body(11, .bold)).tracking(0.8).foregroundStyle(Theme.muted).padding(.bottom, 6)
@@ -292,13 +286,7 @@ struct FriendsView: View {
         DevHooks.log("friends: \(friends.friends.filter { !$0.pending }.map(\.code)) pending \(friends.friends.filter(\.pending).map(\.code)) sent \(friends.sent.map(\.code))")
         if let o = DevHooks.open, o.hasPrefix("friend:") {
             let c = String(o.dropFirst(7)).split(separator: "/").first.map(String.init) ?? ""
-            if c == "me" {
-                // The You row (a real tap on the leaderboard) is built from the loaded blob. This hook ran before it
-                // had loaded and showed an empty You; wait for the data, then build it the way the row does.
-                for _ in 0..<40 where store.lastSynced == nil || catalog.db.isEmpty { try? await Task.sleep(nanoseconds: 150_000_000) }
-                let raw = store.backup.raw, m = MetricsMath(raw: raw, lib: ExLib(db: catalog.db, raw: raw))
-                open = m.yourStats(code: auth.session?.code ?? "", badges: m.computeBadges().list)
-            } else { open = friends.friends.first { $0.code == c } }
+            open = c == "me" ? you : friends.friends.first { $0.code == c }
         }
     }
     static var devRan = false
@@ -334,11 +322,11 @@ struct RowBox: ViewModifier {
     func body(content: Content) -> some View {
         if gilded {
             content.padding(.horizontal, plain ? 0 : 0)
-                .background(LinearGradient(colors: [Theme.gold.opacity(0.10), Theme.gold.opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                .background(LinearGradient(colors: [Color(hex: 0xFFD700).opacity(0.10), Color(hex: 0xFFD700).opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing),
                             in: RoundedRectangle(cornerRadius: Theme.radius))
-                .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.gold.opacity(0.55), lineWidth: 1)).padding(.bottom, 8)
+                .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Color(hex: 0xFFD700).opacity(0.55), lineWidth: 1)).padding(.bottom, 8)
         } else if plain {
-            content.overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1) }
+            content.overlay(alignment: .top) { Rectangle().fill(Color(hex: 0x23232B)).frame(height: 1) }
         } else if you {   // .lbyou
             content.background(Theme.accent.opacity(0.06), in: RoundedRectangle(cornerRadius: Theme.radius))
                 .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.accent, lineWidth: 1)).padding(.bottom, 8)
@@ -397,7 +385,7 @@ struct AddFriendSheet: View {
                 Text("Add Friend").font(Theme.heading(26, .extraBold)).foregroundStyle(Theme.text)
                 Spacer()
                 Button { dismiss() } label: { JIcon("close", 14).foregroundStyle(Theme.text2)
-                    .frame(width: 32, height: 32).background(Theme.bg3, in: Circle()) }.buttonStyle(.plain)
+                    .frame(width: 32, height: 32).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 32, height: 32) }.buttonStyle(.plain)
             }
             VStack(spacing: 6) {
                 Text("Invite a friend \u{2014} send your link").font(Theme.body(11)).foregroundStyle(Theme.muted)

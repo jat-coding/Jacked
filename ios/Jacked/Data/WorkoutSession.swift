@@ -7,53 +7,16 @@ import os
 /// once, through BackupStore's merge + compare-and-swap save.
 @MainActor
 final class WorkoutSession: ObservableObject {
-    /// Every change to the open workout (each check, each number) publishes on `live`, which only the workout sheet
-    /// observes. `objectWillChange` of the session itself fires only when something the OTHER screens show changes
-    /// (a workout opened/closed, its name or start, whether any set is done yet): checking a set no longer makes
-    /// Home, Metrics, Routines, the suggestion card etc. rebuild behind the sheet.
-    let live = WorkoutLive()
-    private struct Coarse: Equatable { let open: Bool; let anyDone: Bool; let name: String; let startedAt: Double; let date: String }
-    private static func coarse(_ a: ActiveWorkout?) -> Coarse {
-        Coarse(open: a != nil, anyDone: a?.exercises.contains { $0.sets.contains(where: \.done) } ?? false,
-               name: a?.name ?? "", startedAt: a?.startedAt ?? 0, date: a?.date ?? "")
-    }
-    var active: ActiveWorkout? {
-        willSet {
-            live.objectWillChange.send()
-            let was = Self.coarse(active), now = Self.coarse(newValue)
-            if was != now {
-                var w = was; w = Coarse(open: w.open, anyDone: now.anyDone, name: w.name, startedAt: w.startedAt, date: w.date)
-                if w == now {
-                    // Only "the first set got checked": Home's live-today flag. Let the tap's frame commit first
-                    // (rebuilding Home's suggestion card behind the sheet cost ~150 ms on the first check).
-                    Task { @MainActor [weak self] in
-                        try? await Task.sleep(nanoseconds: 1_000_000_000)
-                        self?.objectWillChange.send()
-                    }
-                } else { objectWillChange.send() }
-            }
-        }
-        didSet {
+    @Published var active: ActiveWorkout? { didSet {
         if active != oldValue {
-            if !loading && !quiet {
-                touchedAt = Double(Self.nowMs)   // saveAW's awTouch: the last input of any kind
-                // saveAW -> liveStamp: whatever changed gets its change stamp, then the shared copy is scheduled.
-                if oldValue?.id != active?.id { share.shadow = nil }
-                if var a = active, share.stamp(&a) { active = a; share.schedule() }
-            }
-            if active == nil { share.reset() }
+            if !loading { touchedAt = Double(Self.nowMs) }   // saveAW's awTouch: the last input of any kind
             save()
             // Live Activity request/update is ActivityKit IPC: let the tap's render commit first.
-            let end = active?.restEndsAt, name = active?.name ?? "Workout"
-            Task { @MainActor in RestLiveActivity.sync(endsAtMs: end, workoutName: name) }
-            RestNotifier.sync(endsAtMs: end)          // rest-end alert while backgrounded; cancelled on skip / adjust / finish
-            ScreenAwake.set(active != nil)            // no auto-lock while a workout is open
+            let snap = active
+            Task { @MainActor in RestLiveActivity.sync(snap) }
+            WatchHandoff.sync(active)   // paired Apple Watch picks the workout up (WATCH_HANDOFF_SPEC.md)
         }
     } }
-    /// The live shared workout (D011): phone <-> watch, the other devices' copy of what is open here.
-    let share = LiveSync()
-    /// True while a change that came from ANOTHER device is applied: it is neither activity here nor something to re-stamp.
-    private var quiet = false
     /// awTouch (ms): when the open workout was last changed. Kept beside the workout on disk.
     private(set) var touchedAt: Double = 0
     private var loading = false
@@ -76,7 +39,7 @@ final class WorkoutSession: ObservableObject {
         var savedToServer: Bool
     }
 
-    private var code: String?
+    private(set) var code: String?
 
     func load(code: String) {
         self.code = code
@@ -87,41 +50,6 @@ final class WorkoutSession: ObservableObject {
         active = a
         loading = false
     }
-
-    // MARK: live shared workout (D011) hooks
-
-    /// liveStamp() on demand (before a read / write / finish), applied without counting as input.
-    func restamp() { if var a = active, share.stamp(&a) { applyQuiet(a) } }
-    /// Set the open workout without it counting as input here or being re-stamped.
-    func applyQuiet(_ a: ActiveWorkout) { quiet = true; active = a; quiet = false }
-    /// liveAdopt: another device's change merged in. Its activity is not activity HERE (the idle clock follows liveTouch).
-    func adoptRemote(_ a: ActiveWorkout, touch: Double, orderChanged: Bool) {
-        applyQuiet(a)
-        if orderChanged { pairFrom = nil }
-        touchedAt = max(touchedAt, touch)
-        if let code { UserDefaults.standard.set(touchedAt, forKey: Self.touchKey(code)) }
-    }
-    /// The other device ended this session: close the local copy, nothing is saved from here.
-    func closeFromRemote() {
-        loading = true; active = nil; loading = false
-        presented = false; askResume = false; pairFrom = nil
-    }
-    /// liveResumeRemote: open the workout another device has live.
-    func resumeFromRemote(_ a: ActiveWorkout, touch: Double) {
-        guard active == nil else { return }
-        quiet = true; active = a; quiet = false
-        touchedAt = touch
-        if let code { UserDefaults.standard.set(touchedAt, forKey: Self.touchKey(code)) }
-        presented = true
-        Haptics.medium()
-    }
-    /// finishUnsaved(): the phone could not store the finished workout.
-    func finishUnsaved() {
-        share.finLock = nil
-        toast = "Couldn't save the workout on this phone. It is still open: try Finish again."
-    }
-    /// Finish lock: one commit per workout, whichever trigger or device gets there first (PWA _finLock).
-    var finishing: Bool { share.finLock != nil }
 
     // MARK: forgotten workouts (awIsStale / autoFinishStale / maybeResumeAW)
 
@@ -145,21 +73,10 @@ final class WorkoutSession: ObservableObject {
     /// autoFinishStale: sets with a number typed in count as done; the clock stops at the last input.
     /// Nothing logged at all: the workout is discarded.
     func autoFinishStale(store: BackupStore, auth: AuthStore) async {
-        guard !finishing, let id = active?.id else { return }
-        // Shared with another device: re-read the live row first, so its newest sets count and its activity can show the
-        // workout is not idle after all (Phil's review, BOARD.md cd9895b 2a/2d).
-        if share.on, !share.isSolo(id) {
-            await share.sync()
-            guard let now = active, now.id == id, !finishing, isStale() else { return }
-        }
         guard var a = active else { return }
-        // Lock in only sets typed HERE: on a shared workout the watch's pre-filled rows are not his (2c).
-        let me = share.device
-        let shared = a.exercises.contains { ($0.ud != nil && $0.ud != me) || $0.sets.contains { $0.ud != nil && $0.ud != me } }
         for i in a.exercises.indices {
             for j in a.exercises[i].sets.indices where !a.exercises[i].sets[j].done
-                && (a.exercises[i].sets[j].weight > 0 || a.exercises[i].sets[j].reps > 0)
-                && (!shared || a.exercises[i].sets[j].ud == nil || a.exercises[i].sets[j].ud == me) { a.exercises[i].sets[j].done = true }
+                && (a.exercises[i].sets[j].weight > 0 || a.exercises[i].sets[j].reps > 0) { a.exercises[i].sets[j].done = true }
         }
         let end = touchedAt > 0 ? min(touchedAt, Double(Self.nowMs)) : Double(Self.nowMs)
         loading = true; active = a; loading = false
@@ -167,9 +84,7 @@ final class WorkoutSession: ObservableObject {
             await finish(store: store, auth: auth, endMs: end)
             toast = "Workout auto-finished after inactivity"
         } else {
-            let id = a.id
             active = nil; presented = false
-            Task { await share.discard(id) }
             toast = "Inactive workout discarded"
         }
     }
@@ -181,7 +96,7 @@ final class WorkoutSession: ObservableObject {
     var busySets: Int { active?.exercises.reduce(0) { $0 + $1.sets.filter(\.done).count } ?? 0 }
     private func ifFree(_ f: @escaping () -> Void) -> Bool {
         guard active != nil else { return true }
-        busyStart = { [weak self] in self?.cancel(); f() }
+        busyStart = { [weak self] in self?.active = nil; f() }
         return false
     }
 
@@ -256,7 +171,7 @@ final class WorkoutSession: ObservableObject {
     func exercise(for c: CatalogExercise, raw: [String: JSONValue]) -> LogExercise {
         var e = LogExercise(exId: c.id, name: c.name, muscle: c.muscle, equip: c.equip, assist: c.assist, tracking: c.tracking,
                     imgUrl: c.image.map { ExerciseImages.base + $0 },
-                    sets: WorkoutMath.seedSets(exId: c.id, tracking: c.tracking, equip: c.equip, history: raw["jk_hist"]?.array ?? []))
+                    sets: WorkoutMath.seedSets(exId: c.id, tracking: c.tracking, history: raw["jk_hist"]?.array ?? []))
         // durUnit: a hold opens in the unit saved on the exercise (set when creating or editing it).
         if c.tracking == "duration",
            let u = (raw["jk_cex"]?.array ?? []).compactMap(\.object).first(where: { $0["id"]?.string == c.id })?["durUnit"]?.string,
@@ -297,18 +212,11 @@ final class WorkoutSession: ObservableObject {
         return true
     }
 
-    /// setCable: Pulley / Single on a cable lift.
-    func setCable(_ ei: Int, _ v: String, history: [JSONValue]) {
-        guard var a = active, a.exercises.indices.contains(ei) else { return }
-        a.exercises[ei].cable = v; WorkoutMath.vReseed(&a.exercises[ei], history: history); Haptics.light(); active = a
-    }
-
     /// setSingleArmEx: the Single / Both pair applies to the exercise and every set on it.
-    func setSingle(_ ei: Int, _ v: Bool, history: [JSONValue]) {
+    func setSingle(_ ei: Int, _ v: Bool) {
         guard var a = active, a.exercises.indices.contains(ei) else { return }
         a.exercises[ei].single = v; Haptics.light()
         for j in a.exercises[ei].sets.indices { a.exercises[ei].sets[j].single = v }
-        WorkoutMath.vReseed(&a.exercises[ei], history: history)
         active = a
     }
 
@@ -316,46 +224,39 @@ final class WorkoutSession: ObservableObject {
     func setDurUnit(_ ei: Int, _ u: String) { if active?.exercises.indices.contains(ei) == true { active!.exercises[ei].durUnit = u } }
 
     /// setBWMode: Bodyweight / + Added / - Assist.
-    func setBWMode(_ ei: Int, _ m: String, history: [JSONValue]) {
-        guard active?.exercises.indices.contains(ei) == true else { return }
-        active!.exercises[ei].bwMode = m
-        WorkoutMath.vReseed(&active!.exercises[ei], history: history)
-    }
+    func setBWMode(_ ei: Int, _ m: String) { if active?.exercises.indices.contains(ei) == true { active!.exercises[ei].bwMode = m } }
 
     // MARK: supersets + order (tapSuperset / unlinkSuperset / reorder)
 
-    /// The exercise waiting for its superset partner (aw._pairFrom); never saved.
-    @Published var pairFrom: Int?
     @Published var notice: String?
 
-    func tapSuperset(_ ei: Int) {
-        guard var a = active, a.exercises.indices.contains(ei) else { return }
-        if a.exercises[ei].supersetId != nil { unlinkSuperset(ei); return }
-        guard let other = pairFrom, other != ei, a.exercises.indices.contains(other) else {
-            pairFrom = pairFrom == ei ? nil : ei; return
-        }
-        pairFrom = nil
-        if a.exercises[other].supersetId != nil { notice = "That exercise is already paired"; return }
-        let id = "ss\(Self.nowMs)"
-        a.exercises[ei].supersetId = id; a.exercises[other].supersetId = id
-        let lo = min(ei, other), hi = max(ei, other)
-        if hi - lo > 1 { let m = a.exercises.remove(at: hi); a.exercises.insert(m, at: lo + 1) }
+    /// Chain exercise `ei` to the one right below it (adjacent pairs; 3+ chains share one id).
+    func linkSuperset(_ ei: Int) {
+        guard var a = active, a.exercises.indices.contains(ei), a.exercises.indices.contains(ei + 1) else { return }
+        let up = a.exercises[ei].supersetId, dn = a.exercises[ei + 1].supersetId
+        let id = up ?? dn ?? "ss\(Self.nowMs)"
+        if let dn, dn != id { for i in a.exercises.indices where a.exercises[i].supersetId == dn { a.exercises[i].supersetId = id } }
+        a.exercises[ei].supersetId = id; a.exercises[ei + 1].supersetId = id
         active = a
-        toast = "Paired as a superset"
+        toast = "Linked as a superset"
     }
 
+    /// Break the link between `ei` and the exercise below it; the rest of a longer chain stays chained.
     func unlinkSuperset(_ ei: Int) {
-        guard var a = active, a.exercises.indices.contains(ei), let id = a.exercises[ei].supersetId else { return }
-        for i in a.exercises.indices where a.exercises[i].supersetId == id { a.exercises[i].supersetId = nil }
+        guard var a = active, a.exercises.indices.contains(ei), a.exercises.indices.contains(ei + 1),
+              let id = a.exercises[ei].supersetId, a.exercises[ei + 1].supersetId == id else { return }
+        var j = ei + 1
+        let fresh = "ss\(Self.nowMs)"
+        while j < a.exercises.count, a.exercises[j].supersetId == id { a.exercises[j].supersetId = fresh; j += 1 }
+        // A chain segment of one exercise is not a superset.
+        for g in [id, fresh] {
+            let m = a.exercises.indices.filter { a.exercises[$0].supersetId == g }
+            if m.count == 1 { a.exercises[m[0]].supersetId = nil }
+        }
         active = a
     }
 
-    func supersetPartner(_ ei: Int) -> String {
-        guard let a = active, a.exercises.indices.contains(ei), let id = a.exercises[ei].supersetId else { return "" }
-        return a.exercises.enumerated().first { $0.offset != ei && $0.element.supersetId == id }?.element.name ?? ""
-    }
-
-    func moveExercises(from: IndexSet, to: Int) { pairFrom = nil; active?.exercises.move(fromOffsets: from, toOffset: to) }
+    func moveExercises(from: IndexSet, to: Int) { active?.exercises.move(fromOffsets: from, toOffset: to) }
 
     func removeExercise(_ ei: Int) { if active?.exercises.indices.contains(ei) == true { active?.exercises.remove(at: ei) } }
 
@@ -371,43 +272,21 @@ final class WorkoutSession: ObservableObject {
     }
 
     /// togSet: checking a blank set adopts the greyed suggestion; starts the rest timer if auto rest is on.
-    /// `to`: the state the tap already showed (and buzzed for); nil flips whatever is stored. No haptic here: the
-    /// tap handler fires it first, before any of this runs.
-    func toggle(_ ei: Int, _ si: Int, raw: [String: JSONValue], settings: Settings, to: Bool? = nil) {
-        InputFlush.shared.flushAll()
+    func toggle(_ ei: Int, _ si: Int, raw: [String: JSONValue], settings: Settings) {
         guard var a = active, a.exercises.indices.contains(ei), a.exercises[ei].sets.indices.contains(si) else { return }
-        if let to, a.exercises[ei].sets[si].done == to { return }
-        a.exercises[ei].sets[si].done.toggle()
-        let nowDone = a.exercises[ei].sets[si].done
-        if nowDone {
-            let sug = WorkoutMath.suggestion(a.exercises[ei], si, raw: raw)
-            if !(a.exercises[ei].sets[si].weight > 0) { a.exercises[ei].sets[si].weight = sug.w }
-            if !(a.exercises[ei].sets[si].reps > 0) { a.exercises[ei].sets[si].reps = sug.r }
-            if settings.autoRest {
-                a.restEndsAt = Double(Self.nowMs) + Double(settings.restDefault) * 1000
-                var l = a.live ?? LiveMeta(); l.restDur = Double(settings.restDefault); a.live = l
-            }
-        }
-        active = a
+        let nowDone = WorkoutMath.applyToggle(&a, ei, si, raw: raw, settings: settings)
+        active = a          // state first, so the check fill renders before the haptic
+        if nowDone { Haptics.medium() } else { Haptics.light() }
     }
 
-    func startRest(_ seconds: Int) {
-        active?.restEndsAt = Double(Self.nowMs) + Double(seconds) * 1000
-        var l = active?.live ?? LiveMeta(); l.restDur = Double(seconds); active?.live = l
-    }
+    func startRest(_ seconds: Int) { active?.restEndsAt = Double(Self.nowMs) + Double(seconds) * 1000 }
     func adjustRest(_ by: Int) {
         guard let e = active?.restEndsAt else { return }
         active?.restEndsAt = max(Double(Self.nowMs) + 5000, e + Double(by) * 1000)
     }
     func skipRest() { active?.restEndsAt = nil }
 
-    /// Discard ends it on every device (Mr. Roni's #3).
-    func cancel() {
-        guard !finishing else { return }
-        let id = active?.id
-        active = nil; presented = false; askResume = false
-        if let id { Task { await share.discard(id) } }
-    }
+    func cancel() { active = nil; presented = false; askResume = false }
 
     // MARK: finish (_commitFinish)
 
@@ -415,38 +294,9 @@ final class WorkoutSession: ObservableObject {
     /// saves through the merge + compare-and-swap path. Offline it stays on the phone and goes out
     /// on the next sync (BackupStore keeps it dirty on disk).
     func finish(store: BackupStore, auth: AuthStore, endMs: Double? = nil) async {
-        InputFlush.shared.flushAll()
-        // Finish lock + CAS (live shared workout): one commit per workout, whichever trigger or device gets there first.
-        // A second trigger on this device (a manual Finish while auto-finish already ran, a double tap) finds the lock or
-        // the entry already in history and commits nothing; another device's Finish loses the server CAS and commits nothing.
-        guard !finishing, active != nil else { return }
-        restamp()
-        guard var a = active else { return }
-        let id = a.id
+        guard let a = active else { return }
         // Already in history (a double tap): nothing more to commit.
-        if store.backup.history.contains(where: { $0.id == id }) { share.noteDuplicateFinish(); active = nil; presented = false; return }
-        share.finLock = id
-        defer { share.finLock = nil }
-        share.cancelPush()
-        var rev = 0
-        if share.on, !share.isSolo(id) {
-            // Finish nonce (doc.finishedBy): if the winning CAS's reply is lost, the retry recognises its own win in the row.
-            var meta = a.live ?? LiveMeta(); meta.finishedBy = share.device + ":" + String(UUID().uuidString.lowercased().prefix(8)); a.live = meta
-            applyQuiet(a)
-            await share.settleInFlight()
-            guard let still = active, still.id == id else { return }   // a sync that was in flight closed it (ended on the other device)
-            a = still
-            switch await share.claimFinish(LiveWire.doc(a)) {
-            case .lost:
-                share.finLock = nil
-                await share.sync()   // already finished elsewhere: close here, merging in any sets it lacks
-                return
-            case .won(let doc, let r):
-                guard active?.id == id else { return }
-                if let doc { a = LiveWire.workout(from: doc, local: a, now: Double(Self.nowMs), img: { _ in nil }) }   // includes the other device's last sets
-                rev = r
-            }
-        }
+        if store.backup.history.contains(where: { $0.id == a.id }) { active = nil; presented = false; return }
         var result: WorkoutMath.Finished?
         var routine: (id: String, name: String)?
         let settings = store.backup.settings
@@ -459,9 +309,7 @@ final class WorkoutSession: ObservableObject {
         // write (fresh read + merge + compare-and-swap, up to 4 rounds) goes out behind it instead of
         // holding the summary back (Mr. Roni's 12/5 flag: "Slow save" after Finish).
         let kept = store.editLocal { raw in
-            var f = WorkoutMath.buildFinishRec(a, endMs: endMs ?? Double(Self.nowMs), raw: &raw, now: Self.isoNow())
-            if rev > 0 { f = WorkoutMath.Finished(rec: f.rec.merging(["lrev": .number(Double(rev))]) { _, n in n }, prs: f.prs, suggested: f.suggested,
-                                                  volume: f.volume, duration: f.duration, sets: f.sets) }   // the live row's rev this entry was built from
+            let f = WorkoutMath.buildFinishRec(a, endMs: endMs ?? Double(Self.nowMs), raw: &raw, now: Self.isoNow())
             raw["jk_hist"] = .array(WorkoutMath.histInsert(raw["jk_hist"]?.array ?? [], f.rec))
             result = f
             if let rid = a.routineId,
@@ -470,7 +318,7 @@ final class WorkoutSession: ObservableObject {
                 if was != a.exercises.map(\.exId) { routine = (rid, r["name"]?.string ?? "Routine") }
             }
         }
-        guard kept != .noAccount, let f = result else { finishUnsaved(); return }
+        guard kept != .noAccount, let f = result else { return }
         let notes = WorkoutMath.progressNotes(exercises: a.exercises, pre: pre, postHistory: store.backup.raw["jk_hist"]?.array ?? [],
                                               prNames: Set(f.prs.map(\.name)), settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
         summary = Summary(name: f.rec["name"]?.string ?? a.name, duration: f.duration, sets: f.sets, volume: f.volume,
@@ -493,7 +341,7 @@ final class WorkoutSession: ObservableObject {
         let endD = Date(timeIntervalSince1970: (endMs ?? Double(Self.nowMs)) / 1000)
         let startD = Date(timeIntervalSince1970: (a.startedAt > 0 ? a.startedAt : (endMs ?? Double(Self.nowMs))) / 1000)
         let isoF = ISO8601DateFormatter(); isoF.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if isoF.date(from: a.date).map({ Calendar.current.isDateInToday($0) }) ?? true { HealthLog.record(id: a.id, start: startD, end: endD, bodyKg: jsNum(store.backup.raw["jk_bw"])) }
+        if isoF.date(from: a.date).map({ Calendar.current.isDateInToday($0) }) ?? true { HealthLog.record(id: a.id, start: startD, end: endD) }
     }
 
     // MARK: routines (saveAsNewRoutine / updateRoutineFromWorkout)
@@ -506,7 +354,7 @@ final class WorkoutSession: ObservableObject {
         return await store.edit(auth: auth) { raw in
             var rs = raw["jk_routines"]?.array ?? []
             rs.append(.object(["id": .string("r\(Self.nowMs)"), "name": .string(n.isEmpty ? "My Routine" : n), "desc": .string(""),
-                               "exercises": .array(ids.map(JSONValue.string))]))
+                               "exercises": .array(ids.map(JSONValue.string)), "updatedAt": .number(BackupMerge.nowMs)]))
             raw["jk_routines"] = .array(rs)
         }
     }
@@ -517,7 +365,7 @@ final class WorkoutSession: ObservableObject {
             guard var rs = raw["jk_routines"]?.array else { return }
             for i in rs.indices where rs[i]["id"]?.string == id {
                 guard var o = rs[i].object else { continue }
-                o["exercises"] = .array(ids.filter { !$0.isEmpty && $0 != "?" }.map(JSONValue.string)); rs[i] = .object(o)
+                o["exercises"] = .array(ids.filter { !$0.isEmpty && $0 != "?" }.map(JSONValue.string)); BackupMerge.stamp(&o); rs[i] = .object(o)
             }
             raw["jk_routines"] = .array(rs)
         }
@@ -539,7 +387,7 @@ final class WorkoutSession: ObservableObject {
         try? FileManager.default.moveItem(at: a, to: b)
     }
 
-    nonisolated private static func fileURL(_ code: String) -> URL {
+    nonisolated static func fileURL(_ code: String) -> URL {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("JackedBackup", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -547,7 +395,7 @@ final class WorkoutSession: ObservableObject {
         return dir.appendingPathComponent("active-\(String(String.UnicodeScalarView(safe))).json")
     }
 
-    private static func touchKey(_ code: String) -> String { "jk_awTouch_" + code }
+    static func touchKey(_ code: String) -> String { "jk_awTouch_" + code }
 
     /// Persist off the main thread. Every keystroke used to JSON-encode the whole workout and do an atomic
     /// file write (plus a createDirectory) inside the property observer, before the UI could redraw.
@@ -558,9 +406,6 @@ final class WorkoutSession: ObservableObject {
         ActiveFileWriter.write(active) { Self.fileURL(code) }
     }
 }
-
-/// Fires on every change to the open workout; observed by the workout sheet only (see WorkoutSession.live).
-final class WorkoutLive: ObservableObject {}
 
 /// One serial queue writes the newest snapshot (older ones queued behind it are dropped), in order, so a
 /// later nil (finish / cancel removes the file) can never be overtaken by an earlier write.

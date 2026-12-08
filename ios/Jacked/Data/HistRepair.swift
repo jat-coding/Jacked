@@ -140,12 +140,12 @@ enum HistRepair {
     }
 
     /// cut[id] > at for the strings the PWA stores (ISO times): plain string order.
-    static func jsGreater(_ a: JSONValue, _ b: JSONValue) -> Bool {
+    private static func jsGreater(_ a: JSONValue, _ b: JSONValue) -> Bool {
         if let x = a.string, let y = b.string { return x > y }
         return a.jsNumber > b.jsNumber
     }
 
-    static func find(_ h: [JSONValue], _ id: JSONValue?) -> Obj? { id.flatMap { i in h.first { $0["id"] == i }?.object } }
+    private static func find(_ h: [JSONValue], _ id: JSONValue?) -> Obj? { id.flatMap { i in h.first { $0["id"] == i }?.object } }
 
     static func setRepairedPR(_ raw: inout Obj, _ prs: inout Obj, _ exId: String, at: String, rp: PRReplay.Full, hist h: [JSONValue]) {
         var sugs = raw["jk_prSug"]?.object ?? [:]

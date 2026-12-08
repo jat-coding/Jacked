@@ -65,4 +65,9 @@ await expectErr(() => q(`insert into storage.objects values ('avatars','@dad.jpg
 await ex('reset role');
 ok((await q(`select count(*)::int c from profiles where code='@mom'`))[0].c === 1, 're-run: existing data survived (no table was dropped/recreated)');
 
+// Drift guard (project review 2026-12-06 #11): every migration file must appear in the generated file.
+for (const f of fs.readdirSync(new URL('../migrations/', import.meta.url)).filter(n => n.endsWith('.sql'))) {
+  ok(setupSql.includes('-- ' + f + '\n'), 'generated SUPABASE_SETUP.sql contains migration ' + f);
+}
+
 if (fails) { console.log(`\n${fails} FAILED`); process.exitCode = 1; } else console.log('\nALL PASS');

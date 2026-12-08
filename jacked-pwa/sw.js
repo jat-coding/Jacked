@@ -4,13 +4,15 @@
 // it went 74 releases unbumped before 2026-10-26 because nothing forced it to change, so
 // index.html's resident-page update check (search RESIDENT-PAGE FIX) no longer depends on
 // this value alone: it also polls index.html's own BUILD string directly.
-const CACHE = 'jacked-v1.11.0';
+const CACHE = 'jacked-v1.11.3-icons';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
+  './apple-touch-icon.png',
+  './favicon-32.png',
   'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap'
 ];
 

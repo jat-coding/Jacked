@@ -5,7 +5,7 @@ Draft, 2026-11-04. Grounded in what the code on `main` actually collects: `supab
 the same policy is `jacked-pwa/privacy.html`. Keep the two in step.
 
 **Placeholders to fill in before publishing** (search for `[[`):
-`[[CONTACT_EMAIL]]` (the address people write to for privacy requests) and
+`privacy@jacked-tracker.com` (the address people write to for privacy requests) and
 `[[EFFECTIVE_DATE]]`. Section 7 also has to change when in-app account deletion
 (`APP_STORE_READINESS.md` #5) is built.
 
@@ -140,7 +140,7 @@ from Profile, Data & Backup, Export.
 ### 7. Deleting your account and your rights
 
 You can ask us to delete your account and all of its data at any time by emailing
-[[CONTACT_EMAIL]] from the email on your account, or by sending a request through the in-app
+privacy@jacked-tracker.com from the email on your account, or by sending a request through the in-app
 Feedback box. We will confirm and complete the deletion within 30 days.
 
 <!-- When APP_STORE_READINESS #5 ships, replace the paragraph above with:
@@ -172,7 +172,7 @@ change affects how your existing data is used, we will tell you in the app first
 
 ### 11. Contact
 
-Questions or requests: [[CONTACT_EMAIL]].
+Questions or requests: privacy@jacked-tracker.com.
 
 ---
 

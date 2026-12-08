@@ -26,7 +26,7 @@ function extract(name) {
 }
 const names = ['S', 'gBW', 'histClean', 'gH', 'isHold', 'isCardio', 'isWT', 'e1rm', 'prE1rm', 'mileEquiv', 'SUG_EPS', 'NOT_BW_IDS',
   'isBodyweightEx', 'bwMode', 'bwCapable', 'effWeight', 'SINGLE_DEFAULT_IDS', 'SINGLE_BOTH_IDS', 'DOUBLE_VOL_IDS', 'setSingle', 'IMPORTED_ID',
-  'importBest', 'prBest', 'prWeightStep', 'sugStands', 'NO_PRS', 'exSingleUI', 'vParts', 'vKey', 'vId', 'prReplay'];
+  'importBest', 'prBest', 'prWeightStep', 'sugStands', 'NO_PRS', 'prReplay'];
 const store = {};
 const ctx = { localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
   console, shapeOk: () => true, storageFullWarn: () => {}, _prMemo: null };
@@ -48,8 +48,6 @@ const EX = [
   { exId: 'bi_run_outdoor', name: 'Running (outdoor)', equip: 'body only', tracking: 'distance' },
   { exId: 'Plank', name: 'Plank', equip: 'body only', tracking: 'duration' },
   { exId: 'wu_back', name: 'Cat–Cow', equip: 'Bodyweight', tracking: 'reps_only' },
-  { exId: 'Cable_Row', name: 'Seated Cable Row', equip: 'cable', tracking: 'weight_reps' },
-  { exId: 'Cable_Curl', name: 'Cable Curl', equip: 'Cable', tracking: 'weight_reps' },
   { exId: '?', name: 'Unknown', equip: '', tracking: 'weight_reps' },
 ];
 const num = () => pick([0, 0, 1, 2.5, 5, 8, 10, 12, 20, 22.68, 45.36, 60, 61.235, 100, 102.06, 140]);
@@ -64,8 +62,6 @@ function genSet(ex) {
 function genEx() {
   const b = pick(EX), e = { exId: b.exId, name: b.name, muscle: 'x', equip: b.equip, assist: !!b.assist, tracking: b.tracking, imgUrl: maybe(0.1) ? 'data:image/jpeg;base64,AAA' : maybe() ? 'https://x/y.jpg' : null, sets: [] };
   if (maybe(0.2)) e.bwMode = pick(['body', 'added', 'assist']);
-  if (/cable/i.test(e.equip) && maybe(0.6)) e.cable = pick(['pulley', 'single', 'single', '']);
-  if (maybe(0.1)) e.single = maybe();
   const n = 1 + Math.floor(rnd() * 5); for (let i = 0; i < n; i++) e.sets.push(genSet(e));
   return e;
 }

@@ -1,0 +1,77 @@
+import Foundation
+
+/// What the Live Activity shows and what its buttons do, as pure functions of the open workout so the same
+/// code serves the running app and a background launch. Every weight is kg on disk; the buttons step in the
+/// user's unit: +/-5 lb, or +/-2.5 kg (the nearest plate-friendly step to 5 lb), reps +/-1.
+enum LiveActivityOps {
+    static let lbStep = 5.0, kgStep = 2.5, kgPerLb = 1 / 2.20462
+
+    /// The current set: the first one not done, in workout order.
+    static func cursor(_ a: ActiveWorkout) -> (ei: Int, si: Int)? {
+        for (ei, e) in a.exercises.enumerated() {
+            if let si = e.sets.firstIndex(where: { !$0.done }) { return (ei, si) }
+        }
+        return nil
+    }
+
+    /// A weight that can be nudged: weight x reps lifts, not a hold, not a bodyweight-only set.
+    static func canWeight(_ e: LogExercise) -> Bool {
+        WorkoutMath.isWT(e) && !(WorkoutMath.bwCapable(e) && WorkoutMath.bwMode(e) == "body")
+    }
+    static func canReps(_ e: LogExercise) -> Bool { e.tracking != "duration" && e.tracking != "distance" }
+
+    static func state(for a: ActiveWorkout, raw: [String: JSONValue], now: Date = Date()) -> RestActivityAttributes.ContentState {
+        let settings = Settings(raw["jk_settings"]?.object ?? [:])
+        let rest = a.restEndsAt.map { Date(timeIntervalSince1970: $0 / 1000) }.flatMap { $0 > now ? $0 : nil }
+        let step = settings.isLb ? "5" : "2.5"
+        guard let c = cursor(a) else {
+            let last = a.exercises.last(where: { !$0.sets.isEmpty })
+            return .init(endsAt: rest, exercise: last?.name ?? a.name, setNo: last?.sets.count ?? 0, setCount: last?.sets.count ?? 0,
+                         weightText: "", repsText: "", canWeight: false, canReps: false, weightStep: step, allDone: true)
+        }
+        let e = a.exercises[c.ei], s = e.sets[c.si]
+        let sug = WorkoutMath.suggestion(e, c.si, raw: raw)
+        let w = s.weight > 0 ? s.weight : sug.w, r = s.reps > 0 ? s.reps : sug.r
+        var wt = "", rt = ""
+        switch e.tracking {
+        case "duration":
+            wt = WorkoutMath.toDispDur(w, WorkoutMath.durUnit(e)) + " " + WorkoutMath.durUnit(e)
+        case "reps_only":
+            rt = WorkoutMath.n(r)
+        case "distance":
+            wt = WorkoutMath.n(w) + " mi"; rt = WorkoutMath.minToClock(r)
+        default:
+            wt = canWeight(e) ? WorkoutMath.n((settings.display(w) * 10).rounded() / 10) + " " + settings.unitLabel : "BW"
+            rt = WorkoutMath.n(r)
+        }
+        return .init(endsAt: rest, exercise: e.name, setNo: c.si + 1, setCount: e.sets.count, weightText: wt, repsText: rt,
+                     canWeight: canWeight(e), canReps: canReps(e), weightStep: step, allDone: false)
+    }
+
+    /// Runs one button on `a`. Returns false when there is nothing to do (no open set, or a step the exercise doesn't take).
+    static func apply(_ action: String, to a: inout ActiveWorkout, raw: [String: JSONValue],
+                      nowMs: Double = (Date().timeIntervalSince1970 * 1000).rounded(.down)) -> Bool {
+        guard let c = cursor(a) else { return false }
+        let settings = Settings(raw["jk_settings"]?.object ?? [:])
+        if action == "done" {
+            WorkoutMath.applyToggle(&a, c.ei, c.si, raw: raw, settings: settings, nowMs: nowMs)
+            return true
+        }
+        let e = a.exercises[c.ei], s = e.sets[c.si]
+        let sug = WorkoutMath.suggestion(e, c.si, raw: raw)
+        let dir = action.hasSuffix("+") ? 1.0 : action.hasSuffix("-") ? -1.0 : 0
+        guard dir != 0 else { return false }
+        if action.hasPrefix("w"), canWeight(e) {
+            // Step in the displayed unit on the number as shown (one decimal), then back to kg.
+            let shown = (settings.display(s.weight > 0 ? s.weight : sug.w) * 10).rounded() / 10
+            let next = max(0, shown + dir * (settings.isLb ? lbStep : kgStep))
+            a.exercises[c.ei].sets[c.si].weight = settings.isLb ? next * kgPerLb : next
+            return true
+        }
+        if action.hasPrefix("r"), canReps(e) {
+            a.exercises[c.ei].sets[c.si].reps = max(0, (s.reps > 0 ? s.reps : sug.r) + dir)
+            return true
+        }
+        return false
+    }
+}

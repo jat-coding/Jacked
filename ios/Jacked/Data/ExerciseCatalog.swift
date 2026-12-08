@@ -5,49 +5,23 @@ import Foundation
 /// Jacked's own Storage bucket (DB_URL) and is cached on the phone so the picker works offline.
 @MainActor
 final class ExerciseCatalog: ObservableObject {
-    @Published private(set) var db: [CatalogExercise] = [] { didSet { dbVersion &+= 1 } }
-    private var dbVersion = 0
-    /// all(custom:) memo. The merged list (~900 structs: custom + built-ins + exercise-db, renames/overrides applied)
-    /// was rebuilt on EVERY call, and byId() calls it once per lookup, from per-row view bodies on every tab. It only
-    /// changes when the db or one of the three raw keys it reads changes, so the list and an id index are kept.
-    private struct Memo { var ver: Int; var cex: JSONValue?; var ren: JSONValue?; var ovs: JSONValue?
-        var list: [CatalogExercise]; var index: [String: Int] }
-    private var memo: Memo?
-    private func current(_ raw: [String: JSONValue]) -> Memo {
-        let (c, r, o) = (raw["jk_cex"], raw["jk_exRename"], raw["jk_exOverride"])
-        if let m = memo, m.ver == dbVersion, m.cex == c, m.ren == r, m.ovs == o { return m }
-        let list = Self.all(db: db, custom: raw)
-        var idx: [String: Int] = [:]; idx.reserveCapacity(list.count)
-        for (i, e) in list.enumerated() where idx[e.id] == nil { idx[e.id] = i }   // first match wins, like first(where:)
-        let m = Memo(ver: dbVersion, cex: c, ren: r, ovs: o, list: list, index: idx)
-        memo = m; return m
-    }
+    @Published private(set) var db: [CatalogExercise] = []
 
     private static let dbURL = URL(string: ExerciseImages.base + "exercises.json")!
-    private nonisolated static let excludedCats: Set<String> = ["stretching", "plyometrics", "cardio", "olympic weightlifting"]
-    private nonisolated static var cacheURL: URL {
+    private static let excludedCats: Set<String> = ["stretching", "plyometrics", "cardio", "olympic weightlifting"]
+    private static var cacheURL: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("exercises.json")
     }
 
     func load() async {
-        // Disk read + JSON decode + the regex cleanup of ~900 names run off the main thread (was ~50 main-thread samples).
-        if db.isEmpty {
-            let cached = await Task.detached(priority: .userInitiated) { () -> [CatalogExercise] in
-                guard let d = try? Data(contentsOf: Self.cacheURL) else { return [] }
-                return Self.parse(d)
-            }.value
-            if db.isEmpty, !cached.isEmpty { db = cached }
-        }
+        if db.isEmpty, let d = try? Data(contentsOf: Self.cacheURL) { db = Self.parse(d) }
         guard let (d, r) = try? await URLSession.shared.data(from: Self.dbURL),
               (r as? HTTPURLResponse)?.statusCode == 200 else { return }
-        let parsed = await Task.detached(priority: .userInitiated) { Self.parse(d) }.value
-        if !parsed.isEmpty {
-            if parsed != db { db = parsed }   // an identical download must not republish to every screen
-            Task.detached(priority: .utility) { try? d.write(to: Self.cacheURL, options: .atomic) }
-        }
+        let parsed = Self.parse(d)
+        if !parsed.isEmpty { db = parsed; try? d.write(to: Self.cacheURL, options: .atomic) }
     }
 
-    func all(custom raw: [String: JSONValue]) -> [CatalogExercise] { current(raw).list }
+    func all(custom raw: [String: JSONValue]) -> [CatalogExercise] { Self.all(db: db, custom: raw) }
 
     nonisolated static func all(db: [CatalogExercise], custom raw: [String: JSONValue]) -> [CatalogExercise] {
         let renames = raw["jk_exRename"]?.object ?? [:]
@@ -76,8 +50,7 @@ final class ExerciseCatalog: ObservableObject {
 
     /// byId(): custom first, then built-ins, then exercise-db, else the humanised id.
     func byId(_ id: String, raw: [String: JSONValue]) -> CatalogExercise {
-        let m = current(raw)
-        return m.index[id].map { m.list[$0] }
+        all(custom: raw).first { $0.id == id }
             ?? CatalogExercise(id: id, name: id.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " "),
                                muscle: "", equip: "", tracking: "weight_reps", assist: false, image: nil, custom: false)
     }
@@ -88,7 +61,7 @@ final class ExerciseCatalog: ObservableObject {
         let mechanic: String?; let secondaryMuscles: [String]?
     }
 
-    nonisolated static func parse(_ d: Data) -> [CatalogExercise] {
+    static func parse(_ d: Data) -> [CatalogExercise] {
         guard let rows = try? JSONDecoder().decode([DBRow].self, from: d) else { return [] }
         let idOK = try! NSRegularExpression(pattern: #"^[A-Za-z0-9_-]+$"#)
         return rows.compactMap { r in
@@ -105,7 +78,7 @@ final class ExerciseCatalog: ObservableObject {
     }
 
     /// prettyDB: "Movement (equipment, detail)", display only.
-    nonisolated static func prettyDB(_ name: String, _ equip: String) -> String {
+    static func prettyDB(_ name: String, _ equip: String) -> String {
         guard !name.isEmpty else { return name }
         var base = name, detail = ""
         let dash = base.components(separatedBy: try! NSRegularExpression(pattern: #"\s+-\s+"#))
