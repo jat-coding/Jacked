@@ -141,6 +141,14 @@ enum WorkoutMath {
         return s >= 60 ? "\(s / 60):\(String(format: "%02d", s % 60))" : "\(s)s"
     }
     static let sugEps = 0.05
+    /// Two stored weights within this many kg are the same lift: an old import or a repair rounds kg to 2 decimals
+    /// (225 lb -> 102.06) while a set typed today keeps 102.0584, so `==` would miss a same-weight, more-reps PR.
+    static let wEps = 0.01
+    static func sameW(_ a: Double, _ b: Double) -> Bool { abs(a - b) < wEps }
+    /// heavier-or-same-with-more-reps, the documented PR rule, rounding-safe.
+    static func beatsW(_ w: Double, _ reps: Double, _ pw: Double, _ pReps: Double) -> Bool {
+        sameW(w, pw) ? reps > pReps : w > pw
+    }
 
     static func isBodyweightEx(_ e: LogExercise) -> Bool {
         if e.assist || PWATables.NOT_BW_IDS.contains(e.exId) { return false }
@@ -217,10 +225,10 @@ enum WorkoutMath {
         for (si, s) in e.sets.enumerated() where s.done && (s.weight > 0 || s.reps > 0) {
             let w = effWeight(e, s, bw: bw), reps = s.reps
             guard reps > 0 else { continue }
-            if heavy == nil || w > heavy!.weight || (w == heavy!.weight && reps > heavy!.reps) { heavy = Best(si: si, weight: w, reps: reps) }
+            if heavy == nil || beatsW(w, reps, heavy!.weight, heavy!.reps) { heavy = Best(si: si, weight: w, reps: reps) }
             if est == nil || e1rm(w, reps) > e1rm(est!.weight, est!.reps) { est = Best(si: si, weight: w, reps: reps) }
         }
-        let doc = heavy.flatMap { $0.weight > pw || ($0.weight == pw && $0.reps > pwReps) ? $0 : nil }
+        let doc = heavy.flatMap { beatsW($0.weight, $0.reps, pw, pwReps) ? $0 : nil }
         let dw = doc?.weight ?? pw
         let ee = est.map { e1rm($0.weight, $0.reps) } ?? 0
         let nsug = est.flatMap { ee > dw + sugEps && ee > se ? $0 : nil }

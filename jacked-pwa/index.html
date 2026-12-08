@@ -5644,18 +5644,23 @@ function prBest(ex){
 // Shared by commitPRs (live) and prReplay (history) so they cannot drift.
 // SUG_EPS (kg): the suggested number is shown rounded to 0.1 lb/kg, so lifting the number on screen must clear it.
 const SUG_EPS=0.05;
+// Two stored weights within W_EPS kg are the same lift: an old import or a repair rounds kg to 2 decimals
+// (225 lb -> 102.06) while a set typed today keeps 102.0584, so === would miss a same-weight, more-reps PR.
+const W_EPS=0.01;
+function sameW(a,b){ return Math.abs(a-b)<W_EPS; }
+function beatsW(w,reps,pw,pReps){ return sameW(w,pw)?reps>pReps:w>pw; }
 function prWeightStep(ex, prev, sug){
   const pw=(prev&&prev.weight)||0, pwReps=(prev&&prev.reps)||0, se=prE1rm(sug);
   let heavy=null, est=null;
   (ex.sets||[]).forEach((s,si)=>{
     if(!(s.done&&(s.weight>0||s.reps>0))) return;
     const w=effWeight(ex,s), reps=s.reps||0; if(!(reps>0)) return;
-    if(!heavy||w>heavy.weight||(w===heavy.weight&&reps>heavy.reps)) heavy={si,weight:w,reps};
+    if(!heavy||beatsW(w,reps,heavy.weight,heavy.reps)) heavy={si,weight:w,reps};
     if(!est||e1rm(w,reps)>e1rm(est.weight,est.reps)) est={si,weight:w,reps};
   });
   // Same weight as the documented PR but strictly more reps is directly proven better
   // (no e1RM/suggested treatment needed) — ties the raw-weight check with a reps tie-break.
-  const doc=heavy&&(heavy.weight>pw||(heavy.weight===pw&&heavy.reps>pwReps))?heavy:null, dw=doc?doc.weight:pw;
+  const doc=heavy&&beatsW(heavy.weight,heavy.reps,pw,pwReps)?heavy:null, dw=doc?doc.weight:pw;
   const ee=est?e1rm(est.weight,est.reps):0, nsug=est&&ee>dw+SUG_EPS&&ee>se?est:null;
   return {doc, sug:nsug, keepSug:!nsug&&se>dw+SUG_EPS};
 }
@@ -5759,9 +5764,9 @@ function prReplay(){
       } else {
         const prev=rec.get(kId)||{weight:0,reps:0}, lp=leg.get(kId)||{weight:0,reps:0};
         if(imported){   // Strong/Hevy import: its own raw rule, never suggested (importWorkoutCsv)
-          isPR=b.weight>prev.weight||(b.weight===prev.weight&&b.reps>prev.reps);
+          isPR=beatsW(b.weight,b.reps,prev.weight,prev.reps);
           if(isPR){ rec.set(kId,{weight:b.weight,reps:b.reps,wid:w.id}); if(!sugStands(sugR.get(kId),rec.get(kId))) sugR.delete(kId); }
-          if(b.weight>lp.weight||(b.weight===lp.weight&&b.reps>lp.reps)) leg.set(kId,{weight:b.weight,reps:b.reps});
+          if(beatsW(b.weight,b.reps,lp.weight,lp.reps)) leg.set(kId,{weight:b.weight,reps:b.reps});
         } else {
           const st=prWeightStep(ex,prev,sugR.get(kId));
           if(st.doc) rec.set(kId,{weight:st.doc.weight,reps:st.doc.reps,wid:w.id});
@@ -10413,7 +10418,7 @@ window.addEventListener('appinstalled',()=>{document.getElementById('installBann
 // BOOT
 // ============================================================
 // Display/build version shown at the bottom of the app. Bump on every release.
-const BUILD = 'v1.11.2';
+const BUILD = 'v1.11.3';
 // Data-reset stamp — bump ONLY to wipe all user data / force re-onboard. Kept at
 // v1.0.0 so the V2 update (additive schema) preserves existing user data.
 const APP_VERSION = 'v1.0.0';

@@ -75,13 +75,13 @@ enum PRReplay {
                 } else {
                     let prev = rec[exId] ?? (0, 0), lp = leg[exId] ?? (0, 0)
                     if imported {
-                        isPR = b.weight > prev.weight || (b.weight == prev.weight && b.reps > prev.reps)
+                        isPR = WorkoutMath.beatsW(b.weight, b.reps, prev.weight, prev.reps)
                         if isPR {
                             rec[exId] = (b.weight, b.reps); recW[exId] = w["id"]
                             // sugStands(sugR, rec)
                             if !(sugR[exId] != nil && e1(sugR[exId]) > b.weight + WorkoutMath.sugEps) { sugR[exId] = nil }
                         }
-                        if b.weight > lp.weight || (b.weight == lp.weight && b.reps > lp.reps) { leg[exId] = (b.weight, b.reps) }
+                        if WorkoutMath.beatsW(b.weight, b.reps, lp.weight, lp.reps) { leg[exId] = (b.weight, b.reps) }
                     } else {
                         let st = WorkoutMath.prWeightStep(ex, prev: obj(prev), sug: obj(sugR[exId]), bw: bw)
                         if let d = st.doc { rec[exId] = (d.weight, d.reps); recW[exId] = w["id"] }
