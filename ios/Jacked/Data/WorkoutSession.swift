@@ -12,8 +12,8 @@ final class WorkoutSession: ObservableObject {
             if !loading { touchedAt = Double(Self.nowMs) }   // saveAW's awTouch: the last input of any kind
             save()
             // Live Activity request/update is ActivityKit IPC: let the tap's render commit first.
-            let end = active?.restEndsAt, name = active?.name ?? "Workout"
-            Task { @MainActor in RestLiveActivity.sync(endsAtMs: end, workoutName: name) }
+            let snap = active
+            Task { @MainActor in RestLiveActivity.sync(snap) }
             WatchHandoff.sync(active)   // paired Apple Watch picks the workout up (WATCH_HANDOFF_SPEC.md)
         }
     } }
@@ -39,7 +39,7 @@ final class WorkoutSession: ObservableObject {
         var savedToServer: Bool
     }
 
-    private var code: String?
+    private(set) var code: String?
 
     func load(code: String) {
         self.code = code
@@ -274,14 +274,7 @@ final class WorkoutSession: ObservableObject {
     /// togSet: checking a blank set adopts the greyed suggestion; starts the rest timer if auto rest is on.
     func toggle(_ ei: Int, _ si: Int, raw: [String: JSONValue], settings: Settings) {
         guard var a = active, a.exercises.indices.contains(ei), a.exercises[ei].sets.indices.contains(si) else { return }
-        a.exercises[ei].sets[si].done.toggle()
-        let nowDone = a.exercises[ei].sets[si].done
-        if nowDone {
-            let sug = WorkoutMath.suggestion(a.exercises[ei], si, raw: raw)
-            if !(a.exercises[ei].sets[si].weight > 0) { a.exercises[ei].sets[si].weight = sug.w }
-            if !(a.exercises[ei].sets[si].reps > 0) { a.exercises[ei].sets[si].reps = sug.r }
-            if settings.autoRest { a.restEndsAt = Double(Self.nowMs) + Double(settings.restDefault) * 1000 }
-        }
+        let nowDone = WorkoutMath.applyToggle(&a, ei, si, raw: raw, settings: settings)
         active = a          // state first, so the check fill renders before the haptic
         if nowDone { Haptics.medium() } else { Haptics.light() }
     }
@@ -394,7 +387,7 @@ final class WorkoutSession: ObservableObject {
         try? FileManager.default.moveItem(at: a, to: b)
     }
 
-    nonisolated private static func fileURL(_ code: String) -> URL {
+    nonisolated static func fileURL(_ code: String) -> URL {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("JackedBackup", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -402,7 +395,7 @@ final class WorkoutSession: ObservableObject {
         return dir.appendingPathComponent("active-\(String(String.UnicodeScalarView(safe))).json")
     }
 
-    private static func touchKey(_ code: String) -> String { "jk_awTouch_" + code }
+    static func touchKey(_ code: String) -> String { "jk_awTouch_" + code }
 
     /// Persist off the main thread. Every keystroke used to JSON-encode the whole workout and do an atomic
     /// file write (plus a createDirectory) inside the property observer, before the UI could redraw.

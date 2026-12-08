@@ -366,6 +366,24 @@ enum WorkoutMath {
         return [LogSet()]
     }
 
+    /// togSet's mutation on its own (WorkoutSession.toggle and the Live Activity's check button both run it, so a
+    /// set checked from the lock screen takes exactly the same path as one checked in the workout screen):
+    /// checking a blank set adopts the greyed suggestion and starts the rest timer if auto rest is on.
+    /// Returns whether the set is now done.
+    @discardableResult
+    static func applyToggle(_ a: inout ActiveWorkout, _ ei: Int, _ si: Int, raw: [String: JSONValue], settings: Settings,
+                            nowMs: Double = (Date().timeIntervalSince1970 * 1000).rounded(.down)) -> Bool {
+        a.exercises[ei].sets[si].done.toggle()
+        let nowDone = a.exercises[ei].sets[si].done
+        if nowDone {
+            let sug = suggestion(a.exercises[ei], si, raw: raw)
+            if !(a.exercises[ei].sets[si].weight > 0) { a.exercises[ei].sets[si].weight = sug.w }
+            if !(a.exercises[ei].sets[si].reps > 0) { a.exercises[ei].sets[si].reps = sug.r }
+            if settings.autoRest { a.restEndsAt = nowMs + Double(settings.restDefault) * 1000 }
+        }
+        return nowDone
+    }
+
     /// setSuggestion: the greyed placeholder (earlier sets cascade, then last time's pw/pr, else the PR).
     static func suggestion(_ e: LogExercise, _ si: Int, raw: [String: JSONValue]) -> (w: Double, r: Double) {
         let pr: [String: JSONValue] = e.tracking == "duration"

@@ -12,6 +12,7 @@ struct JackedApp: App {
         let field = UISearchTextField.appearance(whenContainedInInstancesOf: [UISearchBar.self])
         field.backgroundColor = UIColor(red: 0x1E/255, green: 0x1E/255, blue: 0x26/255, alpha: 1)
         FlagShake.shared.start()
+        LiveActivityControls.install()   // Live Activity buttons run in this process, possibly with no screen
         let nav = UINavigationBarAppearance()
         nav.configureWithOpaqueBackground()
         nav.backgroundColor = .black

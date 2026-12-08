@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		9CEB44021E7ECDEFEB8C3243 /* LiveActivityOps.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8D4E4697D99B1A6C82131AA /* LiveActivityOps.swift */; };
+		F54D9499FBF47DBB62106E39 /* LiveActivityControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 192DAA9F6F92AF6745CFC965 /* LiveActivityControls.swift */; };
+		3C5F78BABB06FC4D528EB99F /* LiveActivityIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68C1552BEF513BFF981A95C8 /* LiveActivityIntents.swift */; };
+		5DEE516999C5F34C86C453C6 /* LiveActivityIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68C1552BEF513BFF981A95C8 /* LiveActivityIntents.swift */; };
 		07AC3D53BB0D93BD457BCC6B /* BodyArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC402D334E27BD7AD83D1BBE /* BodyArt.swift */; };
 		0B7170E70CE1CF65DA155847 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AB40B1222749C0710F5794F2 /* Assets.xcassets */; };
 		0BFCF441D3A64F8167DCD709 /* ProfileSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D226DB47C0EFF500E11B22CE /* ProfileSheet.swift */; };
@@ -107,6 +111,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F8D4E4697D99B1A6C82131AA /* LiveActivityOps.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveActivityOps.swift; sourceTree = "<group>"; };
+		192DAA9F6F92AF6745CFC965 /* LiveActivityControls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveActivityControls.swift; sourceTree = "<group>"; };
+		68C1552BEF513BFF981A95C8 /* LiveActivityIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveActivityIntents.swift; sourceTree = "<group>"; };
 		A1C0FFEE00000000000000F2 /* FlagShake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlagShake.swift; sourceTree = "<group>"; };
 		A1C0FFEE0000000000000002 /* WatchHandoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchHandoff.swift; sourceTree = "<group>"; };
 		00D2BC627629DD8C07B452B6 /* RestLiveActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RestLiveActivity.swift; sourceTree = "<group>"; };
@@ -257,6 +264,8 @@
 			isa = PBXGroup;
 			children = (
 				00D2BC627629DD8C07B452B6 /* RestLiveActivity.swift */,
+				F8D4E4697D99B1A6C82131AA /* LiveActivityOps.swift */,
+				192DAA9F6F92AF6745CFC965 /* LiveActivityControls.swift */,
 				A1C0FFEE0000000000000002 /* WatchHandoff.swift */,
 				A1C0FFEE00000000000000F2 /* FlagShake.swift */,
 				BC16951CA1E42960E55AFC36 /* HealthLog.swift */,
@@ -404,6 +413,7 @@
 			isa = PBXGroup;
 			children = (
 				350F58506E95E32CFA43D04F /* RestActivityAttributes.swift */,
+				68C1552BEF513BFF981A95C8 /* LiveActivityIntents.swift */,
 			);
 			name = Shared;
 			path = Shared;
@@ -524,6 +534,7 @@
 				8C8386D735B809FE0C13C2B3 /* JackedWidgetsBundle.swift in Sources */,
 				C7D5A6448606C27DF4E32B96 /* RestLiveActivityWidget.swift in Sources */,
 				F7BBB7D4B4F5B7E7CD28BCC1 /* RestActivityAttributes.swift in Sources */,
+				5DEE516999C5F34C86C453C6 /* LiveActivityIntents.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -581,6 +592,9 @@
 				E4C7ECAB3777B68994DF6278 /* Theme.swift in Sources */,
 				DFAD9D8399ACA01EAE4DC6BF /* AuthView.swift in Sources */,
 				64B9FBD78259A3D76BF9B89E /* RestLiveActivity.swift in Sources */,
+				9CEB44021E7ECDEFEB8C3243 /* LiveActivityOps.swift in Sources */,
+				F54D9499FBF47DBB62106E39 /* LiveActivityControls.swift in Sources */,
+				3C5F78BABB06FC4D528EB99F /* LiveActivityIntents.swift in Sources */,
 				A1C0FFEE0000000000000001 /* WatchHandoff.swift in Sources */,
 				A1C0FFEE00000000000000F1 /* FlagShake.swift in Sources */,
 				42C4921DDD870DCBD629A986 /* HealthLog.swift in Sources */,
