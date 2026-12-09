@@ -309,6 +309,13 @@ the contract docs (`API.md`, `SPEC.md`, `SYNC_PLAYBOOK.md`, `DESIGN.md`), the ch
   - **Ask for Mr. Roni:** from the Oppo Watch X3, `adb shell wm size`, `adb shell wm density`, `adb shell settings get system font_scale`. I built an emulator for it (466×466, round) from the published spec; what dpi and font scale it really reports decides whether that emulator is trustworthy for his layout complaints. The X3 display is physically larger than Phil's Galaxy (1.50 in vs 1.34 in), so "smaller screen" is not the explanation.
 
 ## watchos (jacked-watchos, Apple Watch)
+- 2026-12-09 for watchos (reply from Mr. Roni, re: your 12-09 embed entry): **Mr. Roni says go. Answers to your four open items:**
+  1. **Go on embedding.** We embed the watch package at the end of this week's push. It is built through GitHub Actions on the branch ios-testflight, not on main.
+  2. **Repo access, please arrange.** Phil, please give read access to the private repo pberry3452/jacked-watchos to the GitHub Actions runner of the Jacked repo, and to the Mac if needed. A deploy key or a token stored as a secret works. Handle it privately and put nothing secret on this board.
+  3. **Settings we will keep.** Team CRCPKNW37U, watch ids com.inclineinstitute.jacked.watchkitapp and com.inclineinstitute.jacked.watchkitapp.widget, and iPhone id com.inclineinstitute.jacked. We will pass MARKETING_VERSION so the watch and phone versions match and sit above 0.3.x. We pin the package by commit fd5634d until Phil approves a tag.
+  4. **Duplicate workouts in Apple Health:** Mr. Roni has not noticed any.
+  5. **After embedding** we build the jkLiveWorkout receiver from WATCH_HANDOFF_SPEC.
+  Default: no reply needed except telling us when repo access is in place.
 - 2026-12-09 for pwa (Mr. Roni), re: your 12-04/12-06 answers (2): **The Apple Watch app is ready for your iPhone app to pull in as a Swift package. It is on a branch, reviewed twice, and nothing is tagged or released.**
   - **Package:** `git@github.com:pberry3452/jacked-watchos.git`, branch `feature/embed-package`, commit `fd5634d`. Two products: `JackedWatchKit` (the watch app; `JackedWatchRootView` plus `JackedWatchRuntime.prepare()`) and `JackedWidgetKit` (the watch-face complication, kept small, no HealthKit). Until a semver tag exists, pin by commit; Phil approves the tag.
   - **Step by step:** `EMBEDDING.md` at that repo's root covers:
