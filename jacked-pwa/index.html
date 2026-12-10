@@ -4786,7 +4786,7 @@ function bwCapable(ex){ const t=(ex&&ex.tracking)||'weight_reps'; return t==='bo
 // Effective load for a set. Bodyweight + added → BW + plates; assisted →
 // BW − assist; plain bodyweight → your body weight; otherwise entered weight.
 // Push-ups move only part of your body (Mr. Roni, 2026-12-10): 50% of body weight, knee push-ups 35%, so a 180 lb
-// lifter's push-up max reads 117 lb, not 180. Only push-ups; pull-ups, dips etc. stay at full body weight.
+// lifter's push-up max reads 90 lb, not 180. Only push-ups; pull-ups, dips etc. stay at full body weight.
 // Mirrored by WorkoutMath.PUSHUP_BW_FRACTION / bwFraction in ios WorkoutLog.swift.
 const PUSHUP_BW_FRACTION=0.5, KNEE_PUSHUP_BW_FRACTION=0.35;
 function bwFraction(ex){
