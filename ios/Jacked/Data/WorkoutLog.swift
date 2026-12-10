@@ -162,8 +162,20 @@ enum WorkoutMath {
         e.tracking == "bodyweight_reps" || (e.tracking == "weight_reps" && (isBodyweightEx(e) || e.assist))
     }
     /// effWeight: the load a set really moved (body weight for bodyweight lifts).
-    static func effWeight(_ e: LogExercise, _ s: LogSet, bw: Double) -> Double {
+    /// Push-ups move only part of the body (Mr. Roni, 2026-12-10): 65% of body weight, knee push-ups 50%.
+    /// Mirrors PUSHUP_BW_FRACTION / KNEE_PUSHUP_BW_FRACTION / bwFraction in index.html.
+    static let PUSHUP_BW_FRACTION = 0.65
+    static let KNEE_PUSHUP_BW_FRACTION = 0.5
+    static func bwFraction(_ e: LogExercise) -> Double {
+        let nm = e.name + " " + e.exId
+        guard nm.range(of: "push[\\s_-]?ups?", options: [.regularExpression, .caseInsensitive]) != nil,
+              nm.range(of: "handstand|pike", options: [.regularExpression, .caseInsensitive]) == nil else { return 1 }
+        return nm.range(of: "knee", options: .caseInsensitive) != nil ? KNEE_PUSHUP_BW_FRACTION : PUSHUP_BW_FRACTION
+    }
+    /// effWeight: the load a set really moved (body weight, or its push-up share, for bodyweight lifts).
+    static func effWeight(_ e: LogExercise, _ s: LogSet, bw bodyWeight: Double) -> Double {
         let w = max(0, s.weight)
+        let bw = bodyWeight * bwFraction(e)
         if bwCapable(e) {
             switch bwMode(e) {
             case "added": return bw + w
