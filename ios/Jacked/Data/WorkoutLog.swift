@@ -162,10 +162,10 @@ enum WorkoutMath {
         e.tracking == "bodyweight_reps" || (e.tracking == "weight_reps" && (isBodyweightEx(e) || e.assist))
     }
     /// effWeight: the load a set really moved (body weight for bodyweight lifts).
-    /// Push-ups move only part of the body (Mr. Roni, 2026-12-10): 65% of body weight, knee push-ups 50%.
+    /// Push-ups move only part of the body (Mr. Roni, 2026-12-10): 50% of body weight, knee push-ups 35%.
     /// Mirrors PUSHUP_BW_FRACTION / KNEE_PUSHUP_BW_FRACTION / bwFraction in index.html.
-    static let PUSHUP_BW_FRACTION = 0.65
-    static let KNEE_PUSHUP_BW_FRACTION = 0.5
+    static let PUSHUP_BW_FRACTION = 0.5
+    static let KNEE_PUSHUP_BW_FRACTION = 0.35
     static func bwFraction(_ e: LogExercise) -> Double {
         let nm = e.name + " " + e.exId
         guard nm.range(of: "push[\\s_-]?ups?", options: [.regularExpression, .caseInsensitive]) != nil,
