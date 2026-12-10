@@ -589,47 +589,132 @@ struct ExercisePickerSheet: View {
     }
 }
 
-/// #qsModal: empty workout or one of your routines.
+/// openQS muscle chips (Mr. Roni flag 12/7: "prompt for what category / muscle group I want to train"; Demo A 12/8).
+/// index.html QS_LBLS / primLbl / routineLabels / qsQuickIds. Both go by each lift's MAIN muscle only, so a squat
+/// is Legs, not Core or Glutes.
+enum QSMath {
+    static let lbls: [(String, String)] = [("chest", "Chest"), ("back", "Back"), ("shoulders", "Shoulders"), ("arms", "Arms"),
+                                           ("legs", "Legs"), ("glutes", "Glutes"), ("core", "Core")]
+    /// primLbl: a lift's main muscle as a Suggested-today label (biceps / triceps = arms), nil outside the 8 groups.
+    static func primLbl(_ id: String, catalog: ExerciseCatalog, raw: [String: JSONValue]) -> String? {
+        let g = LibraryMath.muscleGroup(catalog.byId(id, raw: raw).muscle)
+        return MetricsMath.MGROUPS.contains(g) ? (MetricsMath.SUGNAME[g] ?? g) : nil
+    }
+    /// routineLabels: label -> share of the routine's lifts. A label counts at 2+ lifts or a third of them.
+    static func routineLabels(_ r: [String: JSONValue], catalog: ExerciseCatalog, raw: [String: JSONValue]) -> [String: Double] {
+        let ids = (r["exercises"]?.array ?? []).compactMap(\.string)
+        guard !ids.isEmpty else { return [:] }
+        var n: [String: Int] = [:]
+        for id in ids { if let l = primLbl(id, catalog: catalog, raw: raw) { n[l, default: 0] += 1 } }
+        var out: [String: Double] = [:]
+        for (l, c) in n where c >= 2 || Double(c) / Double(ids.count) >= 1.0 / 3.0 { out[l] = Double(c) / Double(ids.count) }
+        return out
+    }
+    /// qsQuickIds: his 5 most-logged lifts with this main label, most first (ties keep history order).
+    static func quickIds(_ l: String, catalog: ExerciseCatalog, raw: [String: JSONValue]) -> [String] {
+        var n: [String: Int] = [:], order: [String] = []
+        for o in (raw["jk_hist"]?.array ?? []).compactMap(\.object) {
+            for ex in (o["exercises"]?.array ?? []).compactMap({ $0.object.map(HEx.init) })
+            where !ex.exId.isEmpty && !ex.log.sets.isEmpty && primLbl(ex.exId, catalog: catalog, raw: raw) == l {
+                if n[ex.exId] == nil { order.append(ex.exId) }
+                n[ex.exId, default: 0] += 1
+            }
+        }
+        return Array(order.enumerated().sorted { n[$0.element]! != n[$1.element]! ? n[$0.element]! > n[$1.element]! : $0.offset < $1.offset }
+            .map(\.element).prefix(5))
+    }
+}
+
+/// #qsModal: empty workout or one of your routines, with muscle-group chips that filter the list (renderQS).
 struct StartWorkoutSheet: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var store: BackupStore
     @EnvironmentObject private var session: WorkoutSession
     @EnvironmentObject private var catalog: ExerciseCatalog
+    /// qsFlt: nil = All. Resets on every open (the sheet is rebuilt each time).
+    @State private var flt: String?
 
     var body: some View {
+        let raw = store.backup.raw
         // openQS: newest-created routine first.
-        let rs = Array((store.backup.raw["jk_routines"]?.array ?? []).compactMap(\.object).reversed())
+        let rs = Array((raw["jk_routines"]?.array ?? []).compactMap(\.object).reversed())
+        let tags = rs.map { QSMath.routineLabels($0, catalog: catalog, raw: raw) }
+        let quick = Dictionary(uniqueKeysWithValues: QSMath.lbls.map { ($0.0, QSMath.quickIds($0.0, catalog: catalog, raw: raw)) })
+        // Only groups he can start something for: a routine that trains it, or lifts he has logged for it.
+        let avail = QSMath.lbls.filter { l in tags.contains { $0[l.0] != nil } || !(quick[l.0] ?? []).isEmpty }
+        let f = avail.contains { $0.0 == flt } ? flt : nil
         ScrollView {
             VStack(spacing: 12) {
                 Text("START WORKOUT").font(Theme.heading(24, .extraBold)).foregroundStyle(Theme.text).padding(.top, 22)
                 Button { dismiss(); session.startEmpty() } label: { Label("Empty Workout", systemImage: "plus").font(Theme.body(15, .semibold)) }
                     .buttonStyle(AccentButtonStyle())
-                if !rs.isEmpty { BlockTitle(text: "From a routine").padding(.top, 8) }
-                ForEach(Array(rs.enumerated()), id: \.offset) { _, r in
-                    Button {
-                        dismiss(); session.start(routine: r, catalog: catalog, raw: store.backup.raw)
-                    } label: {
-                        let names = (r["exercises"]?.array ?? []).compactMap(\.string).map { catalog.byId($0, raw: store.backup.raw).name }
-                        let desc = r["desc"]?.string ?? ""
-                        HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(r["name"]?.string ?? "Routine").font(Theme.body(17, .semibold)).foregroundStyle(Theme.text)
-                                if !desc.isEmpty { Text(desc).font(Theme.body(11)).foregroundStyle(Theme.muted).multilineTextAlignment(.leading) }
-                                // The first 4 exercises as tags, then "+N".
-                                if !names.isEmpty {
-                                    FlowTags(tags: Array(names.prefix(4)) + (names.count > 4 ? ["+\(names.count - 4)"] : [])).padding(.top, 6)
-                                }
-                            }
-                            Spacer()
-                            SFIcon("play.fill").foregroundStyle(Theme.accent)
+                if !rs.isEmpty || !avail.isEmpty { BlockTitle(text: "From a routine").padding(.top, 8) }
+                if !avail.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            chip(nil, "All", rs.count, on: f == nil)
+                            ForEach(avail, id: \.0) { l in chip(l.0, l.1, tags.filter { $0[l.0] != nil }.count, on: f == l.0) }
                         }
-                        .padding(14).card(fill: Theme.bg3)
                     }
+                }
+                if let f, let lab = QSMath.lbls.first(where: { $0.0 == f })?.1 {
+                    let ids = quick[f] ?? []
+                    if !ids.isEmpty {
+                        Button {
+                            dismiss(); session.start(name: lab, ids: ids, catalog: catalog, raw: raw)
+                        } label: {
+                            card("Quick \(lab) Workout", "Your \(ids.count) most-logged \(lab.lowercased()) lifts", ids: ids, raw: raw, accent: true)
+                        }
+                    }
+                    let m = rs.indices.filter { tags[$0][f] != nil }
+                        .sorted { tags[$0][f]! != tags[$1][f]! ? tags[$0][f]! > tags[$1][f]! : $0 < $1 }
+                    if m.isEmpty {
+                        Text("No \(lab.lowercased()) routines yet.").font(Theme.body(13)).foregroundStyle(Theme.muted)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+                    }
+                    ForEach(m, id: \.self) { i in routineButton(rs[i], raw: raw) }
+                } else {
+                    ForEach(Array(rs.enumerated()), id: \.offset) { _, r in routineButton(r, raw: raw) }
                 }
             }
             .padding(.horizontal, 16)
         }
         .background(Theme.bg2.ignoresSafeArea())
+    }
+
+    /// qsPick: tapping the active chip goes back to All.
+    private func chip(_ l: String?, _ lab: String, _ n: Int, on: Bool) -> some View {
+        Button { withAnimation(.easeOut(duration: 0.2)) { flt = (flt == l || l == nil) ? nil : l } } label: {
+            HStack(spacing: 4) { Text(lab); Text("\(n)").opacity(0.6) }
+        }
+        .buttonStyle(ChipButtonStyle(on: on))
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func routineButton(_ r: [String: JSONValue], raw: [String: JSONValue]) -> some View {
+        Button {
+            dismiss(); session.start(routine: r, catalog: catalog, raw: raw)
+        } label: {
+            card(r["name"]?.string ?? "Routine", r["desc"]?.string ?? "", ids: (r["exercises"]?.array ?? []).compactMap(\.string), raw: raw, accent: false)
+        }
+    }
+
+    private func card(_ title: String, _ desc: String, ids: [String], raw: [String: JSONValue], accent: Bool) -> some View {
+        let names = ids.map { catalog.byId($0, raw: raw).name }
+        return HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(Theme.body(17, .semibold)).foregroundStyle(Theme.text)
+                if !desc.isEmpty { Text(desc).font(Theme.body(11)).foregroundStyle(Theme.muted).multilineTextAlignment(.leading) }
+                // The first 4 exercises as tags, then "+N".
+                if !names.isEmpty {
+                    FlowTags(tags: Array(names.prefix(4)) + (names.count > 4 ? ["+\(names.count - 4)"] : [])).padding(.top, 6)
+                }
+            }
+            Spacer()
+            SFIcon("play.fill").foregroundStyle(Theme.accent)
+        }
+        .padding(14).card(fill: Theme.bg3)
+        .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).stroke(accent ? Theme.accent : Color.clear, lineWidth: 1))
     }
 }
 

@@ -487,6 +487,7 @@ body.wmini-on .ab{border-bottom-color:transparent}
 .cdrag{touch-action:none;cursor:grab;color:var(--muted);padding:6px 4px;display:flex;align-items:center;-webkit-user-select:none;user-select:none}
 .chip{padding:6px 13px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:11px;font-weight:600;cursor:pointer;font-family:var(--fb);transition:all .2s;white-space:nowrap;flex-shrink:0;-webkit-appearance:none}
 .chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.chip .cnt{opacity:.6;margin-left:4px;font-weight:600}
 /* selected picker chip: pinned first, check + clear mark, heavier weight and a ring so it reads as the active filter */
 .chip.sel{display:inline-flex;align-items:center;gap:5px;font-weight:800;padding:6px 10px 6px 9px;margin:4px 2px 4px 4px;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent)}
 .chip.sel .chip-x{opacity:.7;margin-left:1px}
@@ -888,6 +889,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
     <button class="btn bg wf" onclick="startEmpty()"><svg viewBox='0 0 24 24' width='14' height='14' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px'><path d='M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11'/></svg> Empty Workout</button>
     <div class="sep"></div>
     <div class="blk-t">Choose Routine</div>
+    <div class="chips" id="qsChips" style="margin-bottom:10px"></div>
     <div id="qsRoutines"></div>
   </div>
 </div>
@@ -2497,11 +2499,14 @@ function bestRoutineFor(lbl){
 }
 // No matching routine: start an ad-hoc workout seeded with the exercises he has actually
 // done most for this label. Nothing is saved as a routine (see startCuratedRoutine).
-function startGroupWorkout(lbl){
-  if(awBusy(()=>startGroupWorkout(lbl))) return;
+function groupWorkoutIds(lbl){
   const gs=sugGroups(lbl), n={};
   gH().forEach(w=>(w.exercises||[]).forEach(ex=>{ if(ex.exId&&(ex.sets||[]).length&&[...exGroups(ex,w)].some(g=>gs.includes(g))) n[ex.exId]=(n[ex.exId]||0)+1; }));
-  const ids=Object.keys(n).sort((x,y)=>n[y]-n[x]).slice(0,5);
+  return Object.keys(n).sort((x,y)=>n[y]-n[x]).slice(0,5);
+}
+function startGroupWorkout(lbl,pick){
+  if(awBusy(()=>startGroupWorkout(lbl,pick))) return;
+  const ids=pick||groupWorkoutIds(lbl);
   if(!ids.length){ startEmpty(); return; }
   cm('qsModal'); cm('crModal');
   awStart=Date.now();
@@ -4268,11 +4273,30 @@ window.addEventListener('storage', e=>{
   toast(done?'Workout finished in another window':'Workout cancelled in another window','ok');
 });
 
-function openQS() {
-  const rs=gR().slice().reverse();   // newest-created routine first
-  document.getElementById('qsRoutines').innerHTML=rs.map(r=>{
-    const exs=(r.exercises||[]).map(id=>byId(id));
-    return `<div class="rc" style="cursor:pointer;margin-bottom:8px" onclick="startRW('${r.id}');cm('qsModal')">
+// Start Workout muscle-group chips (Mr. Roni flag 12/7: "prompt for what category / muscle group I want to
+// train"; Demo A, 12/8). The chips are the Suggested-today labels (arms = biceps + triceps). A routine files
+// under a label when at least two of its exercises, or a third of them, train it (same exGroups as the
+// Suggested card), so Push shows under Chest and Shoulders. Picking a chip filters the list, best match
+// first, and adds a quick workout of his 5 most-logged lifts for that group. Both go by each lift's MAIN
+// muscle only, so a squat is Legs, not Core or Glutes (the Suggested card's wider credit would put squats
+// in a Core list).
+const QS_LBLS=[['chest','Chest'],['back','Back'],['shoulders','Shoulders'],['arms','Arms'],['legs','Legs'],['glutes','Glutes'],['core','Core']];
+let qsFlt=null;
+function primLbl(id){ const g=muscleGroup(byId(id).muscle); return MGROUPS.includes(g)?(SUGNAME[g]||g):null; }
+function qsQuickIds(l){
+  const n={}; gH().forEach(w=>(w.exercises||[]).forEach(ex=>{ if(ex.exId&&(ex.sets||[]).length&&primLbl(ex.exId)===l) n[ex.exId]=(n[ex.exId]||0)+1; }));
+  return Object.keys(n).sort((x,y)=>n[y]-n[x]).slice(0,5);
+}
+function routineLabels(r){
+  const ids=r.exercises||[], n={}, out={}; if(!ids.length) return out;
+  ids.forEach(id=>{ const l=primLbl(id); if(l) n[l]=(n[l]||0)+1; });
+  Object.keys(n).forEach(l=>{ if(n[l]>=2||n[l]/ids.length>=1/3) out[l]=n[l]/ids.length; });
+  return out;
+}
+function qsPick(l){ qsFlt=(qsFlt===l?null:l); renderQS(); }
+function qsCard(r){
+  const exs=(r.exercises||[]).map(id=>byId(id));
+  return `<div class="rc" style="cursor:pointer;margin-bottom:8px" onclick="startRW('${r.id}');cm('qsModal')">
       <div class="rn" style="font-size:19px">${esc(r.name)}</div>
       <div style="font-size:11px;color:var(--muted);margin-top:2px">${r.desc||''}</div>
       <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px">
@@ -4280,7 +4304,41 @@ function openQS() {
         ${exs.length>4?`<span class="badge bm">+${exs.length-4}</span>`:''}
       </div>
     </div>`;
-  }).join('')||'<div style="color:var(--muted);font-size:13px;padding:8px 0">No routines yet. Create one first.</div>';
+}
+function renderQS(){
+  const rs=gR().slice().reverse();   // newest-created routine first
+  const tags=new Map(rs.map(r=>[r,routineLabels(r)]));
+  const quick={}; QS_LBLS.forEach(([l])=>{ quick[l]=qsQuickIds(l); });
+  // Only groups he can actually start something for: a routine that trains it, or lifts he has logged for it.
+  const avail=QS_LBLS.filter(([l])=>rs.some(r=>tags.get(r)[l])||quick[l].length);
+  if(qsFlt&&!avail.some(([l])=>l===qsFlt)) qsFlt=null;
+  const cnt=l=>rs.filter(r=>tags.get(r)[l]).length;
+  const chipsEl=document.getElementById('qsChips');
+  chipsEl.style.display=avail.length?'':'none';
+  chipsEl.innerHTML=avail.length?[[null,'All']].concat(avail).map(([l,lab])=>
+    `<button class="chip ${l===qsFlt?'on':''}" aria-pressed="${l===qsFlt}" onclick="qsPick(${l?`'${l}'`:'null'})">${lab}<span class="cnt">${l?cnt(l):rs.length}</span></button>`).join(''):'';
+  let html='';
+  if(!qsFlt){
+    html=rs.map(qsCard).join('')||'<div style="color:var(--muted);font-size:13px;padding:8px 0">No routines yet. Create one first.</div>';
+  } else {
+    const lab=QS_LBLS.find(x=>x[0]===qsFlt)[1], ids=quick[qsFlt];
+    if(ids.length){
+      const exs=ids.map(id=>byId(id));
+      html+=`<div class="rc" style="cursor:pointer;margin-bottom:8px;border-color:var(--accent)" onclick="startGroupWorkout('${qsFlt}',${esc(JSON.stringify(ids))})">
+      <div class="rn" style="font-size:19px">Quick ${lab} Workout</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">Your ${ids.length} most-logged ${lab.toLowerCase()} lifts</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px">${exs.slice(0,4).map(e=>`<span class="badge bm">${esc(e.name)}</span>`).join('')}${exs.length>4?`<span class="badge bm">+${exs.length-4}</span>`:''}</div>
+    </div>`;
+    }
+    const m=rs.filter(r=>tags.get(r)[qsFlt]).sort((a,b)=>tags.get(b)[qsFlt]-tags.get(a)[qsFlt]);
+    html+=m.map(qsCard).join('')||`<div style="color:var(--muted);font-size:13px;padding:8px 0">No ${lab.toLowerCase()} routines yet.</div>`;
+  }
+  document.getElementById('qsRoutines').innerHTML=html;
+  chipsEl.scrollLeft=0;
+}
+function openQS() {
+  qsFlt=null;
+  renderQS();
   om('qsModal');
 }
 

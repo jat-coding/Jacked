@@ -27,15 +27,15 @@ n/a = only makes sense in a browser, or was removed from the PWA.
 
 ## Counts
 
-Updated 2026-11-18 (row 65 added, present); 2026-11-17 (parity backlog pass, then rows 16 and 54 decided by Mr. Roni the same evening): rows built that day stay in section 1 with status present and their evidence, so the change is visible; before the pass it was missing 33, partial 31, present 220.
+Updated 2026-12-10 (row 67 added, present); 2026-11-18 (row 65 added, present); 2026-11-17 (parity backlog pass, then rows 16 and 54 decided by Mr. Roni the same evening): rows built that day stay in section 1 with status present and their evidence, so the change is visible; before the pass it was missing 33, partial 31, present 220.
 
 | status | rows |
 |---|---|
 | missing | 16 |
 | partial | 15 |
-| present | 254 |
+| present | 255 |
 | n/a | 19 |
-| **total** | **304** |
+| **total** | **305** |
 
 ---
 
@@ -110,6 +110,7 @@ Updated 2026-11-18 (row 65 added, present); 2026-11-17 (parity backlog pass, the
 | 64 | Rest timer bar floats over every page, not just the workout screen | pwa.html:6351 restTick | partial | ios/Jacked/Views/ActiveWorkoutView.swift:423 RestBar | iOS adds a whole-workout Lock Screen / Dynamic Island Live Activity instead (ios/Jacked/Features/RestLiveActivity.swift): current set, rest countdown, check + weight/reps step buttons (LiveActivityIntents) | 1 |
 | 65 | Routines merge per routine id (updatedAt, newest wins; cloud-only kept; deletions remembered in jk_routinesDel; legacy routines without updatedAt = oldest) | jacked-pwa/index.html mergeRoutines + mergeBackup, stampR/tombR at every routine write; WATCH_BRIDGE.md A19 | present | ios/Jacked/Data/BackupMerge.swift mergeRoutines, stamp/tombstone; stamped in ios/Jacked/Views/RoutinesView.swift (add program, delete, reorder, save), WorkoutSheets.swift, Data/WorkoutSession.swift (save-as / update routine), LibraryView.swift deleteCustom | Decided 2026-11-18 (Mr. Roni: yes, one main rule PWA + iOS); reconfirmed 2026-12-04 on the watch board. Ends the whole-key local-wins rule for jk_routines and the old "deleting the last routine can be undone by the cloud merge" caveat (row 19 note) for routines. Section order/names (jk_routineSections) still merge whole-key local-wins. Parity fixtures: ios/Tests/parity/gen.mjs (8 named routine cases + fuzz); PWA tests/e2e/routine-merge.mjs | 1 |
 | 66 | Push-ups count 50% of body weight (knee push-ups 35%) toward max / PRs / volume / badges; pull-ups, dips etc. stay full body weight | jacked-pwa/index.html PUSHUP_BW_FRACTION, bwFraction, effWeight, listedWeight | present | ios/Jacked/Data/WorkoutLog.swift PUSHUP_BW_FRACTION, bwFraction, effWeight, listedWeight (uncompiled, unpushed) | Mr. Roni 2026-12-10: 180 lb user, push-ups listed weight 180 (set rows, history, summaries, profile, prefills), reported max/PR/volume/badges 90 lb; fraction only in effWeight. Handstand/pike push-ups excluded. Test: tests/pushup-fraction.mjs | 4 |
+| 67 | Start Workout muscle-group chips: All / Chest / Back / Shoulders / Arms / Legs / Glutes / Core above the routine list, with counts; a chip filters routines (best match first) and adds a Quick <group> Workout of his 5 most-logged lifts for it; tap again for All | jacked-pwa/index.html QS_LBLS, primLbl, routineLabels, qsQuickIds, renderQS | present | ios/Jacked/Views/RoutinesView.swift QSMath, StartWorkoutSheet | Mr. Roni flag 2026-12-07, Demo A (chips) of the 12/8 mockups. Main muscle only (squat = Legs). Routine files under a group at 2+ lifts or a third of them. Chips only for groups with a routine or logged lift. Test: tests/e2e/qs-muscle-chips.mjs | 3 |
 
 ---
 
