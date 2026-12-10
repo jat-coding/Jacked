@@ -185,6 +185,19 @@ enum WorkoutMath {
         }
         return isBodyweightEx(e) ? bw : w
     }
+    /// listedWeight: what rows, history, summaries, prefills and shares show: the FULL body weight. The push-up share
+    /// (bwFraction) only applies to effWeight, which feeds max / PR / volume / badge math (Mr. Roni, 2026-12-10).
+    static func listedWeight(_ e: LogExercise, _ s: LogSet, bw bodyWeight: Double) -> Double {
+        let w = max(0, s.weight)
+        if bwCapable(e) {
+            switch bwMode(e) {
+            case "added": return bodyWeight + w
+            case "assist": return max(0, bodyWeight - w)
+            default: return bodyWeight
+            }
+        }
+        return isBodyweightEx(e) ? bodyWeight : w
+    }
     static func setSingle(_ e: LogExercise, _ s: LogSet) -> Bool {
         PWATables.SINGLE_BOTH_IDS.contains(e.exId) && (s.single ?? PWATables.DOUBLE_VOL_IDS.contains(e.exId))
     }

@@ -4805,6 +4805,15 @@ function effWeight(ex,s){
   if(isBodyweightEx(ex)) return bw;
   return w;
 }
+// LISTED weight of a set (what rows, history, summaries, prefills, exports and shares show): the full body weight.
+// The push-up share (bwFraction) applies ONLY to effWeight, which feeds max / PR / volume / badge / strength math
+// (Mr. Roni, 2026-12-10). Mirrored by WorkoutMath.listedWeight in ios WorkoutLog.swift.
+function listedWeight(ex,s){
+  const w=Math.max(0,(s&&s.weight)||0), mode=bwMode(ex), bw=gBW();
+  if(bwCapable(ex)){ if(mode==='added') return bw+w; if(mode==='assist') return Math.max(0,bw-w); return bw; }
+  if(isBodyweightEx(ex)) return bw;
+  return w;
+}
 function setBWMode(ei,m){ [ei]=wsAt(ei); if(!aw||!aw.exercises[ei]) return; aw.exercises[ei].bwMode=m; vReseed(aw.exercises[ei]); renderWS(); }
 // Only weight/bodyweight lifts contribute to "lbs lifted" volume and weight PRs.
 // Distance/duration/reps-only must NOT be counted as weight.
