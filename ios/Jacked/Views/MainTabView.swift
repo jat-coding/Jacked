@@ -50,7 +50,7 @@ struct MainTabView: View {
             tabPane(.friends) { FriendsView() }
         }
         .transaction { $0.animation = nil }
-        .onAppear { LiveActivityControls.register(session: session, store: store) }
+        .onAppear { LiveActivityControls.register(session: session, store: store, auth: auth) }
         .onChange(of: tab, initial: true) { _, t in visited.insert(t); FlagShake.shared.route = "tab/\(t.rawValue)" }
 
         // Tab content runs full-bleed under the floating stack (like the PWA); each ScrollView's content margin

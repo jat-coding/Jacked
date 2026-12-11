@@ -7,6 +7,7 @@ import Foundation
 enum LiveActivityControls {
     private static weak var session: WorkoutSession?
     private static weak var store: BackupStore?
+    private static weak var auth: AuthStore?
     private static let ctxKey = "jk_liveact_ctx"
 
     /// What a screen-less launch needs: whose file, and the few blob keys the set maths reads.
@@ -17,8 +18,8 @@ enum LiveActivityControls {
         LiveActivityBridge.handler = { action in await LiveActivityControls.handle(action) }
     }
 
-    static func register(session: WorkoutSession, store: BackupStore) {
-        self.session = session; self.store = store
+    static func register(session: WorkoutSession, store: BackupStore, auth: AuthStore) {
+        self.session = session; self.store = store; self.auth = auth
     }
 
     /// The blob keys the maths reads, from the live store or, failing that, the copy kept for background launches.
@@ -43,11 +44,20 @@ enum LiveActivityControls {
         if let live = session, let st = store {
             // Live app: same property the screen edits, so its didSet saves, mirrors to the watch and refreshes the card.
             guard var a = live.active else { return }
+            if action == "finish" {
+                // Same save path as Finish in the workout screen; active becomes nil, which brings the card down.
+                guard LiveActivityOps.readyToFinish(a), let au = auth else { return }
+                await live.finish(store: st, auth: au)
+                if live.active == nil { await RestLiveActivity.syncNow(nil, raw: st.backup.raw) }
+                return
+            }
             if LiveActivityOps.apply(action, to: &a, raw: st.backup.raw) { live.active = a }
             await RestLiveActivity.syncNow(live.active, raw: st.backup.raw)
             return
         }
-        // Background launch, no screen yet: work on the saved file.
+        // Background launch, no screen yet: work on the saved file. Finish needs the signed-in app (the intent opens
+        // it); the card stays with its Finish button until the app is up, so there is never a dead end.
+        if action == "finish" { return }
         guard let ctx = loadCtx() else { return }
         let url = WorkoutSession.fileURL(ctx.code)
         guard let d = try? Data(contentsOf: url), var a = try? JSONDecoder().decode(ActiveWorkout.self, from: d) else { return }

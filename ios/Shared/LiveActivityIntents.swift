@@ -33,3 +33,16 @@ struct AdjustSetIntent: LiveActivityIntent {
         return .result()
     }
 }
+
+/// Finish workout: shown in place of the check once every set of every exercise is done. Saves through the
+/// app's own finish and the card comes down. Opens the app so the save can run even from a cold launch.
+struct FinishWorkoutIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Finish workout"
+    static var description = IntentDescription("Finishes and saves the workout, then removes the Live Activity.")
+    static var openAppWhenRun: Bool = true
+    init() {}
+    func perform() async throws -> some IntentResult {
+        await LiveActivityBridge.run("finish")
+        return .result()
+    }
+}
