@@ -41,6 +41,14 @@ enum LiveActivityControls {
     }
 
     static func handle(_ action: String) async {
+        // Finish opens the app. From a cold launch the intent can run before the workout screen has registered,
+        // so wait (up to ~10 s) for it instead of dropping the tap and leaving the card stuck on Finish.
+        if action == "finish" {
+            var waited = 0
+            while session == nil || store == nil || auth == nil, waited < 40 {
+                try? await Task.sleep(nanoseconds: 250_000_000); waited += 1
+            }
+        }
         if let live = session, let st = store {
             // Live app: same property the screen edits, so its didSet saves, mirrors to the watch and refreshes the card.
             guard var a = live.active else { return }
