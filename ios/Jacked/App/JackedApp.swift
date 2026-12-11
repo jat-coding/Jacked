@@ -35,6 +35,7 @@ struct JackedApp: App {
                 .tint(Theme.accent)
                 .environmentObject(lock)
                 .task { await auth.restore(); lock.refreshWindow() }
+                .task { await DevHooks.startLiveActivityDemoIfAsked() }
                 .onChange(of: scenePhase) { _, p in lock.scenePhase(p) }
                 .onOpenURL { InviteLink.shared.handle($0) }   // universal link: ?add=<username>
         }
