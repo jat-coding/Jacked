@@ -24,47 +24,50 @@ private func countdown(_ end: Date, size: CGFloat) -> some View {
         .multilineTextAlignment(.trailing)
 }
 
-private func chip(_ t: String) -> some View {
-    Text(t).font(.system(size: 14, weight: .heavy).monospacedDigit()).foregroundStyle(C.text)
-        .frame(minWidth: 44, minHeight: 34).padding(.horizontal, 2)
-        .background(C.bg3, in: RoundedRectangle(cornerRadius: 9))
+private func bigStep(_ symbol: String, action: String) -> some View {
+    Button(intent: AdjustSetIntent(action: action)) {
+        Image(systemName: symbol).font(.system(size: 20, weight: .black)).foregroundStyle(C.text)
+            .frame(width: 52, height: 40).background(C.bg3, in: RoundedRectangle(cornerRadius: 11))
+    }.buttonStyle(.plain)
 }
 
-private struct StepControl: View {
-    let label: String, value: String, step: String, key: String, enabled: Bool
+/// One line: big minus far left, the value and its label centred, big plus far right. No +5 / +1 chips.
+private struct StepLine: View {
+    let label: String, value: String, key: String, enabled: Bool
     var body: some View {
         if enabled {
-            HStack(spacing: 6) {
-                Button(intent: AdjustSetIntent(action: key + "-")) { chip("\u{2212}" + step) }.buttonStyle(.plain)
+            HStack(spacing: 0) {
+                bigStep("minus", action: key + "-")
+                Spacer(minLength: 0)
                 VStack(spacing: 0) {
-                    Text(value).font(.system(size: 17, weight: .black).monospacedDigit()).foregroundStyle(C.text).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(value).font(.system(size: 20, weight: .black).monospacedDigit()).foregroundStyle(C.text).lineLimit(1).minimumScaleFactor(0.6)
                     Text(label).font(.system(size: 9, weight: .bold)).tracking(0.5).foregroundStyle(C.muted)
-                }.frame(minWidth: 52)
-                Button(intent: AdjustSetIntent(action: key + "+")) { chip("+" + step) }.buttonStyle(.plain)
+                }
+                Spacer(minLength: 0)
+                bigStep("plus", action: key + "+")
             }
         }
     }
 }
 
-/// weight stepper, reps stepper, and the check: one row, used on the Lock Screen and in the expanded island.
+/// Weight line stacked above the reps line, then the check as a full-width bar under them.
 private struct Controls: View {
     let s: S
     var body: some View {
-        HStack(spacing: 8) {
-            if s.allDone {
-                Text("All sets done \u{2013} finish in the app").font(.system(size: 13, weight: .semibold)).foregroundStyle(C.muted)
-                Spacer(minLength: 0)
-            } else {
-                StepControl(label: "WEIGHT", value: s.weightText, step: s.weightStep, key: "w", enabled: s.canWeight)
-                StepControl(label: "REPS", value: s.repsText, step: "1", key: "r", enabled: s.canReps)
+        if s.allDone {
+            Text("All sets done \u{2013} finish in the app").font(.system(size: 13, weight: .semibold)).foregroundStyle(C.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            VStack(spacing: 8) {
+                StepLine(label: "WEIGHT", value: s.weightText, key: "w", enabled: s.canWeight)
+                StepLine(label: "REPS", value: s.repsText, key: "r", enabled: s.canReps)
                 if !s.canWeight && !s.canReps {
                     Text([s.weightText, s.repsText].filter { !$0.isEmpty }.joined(separator: " \u{00D7} "))
-                        .font(.system(size: 17, weight: .black).monospacedDigit()).foregroundStyle(C.text)
+                        .font(.system(size: 20, weight: .black).monospacedDigit()).foregroundStyle(C.text)
                 }
-                Spacer(minLength: 0)
                 Button(intent: CompleteSetIntent()) {
                     Image(systemName: "checkmark").font(.system(size: 18, weight: .black)).foregroundStyle(Color.black)
-                        .frame(width: 52, height: 40).background(C.accent, in: RoundedRectangle(cornerRadius: 11))
+                        .frame(maxWidth: .infinity).frame(height: 40).background(C.accent, in: RoundedRectangle(cornerRadius: 11))
                 }.buttonStyle(.plain)
             }
         }
