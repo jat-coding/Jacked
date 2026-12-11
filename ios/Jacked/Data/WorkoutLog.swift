@@ -12,6 +12,11 @@ struct LogSet: Codable, Equatable {
     var pr: Double?
     /// Single / Both choice, only for SINGLE_BOTH_IDS lifts.
     var single: Bool?
+    /// Live shared workout (D011): this set's stable id and its change stamp (epoch ms + device id).
+    /// `sid` also rides into the history entry (the watch matches late sets by it); `u` / `ud` never do.
+    var sid: String?
+    var u: Double?
+    var ud: String?
 }
 
 struct LogExercise: Codable, Equatable, Identifiable {
@@ -31,6 +36,12 @@ struct LogExercise: Codable, Equatable, Identifiable {
     var supersetId: String?
     /// Hold display unit picked on the card: sec | min | hr (stored values stay seconds).
     var durUnit: String?
+    /// Cable lifts: "pulley" (default) or "single" (setCable).
+    var cable: String?
+    /// Live shared workout (D011): stable exercise id + change stamp. `lid` rides into history, `u` / `ud` do not.
+    var lid: String?
+    var u: Double?
+    var ud: String?
     var sets: [LogSet] = []
     var id: String { uid }
 }
@@ -46,6 +57,28 @@ struct ActiveWorkout: Codable, Equatable {
     var startedAt: Double
     /// When the rest timer ends (ms), if one is running.
     var restEndsAt: Double?
+    /// Live shared workout (D011) bookkeeping: stamps, tombstones, rest-timer stamp. Nil until the first stamp.
+    var live: LiveMeta?
+}
+
+/// The live workout's change stamp: epoch ms + the device that made the change (the tiebreak).
+struct LiveStamp: Codable, Equatable { var u: Double; var ud: String }
+struct LiveTomb: Codable, Equatable { var u: Double; var ud: String; var p: String? }
+
+/// aw.stamps / aw.tomb / aw.rest.{dur,u,ud} / aw.startedBy / aw.finishedBy / aw.notes / aw.swaps of the PWA's doc.
+struct LiveMeta: Codable, Equatable {
+    var startedBy: String?
+    var finishedBy: String?
+    /// {name, notes, swaps, order}: each workout-level field's own stamp.
+    var stamps: [String: LiveStamp] = [:]
+    /// Deleted exercises (by lid) and sets (by sid, `p` = their exercise's lid): never just absent.
+    var tomb: [String: LiveTomb] = [:]
+    var restDur: Double?
+    var restU: Double?
+    var restUd: String?
+    /// Doc fields this app does not edit but must hand back untouched.
+    var notes: JSONValue?
+    var swaps: JSONValue?
 }
 
 /// One exercise in the picker: built-ins (warm-ups, machines, runs), exercise-db, custom.
@@ -78,12 +111,14 @@ extension LogSet {
     init(json o: [String: JSONValue]) {
         weight = jsNum(o["weight"]); reps = jsNum(o["reps"]); done = o["done"]?.truthy ?? false
         pw = o["pw"]?.double; pr = o["pr"]?.double; single = o["single"]?.bool
+        sid = o["sid"]?.string; u = o["u"]?.double; ud = o["ud"]?.string
     }
     var json: JSONValue {
         var o: [String: JSONValue] = ["weight": .number(weight), "reps": .number(reps), "done": .bool(done)]
         if let pw { o["pw"] = .number(pw) }
         if let pr { o["pr"] = .number(pr) }
         if let single { o["single"] = .bool(single) }
+        if let sid { o["sid"] = .string(sid) }   // history keeps sid; u / ud are the wire's (LiveWire adds them)
         return .object(o)
     }
 }
@@ -94,7 +129,8 @@ extension LogExercise {
         muscle = o["muscle"]?.string ?? ""; equip = o["equip"]?.string ?? ""
         assist = o["assist"]?.truthy ?? false; tracking = o["tracking"]?.string ?? "weight_reps"
         imgUrl = o["imgUrl"]?.string; bwMode = o["bwMode"]?.string; single = o["single"]?.bool
-        supersetId = o["supersetId"]?.string; durUnit = o["durUnit"]?.string
+        supersetId = o["supersetId"]?.string; durUnit = o["durUnit"]?.string; cable = o["cable"]?.string
+        lid = o["lid"]?.string; u = o["u"]?.double; ud = o["ud"]?.string
         sets = (o["sets"]?.array ?? []).compactMap { $0.object.map(LogSet.init(json:)) }
     }
     var json: [String: JSONValue] {
@@ -105,6 +141,8 @@ extension LogExercise {
         if let single { o["single"] = .bool(single) }
         if let supersetId { o["supersetId"] = .string(supersetId) }
         if let durUnit { o["durUnit"] = .string(durUnit) }
+        if let cable { o["cable"] = .string(cable) }
+        if let lid { o["lid"] = .string(lid) }   // history keeps lid; u / ud are the wire's
         return o
     }
 }
@@ -269,17 +307,17 @@ enum WorkoutMath {
         var pD = false, cD = false, hD = false, sD = false
         var list: [PRHit] = [], suggested: [PRHit] = []
         for (ei, ex) in w.exercises.enumerated() {
-            let exId = ex.exId
+            let exId = ex.exId, kId = vId(ex)
             guard !exId.isEmpty, exId != "?", let best = prBest(ex, bw: bw) else { continue }
             if isHold(ex) {
-                if best.weight > jsNum(hold[exId]?["sec"]) {
-                    hold[exId] = .object(["sec": .number(best.weight), "date": .string(now)]); hD = true
+                if best.weight > jsNum(hold[kId]?["sec"]) {
+                    hold[kId] = .object(["sec": .number(best.weight), "date": .string(now)]); hD = true
                     list.append(PRHit(exId: exId, ei: ei, si: best.si, name: ex.name, weight: best.weight, reps: 0, label: "\(fmtHold(best.weight)) hold"))
                 }
                 continue
             }
             if isCardio(ex) {
-                let prev = cardio[exId]?.object ?? [:]
+                let prev = cardio[kId]?.object ?? [:]
                 let longest = ex.sets.filter { $0.done && $0.weight > 0 && $0.reps > 0 }.reduce(0) { max($0, $1.weight) }
                 var nrec = prev; var changed = false
                 if mileEquiv(best.weight, best.reps) < mileEquiv(jsNum(prev["dist"]), jsNum(prev["time"])) {
@@ -288,18 +326,18 @@ enum WorkoutMath {
                                       label: "\(fmtPace(pacePerMile(best.weight, best.reps))) · \(jsNumberString(best.weight)) mi"))
                 }
                 if longest > jsNum(prev["maxDist"]) { nrec["maxDist"] = .number(longest); nrec["maxDate"] = .string(now); changed = true }
-                if changed { cardio[exId] = .object(nrec); cD = true }
+                if changed { cardio[kId] = .object(nrec); cD = true }
                 continue
             }
-            let st = prWeightStep(ex, prev: prs[exId]?.object, sug: sugs[exId]?.object, bw: bw)
+            let st = prWeightStep(ex, prev: prs[kId]?.object, sug: sugs[kId]?.object, bw: bw)
             if let d = st.doc {
-                prs[exId] = .object(["weight": .number(d.weight), "reps": .number(d.reps), "date": .string(now)]); pD = true
+                prs[kId] = .object(["weight": .number(d.weight), "reps": .number(d.reps), "date": .string(now)]); pD = true
                 list.append(PRHit(exId: exId, ei: ei, si: d.si, name: ex.name, weight: d.weight, reps: d.reps))
             }
             if let g = st.sug {
-                sugs[exId] = .object(["weight": .number(g.weight), "reps": .number(g.reps), "date": .string(now)]); sD = true
+                sugs[kId] = .object(["weight": .number(g.weight), "reps": .number(g.reps), "date": .string(now)]); sD = true
                 suggested.append(PRHit(exId: exId, ei: ei, si: g.si, name: ex.name, weight: g.weight, reps: g.reps))
-            } else if !st.keepSug, sugs[exId] != nil { sugs[exId] = nil; sD = true }
+            } else if !st.keepSug, sugs[kId] != nil { sugs[kId] = nil; sD = true }
         }
         if pD { raw["jk_prs"] = .object(prs) }
         if sD { raw["jk_prSug"] = .object(sugs) }
@@ -378,9 +416,15 @@ enum WorkoutMath {
     }
 
     /// seedSets: the layout of last time's sets for this exercise, numbers greyed in pw/pr.
-    static func seedSets(exId: String, tracking: String, history: [JSONValue]) -> [LogSet] {
+    static func seedSets(exId: String, tracking: String, equip: String = "", history: [JSONValue]) -> [LogSet] {
         for w in history.reversed() {
-            guard let ex = (w["exercises"]?.array ?? []).first(where: { $0["exId"]?.string == exId && ($0["tracking"]?.string ?? "weight_reps") == tracking }),
+            // A fresh card opens on the default Cable/Load chips, so its ghost values come from that variant's
+            // history (Arm carries over, below).
+            guard let ex = (w["exercises"]?.array ?? []).first(where: {
+                      guard $0["exId"]?.string == exId, ($0["tracking"]?.string ?? "weight_reps") == tracking, let o = $0.object else { return false }
+                      var le = LogExercise(json: o); if le.equip.isEmpty { le.equip = equip }; le.sets = []
+                      return !vParts(le).contains { !$0.hasPrefix("arm=") }
+                  }),
                   let sets = ex["sets"]?.array, !sets.isEmpty else { continue }
             let all = sets.compactMap(\.object)
             let done = all.filter { $0["done"]?.truthy ?? false }
@@ -412,7 +456,7 @@ enum WorkoutMath {
     /// setSuggestion: the greyed placeholder (earlier sets cascade, then last time's pw/pr, else the PR).
     static func suggestion(_ e: LogExercise, _ si: Int, raw: [String: JSONValue]) -> (w: Double, r: Double) {
         let pr: [String: JSONValue] = e.tracking == "duration"
-            ? ["weight": .number(jsNum(raw["jk_holdPR"]?[e.exId]?["sec"]))]
+            ? ["weight": .number(jsNum(raw["jk_holdPR"]?[vId(e)]?["sec"]))]
             : (raw["jk_prs"]?[e.exId]?.object ?? [:])
         var w = jsNum(pr["weight"]), r = jsNum(pr["reps"])
         for i in 0..<min(si, e.sets.count) { let s = e.sets[i]; if s.weight > 0 { w = s.weight }; if s.reps > 0 { r = s.reps } }
@@ -515,17 +559,17 @@ enum WorkoutMath {
     static func prIndex(_ e: LogExercise, raw: [String: JSONValue]) -> Int? {
         let bw = jsNum(raw["jk_bw"])
         if isWT(e) {
-            return prWeightStep(e, prev: raw["jk_prs"]?[e.exId]?.object, sug: raw["jk_prSug"]?[e.exId]?.object, bw: bw).doc?.si
+            return prWeightStep(e, prev: raw["jk_prs"]?[vId(e)]?.object, sug: raw["jk_prSug"]?[vId(e)]?.object, bw: bw).doc?.si
         }
         var idx: Int?, best = -Double.infinity
         if isCardio(e) {
-            let c = raw["jk_cardioPR"]?[e.exId]?.object
+            let c = raw["jk_cardioPR"]?[vId(e)]?.object
             let cBest = mileEquiv(jsNum(c?["dist"]), jsNum(c?["time"]))
             for (i, s) in e.sets.enumerated() where s.done && s.weight > 0 && s.reps > 0 && mileEquiv(s.weight, s.reps) < cBest {
                 let sc = -mileEquiv(s.weight, s.reps); if sc > best { best = sc; idx = i }
             }
         } else if isHold(e) {
-            let hBest = jsNum(raw["jk_holdPR"]?[e.exId]?["sec"])
+            let hBest = jsNum(raw["jk_holdPR"]?[vId(e)]?["sec"])
             for (i, s) in e.sets.enumerated() where s.done && s.weight > hBest && s.weight > best { best = s.weight; idx = i }
         }
         return idx
@@ -535,6 +579,58 @@ enum WorkoutMath {
     static func exSingleUI(_ e: LogExercise) -> Bool {
         if let s = e.single { return s }
         return e.sets.last.map { $0.single == true } ?? PWATables.SINGLE_DEFAULT_IDS.contains(e.exId)
+    }
+
+    // MARK: exercise variants (pwa vParts / vKey / vId / vPrevSets / vReseed, 2026-12-02)
+    // Every chip group on an exercise (Cable Pulley/Single, Arm Single/Both, Load Body/+Added/-Assist) makes a DIFFERENT
+    // exercise for PRs, suggested weight, past sets and the PR line. The key is derived at read time from what each
+    // set / exercise already stores (nothing migrated). The default combination yields "" so vId(e) == exId and every
+    // record saved before variants keeps working; only non-default combos get "<exId>~<key>". A set logged before the
+    // chips existed belongs to the variant selected when it was logged, and none selected = the default.
+
+    static func vParts(_ e: LogExercise, _ s: LogSet? = nil) -> [String] {
+        var p: [String] = []
+        if e.equip.lowercased().contains("cable"), let c = e.cable, !c.isEmpty, c != "pulley" { p.append("cable=" + c) }
+        if !e.exId.isEmpty, PWATables.SINGLE_BOTH_IDS.contains(e.exId), e.tracking == "weight_reps" {
+            let single = s?.single ?? exSingleUI(e), def = PWATables.SINGLE_DEFAULT_IDS.contains(e.exId)
+            if single != def { p.append("arm=" + (single ? "single" : "both")) }
+        }
+        if bwCapable(e) { let m = bwMode(e), d = e.assist ? "assist" : "body"; if m != d { p.append("load=" + m) } }
+        return p
+    }
+    static func vKey(_ e: LogExercise, _ s: LogSet? = nil) -> String { vParts(e, s).joined(separator: "+") }
+    /// The id the PR books (jk_prs / jk_cardioPR / jk_holdPR / jk_prSug) are keyed by: the exercise's current chips
+    /// (live) or its last logged set's variant (history), same cascade exSingleUI uses.
+    static func vId(_ e: LogExercise) -> String {
+        if e.exId.isEmpty { return e.exId }
+        let k = vKey(e, e.single != nil ? LogSet(single: e.single) : e.sets.last)
+        return k.isEmpty ? e.exId : e.exId + "~" + k
+    }
+    static func vBase(_ id: String) -> String { id.split(separator: "~", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? id }
+    /// The most recent logged session of this exercise in the SAME variant combination (sets filtered by their own
+    /// key, so one session that mixed variants contributes only the matching sets): the "135x9" ghost values.
+    static func vPrevSets(_ e: LogExercise, history: [JSONValue]) -> [LogSet]? {
+        let want = vKey(e, e.single != nil ? LogSet(single: e.single) : nil)
+        for w in history.reversed() {
+            guard let hv = (w["exercises"]?.array ?? []).first(where: { $0["exId"]?.string == e.exId && ($0["tracking"]?.string ?? "weight_reps") == e.tracking }),
+                  let ho = hv.object, let rawSets = ho["sets"]?.array else { continue }
+            var he = LogExercise(json: ho); if he.equip.isEmpty { he.equip = e.equip }
+            let ok = rawSets.compactMap(\.object).map { LogSet(json: $0) }.filter { vKey(he, $0) == want }
+            if ok.isEmpty { continue }
+            let done = ok.filter(\.done)
+            return done.isEmpty ? ok : done
+        }
+        return nil
+    }
+    /// A chip switch in the live workout: swap the untouched sets' ghost numbers to the new combination's own history.
+    static func vReseed(_ e: inout LogExercise, history: [JSONValue]) {
+        let prev = vPrevSets(e, history: history)
+        for i in e.sets.indices {
+            let st = e.sets[i]
+            if st.done || st.weight > 0 || st.reps > 0 { continue }
+            let src = prev.flatMap { $0.isEmpty ? nil : $0[min(i, $0.count - 1)] }
+            e.sets[i].pw = src?.weight ?? 0; e.sets[i].pr = src?.reps ?? 0
+        }
     }
 
 

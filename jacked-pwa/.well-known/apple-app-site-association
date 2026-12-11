@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["CRCPKNW37U.com.inclineinstitute.jacked"],
+        "components": [
+          { "/": "/", "?": { "add": "?*" }, "comment": "Invite links: https://jacked-trainer.netlify.app/?add=<username> open Add Friend in the iPhone app" }
+        ]
+      }
+    ]
+  }
+}

@@ -60,34 +60,34 @@ enum PRReplay {
             var e = Entry()
             for (ei, exv) in (w["exercises"]?.array ?? []).enumerated() {
                 guard let o = exv.object else { continue }
-                let ex = LogExercise(json: o), exId = ex.exId
+                let ex = LogExercise(json: o), exId = ex.exId, kId = WorkoutMath.vId(ex)
                 guard !exId.isEmpty, exId != "?" else { continue }
                 let cardio = WorkoutMath.isCardio(ex), hold = WorkoutMath.isHold(ex)
                 guard let b = (imported && !cardio && !hold) ? importBest(ex) : WorkoutMath.prBest(ex, bw: bw) else { continue }
                 var isPR: Bool
                 if hold {
-                    isPR = b.weight > (bestH[exId] ?? 0)
-                    if isPR { bestH[exId] = b.weight }
+                    isPR = b.weight > (bestH[kId] ?? 0)
+                    if isPR { bestH[kId] = b.weight }
                 } else if cardio {
                     let cur = WorkoutMath.mileEquiv(b.weight, b.reps)
-                    isPR = cur < (bestC[exId] ?? .infinity)
-                    if isPR { bestC[exId] = cur }
+                    isPR = cur < (bestC[kId] ?? .infinity)
+                    if isPR { bestC[kId] = cur }
                 } else {
-                    let prev = rec[exId] ?? (0, 0), lp = leg[exId] ?? (0, 0)
+                    let prev = rec[kId] ?? (0, 0), lp = leg[kId] ?? (0, 0)
                     if imported {
                         isPR = WorkoutMath.beatsW(b.weight, b.reps, prev.weight, prev.reps)
                         if isPR {
-                            rec[exId] = (b.weight, b.reps); recW[exId] = w["id"]
+                            rec[kId] = (b.weight, b.reps); recW[kId] = w["id"]
                             // sugStands(sugR, rec)
-                            if !(sugR[exId] != nil && e1(sugR[exId]) > b.weight + WorkoutMath.sugEps) { sugR[exId] = nil }
+                            if !(sugR[kId] != nil && e1(sugR[kId]) > b.weight + WorkoutMath.sugEps) { sugR[kId] = nil }
                         }
-                        if WorkoutMath.beatsW(b.weight, b.reps, lp.weight, lp.reps) { leg[exId] = (b.weight, b.reps) }
+                        if WorkoutMath.beatsW(b.weight, b.reps, lp.weight, lp.reps) { leg[kId] = (b.weight, b.reps) }
                     } else {
-                        let st = WorkoutMath.prWeightStep(ex, prev: obj(prev), sug: obj(sugR[exId]), bw: bw)
-                        if let d = st.doc { rec[exId] = (d.weight, d.reps); recW[exId] = w["id"] }
-                        if let s = st.sug { sugR[exId] = (s.weight, s.reps); sugW[exId] = w["id"] } else if !st.keepSug { sugR[exId] = nil }
+                        let st = WorkoutMath.prWeightStep(ex, prev: obj(prev), sug: obj(sugR[kId]), bw: bw)
+                        if let d = st.doc { rec[kId] = (d.weight, d.reps); recW[kId] = w["id"] }
+                        if let s = st.sug { sugR[kId] = (s.weight, s.reps); sugW[kId] = w["id"] } else if !st.keepSug { sugR[kId] = nil }
                         let legPR = WorkoutMath.e1rm(b.weight, b.reps) > e1(lp)
-                        if legPR { leg[exId] = (b.weight, b.reps) }
+                        if legPR { leg[kId] = (b.weight, b.reps) }
                         if v2 {
                             if let d = st.doc { e.list.append(Hit(exId: exId, ei: ei, si: d.si, weight: d.weight, reps: d.reps, cardio: cardio, hold: hold)) }
                             if let s = st.sug { e.sug.append(Hit(exId: exId, ei: ei, si: s.si, weight: s.weight, reps: s.reps, cardio: cardio, hold: hold)) }
