@@ -53,7 +53,7 @@ func rawFor(_ unit: String) -> [String: JSONValue] { ["jk_settings": .object(["w
         check((a.restEndsAt ?? 0) >= before + 89_000 && (a.restEndsAt ?? 0) <= before + 91_000, "rest timer started (90 s)")
         s = LiveActivityOps.state(for: a, raw: lb)
         check(s.setNo == 2 && s.setCount == 3 && s.endsAt != nil, "advances to set 2 of 3 with a rest countdown")
-        check(LiveActivityOps.apply("done", to: &a, raw: lb) && a.exercises[0].sets[1].weight > 0 && a.exercises[0].sets[1].reps == 8, "blank set adopts the suggestion on check")
+        check(LiveActivityOps.apply("done", to: &a, raw: lb) && near(a.exercises[0].sets[1].weight, 130 / 2.20462) && a.exercises[0].sets[1].reps == 7, "set 2 was prefilled from set 1 (130 lb x 7) and logs that")
 
         var n = workout(); let off: [String: JSONValue] = ["jk_settings": .object(["wUnit": .string("lb"), "autoRest": .bool(false)])]
         _ = LiveActivityOps.apply("done", to: &n, raw: off)
@@ -67,9 +67,33 @@ func rawFor(_ unit: String) -> [String: JSONValue] { ["jk_settings": .object(["w
         s = LiveActivityOps.state(for: h, raw: lb)
         check(s.exercise == "Dips" && !s.canWeight && s.canReps && s.repsText == "10", "reps-only: reps step only")
 
+        check(!LiveActivityOps.readyToFinish(h) && !LiveActivityOps.apply("finish", to: &h, raw: lb), "mid-workout: finish refused")
         h.exercises[2].sets[0].done = true
         s = LiveActivityOps.state(for: h, raw: lb)
         check(s.allDone && !LiveActivityOps.apply("done", to: &h, raw: lb), "all done: card says so, check does nothing")
+        let snap = h
+        check(LiveActivityOps.readyToFinish(h) && LiveActivityOps.apply("finish", to: &h, raw: lb) && h == snap, "all done: finish allowed, workout untouched (save is the app's finish)")
+        check(!LiveActivityOps.readyToFinish(ActiveWorkout(id: "x", routineId: nil, name: "Empty", date: "2026-12-08T00:00:00.000Z", exercises: [], startedAt: 1)), "no sets: nothing to finish")
+
+        // Full flow with only card buttons: set to set, exercise to exercise, last set to finish. Never a dead end.
+        var f = workout(); var seq: [String] = []
+        var guardN = 0
+        while !LiveActivityOps.readyToFinish(f) && guardN < 20 {
+            let st = LiveActivityOps.state(for: f, raw: lb); seq.append("\(st.exercise) \(st.setNo)/\(st.setCount)")
+            check(LiveActivityOps.apply("done", to: &f, raw: lb), "flow: check works on \(st.exercise) set \(st.setNo)")
+            if f.restEndsAt != nil { _ = LiveActivityOps.apply("r+", to: &f, raw: lb); _ = LiveActivityOps.apply("r-", to: &f, raw: lb) }   // pressing during rest is never refused
+            guardN += 1
+        }
+        check(seq == ["Bench Press 1/3", "Bench Press 2/3", "Bench Press 3/3", "Plank 1/1", "Dips 1/1"], "flow order: \(seq)")
+        check(LiveActivityOps.state(for: f, raw: lb).allDone && LiveActivityOps.apply("finish", to: &f, raw: lb), "flow ends on Finish")
+
+        // Prefill: set 2 starts with what set 1 was logged at; first set of the next exercise gets its own values.
+        var p = workout(); _ = LiveActivityOps.apply("w+", to: &p, raw: lb); _ = LiveActivityOps.apply("done", to: &p, raw: lb)
+        s = LiveActivityOps.state(for: p, raw: lb)
+        check(s.setNo == 2 && s.weightText == "140 lb" && s.repsText == "8", "prefill: set 2 shows 140 lb x 8 from set 1")
+        _ = LiveActivityOps.apply("done", to: &p, raw: lb); _ = LiveActivityOps.apply("done", to: &p, raw: lb)
+        s = LiveActivityOps.state(for: p, raw: lb)
+        check(s.exercise == "Plank" && s.setNo == 1 && s.setCount == 1 && s.endsAt != nil, "last set done -> next exercise, set counter reset, rest still just a countdown")
 
         var e = workout(); e.restEndsAt = Date().timeIntervalSince1970 * 1000 - 5000
         check(LiveActivityOps.state(for: e, raw: lb).endsAt == nil, "finished rest -> no countdown")

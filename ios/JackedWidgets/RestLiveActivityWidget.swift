@@ -55,8 +55,10 @@ private struct Controls: View {
     let s: S
     var body: some View {
         if s.allDone {
-            Text("All sets done \u{2013} finish in the app").font(.system(size: 13, weight: .semibold)).foregroundStyle(C.muted)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(intent: FinishWorkoutIntent()) {
+                Text("Finish workout").font(.system(size: 16, weight: .black)).foregroundStyle(Color.black)
+                    .frame(maxWidth: .infinity).frame(height: 44).background(C.accent, in: RoundedRectangle(cornerRadius: 11))
+            }.buttonStyle(.plain)
         } else {
             VStack(spacing: 8) {
                 StepLine(label: "WEIGHT", value: s.weightText, key: "w", enabled: s.canWeight)
