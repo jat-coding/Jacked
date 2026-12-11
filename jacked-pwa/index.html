@@ -2785,9 +2785,13 @@ function openExInfo(exId){
       </div>`;
   } else chart=`<div style="font-size:13px;color:var(--muted);margin:12px 0">No logged sets for this exercise yet.</div>`;
   const instr=ex.instructions||[];
-  const how=instr.length
+  // Notes/cues saved when creating or editing the exercise (custom: cex.notes, built-in: exOverride.notes via byId),
+  // shown above How to perform like the iOS Library exercise page.
+  const note=String(ex.notes||'').trim();
+  const notesBlk=note?`<div class="blk-t" id="exInfoNotesT">Notes</div><div id="exInfoNotes" style="font-size:13px;color:var(--text2);line-height:1.55;white-space:pre-wrap;margin-bottom:6px">${esc(note)}</div>`:'';
+  const how=notesBlk+(instr.length
     ? `<div class="blk-t">How to perform</div><ol style="margin:0;padding-left:18px;font-size:13px;color:var(--text2);line-height:1.55">${instr.map(s=>`<li style="margin-bottom:6px">${s}</li>`).join('')}</ol>`
-    : `<div style="font-size:13px;color:var(--muted);margin-top:14px">No instructions available${dbLoaded?'':' yet — open the Library once to load them'}.</div>`;
+    : (note?'':`<div style="font-size:13px;color:var(--muted);margin-top:14px">No instructions available${dbLoaded?'':' yet — open the Library once to load them'}.</div>`));
   const meta=`<div style="font-size:12px;color:var(--muted)">${[ex.muscle,ex.equip,ex.category].filter(Boolean).map(capW).join(' · ')}</div>`;
   const actions=`<div style="display:flex;gap:8px;margin:12px 0 8px">
       <button class="btn bg sm" style="flex:1" onclick="toggleFav('${exId}')">${isFav(exId)?'★ Favorited':'☆ Favorite'}</button>
@@ -8428,9 +8432,11 @@ function openFriend(code){
   h+=`<button class="btn bg wf" style="margin:-8px 0 20px" onclick="openGymYears('${code}')">${uic('calendar','var(--accent)',16)} <span style="vertical-align:2px">Gym years ›</span></button>`;
   // Prefer the richer 30-day list (wd) — each row taps through to exercise detail.
   // Fall back to the old 6-item summary for friends still on a pre-wd build.
-  const wd=p.wd||[];
+  // Only the last FRIEND_WD_SHOWN workouts are viewable (Mr. Roni 9/23: no history browsing, just the
+  // past five). wd itself stays the full 30-day list because the monthly stats compare is computed from it.
+  const wd=(p.wd||[]).slice(0,FRIEND_WD_SHOWN);
   if(wd.length){
-    h+=`<div class="blk-t">Workouts · last 30 days</div>`+
+    h+=`<div class="blk-t">Last ${FRIEND_WD_SHOWN} workouts</div>`+
       wd.map((w,i)=>{
         const isRun=!(w.vol>0)&&w.dist>0;
         const metric=isRun?`${w.dist} mi`:`${fmtW(w.vol||0)} ${uL()}`;
@@ -8441,7 +8447,7 @@ function openFriend(code){
         <div style="font-family:var(--fh);font-weight:700;color:var(--text2)">${metric} ›</div></div>`;
       }).join('');
   } else {
-    const rec=p.recent||[];
+    const rec=(p.recent||[]).slice(0,FRIEND_WD_SHOWN);
     h+=`<div class="blk-t">Recent Workouts</div>`+
       (rec.length?rec.map(w=>{
         const isRun=!(w.totalVolume>0)&&w.dist>0;
@@ -8472,6 +8478,7 @@ function openAvatarLightbox(url){
 function openFriendDay(code,ds){
   const p=personByCode(code); if(!p) return;
   const i=(p.wd||[]).findIndex(w=>dayKey(w.date)===ds);
+  if(i>=FRIEND_WD_SHOWN){ toast(`Only the last ${FRIEND_WD_SHOWN} workouts can be viewed`,'err'); return; }
   if(i<0){
     // A friend syncing on pre-v1.5 code publishes no wd at all — say so instead
     // of the misleading 30-day message (their fix arrives via the auto-updater).
@@ -8493,9 +8500,10 @@ function sharedSetLabel(s){
 }
 // A friend's single workout in full: every exercise, every set. Swaps the friend
 // modal's content (Back button) rather than stacking. Weights render in VIEWER's unit.
+const FRIEND_WD_SHOWN=5;
 function openFriendWorkout(code,idx){
   const p=personByCode(code); if(!p) return;
-  const w=(p.wd||[])[idx]; if(!w){ toast('Workout detail not available','err'); return; }
+  const w=idx<FRIEND_WD_SHOWN?(p.wd||[])[idx]:null; if(!w){ toast('Workout detail not available','err'); return; }
   const isRun=!(w.vol>0)&&w.dist>0;
   let h=`<button class="btn bg sm" onclick="openFriend('${code}')">‹ Back</button>
     <div style="font-family:var(--fh);font-size:22px;font-weight:800;margin:14px 0 2px">${esc(w.name)}</div>
@@ -8553,7 +8561,7 @@ function copyFriendWorkout(code,idx){
       seen.add(lib.id); ids.push(lib.id);
     });
     const rs=gR();
-    rs.push({id:'r'+Date.now(), name, desc:'Copied from '+(p.name||'a friend'), exercises:ids});
+    rs.push({id:'r'+Date.now(), name, desc:'Copied from '+(p.name||'a friend'), exercises:ids, updatedAt:Date.now()});
     S.s('routines',rs);
     cm('fpModal');
     toast(created?`Saved as routine ✓ · ${created} exercise${created>1?'s':''} added to your library`:'Saved as routine ✓','ok');

@@ -29,7 +29,7 @@ import Foundation
 ///   SIMCTL_CHILD_JACKED_DEV_ACCEPT        <code>: accept that person's friend request (real call)
 ///   SIMCTL_CHILD_JACKED_DEV_RMFRIEND      <code>: remove / decline / cancel with that person (real call)
 ///   SIMCTL_CHILD_JACKED_DEV_ADDFRIEND     <username>: open Add Friend prefilled; with ADDFRIEND_SEND=1 also tap Add Friend
-///   SIMCTL_CHILD_JACKED_DEV_COPY          1: with OPEN=friend:<code>/<i>, tap Copy to my workout
+///   SIMCTL_CHILD_JACKED_DEV_COPY          1: with OPEN=friend:<code>/<i>, tap Save to my routines (saves the copy as a routine)
 ///   (OPEN also takes friend:<code|me>, friend:<code>/<workout index> and friend:<code>/badges on the Friends tab)
 ///   SIMCTL_CHILD_JACKED_DEV_SUGGEST       <label>|pick|dismiss: tap that row's Start on Home's Suggested today
 ///                                         card (pick = the trusted pick), or its dismiss button

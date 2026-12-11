@@ -3985,6 +3985,32 @@ async function adv3FriendRemove() {
   check('adv3 friends: no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 }
+async function friendLastFiveAndExNotes() {
+  // Mr. Roni, 2026-09-23: friends' workouts show only the last five (no history browsing); wd stays 30 days for the month compare.
+  // Mr. Roni, 2026-11-24: an exercise's saved Notes show in the exercise info popup next to How to perform.
+  const day = n => new Date(Date.now() - n * 86400000).toISOString();
+  const wd = [0, 1, 2, 3, 4, 5, 6].map(n => ({ name: 'W' + n, date: day(n), vol: 100, sets: 1, ex: [{ id: 'cex1', n: 'Bench', t: 'weight_reps', sets: [{ w: 50, r: 5 }] }] }));
+  const friends = [{ id: '@pal', code: '@pal', name: 'Pal', username: '@pal', pending: false, wd, days: wd.map(w => w.date.slice(0, 10)) }];
+  const cex = [{ id: 'cexN1', name: 'Noted Lift', muscle: 'chest', equip: 'other', tracking: 'weight_reps', category: 'strength', notes: 'Pause 1s at the chest', assist: false, durUnit: 'sec', images: [], _c: true }];
+  const { page, ctx, errors } = await phone({ seed: { cex, friends } });
+  await page.evaluate(() => openFriend('@pal')); await page.waitForTimeout(100);
+  const rows = await page.evaluate(() => [...document.querySelectorAll('#fpContent .wli')].map(e => e.textContent.trim().slice(0, 3)));
+  check('friends last five: profile lists exactly 5 workouts, newest first', rows.length === 5 && rows[0].startsWith('W0') && rows[4].startsWith('W4'), JSON.stringify(rows));
+  check('friends last five: list title says last 5', await page.evaluate(() => /Last 5 workouts/.test(document.getElementById('fpContent').textContent)));
+  await page.evaluate(() => openFriendWorkout('@pal', 5)); await page.waitForTimeout(100);
+  check('friends last five: the 6th workout cannot be opened by index', await page.evaluate(() => !/W5/.test(document.getElementById('fpContent').innerHTML.split('blk-t')[0] || '') && !document.querySelector('#fpContent button[onclick^="copyFriendWorkout"]')));
+  await page.evaluate(d => openFriendDay('@pal', dayKey(d)), wd[6].date); await page.waitForTimeout(100);
+  check('friends last five: tapping an older calendar day explains the limit', /Only the last 5 workouts/.test(await toasts(page)));
+  check('friends last five: month stats still use the full 30-day list', await page.evaluate(() => (personByCode('@pal').wd || []).length === 7));
+  await page.evaluate(() => { cm('fpModal'); openExInfo('cexN1'); }); await page.waitForTimeout(150);
+  const n = await page.evaluate(() => { const e = document.getElementById('exInfoNotes'); return e && e.textContent; });
+  check('exercise info: saved Notes show in the popup', n === 'Pause 1s at the chest', String(n));
+  check('exercise info: no "No instructions" line when Notes exist', await page.evaluate(() => !/No instructions available/.test(document.getElementById('exInfoModal')?.textContent || document.body.textContent)));
+  await page.evaluate(() => { cm('exInfoModal'); openExInfo('Barbell_Bench_Press_-_Medium_Grip'); }); await page.waitForTimeout(150);
+  check('exercise info: no Notes block on an exercise without notes', await page.evaluate(() => !document.getElementById('exInfoNotes')));
+  check('friends last five / ex notes: no page errors', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
 async function adv3CopyFriendWorkout() {
   // 4. "Copy to my workout" became "Save to my routines" (Mr. Roni, 2026-11-08): copying a
   // friend's workout no longer starts (or replaces) a live workout at all -- it only prompts
@@ -5123,7 +5149,7 @@ const MGROUPS_ok = (sc, only) => Object.entries(sc).every(([g, v]) => g === only
 await startServer();
 await launch();
 try {
-  for (const s of [regression, workoutFlow, tapToClear, coward, consistency, prMaxing, jacked, monthly, achievementsPage, narrowAndShots, pastPRs, prReconcile, portraitLock, suggestions, suggestTrained, badgeLadders, sourcedRepCardio, benchGoodlift, confirmCentered, cardioOrder, typeRulebook, haptics, tricepsTier, lifetimeAvgMin, crunchRegex, builtinMachines, exerciseAudit, multiMuscleCredit, profileTabs, signOutCancel, badgeStandard, benchSubstitutes, maxingStandards, badgePopupSections, timedHolds, avatarLightbox, exercisePhoto, backExtLoad, backExtRepair, popupScrollLock, navPinned, importUnits, importMalformed, resetPR, topPRRaw, monthReset, dipRepair, hevyRelabel, categoryChips, routineSwapPrompt, bodyWeightMerge, androidBack, cardioHoldEdit, weightEditUnchanged, cardioHoldBackfill, adv2StartOverOpen, adv2StorageFull, adv2ReorderAtEnd, adv2CorruptHist, adv2SignOutMidWorkout, adv2SignOutHung, adv2TabSpam, adv3TwoTabs, adv3SwUpdate, adv3FriendRemove, adv3CopyFriendWorkout, adv3CopyFriendWorkoutRecreatesMissing, adv3UnitSwitchBW, adv3BackdatedOrder, adv3ImportDates, adv4BadgeUnits, adv4PlateUnit, adv4StreakDST, adv4Consistency, adv4ImportRuns, adv4DeleteRun, adv4MergeOrder, adv4SignOutOtherTab, adv4SessionLost, adv4Back, adv4RemoveExercise, adv4BigHistory, adv4ModalFocus, doubleVolume, singleBoth, badgesDoneOnly, gymYears, routineMenu, destructiveRound2, calLiveToday, pickerAddBar, ...AUTH_FLOW_SUITES, ...PASSWORD_RESET_SUITES, ...STANDALONE_GAP_SUITES, ...SUGGESTED_SUITES, ...LIVE_SUITES, ...WEEKLY_REVIEW_SUITES, ...HIGH_FINDINGS_SUITES, ...EXERCISE_PHOTO_SUITES, ...NAV_OVERLAP_SUITES, ...BW_DEFAULT_SUITES, ...ROUTINE_MERGE_SUITES, ...METRICS_NONCORE_SUITES].filter(s => !process.env.JK_ONLY || process.env.JK_ONLY.split(',').includes(s.name))) {   // JK_ONLY=suiteA,suiteB runs a subset
+  for (const s of [regression, workoutFlow, tapToClear, coward, consistency, prMaxing, jacked, monthly, achievementsPage, narrowAndShots, pastPRs, prReconcile, portraitLock, suggestions, suggestTrained, badgeLadders, sourcedRepCardio, benchGoodlift, confirmCentered, cardioOrder, typeRulebook, haptics, tricepsTier, lifetimeAvgMin, crunchRegex, builtinMachines, exerciseAudit, multiMuscleCredit, profileTabs, signOutCancel, badgeStandard, benchSubstitutes, maxingStandards, badgePopupSections, timedHolds, avatarLightbox, exercisePhoto, backExtLoad, backExtRepair, popupScrollLock, navPinned, importUnits, importMalformed, resetPR, topPRRaw, monthReset, dipRepair, hevyRelabel, categoryChips, routineSwapPrompt, bodyWeightMerge, androidBack, cardioHoldEdit, weightEditUnchanged, cardioHoldBackfill, adv2StartOverOpen, adv2StorageFull, adv2ReorderAtEnd, adv2CorruptHist, adv2SignOutMidWorkout, adv2SignOutHung, adv2TabSpam, adv3TwoTabs, adv3SwUpdate, adv3FriendRemove, adv3CopyFriendWorkout, adv3CopyFriendWorkoutRecreatesMissing, friendLastFiveAndExNotes, adv3UnitSwitchBW, adv3BackdatedOrder, adv3ImportDates, adv4BadgeUnits, adv4PlateUnit, adv4StreakDST, adv4Consistency, adv4ImportRuns, adv4DeleteRun, adv4MergeOrder, adv4SignOutOtherTab, adv4SessionLost, adv4Back, adv4RemoveExercise, adv4BigHistory, adv4ModalFocus, doubleVolume, singleBoth, badgesDoneOnly, gymYears, routineMenu, destructiveRound2, calLiveToday, pickerAddBar, ...AUTH_FLOW_SUITES, ...PASSWORD_RESET_SUITES, ...STANDALONE_GAP_SUITES, ...SUGGESTED_SUITES, ...LIVE_SUITES, ...WEEKLY_REVIEW_SUITES, ...HIGH_FINDINGS_SUITES, ...EXERCISE_PHOTO_SUITES, ...NAV_OVERLAP_SUITES, ...BW_DEFAULT_SUITES, ...ROUTINE_MERGE_SUITES, ...METRICS_NONCORE_SUITES].filter(s => !process.env.JK_ONLY || process.env.JK_ONLY.split(',').includes(s.name))) {   // JK_ONLY=suiteA,suiteB runs a subset
     try { await s(); } catch (e) { check(`${s.name}: suite crashed`, false, e.stack.split('\n').slice(0, 3).join(' ')); }
   }
 } finally { await close(); stopServer(); }

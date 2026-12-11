@@ -19,6 +19,10 @@ struct FriendProfileSheet: View {
     @State private var showGymYears = false
     @State private var confirmRemove = false
     @State private var lightbox = false
+    /// FRIEND_WD_SHOWN: only the last five workouts are viewable (wd stays 30 days for the month compare).
+    static let shown = 5
+    @State private var copying: SharedWorkout?
+    @State private var copyName = ""
 
     var body: some View {
         ScrollView {
@@ -35,7 +39,7 @@ struct FriendProfileSheet: View {
                         .frame(width: 32, height: 32).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 32, height: 32) }.buttonStyle(.plain)
                 }
                 .padding(.bottom, 16)
-                if let i = workout, p.wd.indices.contains(i) { workoutDetail(p.wd[i]) } else { overview }
+                if let i = workout, i < Self.shown, p.wd.indices.contains(i) { workoutDetail(p.wd[i]) } else { overview }
             }
             .padding(20)
         }
@@ -44,6 +48,11 @@ struct FriendProfileSheet: View {
         .overlay(alignment: .top) { ToastView(text: $friends.toast) }
         .sheet(isPresented: $showBadges) { FriendBadgesSheet(p: p, m: m).popup() }
         .sheet(isPresented: $showGymYears) { GymYearsView(who: p.isYou ? "You" : p.name, days: Set(p.days)).popup() }
+        .alert("Name this routine:", isPresented: Binding(get: { copying != nil }, set: { if !$0 { copying = nil } })) {
+            TextField("Name", text: $copyName)
+            Button("Cancel", role: .cancel) { copying = nil }
+            Button("Save") { if let w = copying { saveCopy(w, copyName) }; copying = nil }
+        }
         .confirmationDialog("Remove this friend?", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { let c = p.code; dismiss(); Task { await friends.remove(c, auth: auth, store: store) } }
         }
@@ -52,7 +61,7 @@ struct FriendProfileSheet: View {
             if let o = DevHooks.open, o.hasPrefix("friend:"), let r = o.split(separator: "/").dropFirst().first {
                 if r == "badges" { showBadges = true } else if r == "gymyears" { showGymYears = true } else if let i = Int(r) {
                     workout = i
-                    if DevHooks.copyFriend, p.wd.indices.contains(i) { try? await Task.sleep(nanoseconds: 1_500_000_000); copy(p.wd[i]) }
+                    if DevHooks.copyFriend, p.wd.indices.contains(i) { try? await Task.sleep(nanoseconds: 1_500_000_000); saveCopy(p.wd[i], p.wd[i].name) }
                 }
             }
             #endif
@@ -90,7 +99,9 @@ struct FriendProfileSheet: View {
         }
         .padding(.bottom, 14)
         MiniCalendar(days: Set(p.days), now: m.now) { ds in
-            if let i = p.wd.firstIndex(where: { dayOf($0.date) == ds }) { workout = i }
+            if let i = p.wd.firstIndex(where: { dayOf($0.date) == ds }) {
+                if i < Self.shown { workout = i } else { friends.toast = "Only the last \(Self.shown) workouts can be viewed" }
+            }
             else { friends.toast = p.wd.isEmpty && p.workouts > 0 ? "Their app needs an update to share workout details" : "Only the last 30 days of workout detail are shared" }
         }
         .padding(.bottom, 12)
@@ -105,14 +116,14 @@ struct FriendProfileSheet: View {
         }
         .buttonStyle(.plain).padding(.bottom, 20)
         if !p.wd.isEmpty {
-            BlockTitle(text: "Workouts \u{00B7} last 30 days")
-            ForEach(Array(p.wd.enumerated()), id: \.offset) { i, w in
+            BlockTitle(text: "Last \(Self.shown) workouts")
+            ForEach(Array(p.wd.prefix(Self.shown).enumerated()), id: \.offset) { i, w in
                 Button { workout = i } label: { wRow(name: w.name, date: w.date, vol: w.vol, sets: w.sets, dist: w.dist, pace: w.pace, chevron: true).contentShape(Rectangle()) }.buttonStyle(.plain)
             }
         } else {
             BlockTitle(text: "Recent Workouts")
             if p.recent.isEmpty { Text("No recent workouts shared yet.").font(Theme.body(13)).foregroundStyle(Theme.muted) }
-            ForEach(Array(p.recent.enumerated()), id: \.offset) { _, w in wRow(name: w.name, date: w.date, vol: w.vol, sets: w.sets, dist: w.dist, pace: w.pace, chevron: false) }
+            ForEach(Array(p.recent.prefix(Self.shown).enumerated()), id: \.offset) { _, w in wRow(name: w.name, date: w.date, vol: w.vol, sets: w.sets, dist: w.dist, pace: w.pace, chevron: false) }
         }
         if !p.isYou {
             Divider().overlay(Theme.border).padding(.vertical, 18)
@@ -144,18 +155,19 @@ struct FriendProfileSheet: View {
         .padding(.vertical, 12).overlay(alignment: .top) { Rectangle().fill(Color(hex: 0x23232B)).frame(height: 1) }.contentShape(Rectangle())
     }
 
+    /// copyFriendWorkout(): name prompt first, then saved to Routines (missing exercises recreated).
     private func copy(_ w: SharedWorkout) {
-        let all = catalog.all(custom: store.backup.raw)
-        guard w.ex.contains(where: { e in all.contains { $0.id == e.id || (!e.n.isEmpty && $0.name.lowercased() == e.n.lowercased()) } }) else {
-            friends.toast = "None of these exercises are in your library"; return
-        }
-        dismiss()
-        let raw = store.backup.raw, s = session, c = catalog, f = friends
+        guard !w.ex.isEmpty else { friends.toast = "This workout has no exercises to copy"; return }
+        copyName = w.name; copying = w
+    }
+
+    private func saveCopy(_ w: SharedWorkout, _ nm: String) {
+        let s = session, c = catalog, f = friends, st = store, a = auth, who = p.name
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 450_000_000)   // let the sheet close before the workout screen opens
-            f.toast = s.start(copying: w, catalog: c, raw: raw)
+            let t = await s.saveCopyAsRoutine(w, name: nm, from: who, catalog: c, store: st, auth: a)
+            f.toast = t
             #if DEBUG
-            DevHooks.log("dev copy: \(f.toast ?? "nil") active=\(s.active?.name ?? "none") ex=\(s.active?.exercises.map(\.exId) ?? []) pw=\(s.active?.exercises.first?.sets.map { $0.pw ?? -1 } ?? [])")
+            DevHooks.log("dev copy: \(t ?? "nil") routines=\(st.backup.raw["jk_routines"]?.array?.count ?? -1) cex=\(st.backup.raw["jk_cex"]?.array?.count ?? -1)")
             #endif
         }
     }
@@ -172,7 +184,7 @@ struct FriendProfileSheet: View {
             StatTile(v: "\(w.ex.count)", l: "Exercises")
         }
         .padding(.bottom, 14)
-        Button { copy(w) } label: { HStack(spacing: 6) { JIcon("clipboard", 16); Text("Copy to my workout") }.frame(maxWidth: .infinity) }
+        Button { copy(w) } label: { HStack(spacing: 6) { JIcon("clipboard", 16); Text("Save to my routines") }.frame(maxWidth: .infinity) }
             .buttonStyle(AccentButtonStyle()).padding(.bottom, 14)
         BlockTitle(text: "Exercises & sets")
         if w.ex.isEmpty { Text("No exercise detail shared.").font(Theme.body(13)).foregroundStyle(Theme.muted) }

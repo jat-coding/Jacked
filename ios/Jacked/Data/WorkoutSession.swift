@@ -139,33 +139,47 @@ final class WorkoutSession: ObservableObject {
         Haptics.medium()
     }
 
-    /// copyFriendWorkout / _copyFriendWorkoutNow: a friend's shared workout as a fresh session of your own,
-    /// their numbers seeded as greyed targets (pw / pr). Exercises not in your library are skipped
-    /// (resolveSharedEx: by id, else by name). Returns the toast text, or nil when nothing could be copied.
-    func start(copying w: SharedWorkout, catalog: ExerciseCatalog, raw: [String: JSONValue]) -> String? {
-        let all = catalog.all(custom: raw)
-        var exs: [LogExercise] = [], skipped = 0
-        for e in w.ex {
-            guard let c = all.first(where: { !e.id.isEmpty && $0.id == e.id })
-                    ?? all.first(where: { !e.n.isEmpty && $0.name.lowercased() == e.n.lowercased() }) else { skipped += 1; continue }
-            var x = exercise(for: c, raw: raw)
-            x.tracking = c.tracking.isEmpty ? (e.t.isEmpty ? "weight_reps" : e.t) : c.tracking
-            let sets = e.sets.map { s -> LogSet in
-                var l = LogSet(pw: s.w ?? s.mi ?? 0, pr: s.r ?? s.min ?? s.sec ?? 0)
-                if PWATables.SINGLE_BOTH_IDS.contains(c.id) { l.single = PWATables.SINGLE_DEFAULT_IDS.contains(c.id) }
-                return l
+    /// copyFriendWorkout (PWA): a friend's shared workout saved as a NEW ROUTINE (no live workout).
+    /// Each exercise resolves against your library (resolveSharedEx: by id, else by name). One you don't
+    /// have is recreated as a custom exercise from the shared payload (name + tracking only, createCEFromShared),
+    /// deduped by name within the copy. Returns the toast text, or nil when there was nothing to copy.
+    func saveCopyAsRoutine(_ w: SharedWorkout, name: String, from who: String, catalog: ExerciseCatalog,
+                           store: BackupStore, auth: AuthStore) async -> String? {
+        guard !w.ex.isEmpty else { return nil }
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        var created = 0
+        let ok = await store.edit(auth: auth) { raw in
+            created = 0
+            let all = catalog.all(custom: raw)
+            var cex = raw["jk_cex"]?.array ?? []
+            var ids: [String] = [], seen = Set<String>(), byName: [String: String] = [:]
+            for (k, e) in w.ex.enumerated() {
+                var id = all.first(where: { !e.id.isEmpty && $0.id == e.id })?.id
+                    ?? all.first(where: { !e.n.isEmpty && $0.name.lowercased() == e.n.lowercased() })?.id
+                if id == nil {
+                    let key = e.n.lowercased()
+                    if let made = byName[key] { id = made } else {
+                        let t = e.t.isEmpty ? "weight_reps" : e.t
+                        let nid = "cex\(Self.nowMs)\(k)\(String(Int.random(in: 10_000...99_999), radix: 36))"
+                        cex.append(.object(["id": .string(nid), "name": .string(e.n.isEmpty ? "Exercise" : e.n), "muscle": .string(""),
+                                            "equip": .string("other"), "tracking": .string(t),
+                                            "category": .string(t == "duration" || t == "distance" ? "cardio" : "strength"),
+                                            "notes": .string(""), "assist": .bool(false), "durUnit": .string("sec"),
+                                            "images": .array([]), "_c": .bool(true)]))
+                        byName[key] = nid; id = nid; created += 1
+                    }
+                }
+                if let id, seen.insert(id).inserted { ids.append(id) }
             }
-            x.sets = sets.isEmpty ? [LogSet()] : sets
-            exs.append(x)
+            if created > 0 { raw["jk_cex"] = .array(cex) }
+            var rs = raw["jk_routines"]?.array ?? []
+            rs.append(.object(["id": .string("r\(Self.nowMs)"), "name": .string(n.isEmpty ? "My Routine" : n),
+                               "desc": .string("Copied from " + (who.isEmpty ? "a friend" : who)),
+                               "exercises": .array(ids.map(JSONValue.string)), "updatedAt": .number(BackupMerge.nowMs)]))
+            raw["jk_routines"] = .array(rs)
         }
-        if exs.isEmpty { return nil }
-        let begin: () -> Void = { [weak self] in
-            self?.active = ActiveWorkout(id: "w\(Self.nowMs)", routineId: nil, name: w.name.isEmpty ? "Copied Workout" : w.name,
-                                         date: Self.isoNow(), exercises: exs, startedAt: Double(Self.nowMs))
-            self?.presented = true; Haptics.medium()
-        }
-        if ifFree(begin) { begin() }
-        return skipped > 0 ? "Copied \u{2713} \u{00B7} \(skipped) exercise\(skipped > 1 ? "s" : "") skipped (not in your library)" : "Workout copied \u{2713}"
+        let base = created > 0 ? "Saved as routine \u{2713} \u{00B7} \(created) exercise\(created > 1 ? "s" : "") added to your library" : "Saved as routine \u{2713}"
+        return ok ? base : base + " (on this phone, will sync when online)"
     }
 
     func exercise(for c: CatalogExercise, raw: [String: JSONValue]) -> LogExercise {
