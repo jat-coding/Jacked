@@ -639,6 +639,7 @@ struct ExercisePickerSheet: View {
 /// openQS muscle chips (Mr. Roni flag 12/7: "prompt for what category / muscle group I want to train"; Demo A 12/8).
 /// index.html QS_LBLS / primLbl / routineLabels / qsQuickIds. Both go by each lift's MAIN muscle only, so a squat
 /// is Legs, not Core or Glutes.
+@MainActor
 enum QSMath {
     static let lbls: [(String, String)] = [("chest", "Chest"), ("back", "Back"), ("shoulders", "Shoulders"), ("arms", "Arms"),
                                            ("legs", "Legs"), ("glutes", "Glutes"), ("core", "Core")]

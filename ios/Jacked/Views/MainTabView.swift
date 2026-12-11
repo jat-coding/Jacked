@@ -81,11 +81,10 @@ struct MainTabView: View {
                                 .foregroundStyle(Theme.onAccent).padding(.horizontal, 18).padding(.vertical, 10)
                                 .background(Theme.accent, in: Capsule())
                         }
-                            .font(Theme.body(14, .bold))
-                            .foregroundStyle(Theme.onAccent).padding(.horizontal, 18).padding(.vertical, 10)
-                            .background(Theme.accent, in: Capsule())
+                        .background(GeometryReader { g in Color.clear.onAppear { barH = g.size.height } })
+                        .offset(y: -(barH + 8))
+                        .transition(.identity)
                     }
-                    .transition(.identity)
                 }
             }
             .background(GeometryReader { g in Color.clear.preference(key: BottomStackHKey.self, value: g.size.height) })
