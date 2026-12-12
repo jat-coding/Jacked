@@ -9,6 +9,12 @@ system libs on the desktop host — resolved 2026-09-15
 
 ## Every build on this project runs
 
+0b. **Tap speed (standing, 2026-12-12): every new or changed button/tap must react instantly.**
+   No network wait, no await and no heavy work before the visual change; do slow work after
+   the first paint. Time it, don't read it: copy `tests/e2e/duplicate-latency.mjs` (tap -> painted,
+   limit 50 ms median) for the new control and paste the MEASURED line. iOS: confirm the tap
+   handler only flips state, with no sync disk/network call on the main thread (XCUITest timing not built yet).
+
 0. **Any fix for typing/tap lag (set weight/reps boxes, the check mark) must pass the timed
    gate, not a code read:** `PW=<playwright path> JK_PORT=8791 node tests/e2e/input-latency.mjs`.
    It types into a set and taps the check in a 30-exercise workout and fails over 50 ms
