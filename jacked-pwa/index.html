@@ -2022,7 +2022,7 @@ const RUNS = [
   {id:'Running_Treadmill', name:'Running (treadmill)', muscle:'cardio', equip:'machine', tracking:'distance', images:['Running_Treadmill/0.jpg','Running_Treadmill/1.jpg'],
     instructions:['Log the distance in miles and the time in minutes, as shown on the treadmill.','Run it, don\'t walk it: walking is not counted toward Cardio-Maxing.']},
   // Bikes (Mr. Roni, 2026-12-11): biking counts toward Cardio-Maxing at 3 bike miles = 1 run mile (BIKE_PER_RUN_MILE).
-  // Both keep exercise-db's own ids and photos, like the treadmill.
+  // Both keep the exercise-db ids and photos, like the treadmill.
   {id:'Bicycling', name:'Cycling (outdoor)', muscle:'cardio', equip:'other', tracking:'distance', images:['Bicycling/0.jpg','Bicycling/1.jpg'],
     instructions:['Log the distance in miles and the time in minutes.','Counts toward Cardio-Maxing: every 3 bike miles count as 1 run mile.']},
   {id:'Bicycling_Stationary', name:'Cycling (stationary bike)', muscle:'cardio', equip:'machine', tracking:'distance', images:['Bicycling_Stationary/0.jpg','Bicycling_Stationary/1.jpg'],
@@ -5163,7 +5163,8 @@ function repBadgeEx(ex,kind,w){
 function stdRun(ex,w){ return (ex.tracking||'')==='distance'&&isStdEx(ex,'cardio',w); }
 // Bikes count toward Cardio-Maxing at 3 bike miles = 1 run mile (Mr. Roni, 2026-12-11). The bike's miles are divided
 // by 3 before the same endurance-adjusted mile time as a run, so 3 bike miles in 9:00 scores like a 9:00 run mile.
-const BIKE_IDS=['Bicycling','Bicycling_Stationary'], BIKE_PER_RUN_MILE=3;
+const BIKE_IDS=['Bicycling','Bicycling_Stationary'];
+const BIKE_PER_RUN_MILE=3;
 function cardioEquiv(ex,w,s){ const d=BIKE_IDS.includes(badgeStdId(ex,w))?s.weight/BIKE_PER_RUN_MILE:s.weight; return mileEquiv(d,s.reps); }
 // Flat fallback bench ladder for no-sex/no-bodyweight profiles (benchLadder() below); every other tiered badge is
 // fully sourced (REP_STD_AGES/PULLUP_STD/PUSHUP_STD, CARDIO_STD, SQUAT_STD/OHP_STD) with no flat fallback needed.

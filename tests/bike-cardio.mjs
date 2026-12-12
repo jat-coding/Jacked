@@ -6,7 +6,7 @@ const grab = n => { const i = src.indexOf('function ' + n + '('); if (i < 0) thr
   for (let k = j; k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) return src.slice(i, k + 1); } };
 const line = re => { const m = src.match(re); if (!m) throw new Error('missing ' + re); return m[0]; };
 const ctx = {}; vm.createContext(ctx);
-vm.runInContext([line(/const isImportedW=.*\n/), line(/const BIKE_IDS=.*\n/), ...['badgeStdId', 'mileEquiv', 'cardioEquiv'].map(grab)].join('\n'), ctx);
+vm.runInContext([line(/const isImportedW=.*\n/), line(/const BIKE_IDS=.*\n/), line(/const BIKE_PER_RUN_MILE=.*\n/), ...['badgeStdId', 'mileEquiv', 'cardioEquiv'].map(grab)].join('\n'), ctx);
 let fail = 0; const check = (n, ok, got) => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (ok ? '' : ' got ' + got)); if (!ok) fail++; };
 const w = { id: 'w1' };
 const run = ctx.cardioEquiv({ exId: 'bi_run_outdoor' }, w, { weight: 3, reps: 21 });
