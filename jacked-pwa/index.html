@@ -386,7 +386,9 @@ body.wmini-on .ab{border-bottom-color:transparent}
 .eb.ss-up::before,.eb.ss-dn::after{content:'';position:absolute;left:14px;right:14px;height:3px;border-radius:2px;background:var(--accent)}
 .eb.ss-up::before{top:-1px}.eb.ss-dn::after{bottom:-1px}
 .ss-chain{position:absolute;left:50%;top:-20px;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;background:var(--bg);border:1.5px solid var(--accent);display:flex;align-items:center;justify-content:center;z-index:2;padding:0;cursor:pointer}
-.ss-chain.off{border-color:var(--border2);opacity:.45;width:22px;height:22px;top:-18px}
+.ss-pick-src{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;font-weight:700;color:var(--accent)}
+.ss-pick-src span{flex:1}
+.ss-pick-tgt{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:10px;padding:10px}
 .ebh{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
 .ebi{width:58px;height:58px;border-radius:9px;object-fit:cover;background:var(--bg4);flex-shrink:0}
 .ebp{width:58px;height:58px;border-radius:9px;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
@@ -4490,6 +4492,10 @@ function renderWS() {
     // Superset = chain between adjacent cards: accent on the facing edges + a link on the seam.
     const ssUp=paired&&ei>0&&aw.exercises[ei-1].supersetId===ex.supersetId;
     const ssDn=paired&&ei+1<aw.exercises.length&&aw.exercises[ei+1].supersetId===ex.supersetId;
+    // One Superset button (Mr. Roni 12/11): press it on one card, then pick the partner card.
+    const pickSrc=aw._pairFrom!=null&&aw.exercises[aw._pairFrom]?aw._pairFrom:null;
+    const pickRole=pickSrc==null?'':ei===pickSrc?'src':ssBlock(pickSrc).includes(ei)?'':'tgt';
+    const canSS=ssBlock(ei).length<aw.exercises.length;
     // Progressive-overload badge: computed live from saved history (never
     // today's in-progress numbers) so it's visible on the card throughout
     // this workout. A PR tonight always wins over a "lighter" suggestion —
@@ -4516,7 +4522,9 @@ function renderWS() {
     // characters before the browser evaluates this as JS, so escaping the whole thing is
     // transparent to the structural quotes/commas and still catches a hostile name.
     const mBadgeOnclick=mTierBadge?esc(`metricBadgeInfo('${mTierBadge.key}','${mTierBadge.tier}',${mTierBadge.value},'${String(ex.name||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')`):'';
-    return `<div class="eb${ssUp?' ss-up':''}${ssDn?' ss-dn':''}" id="eb${ei}">${ei>0?`<button class="ss-chain${ssUp?'':' off'}" onclick="${ssUp?'unlinkSuperset':'linkSuperset'}(${ei-1})" aria-label="${ssUp?'Unlink superset':'Link as superset'}">${uic('link',ssUp?'var(--accent)':'var(--muted)',14)}</button>`:''}
+    return `<div class="eb${ssUp?' ss-up':''}${ssDn?' ss-dn':''}" id="eb${ei}">${ssUp?`<button class="ss-chain" onclick="unlinkSuperset(${ei-1})" aria-label="Unlink superset">${uic('link','var(--accent)',14)}</button>`:''}
+      ${pickRole==='src'?`<div class="ss-pick-src">${uic('link','var(--accent)',13)}<span>Pick the exercise to superset with</span><button class="btn bg xs" onclick="cancelSupersetPick()">Cancel</button></div>`
+        :pickRole==='tgt'?`<button class="btn ba ss-pick-tgt" onclick="supersetPick(${ei})">${uic('link','currentColor',14)} Superset with this</button>`:''}
       <div class="ebh">${ih}
         <div style="flex:1;min-width:0">
           <div class="ebn"><span onclick="openExInfo('${ex.exId}')" style="cursor:pointer;text-decoration:underline;text-decoration-color:var(--border2);text-underline-offset:3px">${esc(ex.name)}</span></div>
@@ -4525,6 +4533,7 @@ function renderWS() {
         <div class="eb-actions" style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;max-width:150px">
           <div style="display:flex;gap:4px">
             <button class="btn bg ic xs" onclick="openReorder()" aria-label="Reorder">${uic('sort',undefined,14)}</button>
+            ${canSS?`<button class="btn bg ic xs" style="${pickRole==='src'?'color:var(--accent);border-color:var(--accent)':''}" onclick="tapSuperset(${ei})" aria-label="Superset">${uic('link',pickRole==='src'?'var(--accent)':undefined,14)}</button>`:''}
             <button class="btn bg ic xs" onclick="switchEx(${ei})" aria-label="Switch exercise">${uic('replace',undefined,14)}</button>
             <button class="btn bd ic xs" onclick="rmExAsk(${ei})" aria-label="Remove">${uic('trash',undefined,14)}</button>
           </div>
@@ -4632,8 +4641,35 @@ function addExToWorkout(id) {
   renderWS();
 }
 
-// Supersets: a chain icon on the seam between two adjacent cards links / unlinks them.
-// Chains of 3+ link each adjacent pair (all share one supersetId). Grouping only.
+// Supersets (Mr. Roni 12/11): ONE Superset button on each card. Press it on one exercise, then pick the
+// exercise to superset with; the picked one (with its own superset, if any) moves to sit right under the
+// first one's superset and they all share one supersetId. The chain icon on the seam unlinks. Grouping only.
+function ssBlock(ei){
+  const ex=aw.exercises, id=ex[ei]&&ex[ei].supersetId; if(!id) return [ei];
+  let lo=ei, hi=ei; while(lo>0&&ex[lo-1].supersetId===id) lo--; while(hi+1<ex.length&&ex[hi+1].supersetId===id) hi++;
+  const r=[]; for(let i=lo;i<=hi;i++) r.push(i); return r;
+}
+function tapSuperset(ei){
+  if(!aw) return; [ei]=wsAt(ei); if(ei<0) return;
+  aw._pairFrom=aw._pairFrom===ei?null:ei; renderWS();
+}
+function cancelSupersetPick(){ if(aw){ aw._pairFrom=null; renderWS(); } }
+function supersetPick(dst){
+  if(!aw) return; [dst]=wsAt(dst);
+  const src=aw._pairFrom; aw._pairFrom=null;
+  const ex=aw.exercises;
+  if(src==null||!ex[src]||!ex[dst]||src===dst){ renderWS(); return; }
+  const g1=ssBlock(src), g2=ssBlock(dst);
+  if(g1.includes(dst)){ renderWS(); return; }
+  const id=ex[src].supersetId||ex[dst].supersetId||'ss'+Date.now();
+  const members=new Set([...g1,...g2].map(i=>ex[i]));
+  const moving=ex.splice(g2[0],g2.length);
+  const end=g1[g1.length-1]<g2[0]?g1[g1.length-1]:g1[g1.length-1]-moving.length;
+  ex.splice(end+1,0,...moving);
+  ex.forEach(e=>{ if(members.has(e)) e.supersetId=id; });
+  renderWS();
+  toast('Linked as a superset','ok');
+}
 function linkSuperset(ei){
   if(!aw||!aw.exercises[ei]||!aw.exercises[ei+1]) return;
   const a=aw.exercises[ei], b=aw.exercises[ei+1];

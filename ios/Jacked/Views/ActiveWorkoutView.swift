@@ -26,11 +26,16 @@ struct ActiveWorkoutView: View {
                     if let a = session.active {
                         LiveStats(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
                             .trackBottom(in: "awScroll") { tileBottom = $0 }
+                        // Superset picking: the card the button was pressed on, and the cards already in its superset.
+                        let pickSrc = session.pairFrom.flatMap { u in a.exercises.firstIndex { $0.uid == u } }
+                        let pickBlock = pickSrc.map { WorkoutSession.supersetBlock(a.exercises, $0) }
                         ForEach(Array(a.exercises.enumerated()), id: \.element.uid) { ei, ex in
                             ExerciseCard(ei: ei, ex: ex, settings: settings,
                                          linkedAbove: ei > 0 && ex.supersetId != nil && a.exercises[ei - 1].supersetId == ex.supersetId,
                                          linkedBelow: ei + 1 < a.exercises.count && ex.supersetId != nil && a.exercises[ei + 1].supersetId == ex.supersetId,
-                                         hasPrev: ei > 0, hasNext: ei + 1 < a.exercises.count).equatable()
+                                         hasPrev: ei > 0, hasNext: ei + 1 < a.exercises.count,
+                                         canSuperset: WorkoutSession.supersetBlock(a.exercises, ei).count < a.exercises.count,
+                                         pick: pickSrc == nil ? .off : ei == pickSrc ? .source : pickBlock!.contains(ei) ? .member : .target).equatable()
                         }
                         if a.exercises.isEmpty {
                             Text("No exercises yet. Add one to start logging.")
@@ -268,7 +273,10 @@ extension LiveTier: Identifiable { var id: String { key + tier } }
 
 /// One exercise and its sets (renderWS).
 struct ExerciseCard: View, Equatable {
-    static func == (a: ExerciseCard, b: ExerciseCard) -> Bool { a.ei == b.ei && a.ex == b.ex && a.settings == b.settings && a.linkedAbove == b.linkedAbove && a.linkedBelow == b.linkedBelow && a.hasPrev == b.hasPrev && a.hasNext == b.hasNext }
+    static func == (a: ExerciseCard, b: ExerciseCard) -> Bool { a.ei == b.ei && a.ex == b.ex && a.settings == b.settings && a.linkedAbove == b.linkedAbove && a.linkedBelow == b.linkedBelow && a.hasPrev == b.hasPrev && a.hasNext == b.hasNext && a.pick == b.pick && a.canSuperset == b.canSuperset }
+    /// Superset picking state of this card: the card the Superset button was pressed on, a card that can be
+    /// picked as its partner, or one already in its superset.
+    enum Pick { case off, source, target, member }
     @EnvironmentObject private var store: BackupStore
     @EnvironmentObject private var session: WorkoutSession
     @EnvironmentObject private var catalog: ExerciseCatalog
@@ -281,6 +289,9 @@ struct ExerciseCard: View, Equatable {
     var linkedBelow = false
     var hasPrev = false
     var hasNext = false
+    /// Some exercise is not in this card's superset yet, so there is a partner to pick.
+    var canSuperset = false
+    var pick: Pick = .off
     @State private var confirmRemove = false
     @State private var showSwitch = false
     @State private var showReorder = false
@@ -291,6 +302,20 @@ struct ExerciseCard: View, Equatable {
         let _ = Perf.hit("ExerciseCard")
         let prIdx = WorkoutMath.prIndex(ex, raw: store.backup.raw)
                 VStack(alignment: .leading, spacing: 8) {
+            if pick == .source {
+                HStack(spacing: 8) {
+                    JIcon("link", 13).foregroundStyle(Theme.accent)
+                    Text("Pick the exercise to superset with").font(Theme.body(12, .bold)).foregroundStyle(Theme.accent)
+                    Spacer()
+                    Button("Cancel") { session.cancelSupersetPick() }.buttonStyle(SmallPill(fill: Theme.bg3, fg: Theme.text2))
+                }
+            } else if pick == .target {
+                Button { session.supersetPick(ei) } label: {
+                    HStack(spacing: 6) { JIcon("link", 14); Text("Superset with this") }
+                }
+                .buttonStyle(AccentButtonStyle(vertical: 10))
+                .accessibilityHint("Links this exercise as a superset with the one you picked")
+            }
             HStack(spacing: 10) {
                 LogThumb(url: ex.imgUrl.map(ExerciseImages.rewrite).flatMap(URL.init(string:)), muscle: ex.muscle)
                 VStack(alignment: .leading, spacing: 2) {
@@ -304,12 +329,11 @@ struct ExerciseCard: View, Equatable {
                 }
                 Spacer()
                 Menu {
-                    // One Superset button (Mr. Roni 12/11): joins the exercise below, or the one above on the last card.
-                    if (hasNext && !linkedBelow) || (hasPrev && !linkedAbove) {
-                        Button { session.linkSuperset(hasNext && !linkedBelow ? ei : ei - 1) } label: { Label("Superset", systemImage: "link") }
+                    // One Superset button (Mr. Roni 12/11): press it here, then pick the exercise to superset with.
+                    if canSuperset {
+                        Button { session.startSupersetPick(ei) } label: { Label("Superset", systemImage: "link") }
                     }
-                    if linkedAbove { Button { session.unlinkSuperset(ei - 1) } label: { Label("Unlink from exercise above", systemImage: "link.badge.plus") } }
-                    if linkedBelow { Button { session.unlinkSuperset(ei) } label: { Label("Unlink from exercise below", systemImage: "link.badge.plus") } }
+                    if linkedAbove || linkedBelow { Button { session.leaveSuperset(ei) } label: { Label("Remove from superset", systemImage: "link.badge.plus") } }
                     Button { showReorder = true } label: { Label("Reorder exercises", image: "ic-sort") }
                     Button { showSwitch = true } label: { Label("Switch exercise", image: "ic-replace") }
                     Button(role: .destructive) {

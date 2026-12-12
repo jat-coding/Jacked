@@ -367,6 +367,59 @@ final class WorkoutSession: ObservableObject {
         active = a
     }
 
+    /// One Superset button (Mr. Roni 12/11): tap it on one exercise, then pick the exercise to superset with.
+    /// `pairFrom` is the uid of the exercise the button was pressed on while the user picks a partner.
+    @Published var pairFrom: String?
+
+    /// The run of adjacent cards sharing `ei`'s superset id (just `ei` when it is not in one).
+    static func supersetBlock(_ ex: [LogExercise], _ ei: Int) -> ClosedRange<Int> {
+        guard ex.indices.contains(ei), let id = ex[ei].supersetId else { return ei...ei }
+        var lo = ei, hi = ei
+        while lo > 0, ex[lo - 1].supersetId == id { lo -= 1 }
+        while hi + 1 < ex.count, ex[hi + 1].supersetId == id { hi += 1 }
+        return lo...hi
+    }
+
+    func startSupersetPick(_ ei: Int) {
+        guard let a = active, a.exercises.indices.contains(ei) else { return }
+        pairFrom = pairFrom == a.exercises[ei].uid ? nil : a.exercises[ei].uid
+    }
+    func cancelSupersetPick() { pairFrom = nil }
+
+    /// The partner was picked: its superset (or just it) moves to sit right under the first exercise's
+    /// superset (or just it), and all of them become one superset.
+    func supersetPick(_ dst: Int) {
+        defer { pairFrom = nil }
+        guard var a = active, let from = pairFrom, let src = a.exercises.firstIndex(where: { $0.uid == from }),
+              a.exercises.indices.contains(dst), dst != src else { return }
+        let g1 = Self.supersetBlock(a.exercises, src), g2 = Self.supersetBlock(a.exercises, dst)
+        if g1.contains(dst) { return }
+        let id = a.exercises[src].supersetId ?? a.exercises[dst].supersetId ?? "ss\(Self.nowMs)"
+        let members = Set(a.exercises[g1].map(\.uid)).union(a.exercises[g2].map(\.uid))
+        let moving = Array(a.exercises[g2])
+        a.exercises.removeSubrange(g2)
+        let end = g1.upperBound < g2.lowerBound ? g1.upperBound : g1.upperBound - moving.count
+        a.exercises.insert(contentsOf: moving, at: end + 1)
+        for i in a.exercises.indices where members.contains(a.exercises[i].uid) { a.exercises[i].supersetId = id }
+        active = a
+        Haptics.light()
+        toast = "Linked as a superset"
+    }
+
+    /// Take `ei` out of its superset; the cards above and below it stay supersets of their own if 2+ remain.
+    func leaveSuperset(_ ei: Int) {
+        guard var a = active, a.exercises.indices.contains(ei), let id = a.exercises[ei].supersetId else { return }
+        let g = Self.supersetBlock(a.exercises, ei)
+        a.exercises[ei].supersetId = nil
+        let fresh = "ss\(Self.nowMs)"
+        if ei < g.upperBound { for j in (ei + 1)...g.upperBound { a.exercises[j].supersetId = fresh } }
+        for grp in [id, fresh] {
+            let m = a.exercises.indices.filter { a.exercises[$0].supersetId == grp }
+            if m.count == 1 { a.exercises[m[0]].supersetId = nil }
+        }
+        active = a
+    }
+
     func moveExercises(from: IndexSet, to: Int) { active?.exercises.move(fromOffsets: from, toOffset: to) }
 
     func removeExercise(_ ei: Int) { if active?.exercises.indices.contains(ei) == true { active?.exercises.remove(at: ei) } }
