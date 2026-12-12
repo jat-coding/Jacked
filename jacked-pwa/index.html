@@ -2021,6 +2021,12 @@ const RUNS = [
     instructions:['Log the distance in miles and the time in minutes.','Any outdoor run counts: road, track or trail.']},
   {id:'Running_Treadmill', name:'Running (treadmill)', muscle:'cardio', equip:'machine', tracking:'distance', images:['Running_Treadmill/0.jpg','Running_Treadmill/1.jpg'],
     instructions:['Log the distance in miles and the time in minutes, as shown on the treadmill.','Run it, don\'t walk it: walking is not counted toward Cardio-Maxing.']},
+  // Bikes (Mr. Roni, 2026-12-11): biking counts toward Cardio-Maxing at 3 bike miles = 1 run mile (BIKE_PER_RUN_MILE).
+  // Both keep the exercise-db ids and photos, like the treadmill.
+  {id:'Bicycling', name:'Cycling (outdoor)', muscle:'cardio', equip:'other', tracking:'distance', images:['Bicycling/0.jpg','Bicycling/1.jpg'],
+    instructions:['Log the distance in miles and the time in minutes.','Counts toward Cardio-Maxing: every 3 bike miles count as 1 run mile.']},
+  {id:'Bicycling_Stationary', name:'Cycling (stationary bike)', muscle:'cardio', equip:'machine', tracking:'distance', images:['Bicycling_Stationary/0.jpg','Bicycling_Stationary/1.jpg'],
+    instructions:['Log the distance in miles and the time in minutes, as shown on the bike.','Counts toward Cardio-Maxing: every 3 bike miles count as 1 run mile.']},
 ].map(e=>({...e, category:'cardio', mechanic:'compound', _b:true}));
 
 // Static holds are timed, not counted (Mr. Roni, 2026-09-29: "Plank bodyweight should be timed not how many reps").
@@ -5035,7 +5041,7 @@ const BADGE_STD={
   deadlift:['Barbell_Deadlift'],                        // conventional barbell deadlift (1000lb Club)
   pullup:['Pullups'],                                   // strict pull-up, palms away
   pushup:['Pushups'],                                   // standard push-up
-  cardio:['bi_run_outdoor','Running_Treadmill','Jogging_Treadmill'],  // running, outdoor, treadmill or jogging-treadmill (same lift, two treadmill ids) -- Mr. Roni, 2026-10-02
+  cardio:['bi_run_outdoor','Running_Treadmill','Jogging_Treadmill','Bicycling','Bicycling_Stationary'],  // bikes added 2026-12-11 at 3 bike mi = 1 run mi (cardioEquiv); running, outdoor, treadmill or jogging-treadmill (same lift, two treadmill ids) -- Mr. Roni, 2026-10-02
 };
 // Single / Both (Mr. Roni, 2026-10-16, replaces the automatic 10-14 doubling): every set of these 105 dumbbell lifts
 // gets a Single / Both pair next to its weight box. Single = one dumbbell worked per rep, so that set's logged weight
@@ -5155,6 +5161,11 @@ function repBadgeEx(ex,kind,w){
 }
 // A run set counts toward Cardio-Maxing: the standard run, with both distance and time logged.
 function stdRun(ex,w){ return (ex.tracking||'')==='distance'&&isStdEx(ex,'cardio',w); }
+// Bikes count toward Cardio-Maxing at 3 bike miles = 1 run mile (Mr. Roni, 2026-12-11). The bike's miles are divided
+// by 3 before the same endurance-adjusted mile time as a run, so 3 bike miles in 9:00 scores like a 9:00 run mile.
+const BIKE_IDS=['Bicycling','Bicycling_Stationary'];
+const BIKE_PER_RUN_MILE=3;
+function cardioEquiv(ex,w,s){ const d=BIKE_IDS.includes(badgeStdId(ex,w))?s.weight/BIKE_PER_RUN_MILE:s.weight; return mileEquiv(d,s.reps); }
 // Flat fallback bench ladder for no-sex/no-bodyweight profiles (benchLadder() below); every other tiered badge is
 // fully sourced (REP_STD_AGES/PULLUP_STD/PUSHUP_STD, CARDIO_STD, SQUAT_STD/OHP_STD) with no flat fallback needed.
 const BENCH_FALLBACK_LB=[135,315];   // Bronze, Gold -- Silver is the midpoint, same rule as every other ladder
@@ -5457,13 +5468,14 @@ function ohpTierOf(h){
 const CARDIO_LEGS=[
   {key:'cardio', ids:['bi_run_outdoor'], label:'Running (outdoor)'},
   {key:'cardioTread', ids:['Running_Treadmill','Jogging_Treadmill'], label:'Running (treadmill)'},   // Jogging_Treadmill was dropped here until 2026-10-02
+  {key:'cardioBike', ids:['Bicycling','Bicycling_Stationary'], label:'Cycling'},   // 3 bike mi = 1 run mi (cardioEquiv), 2026-12-11
 ];
 function cardioBreakdown(src){
   const legs=CARDIO_LEGS.map(x=>({key:x.key,label:x.label,v:Infinity}));
   src.forEach(w=>(w.exercises||[]).forEach(ex=>{
     if(!stdRun(ex,w)) return;
     const id=badgeStdId(ex,w), i=CARDIO_LEGS.findIndex(x=>x.ids.includes(id)); if(i<0) return;
-    (ex.sets||[]).forEach(s=>{ if(s.done&&s.weight>0&&s.reps>0){ const me=mileEquiv(s.weight,s.reps); if(me<legs[i].v) legs[i].v=me; } });
+    (ex.sets||[]).forEach(s=>{ if(s.done&&s.weight>0&&s.reps>0){ const me=cardioEquiv(ex,w,s); if(me<legs[i].v) legs[i].v=me; } });
   }));
   legs.forEach(l=>{ l.tier=isFinite(l.v)?tierOfLiveLow(l.v,badgeT().cardio):null; l.disp=isFinite(l.v)?fmtClock(l.v)+'/mi':''; });
   const got=legs.filter(l=>isFinite(l.v));
@@ -5510,7 +5522,7 @@ function tierCrossingEntries(key,h){
       (ex.sets||[]).forEach(s=>{ if(s.done) entries.push({date:w.date,ex:ex.name,reps:s.reps||0,weight:null,value:s.reps||0}); }); }));
   } else if(key==='cardio'){
     h.forEach(w=>(w.exercises||[]).forEach(ex=>{ if(!stdRun(ex,w)) return;
-      (ex.sets||[]).forEach(s=>{ if(s.done&&s.weight>0&&s.reps>0) entries.push({date:w.date,ex:ex.name,reps:s.reps,weight:s.weight,value:mileEquiv(s.weight,s.reps)}); }); }));
+      (ex.sets||[]).forEach(s=>{ if(s.done&&s.weight>0&&s.reps>0) entries.push({date:w.date,ex:ex.name,reps:s.reps,weight:s.weight,value:cardioEquiv(ex,w,s)}); }); }));
   }
   return entries;
 }
@@ -5581,7 +5593,7 @@ function badgeTierForKey(key,h){
     // Cardio-Maxing resets every 3 months: current calendar quarter only (matches computeBadges).
     const qS=+new Date(new Date().getFullYear(), Math.floor(new Date().getMonth()/3)*3, 1);
     let best=Infinity;
-    h.forEach(w=>{ if(!(+new Date(w.date)>=qS)) return; (w.exercises||[]).forEach(ex=>{ if(!stdRun(ex,w))return; (ex.sets||[]).forEach(s=>{ if(s.done&&s.weight>0&&s.reps>0){ const me=mileEquiv(s.weight,s.reps); if(me<best)best=me; } }); }); });
+    h.forEach(w=>{ if(!(+new Date(w.date)>=qS)) return; (w.exercises||[]).forEach(ex=>{ if(!stdRun(ex,w))return; (ex.sets||[]).forEach(s=>{ if(s.done&&s.weight>0&&s.reps>0){ const me=cardioEquiv(ex,w,s); if(me<best)best=me; } }); }); });
     if(!isFinite(best)) return {tier:null,value:0};
     return {tier:tierOfLiveLow(best,badgeT().cardio), value:best};
   }
@@ -7164,7 +7176,7 @@ const BADGE_HOW={
   'Jacked':'Every Monthly and 3-month badge earned -- any tier counts on the tiered ones. Permanent badges not needed. Locked while you hold Coward-Maxing.',
   get 'Pull-up-Maxing'(){ const T=badgeT().pullup; return `Most reps in one set of strict pull-ups. Chin-ups, assisted and band pull-ups don't count. Bronze ${T[0]}, Silver ${T[1]}, Gold ${T[2]}.`+stdHowNote('pullup'); },
   get 'Push-up-Maxing'(){ const T=badgeT().pushup; return `Most reps in one set of standard push-ups (not summed). Bronze ${T[0]}, Silver ${T[1]}, Gold ${T[2]}.`+stdHowNote('pushup'); },
-  get 'Cardio-Maxing'(){ const T=badgeT().cardio.map(fmtClock); return `Best mile pace from Running (outdoor) or Running (treadmill); other cardio doesn't count. Bronze ${T[0]}, Silver ${T[1]}, Gold ${T[2]} per mile.`+stdHowNote('cardio'); },
+  get 'Cardio-Maxing'(){ const T=badgeT().cardio.map(fmtClock); return `Best mile pace from Running (outdoor), Running (treadmill) or Cycling, where 3 bike miles count as 1 run mile; other cardio doesn't count. Bronze ${T[0]}, Silver ${T[1]}, Gold ${T[2]} per mile.`+stdHowNote('cardio'); },
   'Challenge-Maxing':'Train your weakest muscle group (glutes excluded) enough times this month. New group every month.',
   'Comeback-Maxing':'Train half the days this month, or beat last month after a slow one.',
   'Variety-Maxing':'Log one real set on 100 different exercises (library and custom). Each counts once, forever.'
@@ -7183,8 +7195,8 @@ const BADGE_DETAIL={
   '1000lb Club':{how:'Your best barbell flat bench press + barbell back squat + conventional barbell deadlift, all from the same workout, added together to 1000 lb or more. The bench can also be a flat dumbbell bench (both dumbbells together +15%) or a flat Smith machine bench (-15%). No front squat, Smith squat, sumo or custom exercises.'},
   get 'Pull-up-Maxing'(){ const T=badgeT().pullup; return {how:'Most reps in one set of strict pull-ups (Pullups, palms facing away). Chin-ups, assisted, band, scapular and custom exercises don\'t count.'+stdHowNote('pullup'),tiers:[['Bronze',T[0]+' reps'],['Silver',T[1]+' reps'],['Gold',T[2]+' reps']],note:'Your tier follows your best in the last 3 months.'}; },
   get 'Push-up-Maxing'(){ const T=badgeT().pushup; return {how:'Most reps in one set of standard push-ups (Pushups), not summed across sets. Incline, knee, other variations and custom exercises don\'t count.'+stdHowNote('pushup'),tiers:[['Bronze',T[0]+' reps'],['Silver',T[1]+' reps'],['Gold',T[2]+' reps']],note:'Your tier follows your best in the last 3 months.'}; },
-  get 'Cardio-Maxing'(){ const T=badgeT().cardio.map(x=>fmtClock(x)+' per mile'); return {how:'Your best mile pace from Running (outdoor) or Running (treadmill), endurance-adjusted for distance. Bike, elliptical, rower, walking and custom exercises don\'t count.'+stdHowNote('cardio'),
-    exHow:[{t:'Running (outdoor)',body:'Log miles and minutes; placed on the ladder below.'},{t:'Running (treadmill)',body:'Same ladder, no conversion — whichever run is faster sets the badge.'}],
+  get 'Cardio-Maxing'(){ const T=badgeT().cardio.map(x=>fmtClock(x)+' per mile'); return {how:'Your best mile pace from Running (outdoor), Running (treadmill) or Cycling, endurance-adjusted for distance. Every 3 bike miles count as 1 run mile. Elliptical, rower, walking and custom exercises don\'t count.'+stdHowNote('cardio'),
+    exHow:[{t:'Running (outdoor)',body:'Log miles and minutes; placed on the ladder below.'},{t:'Running (treadmill)',body:'Same ladder, no conversion — whichever run is faster sets the badge.'},{t:'Cycling (outdoor or stationary bike)',body:'Log miles and minutes. Every 3 bike miles count as 1 run mile, so 6 miles in 20:00 scores like a 2 mile run in 20:00.'}],
     tiers:[['Bronze',T[0]],['Silver',T[1]],['Gold',T[2]]],note:'Your tier follows your best pace in the last 3 months.'}; },
   'Challenge-Maxing':{how:'Your weakest muscle group each month (glutes excluded, never repeated). Train it in the target number of different workouts.',note:'Resets monthly with a new muscle group.'},
   'Comeback-Maxing':{how:'Two ways in: Steady (train at least half the days this month) or Bounce back (more sessions than a slow last month).',note:'Resets monthly. Either one earns it.'},

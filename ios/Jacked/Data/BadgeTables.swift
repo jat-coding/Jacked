@@ -4,7 +4,7 @@ import Foundation
 struct RepStd { let bw: [Double]; let rows: [[Double]]; let age: [[Double]] }
 
 enum BadgeTables {
-    static let BADGE_STD: [String: [String]] = ["bench": ["Barbell_Bench_Press_-_Medium_Grip", "Bench_Press_-_Powerlifting"], "benchDb": ["Dumbbell_Bench_Press"], "benchSmith": ["Smith_Machine_Bench_Press"], "ohp": ["Standing_Military_Press"], "ohpDb": ["Standing_Dumbbell_Press"], "ohpSmith": [], "squat": ["Barbell_Squat", "Barbell_Full_Squat"], "deadlift": ["Barbell_Deadlift"], "pullup": ["Pullups"], "pushup": ["Pushups"], "cardio": ["bi_run_outdoor", "Running_Treadmill", "Jogging_Treadmill"]]
+    static let BADGE_STD: [String: [String]] = ["bench": ["Barbell_Bench_Press_-_Medium_Grip", "Bench_Press_-_Powerlifting"], "benchDb": ["Dumbbell_Bench_Press"], "benchSmith": ["Smith_Machine_Bench_Press"], "ohp": ["Standing_Military_Press"], "ohpDb": ["Standing_Dumbbell_Press"], "ohpSmith": [], "squat": ["Barbell_Squat", "Barbell_Full_Squat"], "deadlift": ["Barbell_Deadlift"], "pullup": ["Pullups"], "pushup": ["Pushups"], "cardio": ["bi_run_outdoor", "Running_Treadmill", "Jogging_Treadmill", "Bicycling", "Bicycling_Stationary"]]
     static let GL_BENCH: [String: [Double]] = ["male": [320.98041, 281.40258, 0.01008], "female": [142.40398, 442.52671, 0.04724]]
     static let BENCH_POINTS: [Double] = [30, 70]
     static let MCCULLOCH: [Double] = [1.01, 1.02, 1.031, 1.043, 1.055, 1.068, 1.082, 1.097, 1.113, 1.13, 1.147, 1.165, 1.184, 1.204, 1.225, 1.246, 1.268, 1.291, 1.315, 1.34, 1.366, 1.393, 1.421, 1.45, 1.48, 1.511, 1.543, 1.576, 1.61, 1.645, 1.681, 1.718, 1.756, 1.795, 1.835, 1.876, 1.918, 1.961, 2.005, 2.05]

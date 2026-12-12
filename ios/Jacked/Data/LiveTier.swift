@@ -64,7 +64,7 @@ extension MetricsMath {
             var best = Double.infinity
             for w in h { guard let ms = w.ms, ms >= qStart else { continue }
                 for ex in w.exercises where stdRun(ex, w) {
-                    for s in ex.log.sets where s.done && s.weight > 0 && s.reps > 0 { best = min(best, WorkoutMath.mileEquiv(s.weight, s.reps)) }
+                    for s in ex.log.sets where s.done && s.weight > 0 && s.reps > 0 { best = min(best, cardioEquiv(ex, w, s)) }
                 }
             }
             guard best.isFinite else { return (nil, 0) }

@@ -282,6 +282,7 @@ Not changed, on purpose: the floating nav is dark glass here, solid bg2 in the P
 | Pull-up-Maxing | 10d7b45 | present | ios/Jacked/Data/BadgeMath.swift:69, 164-168 | |
 | Push-up-Maxing | 10d7b45 | present | ios/Jacked/Data/BadgeMath.swift:344-345 | |
 | Cardio-Maxing (mile pace, sex + age graded, Gold 6:30) | 10d7b45, f3d5c58 | present | ios/Jacked/Data/BadgeMath.swift:121-126, 169-182 | |
+| Cardio-Maxing counts bikes: Cycling (outdoor) and Cycling (stationary bike) built in, 3 bike mi = 1 run mi | pwa cardioEquiv, BIKE_IDS, RUNS | present | ios/Jacked/Data/BadgeMath.swift cardioEquiv/BIKE_IDS, LiveTier.swift, PWATables.swift, BadgeTables.swift | Built 2026-12-12; tests/bike-cardio.mjs |
 | Sourced standards scaled by sex, body weight, age | a6999d9, 2125939 | present | ios/Jacked/Data/BadgeMath.swift:92-126 | |
 | Silver always the midpoint, no kept old tiers | 742b76e | present | ios/Jacked/Data/BadgeMath.swift:101-103, 117-118 | |
 | Dumbbell +15%, Smith −15%, highest credited wins | 21fa0c5, 275ecbd | present | ios/Jacked/Data/BadgeMath.swift:46-52, 142-158 | |

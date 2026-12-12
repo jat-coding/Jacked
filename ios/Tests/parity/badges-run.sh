@@ -15,6 +15,6 @@ mac="${MAC_SSH:-/home/roni/agent/scripts/broker/mac-ssh}"; host=sire@jacostas-ma
 ssh_="ssh -i $HOME/.ssh/id_ed25519_mac -o BatchMode=yes -o ConnectTimeout=10 -o IdentitiesOnly=yes"
 "$mac" "rm -rf /tmp/agent-jacked-bparity && mkdir -p /tmp/agent-jacked-bparity"
 tar -C / -czf - "${files[@]#/}" "${here#/}/badges-fixtures.json" "${db#/}" --transform 's,.*/,,' | $ssh_ "$host" -- "tar -C /tmp/agent-jacked-bparity -xzf -"
-"$mac" "export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer; cd /tmp/agent-jacked-bparity && xcrun swiftc -parse-as-library -O -o bparity *.swift 2>&1 | grep -v warning: | head -40; TZ=$TZ ./bparity ."
+"$mac" "export DEVELOPER_DIR=${MAC_DEV_DIR:-/Applications/Xcode.app/Contents/Developer}; cd /tmp/agent-jacked-bparity && xcrun swiftc -parse-as-library -O -o bparity *.swift 2>&1 | grep -v warning: | head -40; TZ=$TZ ./bparity ."
 scp -q -i "$HOME/.ssh/id_ed25519_mac" -o BatchMode=yes -o IdentitiesOnly=yes "$host:/tmp/agent-jacked-bparity/badges-swift-out.json" "$here/badges-swift-out.json"
 python3 "$here/badges-compare.py" "$here"
