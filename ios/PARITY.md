@@ -179,7 +179,7 @@ Not changed, on purpose: the floating nav is dark glass here, solid bg2 in the P
 | Reorder exercises by dragging, keyed by exercise id | ece635a, 0165c0e | present | ios/Jacked/Views/ActiveWorkoutView.swift:473, 479 | From the ⋯ menu |
 | Remove an exercise, asks first if it has logged sets | 34a8960; pwa.html:5316 | present | ios/Jacked/Views/ActiveWorkoutView.swift:164-165, 229-231 | |
 | Switch Exercise: duplicate refused, same one keeps its sets | e91e0c1; pwa.html:4431 | present | ios/Jacked/Data/WorkoutSession.swift:139-145 | |
-| Single / Both control on the exercise card (105 dumbbell lifts) | 93324d3, b69893d | present | ios/Jacked/Views/ActiveWorkoutView.swift:182-185; ios/Jacked/Data/WorkoutSession.swift:148 | |
+| Single / Both control on the exercise card (105 dumbbell lifts + 32 alternating/one-arm/single-leg kettlebell and dumbbell lifts added 2026-12-11) | 93324d3, b69893d | present | ios/Jacked/Views/ActiveWorkoutView.swift:182-185; ios/Jacked/Data/WorkoutSession.swift:148 | |
 | Single / Both carries over from last session | cc49ebc | present | ios/Jacked/Data/WorkoutLog.swift:345-356; ios/Jacked/Data/WorkoutSession.swift:131 | |
 | Bodyweight lifts: Bodyweight / + Added / − Assist, set BW | a9d1a9f, f6c74a1; pwa.html:4580 | present | ios/Jacked/Views/ActiveWorkoutView.swift:187-190, 321-324; ios/Jacked/Data/WorkoutLog.swift:145-166 | |
 | Cardio time typed like a stopwatch (5.30 = 5 min 30 s) | 869e8b7, d8bd12d | present | ios/Jacked/Data/WorkoutLog.swift:380-388 | |
