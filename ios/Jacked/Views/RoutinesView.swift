@@ -603,7 +603,8 @@ struct RoutineEditorSheet: View {
             }
             .popup(dirty: initial != nil && initial != draft && !saving)
             .sheet(item: Binding(get: { picking.map { PickSlot(i: $0) } }, set: { picking = $0?.i })) { slot in
-                ExercisePickerSheet { id in
+                ExercisePickerSheet(multi: slot.i < 0, already: draft.exercises,
+                                    pickMany: { ids in draft.exercises.append(contentsOf: ids.filter { !draft.exercises.contains($0) }) }) { id in
                     if slot.i < 0 { draft.exercises.append(id) } else if draft.exercises.indices.contains(slot.i) { draft.exercises[slot.i] = id }
                 }.popup()
             }
@@ -618,33 +619,106 @@ struct RoutineEditorSheet: View {
     }
 }
 
-/// The exercise picker for routines: tap one to pick it.
+/// The exercise picker for routines (renderAEList, _aeTarget 'routine'). Replace: tap one to pick it.
+/// Add (multi): muscle chips, tick several, then the "Add Selected" bar; Close with ticked exercises asks
+/// Add / Discard (closeAE); "+ Create new exercise" adds the new one straight to the routine.
 struct ExercisePickerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var store: BackupStore
     @EnvironmentObject private var catalog: ExerciseCatalog
+    var multi = false
+    var already: [String] = []
+    var pickMany: ([String]) -> Void = { _ in }
     let pick: (String) -> Void
     @State private var q = ""
     @State private var chip: String?
+    @State private var selected: [String] = []
+    @State private var askClose = false
+    @State private var showCreate = false
     var body: some View {
         let shown = LibraryMath.list(catalog.all(custom: store.backup.raw), raw: store.backup.raw, query: q, chip: chip)
         NavigationStack {
-            List(shown) { e in
-                Button { pick(e.id); dismiss() } label: {
-                    HStack(spacing: 10) {
-                        LogThumb(url: (e.custom ? ExPhotoStore.url(e.id) : nil) ?? e.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: e.muscle)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(e.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
-                            Text(LibraryMath.capW(e.muscle)).font(Theme.body(11)).foregroundStyle(Theme.muted)
+            List {
+                Section {
+                    MuscleChipRow(chip: $chip)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12)).listRowBackground(Color.clear)
+                }
+                if multi {
+                    Section {
+                        Button { showCreate = true } label: {
+                            HStack(spacing: 8) {
+                                SFIcon("plus", 14).foregroundStyle(Theme.accent)
+                                Text("Create new exercise").font(Theme.body(13, .semibold)).foregroundStyle(Theme.accent)
+                                Spacer(minLength: 0)
+                            }
+                            .contentShape(Rectangle())
                         }
+                        .sheetRowCard()
                     }
                 }
-                .sheetRowCard()
+                Section {
+                    ForEach(shown) { e in
+                        Button {
+                            if multi {
+                                if let i = selected.firstIndex(of: e.id) { selected.remove(at: i) } else { selected.append(e.id) }
+                            } else { pick(e.id); dismiss() }
+                        } label: {
+                            HStack(spacing: 10) {
+                                LogThumb(url: (e.custom ? ExPhotoStore.url(e.id) : nil) ?? e.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: e.muscle)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(e.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
+                                    Text(LibraryMath.capW(e.muscle)).font(Theme.body(11)).foregroundStyle(Theme.muted)
+                                }
+                                Spacer(minLength: 0)
+                                if multi {
+                                    let on = selected.contains(e.id) || already.contains(e.id)
+                                    ZStack {
+                                        Circle().strokeBorder(on ? Theme.accent : Theme.border, lineWidth: 1.5)
+                                            .background(Circle().fill(on ? Theme.accent : Color.clear))
+                                        if on { SFIcon("checkmark", 11).foregroundStyle(Theme.onAccent) }
+                                    }
+                                    .frame(width: 22, height: 22)
+                                    .opacity(already.contains(e.id) ? 0.45 : 1)
+                                }
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .disabled(multi && already.contains(e.id))
+                        .sheetRowCard()
+                    }
+                }
             }
             .sheetList()
+            .listSectionSpacing(.compact)
             .safeAreaInset(edge: .top, spacing: 0) { SearchBox(text: $q, prompt: "Search exercises").padding(.horizontal, 18).padding(.bottom, 8) }
-            .sheetScreen("Add Exercise") { SheetButton(title: "Close") { dismiss() } }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                // #msBar: count of newly ticked exercises + Add Selected.
+                if multi && !selected.isEmpty {
+                    HStack {
+                        Text("\(selected.count) selected").font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
+                        Spacer()
+                        Button { pickMany(selected); dismiss() } label: { Text("Add Selected").font(Theme.body(14, .bold)) }
+                            .buttonStyle(.borderedProminent).tint(Theme.accent).foregroundStyle(Theme.onAccent)
+                    }
+                    .padding(.horizontal, 18).padding(.vertical, 12)
+                    .background(Theme.bg2)
+                }
+            }
+            .sheetScreen(multi ? "Add Exercises" : "Replace Exercise") {
+                SheetButton(title: "Close") { if selected.isEmpty { dismiss() } else { askClose = true } }
+            }
+            .confirmationDialog("You checked \(selected.count) exercise\(selected.count == 1 ? "" : "s") but haven't added \(selected.count == 1 ? "it" : "them") yet.",
+                                isPresented: $askClose, titleVisibility: .visible) {
+                Button("Add \(selected.count) to routine") { pickMany(selected); dismiss() }
+                Button("Discard", role: .destructive) { dismiss() }
+            }
+            .interactiveDismissDisabled(!selected.isEmpty)
         }.blackNavBar()
+        .sheet(isPresented: $showCreate) {
+            CreateExerciseSheet(onCreated: { id in
+                Task { @MainActor in pickMany(selected + [id]); dismiss() }
+            })
+        }
     }
 }
 

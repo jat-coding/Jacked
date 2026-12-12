@@ -431,7 +431,7 @@ struct ExerciseInfoSheet: View {
 }
 
 /// #ceModal, create only: a custom exercise in jk_cex (id "cex<ms>"), saved through merge + CAS.
-/// Photo, grip and editing an existing exercise are not on the iPhone yet.
+/// gripOptionsFor: create only, the picked grip or position is added to the name ("Row (close grip)").
 struct CreateExerciseSheet: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var auth: AuthStore
@@ -458,12 +458,36 @@ struct CreateExerciseSheet: View {
     @State private var bodyweight = false
     @State private var tracking = "weight_reps"
     @State private var notes = ""
+    @State private var grip = ""
     @State private var saving = false
 
     static let muscles = ["Chest", "Back", "Shoulders", "Biceps", "Triceps", "Legs", "Glutes", "Core", "Forearms", "Cardio", "Full Body"]
     static let categories = [("strength", "Strength"), ("hypertrophy", "Hypertrophy"), ("cardio", "Cardio"), ("power", "Power"), ("warmup", "Warm-up")]
     static let equips = [("barbell", "Barbell"), ("dumbbell", "Dumbbell"), ("cable", "Cable"), ("machine", "Machine"), ("bodyweight", "Bodyweight"),
                          ("kettlebell", "Kettlebell"), ("resistance_band", "Resistance Band"), ("ez_bar", "EZ Bar"), ("trap_bar", "Trap Bar"), ("other", "Other")]
+    /// gripOptionsFor(eq): grips per equipment, positions for every equipment that shows the row.
+    static let gripPositions = [("incline", "Incline"), ("decline", "Decline"), ("seated", "Seated"), ("standing", "Standing"),
+                                ("unilateral", "Single Arm / Unilateral")]
+    static func gripOptions(_ eq: String) -> [(String, String)] {
+        switch eq {
+        case "barbell", "trap_bar": return [("close_grip", "Close Grip"), ("wide_grip", "Wide Grip"), ("neutral_grip", "Neutral Grip"),
+                                            ("supinated", "Supinated (Underhand)"), ("pronated", "Pronated (Overhand)"), ("reverse", "Reverse Grip")]
+        case "ez_bar": return [("ez_inner", "EZ Bar Inner"), ("ez_outer", "EZ Bar Outer"), ("close_grip", "Close Grip"), ("wide_grip", "Wide Grip"),
+                               ("reverse", "Reverse Grip")]
+        case "dumbbell": return [("neutral_grip", "Neutral Grip"), ("hammer", "Hammer Grip"), ("supinated", "Supinated"), ("pronated", "Pronated")]
+        case "cable": return [("wide_grip", "Wide Grip"), ("neutral_grip", "Neutral Grip"), ("reverse", "Reverse Grip"), ("supinated", "Supinated"),
+                              ("pronated", "Pronated")]
+        case "machine": return [("wide_grip", "Wide Grip"), ("neutral_grip", "Neutral Grip")]
+        default: return []
+        }
+    }
+    /// ceRecompute showGrip: create only (the grip is baked into the name and can't be split back out).
+    private var gripShown: Bool { editing == nil && !bodyweight && ["barbell", "dumbbell", "cable", "ez_bar", "trap_bar", "machine"].contains(equip) }
+    /// saveCE dispName: "Name (close grip)".
+    static func nameWithGrip(_ n: String, grip: String) -> String {
+        let t = n.trimmingCharacters(in: .whitespacesAndNewlines)
+        return grip.isEmpty ? t : "\(t) (\(grip.replacingOccurrences(of: "_", with: " ")))"
+    }
     static let trackings = [("weight_reps", "Weight + Reps"), ("bodyweight_reps", "Bodyweight + Reps"), ("duration", "Duration"),
                             ("distance", "Distance + Time"), ("reps_only", "Reps only (no weight)")]
 
@@ -499,6 +523,14 @@ struct CreateExerciseSheet: View {
                     Picker("Category", selection: $category) { ForEach(Self.categories, id: \.0) { Text($0.1).tag($0.0) } }
                     Toggle("Bodyweight exercise", isOn: $bodyweight).tint(Theme.accent)
                     if !bodyweight { Picker("Equipment", selection: $equip) { ForEach(Self.equips, id: \.0) { Text($0.1).tag($0.0) } } }
+                    if gripShown {
+                        Picker("Grip / Variant", selection: $grip) {
+                            Text("Standard").tag("")
+                            let g = Self.gripOptions(equip)
+                            if !g.isEmpty { Section("Grip") { ForEach(g, id: \.0) { Text($0.1).tag($0.0) } } }
+                            Section("Position / Variant") { ForEach(Self.gripPositions, id: \.0) { Text($0.1).tag($0.0) } }
+                        }
+                    }
                     if fullForm { Picker("Tracking", selection: $tracking) { ForEach(Self.trackings, id: \.0) { Text($0.1).tag($0.0) } } }
                     if fullForm && tracking == "duration" {
                         Picker("Hold unit", selection: $durUnit) { Text("Seconds").tag("sec"); Text("Minutes").tag("min"); Text("Hours").tag("hr") }
@@ -520,6 +552,7 @@ struct CreateExerciseSheet: View {
             .onAppear { if !loaded { loaded = true; prefill(); baseName = name; baseMuscle = muscle } }
             // updateEquipFields / updateMuscleFields: sensible tracking defaults while creating
             // (never clobbering a distance or duration choice).
+            .onChange(of: equip) { _, e in if !Self.gripOptions(e).map(\.0).contains(grip) && !Self.gripPositions.map(\.0).contains(grip) { grip = "" } }
             .onChange(of: equip) { _, e in if editing == nil && e == "bodyweight" && tracking == "weight_reps" { tracking = "bodyweight_reps" } }
             .onChange(of: bodyweight) { _, on in if editing == nil && on && tracking == "weight_reps" { tracking = "bodyweight_reps" } }
             .onChange(of: muscle) { _, m in
@@ -570,7 +603,7 @@ struct CreateExerciseSheet: View {
                               tracking: tracking, notes: notes, assist: assist, durUnit: durUnit, store: store, auth: auth, catalog: catalog)
             return
         }
-        let id = await Self.create(name: name, muscle: muscle, category: category, equip: bodyweight ? "body only" : equip,
+        let id = await Self.create(name: Self.nameWithGrip(name, grip: gripShown ? grip : ""), muscle: muscle, category: category, equip: bodyweight ? "body only" : equip,
                           tracking: tracking, notes: notes, assist: assistShown && assist, durUnit: tracking == "duration" ? durUnit : "sec",
                           store: store, auth: auth)
         if let photo { ExPhotoStore.save(id, image: photo) }

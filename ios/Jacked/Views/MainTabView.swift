@@ -24,6 +24,7 @@ struct MainTabView: View {
 
     /// Tabs opened at least once; unvisited ones are not built, so launch does no work for screens never opened.
     @State private var visited: Set<Tab> = []
+    @State private var welcomeCode: String?
 
     enum Tab: String, Hashable { case routines, library, home, metrics, friends }
 
@@ -95,6 +96,9 @@ struct MainTabView: View {
         // While the workout sheet is up, everything around it (status strip, island, bottom bars) is the header colour.
         .overlay { Theme.navBar.ignoresSafeArea().opacity(session.presented ? 1 : 0).allowsHitTesting(false).animation(.easeInOut(duration: 0.25), value: session.presented) }
         .overlay(alignment: .top) { ToastView(text: $session.toast) }
+        .fullScreenCover(item: Binding(get: { welcomeCode.map(WelcomeID.init) }, set: { welcomeCode = $0?.id })) { w in
+            WelcomeStep(code: w.id) { welcomeCode = nil }
+        }
         .overlay {
             // D078: the app's own confirm card (teal Resume), not the grey system action sheet.
             if session.askResume {
@@ -202,7 +206,14 @@ struct MainTabView: View {
                 friends.loadCache(code: code)
                 let (f, a) = (friends, auth)
                 Task { await f.refresh(auth: a) }
+                if WelcomeStep.pendingCode == code { WelcomeStep.pendingCode = nil; welcomeCode = code }
                 await store.start(for: code, auth: auth)
+                // ob0 "Restore from a backup file": the file picked before signing in is laid over this account.
+                if let b = PendingRestore.take() {
+                    var res: (written: [String], rejected: [String]) = ([], [])
+                    _ = await store.edit(auth: auth) { raw in res = ImportMath.applyBundle(&raw, b) }
+                    session.toast = res.written.isEmpty ? "Nothing importable in that backup file" : "Backup restored"
+                }
                 await session.resolveOnLaunch(store: store, auth: auth)
                 session.share.boot()   // liveBoot: Realtime on this account's row, flush an offline finish, reconcile once
                 await catalog.load()
@@ -582,3 +593,6 @@ extension MainTabView {
     }
 }
 #endif
+
+/// fullScreenCover item for the ob3 "You're all set" step.
+private struct WelcomeID: Identifiable { let id: String }

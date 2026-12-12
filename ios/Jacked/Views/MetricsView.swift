@@ -372,6 +372,8 @@ private struct MuscleScoringSheet: View {
     let sex: String
     static let LIFT = ["chest": "Bench press", "shoulders": "Overhead press", "legs": "Squat", "back": "Barbell row", "glutes": "Hip thrust",
                        "biceps": "Barbell curl", "triceps": "Close-grip bench", "core": "Cable crunch"]
+    /// Our tier -> Strength Level's tier.
+    static let TIERS = [("Needs Work", "Below Novice"), ("Building", "Novice"), ("Strong", "Intermediate"), ("Elite", "Advanced")]
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
@@ -382,8 +384,17 @@ private struct MuscleScoringSheet: View {
                 section("Your best, not your average", "Each group looks at your best few exercises for that muscle (your top 3, using the best set of each), not every set you've done. Warm-ups and light days never drag it down. Triceps and core use your single strongest exercise, and a big compound lift also gives credit to the other muscles it works.")
                 section("Last 90 days only", "Only workouts from the last 90 days count. Stop training a group and its rank slides back down; train it again and it comes back.")
                 section("Adjusted for you", "Men and women have separate standards, and the targets get easier for lifters under 18 and 40 or older. Set your sex, birthday and body weight in Profile to get yours.")
-                section("Where the numbers come from", "The cutoffs are the published strength standards from Strength Level (strengthlevel.com), built from millions of lifts logged by real lifters.")
-                Text("Strong starts at (\(sex == "female" ? "women" : "men")'s standard)").font(Theme.body(14, .bold)).foregroundStyle(Theme.text).padding(.top, 6)
+                section("Where the numbers come from", "The cutoffs are the published strength standards from Strength Level (strengthlevel.com), built from millions of lifts logged by real lifters. Their tiers map onto ours like this:")
+                ForEach(Self.TIERS, id: \.0) { t in
+                    HStack {
+                        Text(t.0).font(Theme.body(14, .heavy)).tracking(0.5).foregroundStyle(MuscleMapCard.TIER_COL[t.0] ?? Theme.text)
+                        Spacer()
+                        Text(t.1).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text2)
+                    }
+                    .padding(.vertical, 6)
+                    Divider().overlay(Theme.border)
+                }
+                section("Strong starts at", "Your one-rep max on each group's benchmark lift, as a multiple of body weight (\(sex == "female" ? "women" : "men")'s standard, before any age adjustment):")
                 ForEach(MetricsMath.MGROUPS, id: \.self) { g in
                     HStack {
                         Text(MetricsMath.MGNAME[g]!).font(Theme.body(14, .bold))
