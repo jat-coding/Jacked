@@ -23,8 +23,21 @@ enum ImageCache {
         if let d = try? Data(contentsOf: file(for: url)), let i = UIImage(data: d) { mem.setObject(i, forKey: url.absoluteString as NSString); return i }
         return nil
     }
+    /// Memory-only lookup: safe to call from a view body / main-thread task (no file read, no JPEG decode).
+    static func memCached(_ url: URL) -> UIImage? { url.isFileURL ? nil : mem.object(forKey: url.absoluteString as NSString) }
+    /// Disk read + decode (+ forced bitmap decode so the first draw doesn't pay it) off the main thread.
+    static func loadOffMain(_ url: URL) async -> UIImage? {
+        if let i = memCached(url) { return i }
+        let i = await Task.detached(priority: .userInitiated) { () -> UIImage? in
+            if url.isFileURL { return UIImage(contentsOfFile: url.path)?.preparingForDisplay() }
+            guard let d = try? Data(contentsOf: file(for: url)), let i = UIImage(data: d) else { return nil }
+            return i.preparingForDisplay() ?? i
+        }.value
+        if let i, !url.isFileURL { mem.setObject(i, forKey: url.absoluteString as NSString) }
+        return i
+    }
     static func load(_ url: URL) async -> UIImage? {
-        if let i = cached(url) { return i }
+        if let i = await loadOffMain(url) { return i }
         guard let (d, r) = try? await URLSession.shared.data(from: url), (r as? HTTPURLResponse)?.statusCode == 200,
               let i = UIImage(data: d) else { return nil }
         try? d.write(to: file(for: url), options: .atomic)
@@ -49,7 +62,7 @@ struct CachedImage<P: View>: View {
         }
         .task(id: url) {
             guard let url else { img = nil; return }
-            if let c = ImageCache.cached(url) { img = c; return }
+            if let c = ImageCache.memCached(url) { img = c; return }
             img = await ImageCache.load(url)
         }
     }

@@ -49,6 +49,7 @@ struct DaySheet: View {
     var replay: [String: PRReplay.Entry] = [:]
     var onOpen: (Workout) -> Void
     var onLog: () -> Void = {}
+    @State private var sugInfo = false
 
     var body: some View {
         SheetScaffold(title: JackedDate.dayTitle(dayKey)) {
@@ -63,11 +64,11 @@ struct DaySheet: View {
                 ForEach(workouts) { w in
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 1) {
+                            VStack(alignment: .leading, spacing: 6) {
                                 Text(w.name).font(Theme.heading(18, .extraBold)).foregroundStyle(Theme.accent)
                                 if w.prCount > 0 {
                                     Text("\u{2605} \(w.prCount) PR\(w.prCount > 1 ? "s" : "")")
-                                        .font(Theme.body(11, .bold)).foregroundStyle(Color(hex: 0xFFD700))
+                                        .font(Theme.body(11, .bold)).foregroundStyle(Theme.gold).padding(.bottom, 4)
                                 }
                             }
                             Spacer()
@@ -86,9 +87,12 @@ struct DaySheet: View {
                                     Text(Workout.prSetText(p, settings: settings)).font(Theme.body(11, .bold)).foregroundStyle(Self.gold)
                                 } else if let g {
                                     Text(Workout.prSetText(g, settings: settings)).font(Theme.body(11)).foregroundStyle(Theme.muted)
-                                    Text("SUGGESTED").font(Theme.body(9, .bold)).tracking(0.4).foregroundStyle(Color(hex: 0xD9B84A))
-                                        .padding(.horizontal, 6).padding(.vertical, 1)
-                                        .overlay(Capsule().stroke(Color(hex: 0xD9B84A).opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
+                                    Button { sugInfo = true } label: {
+                                        Text("SUGGESTED").font(Theme.body(9, .bold)).tracking(0.4).foregroundStyle(Theme.goldSoft)
+                                            .padding(.horizontal, 6).padding(.vertical, 1)
+                                            .overlay(Capsule().stroke(Theme.goldSoft.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
+                                    }
+                                    .buttonStyle(.plain).accessibilityHint("Explains suggested PRs")
                                 } else {
                                     let n = e.sets.filter(\.done).count
                                     let c = n > 0 ? n : e.sets.count
@@ -109,9 +113,12 @@ struct DaySheet: View {
             Button("+ Log a workout for this day") { onLog() }
                 .buttonStyle(AccentButtonStyle()).padding(.top, 10)
         }
+        .alert("Suggested PR", isPresented: $sugInfo) { Button("Got it", role: .cancel) {} } message: {
+            Text("Estimated PR from a higher-rep set. It won\u{2019}t count as a real PR until you lift this exact weight for this rep count.")
+        }
     }
 
-    private static let gold = Color(hex: 0xFFD700)
+    private static let gold = Theme.gold
 
     private func summary(_ w: Workout) -> String {
         let load = w.totalVolume > 0 || w.distance <= 0
@@ -136,7 +143,7 @@ struct WorkoutDetailSheet: View {
     @State private var savingRoutine = false
     @State private var routineName = ""
     @State private var sugInfo = false
-    private static let gold = Color(hex: 0xFFD700)
+    private static let gold = Theme.gold
 
     /// The run summary under a distance exercise's name: total miles, then the best pace.
     private func runLine(_ sets: [WorkoutSet]) -> String {
@@ -151,24 +158,10 @@ struct WorkoutDetailSheet: View {
     private var workout: Workout { store.backup.history.first { $0.rawId == opened.rawId && $0.id == opened.id } ?? opened }
 
     var body: some View {
-        SheetScaffold(title: workout.name) {
-            HStack {
-                if let saveNote { Text(saveNote).font(Theme.body(12)).foregroundStyle(store.dirty ? Theme.orange : Theme.muted) }
-                Spacer()
-                Button { routineName = workout.name; savingRoutine = true } label: {
-                    Text("Save as Routine").font(Theme.body(13, .semibold))
-                }
-                .tint(Theme.accent)
-                Menu {
-                    Button { editing = true } label: { Label("Edit Workout", image: "ic-pencil") }
-                    Button { routineName = workout.name; savingRoutine = true } label: { Text("Save as Routine") }
-                    Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Workout", image: "ic-trash") }
-                } label: {
-                    JIcon("dots", 14).foregroundStyle(Theme.text2)
-                        .frame(width: 30, height: 30).background(Theme.bg4, in: Circle())
-                }
-                .disabled(rawWorkout == nil)
-                .accessibilityLabel("Workout options")
+        SheetScaffold(title: workout.name, showClose: false, trailing: AnyView(optionsMenu)) {
+            if let saveNote {
+                Text(saveNote).font(Theme.body(12)).foregroundStyle(store.dirty ? Theme.orange : Theme.muted)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
             // openWD: Sets / Volume (miles for a run-only workout) / Exercises, and a gold PRs tile when it set some.
             let pr = workout.shownPRs(replay: PRReplay.map(raw: store.backup.raw))
@@ -193,14 +186,15 @@ struct WorkoutDetailSheet: View {
                     HStack(spacing: 10) {
                         ExerciseThumb(exercise: e, size: 38)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(e.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
+                            (Text(e.name).font(Theme.heading(18, .extraBold)).foregroundStyle(Theme.accent)
+                                + Text(e.cable.map { " \u{00B7} \($0)" } ?? "").font(Theme.body(11)).foregroundStyle(Theme.muted))
                             if e.tracking == "distance" { Text(runLine(shown)).font(Theme.body(11)).foregroundStyle(Theme.accent) }
                         }
                     }
                     if !e.note.isEmpty {
                         Text(e.note).font(Theme.body(12)).foregroundStyle(Theme.text2)
                             .padding(.horizontal, 9).padding(.vertical, 7).frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Theme.bg2, in: RoundedRectangle(cornerRadius: 7))
+                            .background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
                     }
                     ForEach(Array(shown.enumerated()), id: \.element.id) { i, s in
                         let si = e.sets.firstIndex { $0.id == s.id } ?? i
@@ -211,9 +205,9 @@ struct WorkoutDetailSheet: View {
                             if isSug {
                                 // SUG_EXPLAIN: tap the tag to see what a suggested PR is.
                                 Button { sugInfo = true } label: {
-                                    Text("SUGGESTED").font(Theme.body(9, .bold)).tracking(0.4).foregroundStyle(Color(hex: 0xD9B84A))
+                                    Text("SUGGESTED").font(Theme.body(9, .bold)).tracking(0.4).foregroundStyle(Theme.goldSoft)
                                         .padding(.horizontal, 6).padding(.vertical, 1)
-                                        .overlay(Capsule().stroke(Color(hex: 0xD9B84A).opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
+                                        .overlay(Capsule().stroke(Theme.goldSoft.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
                                         .contentShape(Capsule())
                                 }
                                 .buttonStyle(.plain).accessibilityHint("Explains suggested PRs")
@@ -247,7 +241,7 @@ struct WorkoutDetailSheet: View {
                 EditWorkoutSheet(id: id, original: w, settings: settings) { ok in
                     saveNote = ok ? "Workout updated \u{2713}" : "Saved on this phone, will sync when online"
                 }
-                .presentationBackground(Theme.bg2)
+                .popup()
             }
         }
         .confirmationDialog("Delete this workout?", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -292,13 +286,22 @@ struct WorkoutDetailSheet: View {
         DevHooks.log("dev save as routine ok=\(ok) \(name) \(ids)")
     }
 
-    private func stat(_ v: String, _ k: String, color: Color = Theme.text) -> some View {
-        VStack(spacing: 2) {
-            Text(v).font(Theme.heading(16, .bold)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
-            Text(k).font(Theme.body(10)).foregroundStyle(Theme.muted)
+    private func stat(_ v: String, _ k: String, color: Color = Theme.accent) -> some View {
+        StatTile(v: v, l: k, size: 22, color: color, centered: true)
+    }
+
+    /// The compact 3-dot menu in the title row: Edit, Save as Routine, Delete.
+    private var optionsMenu: some View {
+        Menu {
+            Button { editing = true } label: { Label("Edit Workout", image: "ic-pencil") }
+            Button { routineName = workout.name; savingRoutine = true } label: { Label("Save as Routine", image: "ic-clipboard") }
+            Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Workout", image: "ic-trash") }
+        } label: {
+            JIcon("dots", 14).foregroundStyle(Theme.text2)
+                .frame(width: 30, height: 30).background(Theme.bg4, in: Circle())
         }
-        .frame(maxWidth: .infinity).padding(.vertical, 10)
-        .card(fill: Theme.bg3, radius: Theme.radius)
+        .disabled(rawWorkout == nil)
+        .accessibilityLabel("Workout options")
     }
 }
 
@@ -339,7 +342,7 @@ struct EditWorkoutSheet: View {
                 Text("Name").font(Theme.body(11, .semibold)).foregroundStyle(Theme.muted)
                 TextField("Workout", text: $name)
                     .font(Theme.body(15, .semibold)).foregroundStyle(Theme.text)
-                    .padding(10).background(Theme.bg3, in: RoundedRectangle(cornerRadius: 9))
+                    .padding(10).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
                 DatePicker("Date", selection: $day, displayedComponents: .date)
                     .font(Theme.body(14, .semibold)).foregroundStyle(Theme.text2).tint(Theme.accent)
             }
@@ -379,10 +382,14 @@ struct EditWorkoutSheet: View {
                 Spacer()
                 Button { removing = ei } label: {
                     JIcon("trash", 13).foregroundStyle(Theme.red)
-                        .frame(width: 30, height: 30).background(Theme.bg4, in: RoundedRectangle(cornerRadius: 8))
-                        .tapTarget(RoundedRectangle(cornerRadius: 8), width: 30, height: 30)
+                        .frame(width: 30, height: 30).background(Theme.bg4, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
+                        .tapTarget(RoundedRectangle(cornerRadius: Theme.radiusSM), width: 30, height: 30)
                 }
                 .accessibilityLabel("Remove exercise")
+            }
+            if isDur {
+                // setDurUnitWE: Sec / Min / Hr for a timed hold; the numbers stay stored in seconds.
+                UnitsPicker(options: [("sec", "Sec"), ("min", "Min"), ("hr", "Hr")], selection: Binding(get: { u }, set: { setDurUnit(ei, $0) }))
             }
             HStack {
                 Text("SET").frame(width: 30, alignment: .leading)
@@ -413,17 +420,11 @@ struct EditWorkoutSheet: View {
                             .foregroundStyle(st.done ? Color(hex: 0x4DFF91) : Theme.muted).frame(width: 40, height: 32).tapTarget(Rectangle(), width: 40, height: 32)
                     }
                 }
+                .transition(SetCountMotion.rowTransition)
             }
-            HStack(spacing: 8) {
-                Button("+ Add Set") { mutateSets(ei) { $0.append(.object(["weight": .number(0), "reps": .number(0), "done": .bool(true)])) } }
-                    .buttonStyle(GhostButtonStyle()).frame(height: 44)
-                // Always laid out (dimmed at one set), same as the live card: one row, one height, one transaction.
-                Button("\u{2212} Set") { mutateSets(ei) { _ = $0.popLast() } }
-                    .buttonStyle(GhostButtonStyle()).frame(width: 90, height: 44)
-                    .disabled(ex.sets.count <= 1).opacity(ex.sets.count > 1 ? 1 : 0.35)
-            }
-            .frame(height: 44)
-            .transaction { $0.animation = nil }
+            SetCountButtons(canRemove: ex.sets.count > 1,
+                            add: { SetCountMotion.perform { mutateSets(ei) { $0.append(.object(["weight": .number(0), "reps": .number(0), "done": .bool(true)])) } } },
+                            remove: { SetCountMotion.perform { mutateSets(ei) { _ = $0.popLast() } } })
         }
         .padding(12)
         .card(fill: Theme.bg3, radius: Theme.radius)
@@ -452,6 +453,12 @@ struct EditWorkoutSheet: View {
             "imgUrl": c.image.map { .string(ExerciseImages.base + $0) } ?? .null,
             "sets": .array([.object(["weight": .number(0), "reps": .number(0), "done": .bool(true)])])
         ])) }
+    }
+    private func setDurUnit(_ ei: Int, _ unit: String) {
+        mutateExercises { exs in
+            guard exs.indices.contains(ei), var o = exs[ei].object else { return }
+            o["durUnit"] = .string(unit); exs[ei] = .object(o)
+        }
     }
     private func setField(_ ei: Int, _ si: Int, _ k: String, _ v: Double) {
         mutateSets(ei) { sets in
@@ -548,7 +555,7 @@ private struct DiscardGuard: ViewModifier {
     @State private var ask = false
     func body(content: Content) -> some View {
         content
-            .sheetGrabber()
+            .sheetChrome()
             .interactiveDismissDisabled(dirty)
             .background(DismissGuardHook { if dirty { ask = true } })
             .confirmationDialog("Discard your changes?", isPresented: $ask, titleVisibility: .visible) {
@@ -571,14 +578,33 @@ private struct SheetGrabber: ViewModifier {
 }
 extension View {
     func sheetGrabber() -> some View { modifier(SheetGrabber()) }
+    /// Pure black nav bar like the PWA header: opaque, no material/blur, no tint, dark scheme.
+    func blackNavBar() -> some View {
+        toolbarBackground(Theme.navBar, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+    }
     /// Standard popup chrome: drag indicator + interactive swipe-down dismissal.
-    func popup() -> some View { sheetGrabber() }
+    func popup() -> some View { sheetChrome() }
+    /// `.md`: every sheet is bg2 with a 24pt top radius and a drag grabber, never the system grey.
+    func sheetChrome() -> some View {
+        presentationDragIndicator(.visible).presentationBackground(Theme.bg2).presentationCornerRadius(24)
+    }
+    /// A card that floats above the page with the page showing around it (D062): no full-height sheet, swipe down to close.
+    func floatingCardSheet() -> some View {
+        presentationDetents([.fraction(0.62), .large]).presentationBackground(.clear)
+            .presentationDragIndicator(.hidden).presentationCornerRadius(24)
+    }
     /// Same, but with unsaved input a swipe-down asks before discarding.
     func popup(dirty: Bool) -> some View { modifier(DiscardGuard(dirty: dirty)) }
 }
 
 struct SheetScaffold<Content: View>: View {
     let title: String
+    /// Standing rule (11/30): detail pages close by swiping down, no X. `false` drops it.
+    var showClose = true
+    /// Compact actions in the title row (the 3-dot menu), left of the X when there is one.
+    var trailing: AnyView? = nil
     @ViewBuilder var content: () -> Content
     @Environment(\.dismiss) private var dismiss
 
@@ -587,11 +613,14 @@ struct SheetScaffold<Content: View>: View {
             HStack {
                 Text(title).font(Theme.heading(24, .extraBold)).foregroundStyle(Theme.text).lineLimit(1)
                 Spacer()
-                Button { dismiss() } label: {
-                    JIcon("close", 13).foregroundStyle(Theme.text2)
-                        .frame(width: 30, height: 30).background(Theme.bg4, in: Circle()).tapTarget(Circle(), width: 30, height: 30)
+                if let trailing { trailing }
+                if showClose {
+                    Button { dismiss() } label: {
+                        JIcon("close", 13).foregroundStyle(Theme.text2)
+                            .frame(width: 30, height: 30).background(Theme.bg4, in: Circle()).tapTarget(Circle(), width: 30, height: 30)
+                    }
+                    .accessibilityLabel("Close")
                 }
-                .accessibilityLabel("Close")
             }
             .padding(.horizontal, 18).padding(.top, 30).padding(.bottom, 12)   // clears the custom grabber
             ScrollView {
@@ -600,7 +629,77 @@ struct SheetScaffold<Content: View>: View {
         }
         .background(Theme.bg2.ignoresSafeArea())
         .presentationDetents([.medium, .large])
-        .sheetGrabber()
+        .sheetChrome()
     }
 }
 
+// MARK: - Shared sheet chrome for NavigationStack-hosted screens (lists, forms, pickers)
+// One look for every secondary screen: no system nav bar, title in the heading face at the left,
+// actions at the right in the shared button styles (accent = Done/Save, outlined = Cancel/Close),
+// bg2 page, bg3 bordered row cards instead of system hairline rows. New screens must use this
+// (see ios/SCREEN-AUDIT.md).
+
+/// A header action: `primary` is the solid accent pill (Done / Save / Add), otherwise the outlined header pill.
+struct SheetButton: View {
+    let title: String
+    var primary = false
+    var disabled = false
+    let action: () -> Void
+    var body: some View {
+        Group {
+            if primary { Button(title, action: action).buttonStyle(SmallAccentButtonStyle()) }
+            else { Button(title, action: action).buttonStyle(HeaderPillStyle()) }
+        }
+        .disabled(disabled).opacity(disabled ? 0.4 : 1)
+    }
+}
+
+struct SheetHeaderBar<Actions: View>: View {
+    let title: String
+    @ViewBuilder var actions: () -> Actions
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(title).font(Theme.heading(24, .extraBold)).foregroundStyle(Theme.text)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 8)
+            actions()
+        }
+        .padding(.horizontal, 18).padding(.top, 22).padding(.bottom, 12)
+    }
+}
+
+extension View {
+    /// Wrap the content of a NavigationStack-in-sheet: header bar on top, bg2 page, system nav bar hidden, sheet chrome.
+    func sheetScreen<A: View>(_ title: String, @ViewBuilder actions: @escaping () -> A) -> some View {
+        VStack(spacing: 0) {
+            SheetHeaderBar(title: title, actions: actions).zIndex(1)
+            self
+        }
+        .background(Theme.bg2.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .tint(Theme.accent)
+        .sheetChrome()
+    }
+    /// A List/Form on the sheet page: transparent system background, hairline-free, page inset like a card column.
+    func sheetList() -> some View {
+        scrollContentBackground(.hidden).background(Theme.bg2)
+            .listSectionSpacing(14).listRowSeparator(.hidden)
+            .environment(\.defaultMinListHeaderHeight, 0)
+    }
+    /// Row card for a List/Form row: bg3 fill, 1px border, the shared 12pt radius. Apply to a Section's content.
+    func sheetRowCard() -> some View {
+        listRowBackground(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.bg3)
+            .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
+            .padding(.vertical, 2))
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14))
+    }
+}
+
+/// Section title inside a sheet list: the small muted caps used for block titles on the tabs.
+struct SheetSectionTitle: View {
+    let text: String
+    var body: some View {
+        Text(text.uppercased()).font(Theme.body(11, .bold)).tracking(0.4).foregroundStyle(Theme.muted).textCase(nil)
+    }
+}

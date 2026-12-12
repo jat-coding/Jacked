@@ -7,6 +7,11 @@ struct JackedApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        #if DEBUG
+        if DevHooks.hangWatch { DispatchQueue.main.async { HangWatch.start() } }
+        #endif
+        // No "Undo Typing" popup when the phone shakes between sets.
+        UIApplication.shared.applicationSupportsShakeToEdit = false
         // Search fields (.searchable) default to a brownish/translucent system tint; pin them to
         // the app's dark surfaces (--bg3 field on --bg bar) like every other input.
         let field = UISearchTextField.appearance(whenContainedInInstancesOf: [UISearchBar.self])
@@ -30,7 +35,9 @@ struct JackedApp: App {
                 .tint(Theme.accent)
                 .environmentObject(lock)
                 .task { await auth.restore(); lock.refreshWindow() }
+                .task { await DevHooks.startLiveActivityDemoIfAsked() }
                 .onChange(of: scenePhase) { _, p in lock.scenePhase(p) }
+                .onOpenURL { InviteLink.shared.handle($0) }   // universal link: ?add=<username>
         }
     }
 }

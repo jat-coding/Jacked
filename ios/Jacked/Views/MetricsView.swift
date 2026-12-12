@@ -16,6 +16,7 @@ struct MetricsView: View {
     @State private var devBadge: Badge?
 
     var body: some View {
+        let _ = Perf.hit("Metrics")
         let raw = store.backup.raw
         let m = MetricsMath(raw: raw, lib: ExLib(db: catalog.db, raw: raw))
         let sraw = raw["jk_settings"]?.object ?? [:]
@@ -25,25 +26,25 @@ struct MetricsView: View {
           ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    PageHeader(title: "Metrics") {
-                        Button("Reorder") { showOrder = true }.buttonStyle(HeaderPillStyle())
-                    }
                     ForEach(cards, id: \.self) { id in
                         VStack(alignment: .leading, spacing: 0) {
                             HStack(alignment: .top) {
                                 BlockTitle(text: MetricsMath.cardTitles[id] ?? id)
                                 Button { Task { await Self.toggleCard(id, store: store, auth: auth) } } label: {
                                     JIcon("close", 11).foregroundStyle(Theme.text2)
-                                        .frame(width: 26, height: 26).background(Theme.bg3, in: RoundedRectangle(cornerRadius: 8)).tapTarget(RoundedRectangle(cornerRadius: 8), width: 26, height: 26)
+                                        .frame(width: 26, height: 26).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusSM)).tapTarget(RoundedRectangle(cornerRadius: Theme.radiusSM), width: 26, height: 26)
                                 }
                                 .buttonStyle(.plain).accessibilityLabel("Hide card")
                             }
                             cardBody(id, m)
                         }
-                        .padding(16).card().id(id)
+                        .cwCard().id(id)
                     }
                 }
-                .padding(.horizontal, 16).padding(.bottom, 30)
+                .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 30)
+            }
+            .pinnedPageHeader("Metrics") {
+                Button("Reorder") { showOrder = true }.buttonStyle(HeaderPillStyle())
             }
             .task {
                 #if DEBUG
@@ -56,7 +57,7 @@ struct MetricsView: View {
           }
             .background(Theme.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
-        }
+        }.blackNavBar()
         .sheet(isPresented: $showOrder) { CardOrderSheet().popup() }
         .sheet(item: $recap) { RecapSheet(r: $0, settings: store.backup.settings).popup() }
         .sheet(isPresented: $showScoring) { MuscleScoringSheet(sex: m.sex).popup() }
@@ -86,6 +87,7 @@ struct MetricsView: View {
             // Unstructured, like the buttons: a view's own .task is cancelled with the view, and its write with it.
             let (st, au) = (store, auth)
             if let kg = DevHooks.logWeight { Task { DevHooks.log("dev weight logged=\(await Self.logWeight(kg, store: st, auth: au))") } }
+            if DevHooks.open == "order" { showOrder = true }
             if let o = DevHooks.cardOrder {
                 _ = await st.edit(auth: au) { raw in
                     var s = raw["jk_settings"]?.object ?? [:]
@@ -132,7 +134,7 @@ struct MetricsView: View {
             }
             if let t = l.top {
                 HStack(spacing: 10) {
-                    JIcon("trophy", 22).foregroundStyle(Color(hex: 0xFFD700))
+                    JIcon("trophy", 22).foregroundStyle(Theme.gold)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("TOP PR").font(Theme.body(11, .semibold)).tracking(0.5).foregroundStyle(Theme.muted)
                         Text(t.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
@@ -159,7 +161,7 @@ struct MetricsView: View {
                             HStack(spacing: 5) {
                                 Text("\(r.label) \(String(r.y))").font(Theme.body(14, .bold)).foregroundStyle(Theme.text)
                                 if crowned && r.y * 12 + (r.m + 1) == now.year! * 12 + now.month! - 1 {
-                                    JIcon("crown", 12).foregroundStyle(Color(hex: 0xFFD700))
+                                    JIcon("crown", 12).foregroundStyle(Theme.gold)
                                 }
                             }
                             Text(Self.recapLine(r, s)).font(Theme.body(12)).foregroundStyle(Theme.muted)
@@ -226,15 +228,16 @@ struct MetricsView: View {
 }
 
 /// `.sc` / `.sv` / `.sl`: dark tile, teal condensed number, small uppercase label, left-aligned.
+/// `centered` is the workout detail / finish summary variant (Mr. Roni: PWA look, but centred).
 struct StatTile: View {
-    let v: String; let l: String; var size: CGFloat = 26; var color: Color = Theme.accent
+    let v: String; let l: String; var size: CGFloat = 26; var color: Color = Theme.accent; var centered = false
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: centered ? .center : .leading, spacing: 1) {
             Text(v).font(Theme.heading(size, .extraBold)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
             Text(l.uppercased()).font(Theme.body(10, .semibold)).tracking(0.5).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.7)
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-        .background(Color(hex: 0x0D0D11), in: RoundedRectangle(cornerRadius: 14))
+        .frame(maxWidth: .infinity, alignment: centered ? .center : .leading).padding(12)
+        .background(Theme.well, in: RoundedRectangle(cornerRadius: Theme.radiusTile))
     }
 }
 
@@ -395,7 +398,7 @@ private struct MuscleScoringSheet: View {
             .padding(20).padding(.top, 10)
         }
         .background(Theme.bg2.ignoresSafeArea())
-        .sheetGrabber()
+        .sheetChrome()
     }
     private func section(_ h: String, _ b: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -419,27 +422,26 @@ private struct CardOrderSheet: View {
         NavigationStack {
             List {
                 Section {
-                    ForEach(ids, id: \.self) { Text(MetricsMath.cardTitles[$0] ?? $0).font(Theme.body(14, .semibold)) }
+                    ForEach(ids, id: \.self) { Text(MetricsMath.cardTitles[$0] ?? $0).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text) }
                         .onMove { ids.move(fromOffsets: $0, toOffset: $1); save() }
-                        .listRowBackground(Theme.bg3)
+                        .sheetRowCard()
                 }
                 if !hidden.isEmpty {
-                    Section("Hidden sections") {
+                    Section {
                         ForEach(hidden, id: \.self) { id in
                             Button("+ " + (MetricsMath.cardTitles[id] ?? id)) {
                                 Task { await MetricsView.toggleCard(id, store: store, auth: auth); reload() }
                             }
                             .foregroundStyle(Theme.accent)
                         }
-                        .listRowBackground(Theme.bg3)
-                    }
+                        .sheetRowCard()
+                    } header: { SheetSectionTitle(text: "Hidden sections") }
                 }
             }
             .environment(\.editMode, .constant(.active))
-            .scrollContentBackground(.hidden).background(Theme.bg2)
-            .navigationTitle("Reorder Sections").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        }
+            .sheetList()
+            .sheetScreen("Reorder Sections") { SheetButton(title: "Done", primary: true) { dismiss() } }
+        }.blackNavBar()
         .onAppear(perform: reload)
     }
     private func reload() {
@@ -495,7 +497,7 @@ struct RecapSheet: View {
             }
         }
         .background(Theme.bg2.ignoresSafeArea())
-        .sheetGrabber()
+        .sheetChrome()
     }
 
     /// shareRecap's caption.
@@ -519,7 +521,7 @@ struct RecapSheet: View {
                     StatTile(v: "\(r.prs)", l: "PRs", color: Theme.text); StatTile(v: "\(r.days)", l: "Days trained", color: Theme.text)
                 }
                 if let b = r.best {
-                    row("trophy.fill", Color(hex: 0xFFD700), "Best lift", "\(b.name) \u{2014} \(MetricsView.dW(b.w, s)) \(s.unitLabel) \u{00D7} \(WorkoutMath.n(b.r))")
+                    row("trophy.fill", Theme.gold, "Best lift", "\(b.name) \u{2014} \(MetricsView.dW(b.w, s)) \(s.unitLabel) \u{00D7} \(WorkoutMath.n(b.r))")
                 }
                 if let w = r.bestWeek {
                     row("calendar", Theme.accent, "Best week", "Week of \(Self.md.string(from: w.start)) \u{2014} \(HomeMath.fmtV(s.display(w.vol))) \(s.unitLabel) in \(w.n) session\(w.n != 1 ? "s" : "")")
@@ -531,9 +533,9 @@ struct RecapSheet: View {
                     HStack(spacing: 6) {
                         ForEach(chips, id: \.1) { c in
                             HStack(spacing: 5) { SFIcon(c.0, 12); Text(c.1.uppercased()).font(Theme.body(11, .heavy)).tracking(0.5) }
-                                .foregroundStyle(Color(hex: 0xFFD700)).padding(.horizontal, 10).padding(.vertical, 4)
-                                .background(Color(hex: 0xFFD700).opacity(0.08), in: Capsule())
-                                .overlay(Capsule().stroke(Color(hex: 0xFFD700).opacity(0.4), lineWidth: 1))
+                                .foregroundStyle(Theme.gold).padding(.horizontal, 10).padding(.vertical, 4)
+                                .background(Theme.gold.opacity(0.08), in: Capsule())
+                                .overlay(Capsule().stroke(Theme.gold.opacity(0.4), lineWidth: 1))
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -604,7 +606,7 @@ struct HomeRecapCard: View {
                 }
                 .buttonStyle(.plain).accessibilityLabel("Dismiss")
             }
-            .padding(16).card().contentShape(Rectangle())
+            .cwCard().contentShape(Rectangle())
             .onTapGesture { open = d }
             .padding(.bottom, 20)
             .sheet(item: $open) { RecapSheet(r: $0, settings: s).popup() }

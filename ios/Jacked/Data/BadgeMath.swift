@@ -221,7 +221,22 @@ extension MetricsMath {
     }
 
     // MARK: computeBadges()
+    /// computeBadges() walks the whole history and was re-run by every body that wanted a badge (Metrics 3x, Friends,
+    /// the publish task) on every state change. One memo, keyed by the data it reads (raw, the exercise db size, the day).
+    private final class BadgeMemo: @unchecked Sendable {
+        let lock = NSLock(); var raw: [String: JSONValue]?; var dbCount = -1; var day = 0.0; var result: BadgeResult?
+    }
+    private static let badgeMemo = BadgeMemo()
     func computeBadges() -> BadgeResult {
+        let memo = Self.badgeMemo, day = cal.startOfDay(for: now).timeIntervalSince1970
+        memo.lock.lock()
+        if let r = memo.result, memo.raw == raw, memo.dbCount == lib.dbCount, memo.day == day { memo.lock.unlock(); return r }
+        memo.lock.unlock()
+        let r = computeBadgesUncached()
+        memo.lock.lock(); (memo.raw, memo.dbCount, memo.day, memo.result) = (raw, lib.dbCount, day, r); memo.lock.unlock()
+        return r
+    }
+    private func computeBadgesUncached() -> BadgeResult {
         let h = Self.badgeHist(hist)   // imported workouts never count toward any badge (Mr. Roni, 2026-11-16)
         let dates = Array(Set(h.map(\.w.dayKey).filter { !$0.isEmpty })).sorted()
         let nc = cal.dateComponents([.year, .month, .day], from: now)

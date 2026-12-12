@@ -27,7 +27,7 @@ function extract(name) {
 const names = ['S', 'gPR', 'gPRSug', 'gCardioPR', 'gHoldPR', 'gBW', 'gExNotes', 'exNote', 'isHold', 'isCardio', 'isWT', 'e1rm', 'prE1rm',
   'mileEquiv', 'pacePerMile', 'fmtPace', 'fmtHold', 'SUG_EPS', 'NOT_BW_IDS', 'isBodyweightEx', 'bwMode', 'bwCapable', 'effWeight',
   'SINGLE_DEFAULT_IDS', 'SINGLE_BOTH_IDS', 'DOUBLE_VOL_IDS', 'setSingle', 'stampSingle', 'IMPORTED_ID', 'volWeight', 'prBest',
-  'prWeightStep', 'commitPRs', 'autoNameWorkout', 'liveHistExercises', 'buildFinishRec'];
+  'exSingleUI', 'vParts', 'vKey', 'vId', 'prWeightStep', 'commitPRs', 'autoNameWorkout', 'liveHistExercises', 'buildFinishRec'];
 const store = {};
 const ctx = { localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
   console, shapeOk: () => true, storageFullWarn: () => {}, evaluateProgress: () => ({}), progressTrackable: () => false, _liveStats: { commits: 0 } };

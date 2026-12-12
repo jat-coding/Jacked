@@ -45,6 +45,25 @@ final class BackupStore: ObservableObject {
     func start(for code: String, auth: AuthStore) async {
         if loadedCode != code { loadFromDisk(code) }
         await refresh(auth: auth)
+        await runLaunchRepairs(code: code, auth: auth)
+    }
+
+    /// The web app's launch-time PR repair / enforce passes (LaunchRepair), run once per launch on the copy
+    /// just read from the server, never on a stale disk copy. The one-shot passes keep a per-account flag on
+    /// this phone. Whatever they change goes out through the normal merge + compare-and-swap write.
+    private func runLaunchRepairs(code: String, auth: AuthStore) async {
+        guard freshThisLaunch, loadedCode == code else { return }
+        let key = "jk.launchRepairFlags." + code
+        var flags = UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(LaunchRepair.Flags.self, from: $0) } ?? LaunchRepair.Flags()
+        let start = flags
+        await edit(auth: auth) { raw in
+            let before = raw["jk_hist"]?.array ?? []
+            LaunchRepair.run(&raw, accountCode: raw["jk_prof"]?["code"]?.string ?? code, flags: &flags, at: HistRepair.isoString(Date()))
+            var after = raw["jk_hist"]?.array ?? []
+            HistRepair.stampLrev(before: before, after: &after)   // iPhone-only: a repaired workout must win the merge
+            if after != (raw["jk_hist"]?.array ?? []) { raw["jk_hist"] = .array(after) }
+        }
+        if flags != start, let d = try? JSONEncoder().encode(flags) { UserDefaults.standard.set(d, forKey: key) }
     }
 
     func refresh(auth: AuthStore) async {
@@ -72,7 +91,10 @@ final class BackupStore: ObservableObject {
             state = .idle
             if dirty { await push(auth: auth) }
         } catch let e as SupabaseError {
-            state = .failed(e.isNetwork ? "Offline, showing the copy on this phone" : "Couldn't sync (\(e.status))")
+            if e.isCancelled { state = .idle; return }   // a refresh cancelled mid-flight is not an error
+            state = .failed(e.isNetwork ? "Offline, showing the copy on this phone"
+                            : e.isTransient ? "Couldn't reach the server, showing the copy on this phone"
+                            : "Couldn't sync (\(e.status))")
         } catch {
             state = .failed("Couldn't read your saved data")
         }

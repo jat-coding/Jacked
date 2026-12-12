@@ -48,13 +48,27 @@ enum LiveActivityOps {
                      canWeight: canWeight(e), canReps: canReps(e), weightStep: step, allDone: false)
     }
 
+    /// Every set of every exercise is done (and there is at least one set): the card swaps the check for Finish workout.
+    static func readyToFinish(_ a: ActiveWorkout) -> Bool {
+        cursor(a) == nil && a.exercises.contains(where: { !$0.sets.isEmpty })
+    }
+
     /// Runs one button on `a`. Returns false when there is nothing to do (no open set, or a step the exercise doesn't take).
     static func apply(_ action: String, to a: inout ActiveWorkout, raw: [String: JSONValue],
                       nowMs: Double = (Date().timeIntervalSince1970 * 1000).rounded(.down)) -> Bool {
+        // "finish" changes nothing here: it is allowed only when every set is done, and the caller then saves through the app's finish path.
+        if action == "finish" { return readyToFinish(a) }
         guard let c = cursor(a) else { return false }
         let settings = Settings(raw["jk_settings"]?.object ?? [:])
         if action == "done" {
-            WorkoutMath.applyToggle(&a, c.ei, c.si, raw: raw, settings: settings, nowMs: nowMs)
+            let nowDone = WorkoutMath.applyToggle(&a, c.ei, c.si, raw: raw, settings: settings, nowMs: nowMs)
+            // The next set of the same exercise starts on what this one was logged at (an unfilled set only: never overwrite typed values).
+            let n = c.si + 1
+            if nowDone, n < a.exercises[c.ei].sets.count, !a.exercises[c.ei].sets[n].done {
+                let d = a.exercises[c.ei].sets[c.si]
+                if !(a.exercises[c.ei].sets[n].weight > 0) { a.exercises[c.ei].sets[n].weight = d.weight }
+                if !(a.exercises[c.ei].sets[n].reps > 0) { a.exercises[c.ei].sets[n].reps = d.reps }
+            }
             return true
         }
         let e = a.exercises[c.ei], s = e.sets[c.si]

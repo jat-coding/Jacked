@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#0c0c10">
+<meta name="theme-color" content="#0a0a0b">
 <script>try{if(localStorage.getItem('jkui_gold')==='1')document.documentElement.setAttribute('data-jacked','')}catch(e){}</script>
 <script src="flag-shake.js" data-project="jacked" defer></script>
 <script>
@@ -59,7 +59,7 @@ if(navigator.standalone!==true&&!mm('(display-mode: standalone)')&&!mm('(display
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous"></script>
 <style>
 :root{--title-gap:16px;
-  --bg:#000;--bg2:#16161c;--bg3:#1e1e26;--bg4:#292932;
+  --wk:#0a0a0b;--bg:#000;--bg2:#16161c;--bg3:#1e1e26;--bg4:#292932;
   --border:#26262f;--border2:#363642;
   --accent:#20d3c2;--accent2:#14a99b;--accent-bright:#5ce9da;--on-accent:#04140a;
   --red:#ff5d6c;--green:#3ddc97;--blue:#5aa9ff;--orange:#ff9f4d;--purple:#b07cff;
@@ -360,14 +360,14 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 .esr.selected .esr-check{background:var(--accent);border-color:var(--accent)}
 
 /* ACTIVE WORKOUT */
-.ab{position:fixed;top:0;left:0;right:0;background:rgba(10,10,11,.96);border-bottom:1px solid var(--border2);padding:calc(10px + var(--sat)) 16px 10px;z-index:90;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ab{position:fixed;top:0;left:0;right:0;background:var(--wk);border-bottom:1px solid var(--border2);padding:calc(10px + var(--sat)) 16px 10px;z-index:90;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .td{font-family:var(--fh);font-size:32px;font-weight:900;color:var(--accent);letter-spacing:2px;line-height:1}
 .ws{padding-top:calc(76px + var(--sat))}
 .wstats{display:flex;align-items:center;justify-content:center;gap:0;background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:12px;margin-bottom:14px;text-align:center}
 /* Mini stat bar, just below the fixed .ab header -- shown only once the big .wstats tile has
    scrolled out of view (Mr. Roni, 2026-10-05 9:46pm: lost sight of weight/sets once scrolled
    into the exercise list). Low-profile on purpose -- a thin line, not a second big tile. */
-.wmini{position:fixed;top:calc(76px + var(--sat));left:0;right:0;z-index:89;background:rgba(10,10,11,.96);border-bottom:1px solid var(--border2);border-radius:0;padding:7px 16px 8px;display:flex;align-items:center;justify-content:center;gap:14px;font-size:12px;color:var(--muted);opacity:0;transform:translateY(-100%);pointer-events:none;transition:opacity .15s,transform .15s;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.wmini{position:fixed;top:calc(76px + var(--sat));left:0;right:0;z-index:89;background:var(--wk);border-bottom:1px solid var(--border2);border-radius:0;padding:7px 16px 8px;display:flex;align-items:center;justify-content:center;gap:14px;font-size:12px;color:var(--muted);opacity:0;transform:translateY(-100%);pointer-events:none;transition:opacity .15s,transform .15s;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 /* Attached strip (Mr. Roni, 2026-12-01, mockup A): flush under .ab, same fill, no card. The header's own bottom hairline drops while the strip is out so the two read as one block with a single line underneath. */
 body.wmini-on .ab{border-bottom-color:transparent}
 .wmini.show{opacity:1;transform:translateY(0)}
@@ -487,6 +487,7 @@ body.wmini-on .ab{border-bottom-color:transparent}
 .cdrag{touch-action:none;cursor:grab;color:var(--muted);padding:6px 4px;display:flex;align-items:center;-webkit-user-select:none;user-select:none}
 .chip{padding:6px 13px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:11px;font-weight:600;cursor:pointer;font-family:var(--fb);transition:all .2s;white-space:nowrap;flex-shrink:0;-webkit-appearance:none}
 .chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.chip .cnt{opacity:.6;margin-left:4px;font-weight:600}
 /* selected picker chip: pinned first, check + clear mark, heavier weight and a ring so it reads as the active filter */
 .chip.sel{display:inline-flex;align-items:center;gap:5px;font-weight:800;padding:6px 10px 6px 9px;margin:4px 2px 4px 4px;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent)}
 .chip.sel .chip-x{opacity:.7;margin-left:1px}
@@ -535,7 +536,7 @@ body.kb nav,body.kb .install-banner,body.kb #resumeBar{display:none!important}
 #resumeBar{display:none;position:fixed;left:12px;right:12px;border-radius:16px;bottom:calc(var(--navTop) + 8px - var(--standaloneGap));z-index:96;background:var(--accent);color:var(--on-accent);font-family:var(--fb);font-weight:700;font-size:14px;text-align:center;padding:11px 16px;cursor:pointer;box-shadow:0 -4px 16px rgba(0,0,0,.35)}
 #resumeBar.show{display:block}
 /* Compact rest-timer bar, above the bottom nav. */
-#restBar{display:none;position:fixed;left:12px;right:12px;border-radius:16px;bottom:calc(var(--navTop) + 8px - var(--standaloneGap));z-index:97;background:var(--bg2);border:1px solid var(--border2);padding:8px 14px;align-items:center;justify-content:center;gap:12px;box-shadow:0 -4px 16px rgba(0,0,0,.4)}
+#restBar{display:none;position:fixed;left:12px;right:12px;border-radius:16px;bottom:calc(var(--navTop) + 8px - var(--standaloneGap));z-index:97;background:var(--wk);border:1px solid var(--border2);padding:8px 14px;align-items:center;justify-content:center;gap:12px;box-shadow:0 -4px 16px rgba(0,0,0,.4)}
 #restBar.show{display:flex}
 body.kb #restBar{display:none!important}
 /* When the rest bar is showing, lift the return-to-workout bar above it. */
@@ -554,6 +555,8 @@ body.resting #resumeBar{bottom:calc(var(--navTop) + 56px);z-index:98}
    search/chips row sits exactly under it (was hardcoded 62px vs a taller header -> search clipped). */
 html,body{background:#000}
 body{background-image:none}
+/* Active workout: one colour for status strip, header, page and bottom area (iOS Theme.navBar) */
+html:has(#page-active.active),body:has(#page-active.active){background:var(--wk)}
 .ph{height:calc(var(--sat) + 62px);box-sizing:border-box;padding:var(--sat) 0 0;margin-bottom:0;background:#000}
 .page>.ph:not(:has(+.sticky-sub)){margin-bottom:12px}   /* 12px under every page header, even when the first block is hidden (Home's recap card) */
 .sticky-sub{background:#000;padding-top:4px}
@@ -571,7 +574,7 @@ body{background-image:none}
 nav{background:rgba(8,8,12,.78);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 30px -8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
 .nb.active svg{filter:drop-shadow(0 0 9px rgba(32,211,194,.7))}
 .frdot{display:inline-block;min-width:16px;height:16px;line-height:16px;padding:0 4px;margin-left:4px;border-radius:8px;background:#ff453a;color:#fff;font-size:10px;font-weight:800;text-align:center;vertical-align:1px}
-.nb.has-req::after{content:"";position:absolute;top:5px;left:calc(50% + 6px);width:8px;height:8px;border-radius:50%;background:#ff453a;box-shadow:0 0 0 2px var(--bg,#0b0b10)}
+.nb.has-req::after{content:attr(data-req);position:absolute;top:2px;left:calc(50% + 4px);min-width:16px;height:16px;line-height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#ff453a;color:#fff;font-size:10px;font-weight:800;text-align:center;box-shadow:0 0 0 2px var(--bg,#0b0b10)}
 /* Sliding selected-tab pill: a soft teal tint on the glass that glides to the tapped tab. */
 .nb{position:relative;z-index:1}
 #navInd{position:absolute;left:0;top:0;border-radius:24px;background:rgba(32,211,194,.16);box-shadow:inset 0 0 0 1px rgba(32,211,194,.28);pointer-events:none;opacity:0;
@@ -888,6 +891,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
     <button class="btn bg wf" onclick="startEmpty()"><svg viewBox='0 0 24 24' width='14' height='14' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px'><path d='M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11'/></svg> Empty Workout</button>
     <div class="sep"></div>
     <div class="blk-t">Choose Routine</div>
+    <div class="chips" id="qsChips" style="margin-bottom:10px"></div>
     <div id="qsRoutines"></div>
   </div>
 </div>
@@ -2497,11 +2501,14 @@ function bestRoutineFor(lbl){
 }
 // No matching routine: start an ad-hoc workout seeded with the exercises he has actually
 // done most for this label. Nothing is saved as a routine (see startCuratedRoutine).
-function startGroupWorkout(lbl){
-  if(awBusy(()=>startGroupWorkout(lbl))) return;
+function groupWorkoutIds(lbl){
   const gs=sugGroups(lbl), n={};
   gH().forEach(w=>(w.exercises||[]).forEach(ex=>{ if(ex.exId&&(ex.sets||[]).length&&[...exGroups(ex,w)].some(g=>gs.includes(g))) n[ex.exId]=(n[ex.exId]||0)+1; }));
-  const ids=Object.keys(n).sort((x,y)=>n[y]-n[x]).slice(0,5);
+  return Object.keys(n).sort((x,y)=>n[y]-n[x]).slice(0,5);
+}
+function startGroupWorkout(lbl,pick){
+  if(awBusy(()=>startGroupWorkout(lbl,pick))) return;
+  const ids=pick||groupWorkoutIds(lbl);
   if(!ids.length){ startEmpty(); return; }
   cm('qsModal'); cm('crModal');
   awStart=Date.now();
@@ -2780,9 +2787,13 @@ function openExInfo(exId){
       </div>`;
   } else chart=`<div style="font-size:13px;color:var(--muted);margin:12px 0">No logged sets for this exercise yet.</div>`;
   const instr=ex.instructions||[];
-  const how=instr.length
+  // Notes/cues saved when creating or editing the exercise (custom: cex.notes, built-in: exOverride.notes via byId),
+  // shown above How to perform like the iOS Library exercise page.
+  const note=String(ex.notes||'').trim();
+  const notesBlk=note?`<div class="blk-t" id="exInfoNotesT">Notes</div><div id="exInfoNotes" style="font-size:13px;color:var(--text2);line-height:1.55;white-space:pre-wrap;margin-bottom:6px">${esc(note)}</div>`:'';
+  const how=notesBlk+(instr.length
     ? `<div class="blk-t">How to perform</div><ol style="margin:0;padding-left:18px;font-size:13px;color:var(--text2);line-height:1.55">${instr.map(s=>`<li style="margin-bottom:6px">${s}</li>`).join('')}</ol>`
-    : `<div style="font-size:13px;color:var(--muted);margin-top:14px">No instructions available${dbLoaded?'':' yet — open the Library once to load them'}.</div>`;
+    : (note?'':`<div style="font-size:13px;color:var(--muted);margin-top:14px">No instructions available${dbLoaded?'':' yet — open the Library once to load them'}.</div>`));
   const meta=`<div style="font-size:12px;color:var(--muted)">${[ex.muscle,ex.equip,ex.category].filter(Boolean).map(capW).join(' · ')}</div>`;
   const actions=`<div style="display:flex;gap:8px;margin:12px 0 8px">
       <button class="btn bg sm" style="flex:1" onclick="toggleFav('${exId}')">${isFav(exId)?'★ Favorited':'☆ Favorite'}</button>
@@ -4268,11 +4279,30 @@ window.addEventListener('storage', e=>{
   toast(done?'Workout finished in another window':'Workout cancelled in another window','ok');
 });
 
-function openQS() {
-  const rs=gR().slice().reverse();   // newest-created routine first
-  document.getElementById('qsRoutines').innerHTML=rs.map(r=>{
-    const exs=(r.exercises||[]).map(id=>byId(id));
-    return `<div class="rc" style="cursor:pointer;margin-bottom:8px" onclick="startRW('${r.id}');cm('qsModal')">
+// Start Workout muscle-group chips (Mr. Roni flag 12/7: "prompt for what category / muscle group I want to
+// train"; Demo A, 12/8). The chips are the Suggested-today labels (arms = biceps + triceps). A routine files
+// under a label when at least two of its exercises, or a third of them, train it (same exGroups as the
+// Suggested card), so Push shows under Chest and Shoulders. Picking a chip filters the list, best match
+// first, and adds a quick workout of his 5 most-logged lifts for that group. Both go by each lift's MAIN
+// muscle only, so a squat is Legs, not Core or Glutes (the Suggested card's wider credit would put squats
+// in a Core list).
+const QS_LBLS=[['chest','Chest'],['back','Back'],['shoulders','Shoulders'],['arms','Arms'],['legs','Legs'],['glutes','Glutes'],['core','Core']];
+let qsFlt=null;
+function primLbl(id){ const g=muscleGroup(byId(id).muscle); return MGROUPS.includes(g)?(SUGNAME[g]||g):null; }
+function qsQuickIds(l){
+  const n={}; gH().forEach(w=>(w.exercises||[]).forEach(ex=>{ if(ex.exId&&(ex.sets||[]).length&&primLbl(ex.exId)===l) n[ex.exId]=(n[ex.exId]||0)+1; }));
+  return Object.keys(n).sort((x,y)=>n[y]-n[x]).slice(0,5);
+}
+function routineLabels(r){
+  const ids=r.exercises||[], n={}, out={}; if(!ids.length) return out;
+  ids.forEach(id=>{ const l=primLbl(id); if(l) n[l]=(n[l]||0)+1; });
+  Object.keys(n).forEach(l=>{ if(n[l]>=2||n[l]/ids.length>=1/3) out[l]=n[l]/ids.length; });
+  return out;
+}
+function qsPick(l){ qsFlt=(qsFlt===l?null:l); renderQS(); }
+function qsCard(r){
+  const exs=(r.exercises||[]).map(id=>byId(id));
+  return `<div class="rc" style="cursor:pointer;margin-bottom:8px" onclick="startRW('${r.id}');cm('qsModal')">
       <div class="rn" style="font-size:19px">${esc(r.name)}</div>
       <div style="font-size:11px;color:var(--muted);margin-top:2px">${r.desc||''}</div>
       <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px">
@@ -4280,7 +4310,41 @@ function openQS() {
         ${exs.length>4?`<span class="badge bm">+${exs.length-4}</span>`:''}
       </div>
     </div>`;
-  }).join('')||'<div style="color:var(--muted);font-size:13px;padding:8px 0">No routines yet. Create one first.</div>';
+}
+function renderQS(){
+  const rs=gR().slice().reverse();   // newest-created routine first
+  const tags=new Map(rs.map(r=>[r,routineLabels(r)]));
+  const quick={}; QS_LBLS.forEach(([l])=>{ quick[l]=qsQuickIds(l); });
+  // Only groups he can actually start something for: a routine that trains it, or lifts he has logged for it.
+  const avail=QS_LBLS.filter(([l])=>rs.some(r=>tags.get(r)[l])||quick[l].length);
+  if(qsFlt&&!avail.some(([l])=>l===qsFlt)) qsFlt=null;
+  const cnt=l=>rs.filter(r=>tags.get(r)[l]).length;
+  const chipsEl=document.getElementById('qsChips');
+  chipsEl.style.display=avail.length?'':'none';
+  chipsEl.innerHTML=avail.length?[[null,'All']].concat(avail).map(([l,lab])=>
+    `<button class="chip ${l===qsFlt?'on':''}" aria-pressed="${l===qsFlt}" onclick="qsPick(${l?`'${l}'`:'null'})">${lab}<span class="cnt">${l?cnt(l):rs.length}</span></button>`).join(''):'';
+  let html='';
+  if(!qsFlt){
+    html=rs.map(qsCard).join('')||'<div style="color:var(--muted);font-size:13px;padding:8px 0">No routines yet. Create one first.</div>';
+  } else {
+    const lab=QS_LBLS.find(x=>x[0]===qsFlt)[1], ids=quick[qsFlt];
+    if(ids.length){
+      const exs=ids.map(id=>byId(id));
+      html+=`<div class="rc" style="cursor:pointer;margin-bottom:8px;border-color:var(--accent)" onclick="startGroupWorkout('${qsFlt}',${esc(JSON.stringify(ids))})">
+      <div class="rn" style="font-size:19px">Quick ${lab} Workout</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">Your ${ids.length} most-logged ${lab.toLowerCase()} lifts</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px">${exs.slice(0,4).map(e=>`<span class="badge bm">${esc(e.name)}</span>`).join('')}${exs.length>4?`<span class="badge bm">+${exs.length-4}</span>`:''}</div>
+    </div>`;
+    }
+    const m=rs.filter(r=>tags.get(r)[qsFlt]).sort((a,b)=>tags.get(b)[qsFlt]-tags.get(a)[qsFlt]);
+    html+=m.map(qsCard).join('')||`<div style="color:var(--muted);font-size:13px;padding:8px 0">No ${lab.toLowerCase()} routines yet.</div>`;
+  }
+  document.getElementById('qsRoutines').innerHTML=html;
+  chipsEl.scrollLeft=0;
+}
+function openQS() {
+  qsFlt=null;
+  renderQS();
   om('qsModal');
 }
 
@@ -4655,6 +4719,7 @@ function setSuggestion(ex,si){
 function togSet(ei,si) {
   if (!aw) return;
   [ei,si]=wsAt(ei,si); if(ei<0||si<0) return;
+  { const ae=document.activeElement; if(ae&&ae.blur&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')) ae.blur(); }   // checking a set drops the keypad (and any shake-to-undo target)
   const ex=aw.exercises[ei], set=ex.sets[si];
   set.done=!set.done;
   haptic(set.done?'medium':'light');   // first thing, before the suggestion/PR work below
@@ -4785,14 +4850,33 @@ function bwMode(ex){ return ex&&ex.bwMode ? ex.bwMode : (ex&&ex.assist?'assist':
 function bwCapable(ex){ const t=(ex&&ex.tracking)||'weight_reps'; return t==='bodyweight_reps' || (t==='weight_reps' && (isBodyweightEx(ex)||(ex&&ex.assist))); }
 // Effective load for a set. Bodyweight + added → BW + plates; assisted →
 // BW − assist; plain bodyweight → your body weight; otherwise entered weight.
+// Push-ups move only part of your body (Mr. Roni, 2026-12-10): 50% of body weight, knee push-ups 35%, so a 180 lb
+// lifter's push-up max reads 90 lb, not 180. Only push-ups; pull-ups, dips etc. stay at full body weight.
+// Mirrored by WorkoutMath.PUSHUP_BW_FRACTION / bwFraction in ios WorkoutLog.swift.
+const PUSHUP_BW_FRACTION=0.5, KNEE_PUSHUP_BW_FRACTION=0.35;
+function bwFraction(ex){
+  const nm=((ex&&ex.name)||'')+' '+((ex&&(ex.exId||ex.id))||'');
+  if(!/push[\s_-]?ups?/i.test(nm)||/handstand|pike/i.test(nm)) return 1;
+  return /knee/i.test(nm)?KNEE_PUSHUP_BW_FRACTION:PUSHUP_BW_FRACTION;
+}
 function effWeight(ex,s){
   const w=Math.max(0,(s&&s.weight)||0), mode=bwMode(ex);   // a negative entry (typo, import) is no load, never extra load
+  const bw=gBW()*bwFraction(ex);
   if(bwCapable(ex)){
-    if(mode==='added')  return gBW()+w;
-    if(mode==='assist') return Math.max(0,gBW()-w);
-    return gBW();
+    if(mode==='added')  return bw+w;
+    if(mode==='assist') return Math.max(0,bw-w);
+    return bw;
   }
-  if(isBodyweightEx(ex)) return gBW();
+  if(isBodyweightEx(ex)) return bw;
+  return w;
+}
+// LISTED weight of a set (what rows, history, summaries, prefills, exports and shares show): the full body weight.
+// The push-up share (bwFraction) applies ONLY to effWeight, which feeds max / PR / volume / badge / strength math
+// (Mr. Roni, 2026-12-10). Mirrored by WorkoutMath.listedWeight in ios WorkoutLog.swift.
+function listedWeight(ex,s){
+  const w=Math.max(0,(s&&s.weight)||0), mode=bwMode(ex), bw=gBW();
+  if(bwCapable(ex)){ if(mode==='added') return bw+w; if(mode==='assist') return Math.max(0,bw-w); return bw; }
+  if(isBodyweightEx(ex)) return bw;
   return w;
 }
 function setBWMode(ei,m){ [ei]=wsAt(ei); if(!aw||!aw.exercises[ei]) return; aw.exercises[ei].bwMode=m; vReseed(aw.exercises[ei]); renderWS(); }
@@ -8351,9 +8435,11 @@ function openFriend(code){
   h+=`<button class="btn bg wf" style="margin:-8px 0 20px" onclick="openGymYears('${code}')">${uic('calendar','var(--accent)',16)} <span style="vertical-align:2px">Gym years ›</span></button>`;
   // Prefer the richer 30-day list (wd) — each row taps through to exercise detail.
   // Fall back to the old 6-item summary for friends still on a pre-wd build.
-  const wd=p.wd||[];
+  // Only the last FRIEND_WD_SHOWN workouts are viewable (Mr. Roni 9/23: no history browsing, just the
+  // past five). wd itself stays the full 30-day list because the monthly stats compare is computed from it.
+  const wd=(p.wd||[]).slice(0,FRIEND_WD_SHOWN);
   if(wd.length){
-    h+=`<div class="blk-t">Workouts · last 30 days</div>`+
+    h+=`<div class="blk-t">Last ${FRIEND_WD_SHOWN} workouts</div>`+
       wd.map((w,i)=>{
         const isRun=!(w.vol>0)&&w.dist>0;
         const metric=isRun?`${w.dist} mi`:`${fmtW(w.vol||0)} ${uL()}`;
@@ -8364,7 +8450,7 @@ function openFriend(code){
         <div style="font-family:var(--fh);font-weight:700;color:var(--text2)">${metric} ›</div></div>`;
       }).join('');
   } else {
-    const rec=p.recent||[];
+    const rec=(p.recent||[]).slice(0,FRIEND_WD_SHOWN);
     h+=`<div class="blk-t">Recent Workouts</div>`+
       (rec.length?rec.map(w=>{
         const isRun=!(w.totalVolume>0)&&w.dist>0;
@@ -8395,6 +8481,7 @@ function openAvatarLightbox(url){
 function openFriendDay(code,ds){
   const p=personByCode(code); if(!p) return;
   const i=(p.wd||[]).findIndex(w=>dayKey(w.date)===ds);
+  if(i>=FRIEND_WD_SHOWN){ toast(`Only the last ${FRIEND_WD_SHOWN} workouts can be viewed`,'err'); return; }
   if(i<0){
     // A friend syncing on pre-v1.5 code publishes no wd at all — say so instead
     // of the misleading 30-day message (their fix arrives via the auto-updater).
@@ -8416,9 +8503,10 @@ function sharedSetLabel(s){
 }
 // A friend's single workout in full: every exercise, every set. Swaps the friend
 // modal's content (Back button) rather than stacking. Weights render in VIEWER's unit.
+const FRIEND_WD_SHOWN=5;
 function openFriendWorkout(code,idx){
   const p=personByCode(code); if(!p) return;
-  const w=(p.wd||[])[idx]; if(!w){ toast('Workout detail not available','err'); return; }
+  const w=idx<FRIEND_WD_SHOWN?(p.wd||[])[idx]:null; if(!w){ toast('Workout detail not available','err'); return; }
   const isRun=!(w.vol>0)&&w.dist>0;
   let h=`<button class="btn bg sm" onclick="openFriend('${code}')">‹ Back</button>
     <div style="font-family:var(--fh);font-size:22px;font-weight:800;margin:14px 0 2px">${esc(w.name)}</div>
@@ -8428,7 +8516,7 @@ function openFriendWorkout(code,idx){
       <div class="sc"><div class="sv">${w.sets||0}</div><div class="sl">Sets</div></div>
       <div class="sc"><div class="sv">${(w.ex||[]).length}</div><div class="sl">Exercises</div></div>
     </div>
-    <button class="btn ba wf" style="margin-bottom:14px" onclick="copyFriendWorkout('${code}',${idx})">${uic('clipboard')} Copy to my workout</button>
+    <button class="btn ba wf" style="margin-bottom:14px" onclick="copyFriendWorkout('${code}',${idx})">${uic('clipboard')} Save to my routines</button>
     <div class="blk-t">Exercises &amp; sets</div>`;
   h+=(w.ex||[]).length ? (w.ex||[]).map(e=>{
     const sets=e.sets||[];
@@ -8452,38 +8540,49 @@ function resolveSharedEx(e){
   if(e.n){ const m=allEx().find(x=>(x.name||'').toLowerCase()===String(e.n).toLowerCase()); if(m) return m; }
   return null;
 }
-// Copy a friend's workout into a fresh session of your own: same exercises, with
-// their numbers seeded as greyed targets (pw/pr) — you adopt or beat them, exactly
-// like starting from a routine. Exercises you don't have in your library are skipped.
+// Copy a friend's workout into a new routine of your own: resolve each exercise against
+// your library, recreating (from name + tracking only — see friendWorkoutSummary) any
+// exercise you don't have, so nothing gets dropped. Routines only reference exercise ids
+// (see saveWorkoutAsRoutine), so no sets/weights come along — this is a routine, not a
+// live workout.
 function copyFriendWorkout(code,idx){
   const p=personByCode(code); if(!p) return;
   const w=(p.wd||[])[idx]; if(!w) return;
-  // Same guard as every other Start (awBusy): this one replaced the open workout without ending it, so
-  // the watch kept the old one live, and the new one was stamped against the old one's shadow
-  // (adversarial pass 3, 2026-10-13).
-  if(awBusy(()=>_copyFriendWorkoutNow(w))) return;
-  _copyFriendWorkoutNow(w);
-}
-function _copyFriendWorkoutNow(w){
-  const exs=[]; let skipped=0;
-  (w.ex||[]).forEach(e=>{
-    const lib=resolveSharedEx(e);
-    if(!lib){ skipped++; return; }
-    const sets=(e.sets||[]).map(s=>{
-      const pw = s.w!=null?s.w : (s.mi!=null?s.mi:0);
-      const pr = s.r!=null?s.r : (s.min!=null?s.min : (s.sec!=null?s.sec:0));
-      return {weight:0,reps:0,done:false,pw,pr};
+  if(!(w.ex||[]).length){ toast('This workout has no exercises to copy','err'); return; }
+  showConfirm('Name this routine:',{isPrompt:true,defaultValue:w.name||''}).then(nm=>{
+    if(nm==null) return;
+    const name=nm.trim()||'My Routine';
+    const ids=[], seen=new Set(), createdByName=new Map(); let created=0;
+    (w.ex||[]).forEach(e=>{
+      let lib=resolveSharedEx(e);
+      if(!lib){
+        const key=String(e.n||'').toLowerCase();
+        if(createdByName.has(key)) lib=createdByName.get(key);
+        else { lib=createCEFromShared(e); createdByName.set(key,lib); created++; }
+      }
+      if(seen.has(lib.id)) return;
+      seen.add(lib.id); ids.push(lib.id);
     });
-    exs.push({exId:lib.id, name:lib.name, muscle:lib.muscle||'', equip:lib.equip||'', assist:lib.assist||false,
-      tracking:lib.tracking||e.t||'weight_reps', imgUrl:imgUrl(lib)||null,
-      sets:sets.length?sets:[{weight:0,reps:0,done:false}]});
+    const rs=gR();
+    rs.push({id:'r'+Date.now(), name, desc:'Copied from '+(p.name||'a friend'), exercises:ids, updatedAt:Date.now()});
+    S.s('routines',rs);
+    cm('fpModal');
+    toast(created?`Saved as routine ✓ · ${created} exercise${created>1?'s':''} added to your library`:'Saved as routine ✓','ok');
   });
-  if(!exs.length){ toast('None of these exercises are in your library','err'); return; }
-  cm('fpModal');
-  awStart=Date.now();
-  aw={id:'w'+Date.now(), name:w.name||'Copied Workout', date:new Date().toISOString(), exercises:exs};
-  beginW();
-  toast(skipped?`Copied ✓ · ${skipped} exercise${skipped>1?'s':''} skipped (not in your library)`:'Workout copied ✓','ok');
+}
+// Recreate a friend's custom exercise you don't have, from the limited shared payload
+// (name + tracking type only — see friendWorkoutSummary). Everything else the exercise
+// editor normally captures (muscle, equip, notes, assist) isn't in the payload, so this
+// fills sensible defaults; losing the exercise from the routine entirely would be worse
+// than an under-specified one the viewer can refine afterward.
+function createCEFromShared(e){
+  const t=e.t||'weight_reps';
+  const c=gCEx();
+  const nu={id:'cex'+Date.now()+Math.random().toString(36).slice(2,7), name:e.n||'Exercise', muscle:'',
+    equip:'other', tracking:t, category:(t==='duration'||t==='distance')?'cardio':'strength',
+    notes:'', assist:false, durUnit:'sec', images:[], _c:true};
+  c.push(nu); S.s('cex',c);
+  return nu;
 }
 
 // Show WHICH badges a person has earned (yours computed live; friends' from sync).
@@ -8562,7 +8661,7 @@ function renderLB() {
 
   // Incoming requests: count on the + Friend button and a dot on the Friends tab.
   const ab=document.getElementById('afBtn'); if(ab) ab.innerHTML='+ Friend'+(pending.length?`<span class="frdot">${pending.length}</span>`:'');
-  const nbf=document.getElementById('nav-leaderboard'); if(nbf) nbf.classList.toggle('has-req',pending.length>0);
+  const nbf=document.getElementById('nav-leaderboard'); if(nbf){ nbf.dataset.req=pending.length>99?'99+':String(pending.length); nbf.classList.toggle('has-req',pending.length>0); }
   const sw=document.getElementById('sentWrap');
   const sent=(supaEnabled()?liveSent:[]);
   if(sent.length){sw.style.display='block';document.getElementById('sentList').innerHTML=sent.map(f=>`
@@ -9329,6 +9428,8 @@ async function refreshFriends() {
     ].map(cleanPerson).filter(Boolean);
     liveSent=sentOut.filter(cleanCode).map(c=>{ const f=mk(c); return {code:c,name:f.name,username:f.username,avatarUrl:f.avatarUrl}; }).map(cleanPerson).filter(Boolean);
     try{ localStorage.setItem('jk_friendsCache',JSON.stringify(liveFriends)); }catch(_){}
+    // App-icon badge = pending friend requests (installed PWA only; no-op where unsupported).
+    try{ const n=liveFriends.filter(f=>f.pending).length; if(navigator.setAppBadge){ if(n>0) navigator.setAppBadge(n); else navigator.clearAppBadge&&navigator.clearAppBadge(); } }catch(_){}
   } catch(e){ console.warn('refreshFriends',e); }
   renderLB();
 }

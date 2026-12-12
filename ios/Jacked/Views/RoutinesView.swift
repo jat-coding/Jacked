@@ -8,18 +8,17 @@ struct RoutinesView: View {
     @EnvironmentObject private var session: WorkoutSession
     @EnvironmentObject private var authStore: AuthStore
     @State private var editing: RoutineDraft?
+    @AppStorage("jk_hideTrusted") private var trustedHidden = false
 
     var body: some View {
+        let _ = Perf.hit("Routines")
         let raw = store.backup.raw
         let nRemovedPrograms = Curated.programs.filter { p in (raw["jk_hiddenCurated"]?.array ?? []).compactMap(\.string).contains(p.name) }.count
         let blocks = RoutineMath.sections(raw, catalog: catalog)
         ScrollView {
+            ScrollViewReader { proxy in
             VStack(spacing: 12) {
-                PageHeader(title: "Routines") {
-                    Button("+ New") { editing = RoutineDraft(id: nil, name: "", desc: "", sectionId: "", exercises: []) }
-                        .buttonStyle(HeaderPillStyle())
-                }
-                TrustedPrograms()
+                TrustedPrograms().id("trustedTop")
                 VStack(spacing: 12) {
                 HStack {
                     BlockTitle(text: "My Routines")
@@ -28,12 +27,9 @@ struct RoutinesView: View {
                         Button("Reorder") { showOrder = true }.buttonStyle(HeaderPillStyle())
                     }
                 }
+                .padding(.bottom, -12)   // the 12pt stack spacing must not add to the shared title gap
                 if blocks.isEmpty {
-                    VStack(spacing: 4) {
-                        Text("No routines").font(Theme.heading(22, .bold)).foregroundStyle(Theme.text2)
-                        Text("Create your first routine.").font(Theme.body(13)).foregroundStyle(Theme.muted)
-                    }
-                    .padding(.vertical, 30)
+                    EmptyState(title: "No routines", subtitle: "Create your first routine.")
                 }
                 let collapsed = Set((raw["jk_collapsedSections"]?.array ?? []).compactMap(\.string))
                 ForEach(blocks, id: \.id) { b in
@@ -45,11 +41,11 @@ struct RoutinesView: View {
                         HStack {
                             Text(b.name.uppercased()).font(Theme.heading(16, .bold)).tracking(0.6).foregroundStyle(Theme.text)
                             Spacer()
-                            JIcon("chevron", 13).foregroundStyle(Theme.muted)
+                            JIcon("chevron", 13).foregroundStyle(Theme.muted.opacity(0.7))
                                 .rotationEffect(.degrees(isCollapsed ? -90 : 0))
                         }
                         .padding(.bottom, 8)
-                        .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 1) }
+                        .overlay(alignment: .bottom) { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) }   // D068: thin hairline
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -80,7 +76,12 @@ struct RoutinesView: View {
                     .font(Theme.body(12)).foregroundStyle(Theme.muted).underline().padding(.vertical, 6)
                 }
             }
-            .padding(.horizontal, 16).padding(.bottom, 30)
+            .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 30)
+            }
+        }
+        .pinnedPageHeader("Routines") {
+            Button("+ New") { editing = RoutineDraft(id: nil, name: "", desc: "", sectionId: "", exercises: []) }
+                .buttonStyle(HeaderPillStyle())
         }
         .background(Theme.bg.ignoresSafeArea())
         .sheet(item: $editing) { RoutineEditorSheet(draft: $0) }
@@ -111,6 +112,11 @@ struct RoutinesView: View {
                     if parts.count == 2, let b = secs.first(where: { $0.name == parts[0] }) { rename(b.id, parts[1]) }
                 }
                 DevHooks.log("dev section \(spec) toast=\(toast ?? "-")")
+            }
+            if DevHooks.open == "order" { showOrder = true }
+            if DevHooks.open == "routineedit" {   // capture hook: open the first routine in the editor
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                if let r = (store.backup.raw["jk_routines"]?.array ?? []).compactMap(\.object).first { editing = RoutineDraft(r) }
             }
             if let spec = DevHooks.newRoutine {
                 await catalog.load()
@@ -281,7 +287,7 @@ struct RoutineRow: View {
         }
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { if !first { Rectangle().fill(Theme.border).frame(height: 1) } }
+        .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) }
         .confirmationDialog("Delete this routine?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 let id = r["id"]
@@ -302,7 +308,7 @@ struct FlowChips: View {
             ForEach(Array(items.enumerated()), id: \.offset) { _, t in
                 Text(t).font(Theme.body(11, .semibold)).foregroundStyle(Theme.text2)
                     .padding(.horizontal, 8).padding(.vertical, 4)
-                    .background(Theme.bg3, in: RoundedRectangle(cornerRadius: 6))
+                    .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusXS))
             }
         }
     }
@@ -497,56 +503,99 @@ struct RoutineEditorSheet: View {
     @State private var picking: Int? = nil   // -1 = add, else replace that index
     @State private var saving = false
     @State private var initial: RoutineDraft? = nil
+    @State private var newSectionAsk = false
+    @State private var newSectionName = ""
+
+    /// findOrCreateSection(): an existing section of that name (any case) is reused, else a new one is saved.
+    private func findOrCreateSection(_ raw: String) async {
+        let name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        let secs = (store.backup.raw["jk_routineSections"]?.array ?? []).compactMap(\.object)
+        if let hit = secs.first(where: { ($0["name"]?.string ?? "").lowercased() == name.lowercased() })?["id"]?.string { draft.sectionId = hit; return }
+        let id = "sec\(Int(Date().timeIntervalSince1970 * 1000))" + String(UUID().uuidString.prefix(5)).lowercased()
+        _ = await store.edit(auth: auth) { r in
+            var a = r["jk_routineSections"]?.array ?? []
+            a.append(.object(["id": .string(id), "name": .string(name), "order": .null]))
+            r["jk_routineSections"] = .array(a)
+        }
+        draft.sectionId = id
+    }
 
     var body: some View {
         let raw = store.backup.raw
         let secs = (raw["jk_routineSections"]?.array ?? []).compactMap(\.object)
         NavigationStack {
-            Form {
-                Section {
-                    TextField("Routine name", text: $draft.name)
-                    TextField("Description (optional)", text: $draft.desc)
-                    Picker("Section", selection: $draft.sectionId) {
-                        Text("Auto-suggest from exercises").tag("")
-                        ForEach(Array(secs.enumerated()), id: \.offset) { _, s in Text(s["name"]?.string ?? "").tag(s["id"]?.string ?? "") }
+            ScrollView {
+                VStack(spacing: 14) {
+                    // D038: labels above the fields, like the PWA's .fg blocks
+                    VStack(spacing: 5) {
+                        FieldLabel("Routine Name")
+                        TextField("e.g. Push Day", text: $draft.name).modifier(JackedFieldStyle(focused: false))
                     }
-                }
-                Section("Exercises") {
+                    VStack(spacing: 5) {
+                        FieldLabel("Description")
+                        TextField("e.g. Chest \u{00B7} Shoulders \u{00B7} Triceps", text: $draft.desc).modifier(JackedFieldStyle(focused: false))
+                    }
+                    VStack(spacing: 5) {
+                        FieldLabel("Section")
+                        Picker("Section", selection: $draft.sectionId) {
+                            Text("Auto-suggest from exercises").tag("")
+                            ForEach(Array(secs.enumerated()), id: \.offset) { _, s in Text(s["name"]?.string ?? "").tag(s["id"]?.string ?? "") }
+                            Text("+ New section\u{2026}").tag("__new__")
+                        }
+                        .pickerStyle(.menu).tint(Theme.text).labelsHidden()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 6).padding(.vertical, 4)
+                        .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
+                        .onChange(of: draft.sectionId) { old, new in
+                            if new == "__new__" { draft.sectionId = old; newSectionName = ""; newSectionAsk = true }
+                        }
+                    }
+                    BlockTitle(text: "Exercises").padding(.top, 6).padding(.bottom, -6)
                     if draft.exercises.isEmpty { Text("No exercises yet. Tap Add Exercises.").font(Theme.body(12)).foregroundStyle(Theme.muted) }
                     ForEach(Array(draft.exercises.enumerated()), id: \.offset) { i, id in
                         let ex = catalog.byId(id, raw: raw)
-                        HStack(spacing: 8) {
-                            LogThumb(url: ex.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: ex.muscle)
-                            Text(ex.name).font(Theme.body(13, .semibold)).lineLimit(2)
-                            Spacer()
-                            Menu {
-                                Button("Move up") { move(i, -1) }.disabled(i == 0)
-                                Button("Move down") { move(i, 1) }.disabled(i == draft.exercises.count - 1)
+                        VStack(spacing: 10) {
+                            HStack(spacing: 10) {
+                                LogThumb(url: ex.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: ex.muscle)
+                                Text(ex.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text).lineLimit(2)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            HStack(spacing: 6) {
+                                Button("Up") { move(i, -1) }.disabled(i == 0)
+                                Button("Down") { move(i, 1) }.disabled(i == draft.exercises.count - 1)
                                 Button("Replace") { picking = i }
-                                Button("Delete", role: .destructive) { draft.exercises.remove(at: i) }
-                            } label: { SFIcon("ellipsis.circle").foregroundStyle(Theme.text2) }
+                                Button("Delete") { draft.exercises.remove(at: i) }.buttonStyle(OutlinedButtonStyle(text: Theme.red, border: Theme.red.opacity(0.6), pressedFill: Theme.red.opacity(0.1), fontSize: 12, vertical: 7))
+                            }
+                            .buttonStyle(OutlinedButtonStyle(fontSize: 12, vertical: 7))
                         }
+                        .padding(12).card(fill: Theme.bg3, radius: Theme.radius)
                     }
-                    Button { picking = -1 } label: { Label("Add Exercises", systemImage: "plus") }
+                    Button { picking = -1 } label: { Text("+ Add Exercises") }.buttonStyle(OutlinedButtonStyle(text: Theme.accent, border: Theme.accent.opacity(0.5)))
+                }
+                .padding(.horizontal, 18).padding(.bottom, 30)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .sheetScreen(draft.id == nil ? "New Routine" : "Edit Routine") {
+                SheetButton(title: "Cancel") { dismiss() }
+                SheetButton(title: "Save", primary: true, disabled: draft.name.trimmingCharacters(in: .whitespaces).isEmpty || saving) {
+                    Task { saving = true; _ = await RoutineMath.save(draft, store: store, auth: auth, catalog: catalog); dismiss() }
                 }
             }
-            .scrollContentBackground(.hidden).background(Theme.bg2)
-            .navigationTitle(draft.id == nil ? "New Routine" : "Edit Routine").navigationBarTitleDisplayMode(.inline)
             .onAppear { if initial == nil { initial = draft } }
-            .popup(dirty: initial != nil && initial != draft && !saving)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { Task { saving = true; _ = await RoutineMath.save(draft, store: store, auth: auth, catalog: catalog); dismiss() } }
-                        .disabled(draft.name.trimmingCharacters(in: .whitespaces).isEmpty || saving)
-                }
+            .alert("New section name:", isPresented: $newSectionAsk) {
+                TextField("Name", text: $newSectionName)
+                Button("Cancel", role: .cancel) {}
+                Button("Add") { Task { await findOrCreateSection(newSectionName) } }
             }
+            .popup(dirty: initial != nil && initial != draft && !saving)
             .sheet(item: Binding(get: { picking.map { PickSlot(i: $0) } }, set: { picking = $0?.i })) { slot in
                 ExercisePickerSheet { id in
                     if slot.i < 0 { draft.exercises.append(id) } else if draft.exercises.indices.contains(slot.i) { draft.exercises[slot.i] = id }
                 }.popup()
             }
-        }
+        }.blackNavBar()
         .task { await catalog.load() }
     }
 
@@ -578,58 +627,142 @@ struct ExercisePickerSheet: View {
                         }
                     }
                 }
-                .listRowBackground(Theme.bg2)
+                .sheetRowCard()
             }
-            .scrollContentBackground(.hidden).background(Theme.bg)
-            .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search exercises")
-            .toolbarBackground(Theme.bg, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
-            .navigationTitle("Add Exercise").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
-        }
+            .sheetList()
+            .safeAreaInset(edge: .top, spacing: 0) { SearchBox(text: $q, prompt: "Search exercises").padding(.horizontal, 18).padding(.bottom, 8) }
+            .sheetScreen("Add Exercise") { SheetButton(title: "Close") { dismiss() } }
+        }.blackNavBar()
     }
 }
 
-/// #qsModal: empty workout or one of your routines.
+/// openQS muscle chips (Mr. Roni flag 12/7: "prompt for what category / muscle group I want to train"; Demo A 12/8).
+/// index.html QS_LBLS / primLbl / routineLabels / qsQuickIds. Both go by each lift's MAIN muscle only, so a squat
+/// is Legs, not Core or Glutes.
+@MainActor
+enum QSMath {
+    static let lbls: [(String, String)] = [("chest", "Chest"), ("back", "Back"), ("shoulders", "Shoulders"), ("arms", "Arms"),
+                                           ("legs", "Legs"), ("glutes", "Glutes"), ("core", "Core")]
+    /// primLbl: a lift's main muscle as a Suggested-today label (biceps / triceps = arms), nil outside the 8 groups.
+    static func primLbl(_ id: String, catalog: ExerciseCatalog, raw: [String: JSONValue]) -> String? {
+        let g = LibraryMath.muscleGroup(catalog.byId(id, raw: raw).muscle)
+        return MetricsMath.MGROUPS.contains(g) ? (MetricsMath.SUGNAME[g] ?? g) : nil
+    }
+    /// routineLabels: label -> share of the routine's lifts. A label counts at 2+ lifts or a third of them.
+    static func routineLabels(_ r: [String: JSONValue], catalog: ExerciseCatalog, raw: [String: JSONValue]) -> [String: Double] {
+        let ids = (r["exercises"]?.array ?? []).compactMap(\.string)
+        guard !ids.isEmpty else { return [:] }
+        var n: [String: Int] = [:]
+        for id in ids { if let l = primLbl(id, catalog: catalog, raw: raw) { n[l, default: 0] += 1 } }
+        var out: [String: Double] = [:]
+        for (l, c) in n where c >= 2 || Double(c) / Double(ids.count) >= 1.0 / 3.0 { out[l] = Double(c) / Double(ids.count) }
+        return out
+    }
+    /// qsQuickIds: his 5 most-logged lifts with this main label, most first (ties keep history order).
+    static func quickIds(_ l: String, catalog: ExerciseCatalog, raw: [String: JSONValue]) -> [String] {
+        var n: [String: Int] = [:], order: [String] = []
+        for o in (raw["jk_hist"]?.array ?? []).compactMap(\.object) {
+            for ex in (o["exercises"]?.array ?? []).compactMap({ $0.object.map(HEx.init) })
+            where !ex.exId.isEmpty && !ex.log.sets.isEmpty && primLbl(ex.exId, catalog: catalog, raw: raw) == l {
+                if n[ex.exId] == nil { order.append(ex.exId) }
+                n[ex.exId, default: 0] += 1
+            }
+        }
+        return Array(order.enumerated().sorted { n[$0.element]! != n[$1.element]! ? n[$0.element]! > n[$1.element]! : $0.offset < $1.offset }
+            .map(\.element).prefix(5))
+    }
+}
+
+/// #qsModal: empty workout or one of your routines, with muscle-group chips that filter the list (renderQS).
 struct StartWorkoutSheet: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var store: BackupStore
     @EnvironmentObject private var session: WorkoutSession
     @EnvironmentObject private var catalog: ExerciseCatalog
+    /// qsFlt: nil = All. Resets on every open (the sheet is rebuilt each time).
+    @State private var flt: String?
 
     var body: some View {
+        let raw = store.backup.raw
         // openQS: newest-created routine first.
-        let rs = Array((store.backup.raw["jk_routines"]?.array ?? []).compactMap(\.object).reversed())
+        let rs = Array((raw["jk_routines"]?.array ?? []).compactMap(\.object).reversed())
+        let tags = rs.map { QSMath.routineLabels($0, catalog: catalog, raw: raw) }
+        let quick = Dictionary(uniqueKeysWithValues: QSMath.lbls.map { ($0.0, QSMath.quickIds($0.0, catalog: catalog, raw: raw)) })
+        // Only groups he can start something for: a routine that trains it, or lifts he has logged for it.
+        let avail = QSMath.lbls.filter { l in tags.contains { $0[l.0] != nil } || !(quick[l.0] ?? []).isEmpty }
+        let f = avail.contains { $0.0 == flt } ? flt : nil
         ScrollView {
             VStack(spacing: 12) {
                 Text("START WORKOUT").font(Theme.heading(24, .extraBold)).foregroundStyle(Theme.text).padding(.top, 22)
                 Button { dismiss(); session.startEmpty() } label: { Label("Empty Workout", systemImage: "plus").font(Theme.body(15, .semibold)) }
                     .buttonStyle(AccentButtonStyle())
-                if !rs.isEmpty { BlockTitle(text: "From a routine").padding(.top, 8) }
-                ForEach(Array(rs.enumerated()), id: \.offset) { _, r in
-                    Button {
-                        dismiss(); session.start(routine: r, catalog: catalog, raw: store.backup.raw)
-                    } label: {
-                        let names = (r["exercises"]?.array ?? []).compactMap(\.string).map { catalog.byId($0, raw: store.backup.raw).name }
-                        let desc = r["desc"]?.string ?? ""
-                        HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(r["name"]?.string ?? "Routine").font(Theme.body(17, .semibold)).foregroundStyle(Theme.text)
-                                if !desc.isEmpty { Text(desc).font(Theme.body(11)).foregroundStyle(Theme.muted).multilineTextAlignment(.leading) }
-                                // The first 4 exercises as tags, then "+N".
-                                if !names.isEmpty {
-                                    FlowTags(tags: Array(names.prefix(4)) + (names.count > 4 ? ["+\(names.count - 4)"] : [])).padding(.top, 6)
-                                }
-                            }
-                            Spacer()
-                            SFIcon("play.fill").foregroundStyle(Theme.accent)
+                if !rs.isEmpty || !avail.isEmpty { BlockTitle(text: "From a routine").padding(.top, 8) }
+                if !avail.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            chip(nil, "All", rs.count, on: f == nil)
+                            ForEach(avail, id: \.0) { l in chip(l.0, l.1, tags.filter { $0[l.0] != nil }.count, on: f == l.0) }
                         }
-                        .padding(14).card(fill: Theme.bg3)
                     }
+                }
+                if let f, let lab = QSMath.lbls.first(where: { $0.0 == f })?.1 {
+                    let ids = quick[f] ?? []
+                    if !ids.isEmpty {
+                        Button {
+                            dismiss(); session.start(name: lab, ids: ids, catalog: catalog, raw: raw)
+                        } label: {
+                            card("Quick \(lab) Workout", "Your \(ids.count) most-logged \(lab.lowercased()) lifts", ids: ids, raw: raw, accent: true)
+                        }
+                    }
+                    let m = rs.indices.filter { tags[$0][f] != nil }
+                        .sorted { tags[$0][f]! != tags[$1][f]! ? tags[$0][f]! > tags[$1][f]! : $0 < $1 }
+                    if m.isEmpty {
+                        Text("No \(lab.lowercased()) routines yet.").font(Theme.body(13)).foregroundStyle(Theme.muted)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+                    }
+                    ForEach(m, id: \.self) { i in routineButton(rs[i], raw: raw) }
+                } else {
+                    ForEach(Array(rs.enumerated()), id: \.offset) { _, r in routineButton(r, raw: raw) }
                 }
             }
             .padding(.horizontal, 16)
         }
         .background(Theme.bg2.ignoresSafeArea())
+    }
+
+    /// qsPick: tapping the active chip goes back to All.
+    private func chip(_ l: String?, _ lab: String, _ n: Int, on: Bool) -> some View {
+        Button { withAnimation(.easeOut(duration: 0.2)) { flt = (flt == l || l == nil) ? nil : l } } label: {
+            HStack(spacing: 4) { Text(lab); Text("\(n)").opacity(0.6) }
+        }
+        .buttonStyle(ChipButtonStyle(on: on))
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func routineButton(_ r: [String: JSONValue], raw: [String: JSONValue]) -> some View {
+        Button {
+            dismiss(); session.start(routine: r, catalog: catalog, raw: raw)
+        } label: {
+            card(r["name"]?.string ?? "Routine", r["desc"]?.string ?? "", ids: (r["exercises"]?.array ?? []).compactMap(\.string), raw: raw, accent: false)
+        }
+    }
+
+    private func card(_ title: String, _ desc: String, ids: [String], raw: [String: JSONValue], accent: Bool) -> some View {
+        let names = ids.map { catalog.byId($0, raw: raw).name }
+        return HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(Theme.body(17, .semibold)).foregroundStyle(Theme.text)
+                if !desc.isEmpty { Text(desc).font(Theme.body(11)).foregroundStyle(Theme.muted).multilineTextAlignment(.leading) }
+                // The first 4 exercises as tags, then "+N".
+                if !names.isEmpty {
+                    FlowTags(tags: Array(names.prefix(4)) + (names.count > 4 ? ["+\(names.count - 4)"] : [])).padding(.top, 6)
+                }
+            }
+            Spacer()
+            SFIcon("play.fill").foregroundStyle(Theme.accent)
+        }
+        .padding(14).card(fill: Theme.bg3)
+        .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).stroke(accent ? Theme.accent : Color.clear, lineWidth: 1))
     }
 }
 
@@ -652,35 +785,34 @@ struct RoutineOrderSheet: View {
                         Text(b.name.uppercased()).font(Theme.body(13, .bold)).tracking(0.4).foregroundStyle(Theme.text)
                     }
                     .onMove { f, t in Task { await RoutineMath.moveSection(from: f, to: t, store: store, auth: auth) } }
+                    .sheetRowCard()
                 } header: {
                     Text("Drag a section's grip to reorder sections. Drag a routine's grip to reorder it within its section.")
                         .font(Theme.body(12)).foregroundStyle(Theme.muted).textCase(nil)
                 }
                 ForEach(blocks, id: \.id) { b in
-                    Section(b.name.uppercased()) {
+                    Section {
                         if b.routines.isEmpty { Text("No routines yet").font(Theme.body(13)).foregroundStyle(Theme.muted) }
                         ForEach(Array(b.routines.enumerated()), id: \.offset) { _, r in
                             Text(r["name"]?.string ?? "").font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
                         }
                         .onMove { f, t in Task { await RoutineMath.moveRoutine(in: b, from: f, to: t, store: store, auth: auth) } }
-                    }
+                        .sheetRowCard()
+                    } header: { SheetSectionTitle(text: b.name) }
                 }
             }
             .environment(\.editMode, .constant(.active))
-            .scrollContentBackground(.hidden)
-            .background(Theme.bg2)
-            .navigationTitle("Reorder Sections & Routines")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("+ Section") { newName = ""; adding = true } }
-                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.bold() }
+            .sheetList()
+            .sheetScreen("Reorder") {
+                SheetButton(title: "+ Section") { newName = ""; adding = true }
+                SheetButton(title: "Done", primary: true) { dismiss() }
             }
             .alert("New section name:", isPresented: $adding) {
                 TextField("Section name", text: $newName)
                 Button("Add") { let n = newName; Task { await RoutineMath.addSection(n, store: store, auth: auth) } }
                 Button("Cancel", role: .cancel) {}
             }
-        }
+        }.blackNavBar()
         .tint(Theme.accent)
         .preferredColorScheme(.dark)
     }
