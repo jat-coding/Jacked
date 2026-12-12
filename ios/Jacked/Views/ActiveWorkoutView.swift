@@ -304,8 +304,10 @@ struct ExerciseCard: View, Equatable {
                 }
                 Spacer()
                 Menu {
-                    if hasNext && !linkedBelow { Button { session.linkSuperset(ei) } label: { Label("Superset with exercise below", systemImage: "link") } }
-                    if hasPrev && !linkedAbove { Button { session.linkSuperset(ei - 1) } label: { Label("Superset with exercise above", systemImage: "link") } }
+                    // One Superset button (Mr. Roni 12/11): joins the exercise below, or the one above on the last card.
+                    if (hasNext && !linkedBelow) || (hasPrev && !linkedAbove) {
+                        Button { session.linkSuperset(hasNext && !linkedBelow ? ei : ei - 1) } label: { Label("Superset", systemImage: "link") }
+                    }
                     if linkedAbove { Button { session.unlinkSuperset(ei - 1) } label: { Label("Unlink from exercise above", systemImage: "link.badge.plus") } }
                     if linkedBelow { Button { session.unlinkSuperset(ei) } label: { Label("Unlink from exercise below", systemImage: "link.badge.plus") } }
                     Button { showReorder = true } label: { Label("Reorder exercises", image: "ic-sort") }
