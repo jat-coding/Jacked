@@ -8,4 +8,4 @@ mac="${MAC_SSH:-/home/roni/agent/scripts/broker/mac-ssh}"; host=sire@jacostas-ma
 ssh_="ssh -i $HOME/.ssh/id_ed25519_mac -o BatchMode=yes -o ConnectTimeout=10 -o IdentitiesOnly=yes"
 "$mac" "rm -rf /tmp/agent-jacked-laops && mkdir -p /tmp/agent-jacked-laops"
 tar -C / -czf - "${files[@]#/}" --transform 's,.*/,,' | $ssh_ "$host" -- "tar -C /tmp/agent-jacked-laops -xzf -"
-"$mac" "export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer; cd /tmp/agent-jacked-laops && xcrun swiftc -parse-as-library -O -o laops *.swift 2>&1 | grep -v warning: | head -40; ./laops; rc=\$?; cd /; rm -rf /tmp/agent-jacked-laops; exit \$rc"
+"$mac" "if [ -d /Applications/Xcode.app ]; then export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer; else unset DEVELOPER_DIR; fi; cd /tmp/agent-jacked-laops && swiftc -parse-as-library -O -o laops *.swift 2>&1 | grep -v warning: | head -40; ./laops; rc=\$?; cd /; rm -rf /tmp/agent-jacked-laops; exit \$rc"

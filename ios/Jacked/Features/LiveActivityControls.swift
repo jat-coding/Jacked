@@ -51,7 +51,7 @@ enum LiveActivityControls {
         }
         if let live = session, let st = store {
             // Live app: same property the screen edits, so its didSet saves, mirrors to the watch and refreshes the card.
-            guard var a = live.active else { return }
+            guard let a = live.active else { return }
             if action == "finish" {
                 // Same save path as Finish in the workout screen; active becomes nil, which brings the card down.
                 guard LiveActivityOps.readyToFinish(a), let au = auth else { return }
@@ -59,8 +59,12 @@ enum LiveActivityControls {
                 if live.active == nil { await RestLiveActivity.syncNow(nil, raw: st.backup.raw) }
                 return
             }
-            if LiveActivityOps.apply(action, to: &a, raw: st.backup.raw) { live.active = a }
-            await RestLiveActivity.syncNow(live.active, raw: st.backup.raw)
+            // Card first: the number on the Lock Screen changes before the session's save / watch / share work
+            // runs. The session's own refresh after that finds the card already showing this state and skips it.
+            let raw = st.backup.raw
+            _ = await LiveActivityOps.applyCardFirst(action, to: a, raw: raw,
+                card: { await RestLiveActivity.syncNow($0, raw: raw) },
+                commit: { live.active = $0 })
             return
         }
         // Background launch, no screen yet: work on the saved file. Finish needs the signed-in app (the intent opens
@@ -68,11 +72,13 @@ enum LiveActivityControls {
         if action == "finish" { return }
         guard let ctx = loadCtx() else { return }
         let url = WorkoutSession.fileURL(ctx.code)
-        guard let d = try? Data(contentsOf: url), var a = try? JSONDecoder().decode(ActiveWorkout.self, from: d) else { return }
-        if LiveActivityOps.apply(action, to: &a, raw: ctx.raw), let out = try? JSONEncoder().encode(a) {
-            try? out.write(to: url, options: .atomic)
-            UserDefaults.standard.set(Double(WorkoutSession.nowMs), forKey: WorkoutSession.touchKey(ctx.code))
-        }
-        await RestLiveActivity.syncNow(a, raw: ctx.raw)
+        guard let d = try? Data(contentsOf: url), let a = try? JSONDecoder().decode(ActiveWorkout.self, from: d) else { return }
+        _ = await LiveActivityOps.applyCardFirst(action, to: a, raw: ctx.raw,
+            card: { await RestLiveActivity.syncNow($0, raw: ctx.raw) },
+            commit: { next in
+                guard let out = try? JSONEncoder().encode(next) else { return }
+                try? out.write(to: url, options: .atomic)
+                UserDefaults.standard.set(Double(WorkoutSession.nowMs), forKey: WorkoutSession.touchKey(ctx.code))
+            })
     }
 }

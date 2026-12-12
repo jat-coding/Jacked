@@ -88,4 +88,18 @@ enum LiveActivityOps {
         }
         return false
     }
+
+    /// The order a button press runs in: change the workout in memory, show it on the card FIRST, and only then
+    /// commit it (the session's save, watch handoff, live-share stamp, rest alert). Returns false when the press
+    /// did nothing. `card` and `commit` are closures so the order can be checked without ActivityKit.
+    @MainActor
+    static func applyCardFirst(_ action: String, to a: ActiveWorkout, raw: [String: JSONValue],
+                               card: (ActiveWorkout) async -> Void,
+                               commit: (ActiveWorkout) async -> Void) async -> Bool {
+        var next = a
+        guard apply(action, to: &next, raw: raw) else { return false }
+        await card(next)
+        await commit(next)
+        return true
+    }
 }
