@@ -703,8 +703,8 @@ struct RestBar: View {
                     Text(left >= 60 ? "\(left / 60):\(String(format: "%02d", left % 60))" : "\(left)")
                         .font(Theme.heading(28, .black)).monospacedDigit().foregroundStyle(Theme.accent)
                     Spacer()
-                    Button("−15") { session.adjustRest(-15) }
-                    Button("+15") { session.adjustRest(15) }
+                    Button("−15") { Haptics.light(); session.adjustRest(-15) }
+                    Button("+15") { Haptics.light(); session.adjustRest(15) }
                     Button("Skip") { session.skipRest() }.foregroundStyle(Theme.text2)
                 }
                 .font(Theme.body(14, .semibold))
@@ -964,7 +964,7 @@ struct PlateCalcSheet: View {
                     .font(Theme.body(13)).foregroundStyle(Theme.text2)
             }
             HStack(spacing: 10) {
-                Button { if !perSide.isEmpty { perSide.removeLast() } } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
+                Button { if !perSide.isEmpty { Haptics.light(); perSide.removeLast() } } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
                     .buttonStyle(GhostButtonStyle()).disabled(perSide.isEmpty)
                 Button { perSide = [] } label: { Text("Clear") }
                     .buttonStyle(GhostButtonStyle()).disabled(perSide.isEmpty)
