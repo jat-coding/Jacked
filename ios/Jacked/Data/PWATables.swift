@@ -30,6 +30,9 @@ enum PWATables {
         CatalogExercise(id: "bi_assisted_pullup_machine", name: "Assisted Pull-Up (machine)", muscle: "lats", equip: "machine", tracking: "weight_reps", assist: true, image: nil, custom: false, mechanic: "compound", secondary: ["biceps", "middle back"]),
         CatalogExercise(id: "bi_assisted_dip_machine", name: "Assisted Dip (machine)", muscle: "triceps", equip: "machine", tracking: "weight_reps", assist: true, image: nil, custom: false, mechanic: "compound", secondary: ["chest", "shoulders"]),
         CatalogExercise(id: "bi_run_outdoor", name: "Running (outdoor)", muscle: "cardio", equip: "body only", tracking: "distance", assist: false, image: nil, custom: false, mechanic: "compound"),
-        CatalogExercise(id: "Running_Treadmill", name: "Running (treadmill)", muscle: "cardio", equip: "machine", tracking: "distance", assist: false, image: "Running_Treadmill/0.jpg", custom: false, mechanic: "compound")
+        CatalogExercise(id: "Running_Treadmill", name: "Running (treadmill)", muscle: "cardio", equip: "machine", tracking: "distance", assist: false, image: "Running_Treadmill/0.jpg", custom: false, mechanic: "compound"),
+        // Bikes count toward Cardio-Maxing at 3 bike miles = 1 run mile (Mr. Roni, 2026-12-11). Same ids/photos as the PWA.
+        CatalogExercise(id: "Bicycling", name: "Cycling (outdoor)", muscle: "cardio", equip: "other", tracking: "distance", assist: false, image: "Bicycling/0.jpg", custom: false, mechanic: "compound"),
+        CatalogExercise(id: "Bicycling_Stationary", name: "Cycling (stationary bike)", muscle: "cardio", equip: "machine", tracking: "distance", assist: false, image: "Bicycling_Stationary/0.jpg", custom: false, mechanic: "compound")
     ]
 }
