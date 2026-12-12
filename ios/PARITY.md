@@ -508,3 +508,7 @@ Mr. Roni's photos: PWA pill about 212 of 1179 px wide and nearly the full bar he
 ## Parity audit 2026-12-03 (PWA main b036a46 vs ios-testflight)
 
 Set buttons now read "+ Add Set" and "− Set", one 44pt row, − Set always laid out and dimmed at one set (PWA .setbtns, commit 1ffefc7 on main). Tab bar fill is Theme.navFill #060609 (PWA nav rgba(8,8,12,.78), a5fe9ac), the old #111016 matched the earlier .62 fill. Not compiled (no Swift on Linux); build on the Mac before TestFlight.
+
+## Duplicate routine 2026-12-12
+
+Routine 3-dot menu now has Duplicate between Edit and Delete (PWA rMenuDup/dupR/dupRoutine in index.html, iOS RoutineRow onDuplicate + RoutineDraft.duplicate(of:)). It opens the routine editor titled "Duplicate Routine" on a deep copy with the name prefilled "<name> copy" (editable), same description, section and exercises. Nothing is stored until Save, which files it under a new id with a fresh updatedAt. The original is never touched. Test: tests/duplicate-routine.mjs (PWA function). Swift not compiled (no Swift on Linux); build on the Mac before TestFlight.

@@ -916,12 +916,13 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
   </div>
 </div>
 
-<!-- Routine card 3-dot menu: Edit / Delete -->
+<!-- Routine card 3-dot menu: Edit / Duplicate / Delete -->
 <div class="mo" id="rMenuModal">
   <div class="md">
     <div class="drag-handle"></div>
     <div class="mh" style="margin-bottom:10px"><div class="mt" id="rMenuName" style="font-size:20px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div><button class="cb" onclick="cm('rMenuModal')" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <button class="rmenu-row" id="rMenuEdit" onclick="rMenuPick('edit')"><span id="rMenuEditIc"></span>Edit routine</button>
+    <button class="rmenu-row" id="rMenuDup" onclick="rMenuPick('dup')"><span id="rMenuDupIc"></span>Duplicate routine</button>
     <button class="rmenu-row del" id="rMenuDel" onclick="rMenuPick('del')"><span id="rMenuDelIc"></span>Delete routine</button>
   </div>
 </div>
@@ -3364,7 +3365,7 @@ function handleRSectionChange(){
   });
 }
 function openCR() {
-  eRid=null; rExs=[];
+  eRid=null; _dupSrc=null; rExs=[];
   document.getElementById('crTitle').textContent='New Routine';
   document.getElementById('rName').value='';
   document.getElementById('rDesc').value='';
@@ -3373,7 +3374,7 @@ function openCR() {
 }
 function editR(id) {
   const r=gR().find(r=>r.id===id); if(!r) return;
-  eRid=id; rExs=[...(r.exercises||[])];
+  eRid=id; _dupSrc=null; rExs=[...(r.exercises||[])];
   document.getElementById('crTitle').textContent='Edit Routine';
   document.getElementById('rName').value=r.name;
   document.getElementById('rDesc').value=r.desc||'';
@@ -3390,6 +3391,7 @@ function openRMenu(id) {
   document.getElementById('rMenuName').textContent=r.name;
   document.getElementById('rMenuEditIc').innerHTML=uic('pencil');
   document.getElementById('rMenuDelIc').innerHTML=uic('trash');
+  document.getElementById('rMenuDupIc').innerHTML=uic('clipboard');
   om('rMenuModal');
 }
 // Same sheet pattern for popups (Mr. Roni, 2026-10-16, round 2): rows [{id,label,icon,del,fn}]; picking one closes the
@@ -3410,7 +3412,27 @@ function setMoreBtn(id,open){
 }
 function rMenuPick(act) {
   const id=_rMenuId; cm('rMenuModal'); if(!id) return;
-  act==='edit'?editR(id):delR(id);
+  act==='edit'?editR(id):act==='dup'?dupR(id):delR(id);
+}
+// Duplicate (Mr. Roni, 2026-12-12: copy Chest day to make an Upper routine). Opens the editor on a deep copy named
+// "<name> copy" so the name can be changed right then; nothing is stored until Save, which files it under a new id.
+// The original is never touched. dupRoutine() is the pure copy (tests/duplicate-routine.mjs).
+let _dupSrc=null;
+function dupRoutine(r,name,newId) {
+  const c=JSON.parse(JSON.stringify(r));
+  c.id=newId; c.name=name; c.updatedAt=Date.now();
+  return c;
+}
+function dupR(id) {
+  const r=gR().find(r=>r.id===id); if(!r) return;
+  eRid=null; _dupSrc=dupRoutine(r,r.name+' copy','');
+  rExs=[..._dupSrc.exercises||[]];
+  document.getElementById('crTitle').textContent='Duplicate Routine';
+  document.getElementById('rName').value=_dupSrc.name;
+  document.getElementById('rDesc').value=_dupSrc.desc||'';
+  renderRSectionOptions(_dupSrc.sectionId||null);
+  renderREP(); om('crModal');
+  const n=document.getElementById('rName'); n.focus(); n.select();
 }
 function delR(id) {
   showConfirm('Delete this routine?').then(ok=>{ if(!ok) return;
@@ -3448,7 +3470,8 @@ function saveR() {
   const obj={name:n,desc:document.getElementById('rDesc').value.trim(),exercises:[...rExs],updatedAt:Date.now()};
   obj.sectionId=picked||suggestSectionId(obj);
   if (eRid) { const idx=rs.findIndex(r=>r.id===eRid); rs[idx]={...rs[idx],...obj}; }
-  else rs.push({id:'r'+Date.now(),...obj});
+  else rs.push(dupRoutine({..._dupSrc,...obj},n,'r'+Date.now()));
+  _dupSrc=null;
   S.s('routines',rs); cm('crModal'); renderRoutines(); toast('Routine saved ✓','ok');
 }
 

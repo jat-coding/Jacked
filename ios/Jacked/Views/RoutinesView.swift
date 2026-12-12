@@ -60,7 +60,7 @@ struct RoutinesView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     ForEach(Array(b.routines.enumerated()), id: \.offset) { i, r in
-                        RoutineRow(r: r, first: i == 0) { editing = RoutineDraft(r) }
+                        RoutineRow(r: r, first: i == 0, onEdit: { editing = RoutineDraft(r) }, onDuplicate: { editing = RoutineDraft.duplicate(of: r) })
                     }
                     }
                     }
@@ -261,6 +261,7 @@ struct RoutineRow: View {
     /// First routine under a section header: the header's own rule already separates it, so no top line.
     var first = false
     var onEdit: () -> Void = {}
+    var onDuplicate: () -> Void = {}
     @State private var confirmDelete = false
 
     var body: some View {
@@ -275,6 +276,7 @@ struct RoutineRow: View {
                 Spacer()
                 Menu {
                     Button { onEdit() } label: { Label("Edit", image: "ic-pencil") }
+                    Button { onDuplicate() } label: { Label("Duplicate", image: "ic-clipboard") }
                     Button(role: .destructive) { confirmDelete = true } label: { Label("Delete", image: "ic-trash") }
                 } label: { SFIcon("ellipsis").foregroundStyle(Theme.text2).frame(width: 32, height: 32) }
                 .accessibilityLabel("Routine options")
@@ -345,9 +347,19 @@ struct RoutineDraft: Identifiable, Equatable {
     /// "" = auto-suggest from the exercises (suggestSectionId).
     var sectionId: String
     var exercises: [String]
+    var isDuplicate = false
     var identifiable: UUID { uid }
 }
 extension RoutineDraft {
+    /// Duplicate (Mr. Roni, 2026-12-12): same fields as the PWA dupR(). A deep copy with id nil, so Save files it under a
+    /// new id; the name is prefilled "<name> copy" and editable in the sheet. The original is never touched.
+    static func duplicate(of r: [String: JSONValue]) -> RoutineDraft {
+        var d = RoutineDraft(r)
+        d.id = nil
+        d.name = (r["name"]?.string ?? "Routine") + " copy"
+        d.isDuplicate = true
+        return d
+    }
     init(_ r: [String: JSONValue]) {
         self.init(id: r["id"]?.string, name: r["name"]?.string ?? "", desc: r["desc"]?.string ?? "",
                   sectionId: r["sectionId"]?.string ?? "", exercises: (r["exercises"]?.array ?? []).compactMap(\.string))
@@ -577,7 +589,7 @@ struct RoutineEditorSheet: View {
                 .padding(.horizontal, 18).padding(.bottom, 30)
             }
             .scrollDismissesKeyboard(.interactively)
-            .sheetScreen(draft.id == nil ? "New Routine" : "Edit Routine") {
+            .sheetScreen(draft.isDuplicate ? "Duplicate Routine" : draft.id == nil ? "New Routine" : "Edit Routine") {
                 SheetButton(title: "Cancel") { dismiss() }
                 SheetButton(title: "Save", primary: true, disabled: draft.name.trimmingCharacters(in: .whitespaces).isEmpty || saving) {
                     Task { saving = true; _ = await RoutineMath.save(draft, store: store, auth: auth, catalog: catalog); dismiss() }
