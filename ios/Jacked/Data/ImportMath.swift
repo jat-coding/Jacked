@@ -357,11 +357,11 @@ enum ImportMath {
             // The file's own end time, when it has one (the PWA's `tm.endedAt`).
             var endMs: Double?
             if !g.end.isEmpty, let de = parseImportDate(g.end, dayFirst: dayFirst), de > d { endMs = (de.timeIntervalSince1970 * 1000).rounded() }
-            built.append(["id": .string("w\(ms)_\(built.count)"), "name": .string(g.title), "date": .string(iso),
-                          "exercises": .array(exercises.map(JSONValue.object)), "duration": .string(dur), "sets": .number(Double(ts)),
-                          "totalVolume": .number(jsRound(vol)),
-                          "startedAt": .number(Double(ms))]
-                .merging(endMs.map { ["endedAt": JSONValue.number($0)] } ?? [:]) { a, _ in a })
+            var rec: [String: JSONValue] = ["id": .string("w\(ms)_\(built.count)"), "name": .string(g.title), "date": .string(iso),
+                                            "exercises": .array(exercises.map(JSONValue.object)), "duration": .string(dur), "sets": .number(Double(ts)),
+                                            "totalVolume": .number(jsRound(vol)), "startedAt": .number(Double(ms))]
+            if let endMs { rec["endedAt"] = .number(endMs) }
+            built.append(rec)
         }
         if built.isEmpty { return .failure(.noNew) }
 

@@ -28,7 +28,7 @@ enum LaunchRepair {
         enforcePRRepairs(&raw)
         enforcePRResets(&raw)
         enforceDocumentedPRs(&raw)
-        HistRepair.backfillTimes(&raw)   // startedAt / endedAt on old records (PWA histBackfillTimes)
+        _ = HistRepair.backfillTimes(&raw)   // startedAt / endedAt on old records (PWA histBackfillTimes)
         return raw != before
     }
 
