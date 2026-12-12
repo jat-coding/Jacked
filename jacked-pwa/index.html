@@ -651,14 +651,23 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 /* ===== Hybrid layout (2026-09-21 test): big titles, one soft card per section, dark stat wells, hairline rows ===== */
 .sec,.metric-card,.cw{background:linear-gradient(180deg,#1a1a21,#131318);border:0;border-radius:20px;padding:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 30px -14px rgba(0,0,0,.8);margin:0 0 22px}
 .sub-t{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:2px 0 6px}
-.fs-ach{position:relative;display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:10px 12px 10px 15px;border-radius:14px;background:rgba(255,215,0,.08);border:1px solid rgba(255,215,0,.3);overflow:hidden;text-align:left}
+.fs-ach{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin:0 0 14px;padding:10px 12px 10px 15px;border-radius:14px;background:rgba(255,215,0,.08);border:1px solid rgba(255,215,0,.3);overflow:hidden;text-align:left}
 .fs-ach:before{content:'';position:absolute;left:0;top:1px;bottom:1px;width:3px;border-radius:3px;background:#ffd700}
 .fs-ach .fa-ic{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid currentColor;display:flex;align-items:center;justify-content:center}
 .fs-ach .fa-tx{min-width:0;flex:1}
 .fs-ach .fa-k{font-size:9.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#d9b84a}
 .fs-ach .fa-n{font-family:var(--fh);font-size:18px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fs-ach .fa-d{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fs-ach .fa-more{flex:none;font-size:11px;font-weight:600;color:#ffd700;padding:3px 9px;border-radius:20px;background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.35)}
+.fs-ach .fa-more{flex:none;display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:11px;font-weight:600;color:#ffd700;padding:3px 9px;border-radius:20px;background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.35);cursor:pointer}
+.fs-ach .fa-more svg{transition:transform .22s ease}
+.fs-ach.open .fa-more svg{transform:rotate(180deg)}
+.fs-ach .fa-list{flex:0 0 100%;display:grid;grid-template-rows:0fr;transition:grid-template-rows .22s ease}
+.fs-ach.open .fa-list{grid-template-rows:1fr}
+.fs-ach .fa-list>div{overflow:hidden;min-height:0}
+.fs-ach .fa-r{display:flex;align-items:center;gap:10px;padding:8px 0 0;margin-top:8px;border-top:1px solid rgba(255,215,0,.15)}
+.fs-ach .fa-r .fa-ic{width:26px;height:26px;border-width:1.5px}
+.fs-ach .fa-r .fa-rn{font-size:13px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(prefers-reduced-motion:reduce){.fs-ach .fa-list,.fs-ach .fa-more svg{transition:none}}
 .blk-t{font-family:var(--fh);font-size:24px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--text);line-height:1;margin:0 0 var(--title-gap,16px);padding:0;border:0}
 /* Type and spacing rulebook (artifacts/jacked-type-and-spacing-rules.md, Home is the standard): ONE block-title class (.blk-t),
    one title row (.blk-head), 22px between any two blocks (margin on the block, never also a container gap). */
@@ -6705,13 +6714,17 @@ function achievedText(key,value,exName){
 }
 function achCardHtml(unlocks){
   if(!unlocks||!unlocks.length) return '';
-  const t=unlocks[0], m=BADGE_META[t.key], c=TIERC[t.tier];
+  const t=unlocks[0], m=BADGE_META[t.key], c=TIERC[t.tier], rest=unlocks.slice(1);
+  const rows=rest.map(u=>{const mm=BADGE_META[u.key],cc=TIERC[u.tier];
+    return `<div class="fa-r"><div class="fa-ic" style="color:${cc}">${uic(mm.icon,cc,14)}</div><div class="fa-tx"><div class="fa-rn">${esc(mm.name)}</div><div class="fa-d">${capW(u.tier)} · ${achievedText(u.key,u.value)}</div></div></div>`}).join('');
   return `<div class="fs-ach" id="fsAch" role="group" aria-label="Achievement unlocked">
     <div class="fa-ic" style="color:${c}">${uic(m.icon,c,22)}</div>
     <div class="fa-tx"><div class="fa-k">Achievement unlocked</div><div class="fa-n">${esc(m.name)}</div><div class="fa-d">${capW(t.tier)} · ${achievedText(t.key,t.value)}</div></div>
-    ${unlocks.length>1?`<div class="fa-more">+${unlocks.length-1} more</div>`:''}
+    ${rest.length?`<button type="button" class="fa-more" aria-expanded="false" aria-controls="fsAchList" onclick="toggleAch(this)">+${rest.length} more<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></button>
+    <div class="fa-list" id="fsAchList"><div>${rows}</div></div>`:''}
   </div>`;
 }
+function toggleAch(b){const c=b.closest('.fs-ach'),o=c.classList.toggle('open');b.setAttribute('aria-expanded',o);}
 
 function showFinishSummary(o) {
   const {name,dur,ts,vol,prList,sugList=[],progressNotes=[]}=o;

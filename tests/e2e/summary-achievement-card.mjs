@@ -38,6 +38,17 @@ try {
     const unl = [{ key: 'bench', tier: 'gold', value: 315 }, { key: 'squat', tier: 'silver', value: 405 }, { key: 'ohp', tier: 'bronze', value: 225 }];
     const many = await shot('many', unl, true);
     check(`${width}: card shown, no overflow, +2 more chip`, many.has && !many.overflow && await page.evaluate(() => /\+2 more/.test(document.getElementById('fsAch').textContent)));
+    // tap expands in place (2 extra rows), tap again collapses
+    const st = () => page.evaluate(() => { const c = document.getElementById('fsAch'), b = c.querySelector('.fa-more'), l = c.querySelector('.fa-list');
+      return { exp: b.getAttribute('aria-expanded'), rows: c.querySelectorAll('.fa-r').length, h: Math.round(l.getBoundingClientRect().height), ov: c.getBoundingClientRect().right > innerWidth, bottom: Math.round(c.getBoundingClientRect().bottom) }; });
+    const s0 = await st();
+    await page.click('#fsAch .fa-more'); await page.waitForTimeout(450);
+    const s1 = await st();
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/expanded-${width}.png` });
+    check(`${width}: tap expands, lists 2 extra rows`, s0.exp === 'false' && s0.h === 0 && s1.exp === 'true' && s1.rows === 2 && s1.h > 40 && !s1.ov, JSON.stringify([s0, s1]));
+    await page.click('#fsAch .fa-more'); await page.waitForTimeout(450);
+    const s2 = await st();
+    check(`${width}: tap again collapses`, s2.exp === 'false' && s2.h === 0 && s2.bottom === s0.bottom, JSON.stringify(s2));
     await page.evaluate(() => cm('fsModal'));
     const one = await shot('one', [unl[0]], true);
     check(`${width}: single unlock has no chip`, one.has && await page.evaluate(() => !document.querySelector('#fsAch .fa-more')));

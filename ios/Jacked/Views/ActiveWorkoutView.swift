@@ -1011,30 +1011,66 @@ struct PlateCalcSheet: View {
 /// Slim single-row "Achievement unlocked" card at the top of the finish summary (approved 12/12). Shows the highest
 /// tier unlocked; several unlocks add a small "+N more" chip. Same look as the PWA's .fs-ach.
 struct AchievementUnlockedCard: View {
-    let top: (tier: LiveTier, title: String, detail: String)
-    let more: Int
+    let unlocks: [(tier: LiveTier, title: String, detail: String)]
+    @State private var open = false
     var body: some View {
-        let c = BadgeUI.tierColor[top.tier.tier] ?? Theme.gold
-        HStack(spacing: 12) {
-            JIcon(top.tier.key == "cardio" ? "heart" : "dumbbell", 22).foregroundStyle(c)
-                .frame(width: 40, height: 40).overlay(Circle().stroke(c, lineWidth: 2))
-            VStack(alignment: .leading, spacing: 1) {
-                Text("ACHIEVEMENT UNLOCKED").font(Theme.body(9.5, .bold)).tracking(0.8).foregroundStyle(Theme.goldSoft)
-                Text(top.title).font(Theme.heading(18, .bold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.8)
-                Text(top.detail).font(Theme.body(12)).foregroundStyle(Theme.muted).lineLimit(1)
+        if let top = unlocks.first {
+            let more = unlocks.count - 1
+            let c = BadgeUI.tierColor[top.tier.tier] ?? Theme.gold
+            VStack(spacing: 0) {
+                HStack(spacing: 12) {
+                    JIcon(top.tier.key == "cardio" ? "heart" : "dumbbell", 22).foregroundStyle(c)
+                        .frame(width: 40, height: 40).overlay(Circle().stroke(c, lineWidth: 2))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("ACHIEVEMENT UNLOCKED").font(Theme.body(9.5, .bold)).tracking(0.8).foregroundStyle(Theme.goldSoft)
+                        Text(top.title).font(Theme.heading(18, .bold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(top.detail).font(Theme.body(12)).foregroundStyle(Theme.muted).lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    if more > 0 {
+                        Button { withAnimation(.easeInOut(duration: 0.22)) { open.toggle() } } label: {
+                            HStack(spacing: 4) {
+                                Text("+\(more) more").font(Theme.body(11, .semibold))
+                                Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).rotationEffect(.degrees(open ? 180 : 0))
+                            }
+                            .foregroundStyle(Theme.gold)
+                            .padding(.horizontal, 9).padding(.vertical, 3)
+                            .background(Theme.gold.opacity(0.1), in: Capsule()).overlay(Capsule().stroke(Theme.gold.opacity(0.35), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("\(more) more achievements")
+                        .accessibilityValue(open ? "expanded" : "collapsed")
+                        .accessibilityHint(open ? "Collapses the list" : "Expands the list")
+                    }
+                }
+                if open && more > 0 {
+                    VStack(spacing: 0) {
+                        ForEach(Array(unlocks.dropFirst().enumerated()), id: \.offset) { _, u in
+                            let rc = BadgeUI.tierColor[u.tier.tier] ?? Theme.gold
+                            HStack(spacing: 10) {
+                                JIcon(u.tier.key == "cardio" ? "heart" : "dumbbell", 14).foregroundStyle(rc)
+                                    .frame(width: 26, height: 26).overlay(Circle().stroke(rc, lineWidth: 1.5))
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(u.title).font(Theme.body(13, .bold)).foregroundStyle(Theme.text).lineLimit(1)
+                                    Text(u.detail).font(Theme.body(12)).foregroundStyle(Theme.muted).lineLimit(1)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.top, 8)
+                            .overlay(alignment: .top) { Rectangle().fill(Theme.gold.opacity(0.15)).frame(height: 1) }
+                            .padding(.top, 8)
+                        }
+                    }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+                }
             }
-            Spacer(minLength: 4)
-            if more > 0 {
-                Text("+\(more) more").font(Theme.body(11, .semibold)).foregroundStyle(Theme.gold)
-                    .padding(.horizontal, 9).padding(.vertical, 3)
-                    .background(Theme.gold.opacity(0.1), in: Capsule()).overlay(Capsule().stroke(Theme.gold.opacity(0.35), lineWidth: 1))
-            }
+            .padding(.leading, 14).padding(.trailing, 12).padding(.vertical, 10)
+            .background(Theme.gold.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.gold.opacity(0.3), lineWidth: 1))
+            .overlay(alignment: .leading) { Capsule().fill(Theme.gold).frame(width: 3).padding(.vertical, 1) }
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .accessibilityElement(children: .contain)
         }
-        .padding(.leading, 14).padding(.trailing, 12).padding(.vertical, 10)
-        .background(Theme.gold.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.gold.opacity(0.3), lineWidth: 1))
-        .overlay(alignment: .leading) { Capsule().fill(Theme.gold).frame(width: 3).padding(.vertical, 1) }
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -1070,7 +1106,7 @@ struct FinishSummarySheet: View {
         let settings = store.backup.settings
         ScrollView {
             VStack(spacing: 12) {
-                if let top = unlocks.first { AchievementUnlockedCard(top: top, more: unlocks.count - 1).padding(.top, 18) }
+                if !unlocks.isEmpty { AchievementUnlockedCard(unlocks: unlocks).padding(.top, 18) }
                 SFIcon(s.prs.isEmpty ? "dumbbell" : "trophy.fill", 38)
                     .foregroundStyle(s.prs.isEmpty ? Theme.muted : Theme.gold).padding(.top, unlocks.isEmpty ? 24 : 6)
                 Text(s.name).font(Theme.heading(26, .extraBold)).foregroundStyle(Theme.text)
