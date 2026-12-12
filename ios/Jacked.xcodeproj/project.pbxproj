@@ -93,6 +93,13 @@
 		F7BBB7D4B4F5B7E7CD28BCC1 /* RestActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 350F58506E95E32CFA43D04F /* RestActivityAttributes.swift */; };
 		F8C86DBE9473867EACED5282 /* ExerciseCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CEC90B399EDBC94D1D70658 /* ExerciseCatalog.swift */; };
 		F9B9B363034B9D0143BB64CE /* BodyFigure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F4C709E0264039E5608B927 /* BodyFigure.swift */; };
+		E1BD6B1DB59FBE0B5E105165 /* JackedWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 816ED10C07C654FD33F056FC /* JackedWatchApp.swift */; };
+		22E35DC6A78AD49A0A351B61 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5EE7FDAA51DD4D930788C94A /* Assets.xcassets */; };
+		A3B7CFB289F5A4C1D553B6E0 /* JackedWatchWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98EA0CC37E7B2D444027249C /* JackedWatchWidgetBundle.swift */; };
+		D8C6A3EBE9434CC0EFEC56AD /* JackedWatchWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 155502F9119B74FEDA616657 /* JackedWatchWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		05831B50D4F4FDBF21F799D6 /* JackedWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = E466B8813E1BD930D0833196 /* JackedWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		2F5EAB30FF36A258BD7F769F /* JackedWatchKit in Frameworks */ = {isa = PBXBuildFile; productRef = 0B5EB32E2F2BDFFC71E41814 /* JackedWatchKit */; };
+		D8611E44EFD0AE896AD31A74 /* JackedWidgetKit in Frameworks */ = {isa = PBXBuildFile; productRef = EE1600B738E0BF6317483C87 /* JackedWidgetKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -102,6 +109,20 @@
 			proxyType = 1;
 			remoteGlobalIDString = 309E17480B4B7D19E17A00C9;
 			remoteInfo = JackedWidgets;
+		};
+		B83154060EC41CC5BAC03F27 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5B62D96F2ACB74D450FADD33 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E2F225535D8E578ADAB8253F;
+			remoteInfo = JackedWatch;
+		};
+		430F70F7A04C451FCDE5ED3D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5B62D96F2ACB74D450FADD33 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C732322732EC25CB45EA8BB7;
+			remoteInfo = JackedWatchWidget;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -113,6 +134,28 @@
 			dstSubfolderSpec = 13;
 			files = (
 				8C73ED7190DA424FADA3D095 /* JackedWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1FA405295A9FBAC43B804EE /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				05831B50D4F4FDBF21F799D6 /* JackedWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D2FF7DAAFAAB9CF06B118306 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				D8C6A3EBE9434CC0EFEC56AD /* JackedWatchWidget.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -208,6 +251,15 @@
 		FB5BE9D731D907BC94A8786C /* Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backup.swift; sourceTree = "<group>"; };
 		FBC1AE161B9EE9E3197BD3F5 /* BarlowCondensed-Black.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BarlowCondensed-Black.ttf"; sourceTree = "<group>"; };
 		FC3C9A73CCF739F1B886FC77 /* SuggestMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuggestMath.swift; sourceTree = "<group>"; };
+		E466B8813E1BD930D0833196 /* JackedWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JackedWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		155502F9119B74FEDA616657 /* JackedWatchWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = JackedWatchWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		816ED10C07C654FD33F056FC /* JackedWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JackedWatchApp.swift; sourceTree = "<group>"; };
+		5EE7FDAA51DD4D930788C94A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		76146C11ED8D8CAA91E83F2D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		323E7BEA58EDA409C7872C3D /* JackedWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = JackedWatch.entitlements; sourceTree = "<group>"; };
+		98EA0CC37E7B2D444027249C /* JackedWatchWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JackedWatchWidgetBundle.swift; sourceTree = "<group>"; };
+		0D96F9D43231914A9A9AFA9C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B72551B4338E74881DC29C17 /* JackedWatchWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = JackedWatchWidget.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -223,6 +275,22 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		82B69C29463171C15C955E9F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2F5EAB30FF36A258BD7F769F /* JackedWatchKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		99AFA5124B2C46188D2AF18C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D8611E44EFD0AE896AD31A74 /* JackedWidgetKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -256,6 +324,8 @@
 				FDC0567834154BAEBD3E6B30 /* Shared */,
 				7EA7F3BAE42C11BA370DAF11 /* Frameworks */,
 				3F282A9D4447BAC52F4921F7 /* JackedWidgets */,
+				F29C3849C353598C5AE5293F /* JackedWatch */,
+				CC2CC2EA73C56BE03DB52430 /* JackedWatchWidget */,
 			);
 			sourceTree = "<group>";
 		};
@@ -407,6 +477,8 @@
 			children = (
 				635474939060C983BBF3D182 /* Jacked.app */,
 				384D4281E479E508D6005BC3 /* JackedWidgets.appex */,
+				E466B8813E1BD930D0833196 /* JackedWatch.app */,
+				155502F9119B74FEDA616657 /* JackedWatchWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -446,6 +518,27 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		F29C3849C353598C5AE5293F /* JackedWatch */ = {
+			isa = PBXGroup;
+			children = (
+				816ED10C07C654FD33F056FC /* JackedWatchApp.swift */,
+				5EE7FDAA51DD4D930788C94A /* Assets.xcassets */,
+				76146C11ED8D8CAA91E83F2D /* Info.plist */,
+				323E7BEA58EDA409C7872C3D /* JackedWatch.entitlements */,
+			);
+			path = JackedWatch;
+			sourceTree = "<group>";
+		};
+		CC2CC2EA73C56BE03DB52430 /* JackedWatchWidget */ = {
+			isa = PBXGroup;
+			children = (
+				98EA0CC37E7B2D444027249C /* JackedWatchWidgetBundle.swift */,
+				0D96F9D43231914A9A9AFA9C /* Info.plist */,
+				B72551B4338E74881DC29C17 /* JackedWatchWidget.entitlements */,
+			);
+			path = JackedWatchWidget;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -474,16 +567,60 @@
 				D6C8644557B5B13291AC152C /* Frameworks */,
 				F2DDB37EAADEB3E2807282B6 /* Resources */,
 				DB6535BEC45993D6F6E151BE /* Embed Foundation Extensions */,
+				A1FA405295A9FBAC43B804EE /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				1064726C18165A1095B308FC /* PBXTargetDependency */,
+				2DF4AADBE20C20F795EAE2F1 /* PBXTargetDependency */,
 			);
 			name = Jacked;
 			productName = Jacked;
 			productReference = 635474939060C983BBF3D182 /* Jacked.app */;
 			productType = "com.apple.product-type.application";
+		};
+		E2F225535D8E578ADAB8253F /* JackedWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 279F8AA372E62C814A18F8FC /* Build configuration list for PBXNativeTarget "JackedWatch" */;
+			buildPhases = (
+				F963617C1A90F21829DF2149 /* Sources */,
+				82B69C29463171C15C955E9F /* Frameworks */,
+				9DD2E39C53385534F793C5D3 /* Resources */,
+				D2FF7DAAFAAB9CF06B118306 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				81776BA8C0C9C5D4148A406D /* PBXTargetDependency */,
+			);
+			name = JackedWatch;
+			packageProductDependencies = (
+				0B5EB32E2F2BDFFC71E41814 /* JackedWatchKit */,
+			);
+			productName = JackedWatch;
+			productReference = E466B8813E1BD930D0833196 /* JackedWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		C732322732EC25CB45EA8BB7 /* JackedWatchWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CABE1CC879B3CBF91280C35C /* Build configuration list for PBXNativeTarget "JackedWatchWidget" */;
+			buildPhases = (
+				91B60DC7FD61E9E8AC75FC3A /* Sources */,
+				99AFA5124B2C46188D2AF18C /* Frameworks */,
+				D11E4D7563B5EB6562EAFCEE /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = JackedWatchWidget;
+			packageProductDependencies = (
+				EE1600B738E0BF6317483C87 /* JackedWidgetKit */,
+			);
+			productName = JackedWatchWidget;
+			productReference = 155502F9119B74FEDA616657 /* JackedWatchWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -503,6 +640,14 @@
 						CreatedOnToolsVersion = 15.2;
 						ProvisioningStyle = Automatic;
 					};
+					E2F225535D8E578ADAB8253F = {
+						CreatedOnToolsVersion = 15.2;
+						ProvisioningStyle = Automatic;
+					};
+					C732322732EC25CB45EA8BB7 = {
+						CreatedOnToolsVersion = 15.2;
+						ProvisioningStyle = Automatic;
+					};
 				};
 			};
 			buildConfigurationList = 583F0C172FC7B5659C1AD701 /* Build configuration list for PBXProject "Jacked" */;
@@ -514,12 +659,17 @@
 			);
 			mainGroup = 3B9CA89FDB22CD5D062FDD7F;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				22C68C203181D93E12EB1490 /* XCRemoteSwiftPackageReference "jacked-watchos" */,
+			);
 			productRefGroup = 8C292BCF2EC5DC91FEB02EAA /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				A8C2956D5A96270E8EAE45C9 /* Jacked */,
 				309E17480B4B7D19E17A00C9 /* JackedWidgets */,
+				E2F225535D8E578ADAB8253F /* JackedWatch */,
+				C732322732EC25CB45EA8BB7 /* JackedWatchWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -548,6 +698,21 @@
 				E51C8C6472D7B611960294BF /* BarlowCondensed-SemiBold.ttf in Resources */,
 				246EC07E8D500FA961F9C880 /* OFL-DMSans-Barlow.txt in Resources */,
 				0B7170E70CE1CF65DA155847 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9DD2E39C53385534F793C5D3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				22E35DC6A78AD49A0A351B61 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D11E4D7563B5EB6562EAFCEE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -640,6 +805,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F963617C1A90F21829DF2149 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E1BD6B1DB59FBE0B5E105165 /* JackedWatchApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		91B60DC7FD61E9E8AC75FC3A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A3B7CFB289F5A4C1D553B6E0 /* JackedWatchWidgetBundle.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -648,6 +829,18 @@
 			name = JackedWidgets;
 			target = 309E17480B4B7D19E17A00C9 /* JackedWidgets */;
 			targetProxy = 75AF9C2237BD39CBB06DA3C4 /* PBXContainerItemProxy */;
+		};
+		2DF4AADBE20C20F795EAE2F1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = JackedWatch;
+			target = E2F225535D8E578ADAB8253F /* JackedWatch */;
+			targetProxy = B83154060EC41CC5BAC03F27 /* PBXContainerItemProxy */;
+		};
+		81776BA8C0C9C5D4148A406D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = JackedWatchWidget;
+			target = C732322732EC25CB45EA8BB7 /* JackedWatchWidget */;
+			targetProxy = 430F70F7A04C451FCDE5ED3D /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -892,6 +1085,114 @@
 			};
 			name = Release;
 		};
+		82BBC4F4895FC1A9FCB6C885 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = JackedWatch/JackedWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = CRCPKNW37U;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = JackedWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.inclineinstitute.jacked.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		213334400DB0E35430D4A0F9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = JackedWatch/JackedWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = CRCPKNW37U;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = JackedWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.inclineinstitute.jacked.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		B5DD2168FB20FED99D9BA978 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = JackedWatchWidget/JackedWatchWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = CRCPKNW37U;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = JackedWatchWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.inclineinstitute.jacked.watchkitapp.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		D195D62794BFC5A93FBECA1D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = JackedWatchWidget/JackedWatchWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = CRCPKNW37U;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = JackedWatchWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.inclineinstitute.jacked.watchkitapp.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -922,7 +1223,49 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		279F8AA372E62C814A18F8FC /* Build configuration list for PBXNativeTarget "JackedWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				82BBC4F4895FC1A9FCB6C885 /* Debug */,
+				213334400DB0E35430D4A0F9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CABE1CC879B3CBF91280C35C /* Build configuration list for PBXNativeTarget "JackedWatchWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B5DD2168FB20FED99D9BA978 /* Debug */,
+				D195D62794BFC5A93FBECA1D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		22C68C203181D93E12EB1490 /* XCRemoteSwiftPackageReference "jacked-watchos" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/pberry3452/jacked-watchos.git";
+			requirement = {
+				kind = revision;
+				revision = fd5634d651034d8bc120630e24bf127182710f0f;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		0B5EB32E2F2BDFFC71E41814 /* JackedWatchKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 22C68C203181D93E12EB1490 /* XCRemoteSwiftPackageReference "jacked-watchos" */;
+			productName = JackedWatchKit;
+		};
+		EE1600B738E0BF6317483C87 /* JackedWidgetKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 22C68C203181D93E12EB1490 /* XCRemoteSwiftPackageReference "jacked-watchos" */;
+			productName = JackedWidgetKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 5B62D96F2ACB74D450FADD33 /* Project object */;
 }
