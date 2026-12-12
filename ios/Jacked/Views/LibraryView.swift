@@ -21,9 +21,6 @@ struct LibraryView: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    SearchBox(text: $q).padding(.bottom, 10)
-                    MuscleChipRow(chip: $chip)
-                    .padding(.bottom, 16)
                     VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .firstTextBaseline) {
                         BlockTitle(text: "Exercises")
@@ -46,6 +43,16 @@ struct LibraryView: View {
                 .padding(.horizontal, 16).padding(.bottom, 30)
             }
             .scrollDismissesKeyboard(.interactively)
+            // PWA .sticky-sub (row 32): the search box and muscle chips stay pinned under the title while the list scrolls.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
+                    SearchBox(text: $q).padding(.bottom, 10)
+                    MuscleChipRow(chip: $chip).padding(.bottom, 12)
+                }
+                .padding(.horizontal, 16)
+                .frame(maxWidth: .infinity)
+                .background(Theme.bg)
+            }
             .pinnedPageHeader("Library") {
                 Button("+ Custom") { showCreate = true }.buttonStyle(HeaderPillStyle())
             }
@@ -544,7 +551,7 @@ struct CreateExerciseSheet: View {
             }
             .sheetList()
             .sheetScreen(editing == nil ? "Create Exercise" : "Edit Exercise") {
-                SheetButton(title: "Cancel") { dismiss() }
+                SheetCloseX { dismiss() }
                 SheetButton(title: editing == nil ? "Add" : "Save", primary: true, disabled: name.trimmingCharacters(in: .whitespaces).isEmpty || saving) {
                     Task { saving = true; await save(); onSaved(); dismiss() }
                 }

@@ -92,7 +92,7 @@ struct MainTabView: View {
         }
         .onPreferenceChange(BottomStackHKey.self) { stackH = $0 }
         .ignoresSafeArea(.keyboard)
-        .overlay { GoldEdgeGlow() }
+        .overlay { GoldEdgeGlow(bottom: max(0, stackH - bottomSafe)) }   // PWA: the glow stops above the tab bar
         // While the workout sheet is up, everything around it (status strip, island, bottom bars) is the header colour.
         .overlay { Theme.navBar.ignoresSafeArea().opacity(session.presented ? 1 : 0).allowsHitTesting(false).animation(.easeInOut(duration: 0.25), value: session.presented) }
         .overlay(alignment: .top) { ToastView(text: $session.toast) }
@@ -165,6 +165,8 @@ struct MainTabView: View {
             }
             #endif
         }
+        // hydrateAWFromLib: a workout started before the library loaded gets its real equipment (Bodyweight) now.
+        .onChange(of: catalog.db.count) { _, _ in session.hydrateFromLibrary(catalog, raw: store.backup.raw) }
         .task(id: "\(store.updatedAt ?? "")|\(catalog.db.count)|\(store.backup.history.count)") {
             // syncMe(): publish this phone's stats for friends' boards once the server copy and the
             // exercise library are in, and again after every landed save (FriendsStore skips no-ops).

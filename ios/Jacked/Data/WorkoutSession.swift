@@ -286,6 +286,33 @@ final class WorkoutSession: ObservableObject {
         return e
     }
 
+    /// hydrateAWFromLib (PARITY row 34): a workout started before the exercise library arrived was built from
+    /// byId's blank fallback (equip ""), so dips, pull-ups, push-ups showed a weight box instead of Bodyweight.
+    /// Once the library is here, fill those blanks. An exercise with a typed weight is left exactly as logged.
+    /// Returns how many exercises were filled.
+    @discardableResult
+    func hydrateFromLibrary(_ catalog: ExerciseCatalog, raw: [String: JSONValue]) -> Int {
+        guard var a = active, !catalog.db.isEmpty else { return 0 }
+        var n = 0
+        for i in a.exercises.indices {
+            let e = a.exercises[i]
+            guard !e.exId.isEmpty, e.equip.isEmpty else { continue }
+            let lib = catalog.byId(e.exId, raw: raw)
+            guard !lib.equip.isEmpty else { continue }   // not in the library: nothing to fill
+            guard !e.sets.contains(where: { $0.weight > 0 }) else { continue }
+            a.exercises[i].equip = lib.equip
+            if lib.assist && !e.assist { a.exercises[i].assist = true }
+            if e.muscle.isEmpty && !lib.muscle.isEmpty { a.exercises[i].muscle = lib.muscle }
+            if e.imgUrl == nil, let img = lib.image { a.exercises[i].imgUrl = ExerciseImages.base + img }
+            let slug = e.exId.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " ")
+            if e.name == slug { a.exercises[i].name = lib.name }
+            if e.tracking != lib.tracking && !e.sets.contains(where: { $0.done }) { a.exercises[i].tracking = lib.tracking }
+            n += 1
+        }
+        if n > 0 { active = a }
+        return n
+    }
+
     // MARK: edits (addSet / togSet / uSet / rmEx)
 
     /// addExToWorkout: an exercise already in the workout is refused (returns false).

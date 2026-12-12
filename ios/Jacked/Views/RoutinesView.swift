@@ -590,7 +590,7 @@ struct RoutineEditorSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .sheetScreen(draft.isDuplicate ? "Duplicate Routine" : draft.id == nil ? "New Routine" : "Edit Routine") {
-                SheetButton(title: "Cancel") { dismiss() }
+                SheetCloseX { dismiss() }
                 SheetButton(title: "Save", primary: true, disabled: draft.name.trimmingCharacters(in: .whitespaces).isEmpty || saving) {
                     Task { saving = true; _ = await RoutineMath.save(draft, store: store, auth: auth, catalog: catalog); dismiss() }
                 }
@@ -705,7 +705,7 @@ struct ExercisePickerSheet: View {
                 }
             }
             .sheetScreen(multi ? "Add Exercises" : "Replace Exercise") {
-                SheetButton(title: "Close") { if selected.isEmpty { dismiss() } else { askClose = true } }
+                SheetCloseX { if selected.isEmpty { dismiss() } else { askClose = true } }
             }
             .confirmationDialog("You checked \(selected.count) exercise\(selected.count == 1 ? "" : "s") but haven't added \(selected.count == 1 ? "it" : "them") yet.",
                                 isPresented: $askClose, titleVisibility: .visible) {

@@ -641,6 +641,19 @@ struct SheetScaffold<Content: View>: View {
 // (see ios/SCREEN-AUDIT.md).
 
 /// A header action: `primary` is the solid accent pill (Done / Save / Add), otherwise the outlined header pill.
+/// The PWA's `.cb` close button (130db44: one centered X closes every popup), for sheets whose title row
+/// came from `.sheetScreen` and used a "Close" / "Cancel" text pill. Same look as SheetScaffold's X.
+struct SheetCloseX: View {
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            JIcon("close", 13).foregroundStyle(Theme.text2)
+                .frame(width: 30, height: 30).background(Theme.bg4, in: Circle()).tapTarget(Circle(), width: 30, height: 30)
+        }
+        .accessibilityLabel("Close")
+    }
+}
+
 struct SheetButton: View {
     let title: String
     var primary = false

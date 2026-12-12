@@ -60,6 +60,8 @@ struct TitleGoldShimmer: ViewModifier {
 
 /// `:root[data-jacked] body::before`: a soft gold glow from the screen edges, pulsing; static under Reduce Motion.
 struct GoldEdgeGlow: View {
+    /// Height of the floating tab stack above the home indicator: the glow ends there, like the web app's.
+    var bottom: CGFloat = 0
     @ObservedObject private var gold = GoldState.shared
     @Environment(\.accessibilityReduceMotion) private var still
     var body: some View {
@@ -72,7 +74,8 @@ struct GoldEdgeGlow: View {
                 .opacity(still ? 0.8 : GoldLook.glowOpacity(ctx.date.timeIntervalSinceReferenceDate))
                 .clipped()
             }
-            .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
+            .padding(.bottom, bottom)
+            .ignoresSafeArea(edges: [.top, .horizontal]).allowsHitTesting(false).accessibilityHidden(true)
         }
     }
 }
