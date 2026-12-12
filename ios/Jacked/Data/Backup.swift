@@ -66,6 +66,9 @@ struct Workout: Identifiable {
     let date: Date?
     let rawDate: String?
     let duration: String
+    /// ms since 1970, saved on every finished workout (PWA startedAt / endedAt). Nil on a record with no time of day.
+    let startedAt: Double?
+    let endedAt: Double?
     let sets: Int
     let totalVolume: Double
     let prCount: Int
@@ -85,6 +88,7 @@ struct Workout: Identifiable {
         rawDate = o["date"]?.string
         date = rawDate.flatMap(JackedDate.parse)
         duration = o["duration"]?.string ?? ""
+        startedAt = o["startedAt"]?.double; endedAt = o["endedAt"]?.double
         sets = o["sets"]?.int ?? 0
         totalVolume = o["totalVolume"]?.double ?? 0
         prCount = o["prCount"]?.int ?? 0

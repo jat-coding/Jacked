@@ -69,6 +69,7 @@ final class WorkoutSession: ObservableObject {
     struct Summary: Identifiable {
         let id = UUID()
         let name: String; let duration: String; let sets: Int; let volume: Double
+        var startedAt: Double?
         let prs: [WorkoutMath.PRHit]; let suggested: [WorkoutMath.PRHit]
         let exerciseIds: [String]
         /// The routine the workout came from, when its exercise list ended up different.
@@ -530,7 +531,7 @@ final class WorkoutSession: ObservableObject {
         guard kept != .noAccount, let f = result else { finishUnsaved(); return }
         let notes = WorkoutMath.progressNotes(exercises: a.exercises, pre: pre, postHistory: store.backup.raw["jk_hist"]?.array ?? [],
                                               prNames: Set(f.prs.map(\.name)), settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
-        summary = Summary(name: f.rec["name"]?.string ?? a.name, duration: f.duration, sets: f.sets, volume: f.volume,
+        summary = Summary(name: f.rec["name"]?.string ?? a.name, duration: f.duration, sets: f.sets, volume: f.volume, startedAt: f.rec["startedAt"]?.double,
                           prs: f.prs, suggested: f.suggested, exerciseIds: a.exercises.map(\.exId), routine: routine,
                           notes: notes, savedToServer: true)
         active = nil

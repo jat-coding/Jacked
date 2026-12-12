@@ -1042,7 +1042,7 @@ struct FinishSummarySheet: View {
                 SFIcon(s.prs.isEmpty ? "dumbbell" : "trophy.fill", 38)
                     .foregroundStyle(s.prs.isEmpty ? Theme.muted : Theme.gold).padding(.top, 24)
                 Text(s.name).font(Theme.heading(26, .extraBold)).foregroundStyle(Theme.text)
-                Text(s.savedToServer ? "Workout complete" : "Workout complete · saved on this phone, will sync when online")
+                Text((s.savedToServer ? "Workout complete" : "Workout complete · saved on this phone, will sync when online") + (JackedDate.startedLabel(s.startedAt).map { " · " + $0 } ?? ""))
                     .font(Theme.body(12)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                 HStack(spacing: 8) {
                     StatTile(v: Self.clock(s.duration), l: "Time", size: 22, centered: true); StatTile(v: "\(s.sets)", l: "Sets", size: 22, centered: true)

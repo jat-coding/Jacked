@@ -1748,6 +1748,20 @@ function histClean(h){
 // progress streaks, what friends see). A workout logged for a past calendar day was appended after newer
 // ones, so it showed as the latest and seeded the next session with old numbers (adversarial pass 3,
 // 2026-10-13). Insert by date; today's finish still lands at the end in one step.
+// Start/end of a workout, ms since 1970 (startedAt/endedAt on the record, same on iOS). Old records have only
+// `date` (the start, as an ISO time) and `duration` "mm:ss": derive them, marked timesEst. A date with no time of day
+// (just a day) has no start to show, so it stays empty. Returns true if it changed the record.
+function histFillTimes(w){
+  if(!w||w.startedAt||!w.date||!/T\d\d:\d\d/.test(String(w.date))) return false;
+  const t=Date.parse(w.date); if(isNaN(t)) return false;
+  w.startedAt=t; w.timesEst=true;
+  const m=/^(\d+):(\d\d)$/.exec(String(w.duration||'')); if(m&&!w.endedAt) w.endedAt=t+(+m[1]*60+ +m[2])*1000;
+  return true;
+}
+function histBackfillTimes(){
+  try{ const h=gH(); let n=0; h.forEach(w=>{ if(histFillTimes(w)) n++; }); if(n) S.s('hist',h); return n; }catch(_){ return 0; }
+}
+function startedLabel(w){ return w&&w.startedAt?'Started '+new Date(w.startedAt).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):''; }
 function histInsert(h,rec){
   const t=Date.parse(rec&&rec.date); let i=h.length;
   if(!isNaN(t)) while(i>0&&(Date.parse(h[i-1]&&h[i-1].date)||0)>t) i--;
@@ -6588,7 +6602,8 @@ function buildFinishRec(a,startTs,endTs){
   // Switch bookkeeping and live-sync state stay out of history.
   const {swaps:_sw,_pairFrom:_pf,tomb:_t,mu:_m,stamps:_st,rest:_r,startedAt:_sa,startedBy:_sb,finishedBy:_fb,v:_v,...awRec}=a;
   const rec={...awRec,duration:dur,sets:ts,totalVolume:Math.round(vol),prCount:prList.length,prSets:prList.map(({exId,ei,si,weight,reps})=>({exId,ei,si,weight,reps})),
-    prRule:2,sugSets:sugList.map(({exId,ei,si,weight,reps})=>({exId,ei,si,weight,reps}))};
+    prRule:2,sugSets:sugList.map(({exId,ei,si,weight,reps})=>({exId,ei,si,weight,reps})),
+    startedAt:Math.round(startTs||endTs), endedAt:Math.round(endTs)};   // ms since 1970, same fields on iOS
   rec.exercises=liveHistExercises(rec.exercises);
   if(!rec.name || rec.name==='Quick Workout') rec.name=autoNameWorkout(rec.exercises);
   return {rec,prList,sugList,preProgress,vol,dur,ts,sec};
@@ -6624,7 +6639,7 @@ function _commitFinish(endTs,rev) {
   const summaryVol=Math.round(vol);
   const progressNotes=buildProgressNotes(rec,preProgress,prList);
   aw=null; _liveShadow=null;
-  showFinishSummary({name:rec.name,dur,ts,vol:summaryVol,prList,sugList,rid,rname,ids,progressNotes});
+  showFinishSummary({started:startedLabel(rec),name:rec.name,dur,ts,vol:summaryVol,prList,sugList,rid,rname,ids,progressNotes});
   sp('home');
 }
 
@@ -6634,7 +6649,7 @@ function showFinishSummary(o) {
   c.innerHTML=`
     <div style="text-align:center;margin-bottom:4px">${prList.length?uic('trophy','#ffd700',42):uic('dumbbell','var(--muted)',42)}</div>
     <div style="text-align:center;font-family:var(--fh);font-size:24px;font-weight:800;margin-bottom:2px">${name}</div>
-    <div style="text-align:center;font-size:12px;color:var(--muted);margin-bottom:18px">Workout complete</div>
+    <div style="text-align:center;font-size:12px;color:var(--muted);margin-bottom:18px">Workout complete${o.started?' · '+o.started:''}</div>
     <div class="stats-g" style="margin-bottom:14px">
       <div class="sc"><div class="sv">${dur}</div><div class="sl">Time</div></div>
       <div class="sc"><div class="sv">${ts}</div><div class="sl">Sets</div></div>
@@ -6735,7 +6750,7 @@ function calcPlates() {
 function openWD(id) {
   const w=gH().find(h=>h.id===id); if(!w) return;
   document.getElementById('wdName').textContent=w.name;
-  document.getElementById('wdDate').textContent=fmtD(w.date)+'  ·  '+w.duration;
+  document.getElementById('wdDate').textContent=fmtD(w.date)+'  ·  '+w.duration+(startedLabel(w)?'  ·  '+startedLabel(w):'');
   // A cardio-only workout has no lifted volume — show distance instead of "0 lbs".
   const vol=w.totalVolume||0, dist=workoutDistance(w);
   const volCard = (vol>0||dist<=0)
@@ -6880,7 +6895,11 @@ function saveWE(){
   weDraft.name=document.getElementById('weName').value.trim()||weDraft.name||'Workout';
   const dv=document.getElementById('weDate').value;
   if(dv){ const old=new Date(weDraft.date); const hh=isNaN(old)?12:old.getHours(), mm=isNaN(old)?0:old.getMinutes();
-    weDraft.date=new Date(dv+'T'+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':00').toISOString(); }
+    const nd=new Date(dv+'T'+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':00');
+    const shift=isNaN(old)?0:+nd-+old;   // a moved day carries the recorded start/end with it
+    if(shift){ if(weDraft.startedAt) weDraft.startedAt+=shift; if(weDraft.endedAt) weDraft.endedAt+=shift; }
+    weDraft.date=nd.toISOString(); }
+  if(!weDraft.startedAt) histFillTimes(weDraft);
   const ts=weDraft.exercises.reduce((a,e)=>a+(e.sets||[]).filter(s=>s.done).length,0);
   const vol=weDraft.exercises.reduce((a,e)=>a+(isWT(e)?(e.sets||[]).filter(s=>s.done).reduce((b,s)=>b+(volWeight(e,s,weDraft)*Math.max(0,s.reps||0)),0):0),0);
   weDraft.sets=ts; weDraft.totalVolume=Math.round(vol);
@@ -10238,7 +10257,8 @@ async function importWorkoutCsv(text) {
     let dur='—';
     const de=g.end?parseImportDate(g.end,dayFirst):null;
     if (de){ const sec=Math.max(0,Math.round((de-d)/1000)); if(sec) dur=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'); }
-    built.push({id:'w'+(+d)+'_'+built.length, name:g.title, date:iso, exercises, duration:dur, sets:ts, totalVolume:Math.round(vol)});
+    const tm={startedAt:+d}; if(de&&de>d) tm.endedAt=+de;   // the file's own start/end times
+    built.push({id:'w'+(+d)+'_'+built.length, name:g.title, date:iso, exercises, duration:dur, sets:ts, totalVolume:Math.round(vol), ...tm});
   }
   if(!built.length){ toast('No new workouts found in file','err'); return; }
 
@@ -10623,6 +10643,7 @@ setTimeout(loadDB, 500);
 (async function(){
   if(!dbLoaded){ loadDB(); for(let i=0;i<50&&dbLoading;i++) await new Promise(r=>setTimeout(r,100)); }
   migrateRoutineSections();
+  histBackfillTimes();
   if(document.getElementById('page-routines').classList.contains('active')) renderRoutines();
   // The Hevy relabel needs the exercise library too (resolveExercise); without it, it waits for the next launch.
   if(relabelHevyImports()) reRenderActivePage();

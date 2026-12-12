@@ -354,9 +354,14 @@ enum ImportMath {
                 if sec != 0 { dur = String(format: "%02d:%02d", sec / 60, sec % 60) }
             }
             let ms = Int64((d.timeIntervalSince1970 * 1000).rounded())
+            // The file's own end time, when it has one (the PWA's `tm.endedAt`).
+            var endMs: Double?
+            if !g.end.isEmpty, let de = parseImportDate(g.end, dayFirst: dayFirst), de > d { endMs = (de.timeIntervalSince1970 * 1000).rounded() }
             built.append(["id": .string("w\(ms)_\(built.count)"), "name": .string(g.title), "date": .string(iso),
                           "exercises": .array(exercises.map(JSONValue.object)), "duration": .string(dur), "sets": .number(Double(ts)),
-                          "totalVolume": .number(jsRound(vol))])
+                          "totalVolume": .number(jsRound(vol)),
+                          "startedAt": .number(Double(ms))]
+                .merging(endMs.map { ["endedAt": JSONValue.number($0)] } ?? [:]) { a, _ in a })
         }
         if built.isEmpty { return .failure(.noNew) }
 

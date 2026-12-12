@@ -393,7 +393,9 @@ enum WorkoutMath {
         var rec: [String: JSONValue] = ["id": .string(a.id), "name": .string(a.name), "date": .string(a.date),
                                         "duration": .string(dur), "sets": .number(Double(ts)), "totalVolume": .number(vol.rounded(.toNearestOrAwayFromZero)),
                                         "prCount": .number(Double(list.count)), "prSets": .array(list.map(hit)),
-                                        "prRule": .number(2), "sugSets": .array(sug.map(hit))]
+                                        "prRule": .number(2), "sugSets": .array(sug.map(hit)),
+                                        // ms since 1970, the same startedAt / endedAt the PWA's buildFinishRec saves.
+                                        "startedAt": .number((a.startedAt > 0 ? a.startedAt : endMs).rounded()), "endedAt": .number(endMs.rounded())]
         if let r = a.routineId { rec["routineId"] = .string(r) }
         rec["exercises"] = .array(a.exercises.map { e in
             var o = e.json

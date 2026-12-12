@@ -167,7 +167,8 @@ struct WorkoutDetailSheet: View {
             let pr = workout.shownPRs(replay: PRReplay.map(raw: store.backup.raw))
             let prAt = Set(pr.list.map { "\($0.ei):\($0.si)" }), sugAt = Set(pr.sug.map { "\($0.ei):\($0.si)" })
             let prN = max(pr.list.count, workout.prCount)
-            Text(JackedDate.short(workout.date) + (workout.duration.isEmpty ? "" : "  \u{00B7}  " + workout.duration))
+            Text(JackedDate.short(workout.date) + (workout.duration.isEmpty ? "" : "  \u{00B7}  " + workout.duration)
+                 + (JackedDate.startedLabel(workout.startedAt).map { "  \u{00B7}  " + $0 } ?? ""))
                 .font(Theme.body(12)).foregroundStyle(Theme.muted)
             HStack(spacing: 8) {
                 stat("\(workout.sets)", "Sets")
