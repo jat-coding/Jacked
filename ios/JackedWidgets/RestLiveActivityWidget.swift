@@ -22,27 +22,28 @@ private func countdown(_ end: Date, size: CGFloat) -> some View {
         .font(.system(size: size, weight: .black).monospacedDigit())
         .foregroundStyle(C.accent)
         .multilineTextAlignment(.trailing)
+        .lineLimit(1)
 }
 
 private func bigStep(_ symbol: String, action: String) -> some View {
     Button(intent: AdjustSetIntent(action: action)) {
-        Image(systemName: symbol).font(.system(size: 20, weight: .black)).foregroundStyle(C.text)
-            .frame(width: 52, height: 40).background(C.bg3, in: RoundedRectangle(cornerRadius: 11))
+        Image(systemName: symbol).font(.system(size: 20, weight: .black)).foregroundStyle(C.accent)
+            .frame(width: 48, height: 34).background(C.bg3, in: RoundedRectangle(cornerRadius: 11))
     }.buttonStyle(.plain)
 }
 
-/// One line: big minus far left, the value and its label centred, big plus far right. No +5 / +1 chips.
+/// One line: big minus far left, the value (and its unit) centred, big plus far right. No +5 / +1 chips.
+/// Sized so the whole card stays under the 160 pt Lock Screen cap on every iPhone (see the budget below).
 private struct StepLine: View {
-    let label: String, value: String, key: String, enabled: Bool
+    let unit: String, value: String, key: String, enabled: Bool
     var body: some View {
         if enabled {
             HStack(spacing: 0) {
                 bigStep("minus", action: key + "-")
                 Spacer(minLength: 0)
-                VStack(spacing: 0) {
-                    Text(value).font(.system(size: 20, weight: .black).monospacedDigit()).foregroundStyle(C.text).lineLimit(1).minimumScaleFactor(0.6)
-                    Text(label).font(.system(size: 9, weight: .bold)).tracking(0.5).foregroundStyle(C.muted)
-                }
+                (Text(value).font(.system(size: 22, weight: .black).monospacedDigit()).foregroundColor(C.text)
+                 + Text(unit.isEmpty ? "" : " " + unit).font(.system(size: 12, weight: .bold)).foregroundColor(C.muted))
+                    .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 6)
                 Spacer(minLength: 0)
                 bigStep("plus", action: key + "+")
             }
@@ -51,55 +52,72 @@ private struct StepLine: View {
 }
 
 /// Weight line stacked above the reps line, then the check as a full-width bar under them.
+/// Height budget (Lock Screen, same on every iPhone): 12 pad + 22 header + 6 + 34 + 4 + 34 + 4 + 28 check
+/// + 12 pad = 156 pt, under Apple's 160 pt cap. Width: everything flexes, the smallest card (iPhone SE,
+/// 375 pt screen) still leaves ~200 pt between the buttons. Keep it under 160 when changing anything here.
 private struct Controls: View {
     let s: S
     var body: some View {
         if s.allDone {
             Button(intent: FinishWorkoutIntent()) {
                 Text("Finish workout").font(.system(size: 16, weight: .black)).foregroundStyle(Color.black)
-                    .frame(maxWidth: .infinity).frame(height: 44).background(C.accent, in: RoundedRectangle(cornerRadius: 11))
+                    .frame(maxWidth: .infinity).frame(height: 40).background(C.accent, in: RoundedRectangle(cornerRadius: 11))
             }.buttonStyle(.plain)
         } else {
-            VStack(spacing: 8) {
-                StepLine(label: "WEIGHT", value: s.weightText, key: "w", enabled: s.canWeight)
-                StepLine(label: "REPS", value: s.repsText, key: "r", enabled: s.canReps)
+            VStack(spacing: 4) {
+                // weightText is "135 lb": number big, unit small and muted, like the reps line.
+                let w = s.weightText.split(separator: " ", maxSplits: 1).map(String.init)
+                StepLine(unit: w.count > 1 ? w[1] : "", value: w.first ?? "", key: "w", enabled: s.canWeight)
+                StepLine(unit: "reps", value: s.repsText, key: "r", enabled: s.canReps)
                 if !s.canWeight && !s.canReps {
                     Text([s.weightText, s.repsText].filter { !$0.isEmpty }.joined(separator: " \u{00D7} "))
                         .font(.system(size: 20, weight: .black).monospacedDigit()).foregroundStyle(C.text)
                 }
                 Button(intent: CompleteSetIntent()) {
                     Image(systemName: "checkmark").font(.system(size: 18, weight: .black)).foregroundStyle(Color.black)
-                        .frame(maxWidth: .infinity).frame(height: 40).background(C.accent, in: RoundedRectangle(cornerRadius: 11))
+                        .frame(maxWidth: .infinity).frame(height: 28).background(C.accent, in: RoundedRectangle(cornerRadius: 11))
                 }.buttonStyle(.plain)
             }
         }
     }
 }
 
-private func header(_ s: S, size: CGFloat = 16) -> some View {
-    VStack(alignment: .leading, spacing: 1) {
-        Text(s.exercise).font(.system(size: size, weight: .bold)).foregroundStyle(C.text).lineLimit(1)
-        Text(s.allDone ? "Workout complete" : "Set \(s.setNo) of \(s.setCount)")
-            .font(.system(size: 12, weight: .semibold)).foregroundStyle(C.muted)
+private func headerSub(_ s: S) -> some View {
+    Text(s.allDone ? "Workout complete" : "Set \(s.setNo) of \(s.setCount)")
+        .font(.system(size: 12, weight: .semibold)).foregroundStyle(C.muted).lineLimit(1)
+}
+
+/// Lock Screen: one line, exercise name (truncates first on narrow phones) then "Set N of M" (never truncates).
+/// Dynamic Island leading region is narrow, so there the two parts stack.
+@ViewBuilder private func header(_ s: S, size: CGFloat = 15, stacked: Bool = false) -> some View {
+    if stacked {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(s.exercise).font(.system(size: size, weight: .bold)).foregroundStyle(C.text).lineLimit(1)
+            headerSub(s)
+        }
+    } else {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(s.exercise).font(.system(size: size, weight: .bold)).foregroundStyle(C.text).lineLimit(1)
+            headerSub(s).fixedSize().layoutPriority(1)
+        }
     }
 }
 
+/// The rest countdown, fixed width so Text(timerInterval:) cannot grab the whole row ("59:59" at 22 pt fits).
 private func restBlock(_ end: Date, size: CGFloat) -> some View {
-    VStack(alignment: .trailing, spacing: 0) {
-        Text("REST").font(.system(size: 10, weight: .bold)).tracking(0.6).foregroundStyle(C.muted)
-        countdown(end, size: size)
-    }
+    countdown(end, size: size).frame(width: size * 3.3, alignment: .trailing)
 }
 
 struct RestLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RestActivityAttributes.self) { ctx in
-            VStack(spacing: 10) {
-                HStack(alignment: .center) {
+            VStack(spacing: 6) {
+                HStack(alignment: .center, spacing: 8) {
                     header(ctx.state)
-                    Spacer()
-                    if let end = ctx.state.endsAt { restBlock(end, size: 34) }
+                    Spacer(minLength: 0)
+                    if let end = ctx.state.endsAt { restBlock(end, size: 22) }
                 }
+                .frame(height: 22)
                 Controls(s: ctx.state)
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
@@ -107,9 +125,9 @@ struct RestLiveActivityWidget: Widget {
             .activitySystemActionForegroundColor(C.accent)
         } dynamicIsland: { ctx in
             DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) { header(ctx.state, size: 14).padding(.leading, 4) }
+                DynamicIslandExpandedRegion(.leading) { header(ctx.state, size: 14, stacked: true).padding(.leading, 4) }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if let end = ctx.state.endsAt { restBlock(end, size: 26).padding(.trailing, 4) }
+                    if let end = ctx.state.endsAt { restBlock(end, size: 20).padding(.trailing, 4) }
                 }
                 DynamicIslandExpandedRegion(.bottom) { Controls(s: ctx.state) }
             } compactLeading: {
