@@ -129,3 +129,25 @@ extension MetricsMath {
         return r
     }
 }
+
+extension MetricsMath {
+    /// Finish summary "Achievement unlocked" (Mr. Roni 12/12): the Maxing tiers this workout lifted, by comparing the
+    /// badge tiers with the saved workout (`raw`) against the same history without it. Hevy imports never count
+    /// (badgeTierForKey already skips them). Highest tier first. Mirrors index.html summaryUnlocks().
+    static func summaryUnlocks(raw: [String: JSONValue], excluding recId: String, db: [CatalogExercise]) -> [(tier: LiveTier, title: String, detail: String)] {
+        guard !recId.isEmpty else { return [] }
+        var before = raw
+        before["jk_hist"] = .array((raw["jk_hist"]?.array ?? []).filter { $0["id"]?.string != recId })
+        let post = MetricsMath(raw: raw, lib: ExLib(db: db, raw: raw)), pre = MetricsMath(raw: before, lib: ExLib(db: db, raw: before))
+        var out: [LiveTier] = []
+        for k in ["bench", "ohp", "squat", "pullup", "pushup", "cardio"] {
+            let a = post.badgeTierForKey(k, post.hist), b = pre.badgeTierForKey(k, pre.hist)
+            if let t = a.tier, (TIER_RANK[t] ?? 0) > (TIER_RANK[b.tier ?? ""] ?? 0) { out.append(LiveTier(key: k, tier: t, value: a.value)) }
+        }
+        out.sort { (TIER_RANK[$0.tier] ?? 0) > (TIER_RANK[$1.tier] ?? 0) }
+        return out.map { t in
+            let i = post.liveTierInfo(t, exName: "")
+            return (t, i.title, t.tier.prefix(1).uppercased() + t.tier.dropFirst() + " \u{00B7} " + i.achieved)
+        }
+    }
+}

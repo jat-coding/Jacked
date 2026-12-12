@@ -76,6 +76,8 @@ final class WorkoutSession: ObservableObject {
         let routine: (id: String, name: String)?
         var notes: [WorkoutMath.Note] = []
         var savedToServer: Bool
+        /// History id of the saved workout, for the Achievement unlocked card (nil on a summary built from another device's finish).
+        var recId: String?
     }
 
     private(set) var code: String?
@@ -533,7 +535,7 @@ final class WorkoutSession: ObservableObject {
                                               prNames: Set(f.prs.map(\.name)), settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
         summary = Summary(name: f.rec["name"]?.string ?? a.name, duration: f.duration, sets: f.sets, volume: f.volume, startedAt: f.rec["startedAt"]?.double,
                           prs: f.prs, suggested: f.suggested, exerciseIds: a.exercises.map(\.exId), routine: routine,
-                          notes: notes, savedToServer: true)
+                          notes: notes, savedToServer: true, recId: f.rec["id"]?.string)
         active = nil
         presented = false
         Haptics.success()

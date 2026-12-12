@@ -651,6 +651,14 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 /* ===== Hybrid layout (2026-09-21 test): big titles, one soft card per section, dark stat wells, hairline rows ===== */
 .sec,.metric-card,.cw{background:linear-gradient(180deg,#1a1a21,#131318);border:0;border-radius:20px;padding:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 30px -14px rgba(0,0,0,.8);margin:0 0 22px}
 .sub-t{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:2px 0 6px}
+.fs-ach{position:relative;display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:10px 12px 10px 15px;border-radius:14px;background:rgba(255,215,0,.08);border:1px solid rgba(255,215,0,.3);overflow:hidden;text-align:left}
+.fs-ach:before{content:'';position:absolute;left:0;top:1px;bottom:1px;width:3px;border-radius:3px;background:#ffd700}
+.fs-ach .fa-ic{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid currentColor;display:flex;align-items:center;justify-content:center}
+.fs-ach .fa-tx{min-width:0;flex:1}
+.fs-ach .fa-k{font-size:9.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#d9b84a}
+.fs-ach .fa-n{font-family:var(--fh);font-size:18px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs-ach .fa-d{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs-ach .fa-more{flex:none;font-size:11px;font-weight:600;color:#ffd700;padding:3px 9px;border-radius:20px;background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.35)}
 .blk-t{font-family:var(--fh);font-size:24px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--text);line-height:1;margin:0 0 var(--title-gap,16px);padding:0;border:0}
 /* Type and spacing rulebook (artifacts/jacked-type-and-spacing-rules.md, Home is the standard): ONE block-title class (.blk-t),
    one title row (.blk-head), 22px between any two blocks (margin on the block, never also a container gap). */
@@ -6663,6 +6671,7 @@ function _commitFinish(endTs,rev) {
   // Detect if the workout's exercises differ from its source routine.
   let rid=null,rname='',ids=aw.exercises.map(e=>e.exId);
   if(aw.routineId){ const r=gR().find(x=>x.id===aw.routineId); if(r){ const o=r.exercises||[]; if(o.length!==ids.length||o.some((id,i)=>id!==ids[i])){ rid=aw.routineId; rname=r.name; } } }
+  const hPre=gH().slice();   // histInsert splices in place: keep a copy of history WITHOUT this workout for the unlock compare
   const h=histInsert(gH(),rec);
   if(!S.s('hist',h)){ prUndo(); finishUnsaved(); return; }   // storage full: nothing saved, say so
   clearAW();
@@ -6674,14 +6683,40 @@ function _commitFinish(endTs,rev) {
   const summaryVol=Math.round(vol);
   const progressNotes=buildProgressNotes(rec,preProgress,prList);
   aw=null; _liveShadow=null;
-  showFinishSummary({started:startedLabel(rec),name:rec.name,dur,ts,vol:summaryVol,prList,sugList,rid,rname,ids,progressNotes});
+  let unlocks=[]; try{ unlocks=summaryUnlocks(hPre,h); }catch(e){ unlocks=[]; }   // a badge-math error must never hide the summary
+  showFinishSummary({started:startedLabel(rec),name:rec.name,dur,ts,vol:summaryVol,prList,sugList,rid,rname,ids,progressNotes,unlocks});
   sp('home');
+}
+
+// Finish summary "Achievement unlocked" (Mr. Roni 12/12): the Maxing tiers this workout lifted = badge tier with the
+// saved workout vs the same history without it. Hevy imports never count (badgeTierForKey skips them via badgeStdId).
+// Highest tier first. iOS twin: MetricsMath.summaryUnlocks.
+function summaryUnlocks(hBefore,hAfter){
+  const out=[];
+  for(const k of ['bench','ohp','squat','pullup','pushup','cardio']){
+    const a=badgeTierForKey(k,hAfter), b=badgeTierForKey(k,hBefore);
+    if((TIER_RANK[a.tier]||0)>(TIER_RANK[b.tier]||0)) out.push({key:k,tier:a.tier,value:a.value});
+  }
+  return out.sort((x,y)=>TIER_RANK[y.tier]-TIER_RANK[x.tier]);
+}
+function achievedText(key,value,exName){
+  const sub=(key==='bench'||key==='ohp')&&/dumbbell|smith/i.test(exName||'');
+  return key==='pullup'||key==='pushup'?`${Math.round(value)} reps`:key==='cardio'?`${fmtClock(value)}/mi`:sub?`${lbTxt(value)} credited`:lbTxt(value);
+}
+function achCardHtml(unlocks){
+  if(!unlocks||!unlocks.length) return '';
+  const t=unlocks[0], m=BADGE_META[t.key], c=TIERC[t.tier];
+  return `<div class="fs-ach" id="fsAch" role="group" aria-label="Achievement unlocked">
+    <div class="fa-ic" style="color:${c}">${uic(m.icon,c,22)}</div>
+    <div class="fa-tx"><div class="fa-k">Achievement unlocked</div><div class="fa-n">${esc(m.name)}</div><div class="fa-d">${capW(t.tier)} · ${achievedText(t.key,t.value)}</div></div>
+    ${unlocks.length>1?`<div class="fa-more">+${unlocks.length-1} more</div>`:''}
+  </div>`;
 }
 
 function showFinishSummary(o) {
   const {name,dur,ts,vol,prList,sugList=[],progressNotes=[]}=o;
   const c=document.getElementById('fsContent');
-  c.innerHTML=`
+  c.innerHTML=achCardHtml(o.unlocks)+`
     <div style="text-align:center;margin-bottom:4px">${prList.length?uic('trophy','#ffd700',42):uic('dumbbell','var(--muted)',42)}</div>
     <div style="text-align:center;font-family:var(--fh);font-size:24px;font-weight:800;margin-bottom:2px">${name}</div>
     <div style="text-align:center;font-size:12px;color:var(--muted);margin-bottom:18px">Workout complete${o.started?' · '+o.started:''}</div>

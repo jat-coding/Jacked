@@ -1008,6 +1008,36 @@ struct PlateCalcSheet: View {
     }
 }
 
+/// Slim single-row "Achievement unlocked" card at the top of the finish summary (approved 12/12). Shows the highest
+/// tier unlocked; several unlocks add a small "+N more" chip. Same look as the PWA's .fs-ach.
+struct AchievementUnlockedCard: View {
+    let top: (tier: LiveTier, title: String, detail: String)
+    let more: Int
+    var body: some View {
+        let c = BadgeUI.tierColor[top.tier.tier] ?? Theme.gold
+        HStack(spacing: 12) {
+            JIcon(top.tier.key == "cardio" ? "heart" : "dumbbell", 22).foregroundStyle(c)
+                .frame(width: 40, height: 40).overlay(Circle().stroke(c, lineWidth: 2))
+            VStack(alignment: .leading, spacing: 1) {
+                Text("ACHIEVEMENT UNLOCKED").font(Theme.body(9.5, .bold)).tracking(0.8).foregroundStyle(Theme.goldSoft)
+                Text(top.title).font(Theme.heading(18, .bold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.8)
+                Text(top.detail).font(Theme.body(12)).foregroundStyle(Theme.muted).lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            if more > 0 {
+                Text("+\(more) more").font(Theme.body(11, .semibold)).foregroundStyle(Theme.gold)
+                    .padding(.horizontal, 9).padding(.vertical, 3)
+                    .background(Theme.gold.opacity(0.1), in: Capsule()).overlay(Capsule().stroke(Theme.gold.opacity(0.35), lineWidth: 1))
+            }
+        }
+        .padding(.leading, 14).padding(.trailing, 12).padding(.vertical, 10)
+        .background(Theme.gold.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.gold.opacity(0.3), lineWidth: 1))
+        .overlay(alignment: .leading) { Capsule().fill(Theme.gold).frame(width: 3).padding(.vertical, 1) }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// #fsModal: the finish summary, plus save-as-routine / update-routine.
 struct FinishSummarySheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -1018,6 +1048,7 @@ struct FinishSummarySheet: View {
     @State private var naming = false
     @State private var routineName = ""
     @State private var done: String?
+    @State private var unlocks: [(tier: LiveTier, title: String, detail: String)] = []
     @EnvironmentObject private var catalog: ExerciseCatalog
 
     /// The changes against the saved routine: switches (A \u{2192} B), adds, removes, and a new order.
@@ -1039,8 +1070,9 @@ struct FinishSummarySheet: View {
         let settings = store.backup.settings
         ScrollView {
             VStack(spacing: 12) {
+                if let top = unlocks.first { AchievementUnlockedCard(top: top, more: unlocks.count - 1).padding(.top, 18) }
                 SFIcon(s.prs.isEmpty ? "dumbbell" : "trophy.fill", 38)
-                    .foregroundStyle(s.prs.isEmpty ? Theme.muted : Theme.gold).padding(.top, 24)
+                    .foregroundStyle(s.prs.isEmpty ? Theme.muted : Theme.gold).padding(.top, unlocks.isEmpty ? 24 : 6)
                 Text(s.name).font(Theme.heading(26, .extraBold)).foregroundStyle(Theme.text)
                 Text((s.savedToServer ? "Workout complete" : "Workout complete · saved on this phone, will sync when online") + (JackedDate.startedLabel(s.startedAt).map { " · " + $0 } ?? ""))
                     .font(Theme.body(12)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
@@ -1106,6 +1138,11 @@ struct FinishSummarySheet: View {
         .background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusCard + 6))
         .overlay(RoundedRectangle(cornerRadius: Theme.radiusCard + 6).stroke(Theme.border2, lineWidth: 1))
         .padding(.horizontal, 10).padding(.bottom, 10)   // floating: the card clears the screen edges (D062)
+        .task {
+            if unlocks.isEmpty, let id = s.recId {
+                unlocks = MetricsMath.summaryUnlocks(raw: store.backup.raw, excluding: id, db: catalog.db)
+            }
+        }
         .onAppear {
             // New-PR moment: a second, distinct success tap just after the finish one.
             if !s.prs.isEmpty { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { Haptics.success() } }
