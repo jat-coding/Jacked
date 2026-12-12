@@ -558,7 +558,7 @@ struct RoutineEditorSheet: View {
                         let ex = catalog.byId(id, raw: raw)
                         VStack(spacing: 10) {
                             HStack(spacing: 10) {
-                                LogThumb(url: ex.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: ex.muscle)
+                                LogThumb(url: (ex.custom ? ExPhotoStore.url(ex.id) : nil) ?? ex.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: ex.muscle)
                                 Text(ex.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text).lineLimit(2)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
@@ -620,7 +620,7 @@ struct ExercisePickerSheet: View {
             List(shown) { e in
                 Button { pick(e.id); dismiss() } label: {
                     HStack(spacing: 10) {
-                        LogThumb(url: e.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: e.muscle)
+                        LogThumb(url: (e.custom ? ExPhotoStore.url(e.id) : nil) ?? e.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: e.muscle)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(e.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
                             Text(LibraryMath.capW(e.muscle)).font(Theme.body(11)).foregroundStyle(Theme.muted)

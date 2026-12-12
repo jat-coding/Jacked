@@ -400,6 +400,8 @@ body.wmini-on .ab{border-bottom-color:transparent}
 .si{background:var(--bg4);border:1px solid var(--border);border-radius:7px;color:var(--text);text-align:center;padding:8px 2px;font-size:14px;font-weight:600;font-family:var(--fb);min-width:0}
 .si:focus{border-color:var(--accent);outline:none}
 .si.sidone::placeholder{color:var(--text);opacity:1}
+.si.slive:not(.sidone):not(:focus){color:var(--muted)}   /* live workout: an unticked set's numbers stay grey until checked (Mr. Roni flag 12/11) */
+.si::placeholder{color:var(--muted);opacity:1}
 .si.sidone{color:var(--text);border-color:rgba(77,255,145,.45);background:rgba(77,255,145,.08)}
 .ex-note{background:var(--bg4);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:var(--fb);font-size:12px;padding:7px 9px;width:100%;margin:8px 0 4px;-webkit-appearance:none}
 .ex-note::placeholder{color:var(--muted)}
@@ -4444,10 +4446,12 @@ function renderWS() {
   let h=`<div class="wstats"><div><div class="wstats-v">${fmtW(volAll)}</div><div class="wstats-l">${uL()} lifted</div></div><div class="wstats-d"></div><div><div class="wstats-v">${doneAll}</div><div class="wstats-l">sets done</div></div><div class="wstats-d"></div><div>${pcBtn('wpc')}<div class="wstats-l">plates</div></div></div>`;
   const wMiniEl=document.getElementById('wMini');
   if(wMiniEl) wMiniEl.innerHTML=`<span><b>${fmtW(volAll)} ${uL()}</b> lifted</span><i></i><span><b>${doneAll}</b> sets done</span><i></i><span>${pcBtn('wpc sm')}</span>`;
+  const exPh=gExPhotos();   // own-exercise photos (this device only): the card thumb uses them like the info sheet does (Mr. Roni flag 12/11)
   h+=aw.exercises.map((ex,ei)=>{
     const pr=prs[vId(ex)];
-    const ih=ex.imgUrl
-      ?`<img class="ebi" src="${exImgSrc(ex.imgUrl)}" onerror="this.style.display='none'" loading="lazy">`
+    const ebImg=exPh[ex.exId]||ex.imgUrl;
+    const ih=ebImg
+      ?`<img class="ebi" src="${exImgSrc(ebImg)}" onerror="this.style.display='none'" loading="lazy">`
       :`<div class="ebi" style="display:flex;align-items:center;justify-content:center">${exIcon(ex.muscle,58)}</div>`;
     const cab=ex.cable||'pulley';
     const tracking=ex.tracking||'weight_reps';
@@ -4586,10 +4590,10 @@ function renderWS() {
         const wConv=isDur?"'dur'":isW;
         const inp3=tracking==='reps_only'?`<div class="ps">—</div>`
           :showBW?`<div class="ps" style="font-weight:600">${gBW()?dW(gBW())+uL():'set BW'}</div>`
-          :`<input class="si${sc}" type="number" inputmode="decimal" min="0" step="0.5" value="${wVal}" placeholder="${wPlace}" oninput="uSet(${ei},${si},'weight',this.value,${wConv})">`;
+          :`<input class="si slive${sc}" type="number" inputmode="decimal" min="0" step="0.5" value="${wVal}" placeholder="${wPlace}" oninput="uSet(${ei},${si},'weight',this.value,${wConv})">`;
         const inp4=tracking==='duration'?`<div class="ps">—</div>`
-          :tracking==='distance'?`<input class="si${sc}" type="number" inputmode="decimal" min="0" step="0.01" value="${rVal}" placeholder="${rPlace}" oninput="uSet(${ei},${si},'reps',this.value,'clock')">`
-          :`<input class="si${sc}" type="number" inputmode="numeric" min="0" value="${rVal}" placeholder="${rPlace}" oninput="uSet(${ei},${si},'reps',this.value)">`;
+          :tracking==='distance'?`<input class="si slive${sc}" type="number" inputmode="decimal" min="0" step="0.01" value="${rVal}" placeholder="${rPlace}" oninput="uSet(${ei},${si},'reps',this.value,'clock')">`
+          :`<input class="si slive${sc}" type="number" inputmode="numeric" min="0" value="${rVal}" placeholder="${rPlace}" oninput="uSet(${ei},${si},'reps',this.value)">`;
         return `<div class="sr">
           <div class="sn">${si+1}${isPR?'<span style="color:#ffd700"> ★</span>':''}</div>
           <div class="ps">${prevStr}</div>

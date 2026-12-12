@@ -317,7 +317,7 @@ struct ExerciseCard: View, Equatable {
                 .accessibilityHint("Links this exercise as a superset with the one you picked")
             }
             HStack(spacing: 10) {
-                LogThumb(url: ex.imgUrl.map(ExerciseImages.rewrite).flatMap(URL.init(string:)), muscle: ex.muscle)
+                LogThumb(url: ExPhotoStore.url(ex.exId) ?? ex.imgUrl.map(ExerciseImages.rewrite).flatMap(URL.init(string:)), muscle: ex.muscle)
                 VStack(alignment: .leading, spacing: 2) {
                     // openExInfo: tap the name for the exercise's info page.
                     Button { infoEx = catalog.byId(ex.exId, raw: store.backup.raw) } label: {
@@ -545,10 +545,10 @@ struct SetRow: View, Equatable {
                     if ex.tracking == "duration" {
                         let u = WorkoutMath.durUnit(ex)
                         NumberField(value: set.weight, placeholder: sug.w, format: { WorkoutMath.toDispDur($0, u) },
-                                    parse: { WorkoutMath.fromDispDur($0, u) }, done: set.done) { session.set(ei, si, weight: $0) }
+                                    parse: { WorkoutMath.fromDispDur($0, u) }, done: set.done, live: true) { session.set(ei, si, weight: $0) }
                             .id(u)
                     } else {
-                        NumberField(value: shown(set.weight, weightLike: true), placeholder: shown(sug.w, weightLike: true), done: set.done) {
+                        NumberField(value: shown(set.weight, weightLike: true), placeholder: shown(sug.w, weightLike: true), done: set.done, live: true) {
                             session.set(ei, si, weight: stored($0, weightLike: true))
                         }
                         .accessibilityIdentifier("set-weight-\(ei)-\(si)")
@@ -556,11 +556,11 @@ struct SetRow: View, Equatable {
                 } else { Text("—").frame(maxWidth: .infinity).foregroundStyle(set.done ? Theme.text : Theme.muted) }
                 if ex.tracking != "duration" {
                     if ex.tracking == "distance" {
-                        NumberField(value: set.reps, placeholder: sug.r, format: WorkoutMath.minToClock, parse: WorkoutMath.clockToMin, done: set.done) {
+                        NumberField(value: set.reps, placeholder: sug.r, format: WorkoutMath.minToClock, parse: WorkoutMath.clockToMin, done: set.done, live: true) {
                             session.set(ei, si, reps: $0)
                         }
                     } else {
-                        NumberField(value: set.reps, placeholder: sug.r, keyboard: .numberPad, done: set.done) { session.set(ei, si, reps: $0) }
+                        NumberField(value: set.reps, placeholder: sug.r, keyboard: .numberPad, done: set.done, live: true) { session.set(ei, si, reps: $0) }
                     }
                 } else { Text("—").frame(maxWidth: .infinity).foregroundStyle(set.done ? Theme.text : Theme.muted) }
             }
@@ -635,6 +635,9 @@ struct NumberField: View {
     var parse: ((String) -> Double)? = nil
     var keyboard: UIKeyboardType = .decimalPad
     var done = false
+    /// Live workout only (Mr. Roni flag 12/11): an unticked set's numbers stay grey, like the hint,
+    /// until the set is checked. The history editor leaves this off and keeps white numbers.
+    var live = false
     let commit: (Double) -> Void
     @State private var text = ""
     @FocusState private var focused: Bool
@@ -645,11 +648,13 @@ struct NumberField: View {
     @State private var skipClear = false
 
     var body: some View {
-        TextField("", text: $text, prompt: Text(held ?? fmt(placeholder)).foregroundColor(done ? Theme.text : nil))
+        // The hint gets its own explicit grey: a nil colour inherited the field's white foregroundStyle,
+        // so the old number looked unchanged after a tap (Mr. Roni flag 12/11).
+        TextField("", text: $text, prompt: Text(held ?? fmt(placeholder)).foregroundColor(done ? Theme.text : Theme.muted))
             .keyboardType(keyboard)
             .multilineTextAlignment(.center)
             .font(Theme.body(15, .semibold)).monospacedDigit()
-            .foregroundStyle(Theme.text)
+            .foregroundStyle(live && !done && !focused ? Theme.muted : Theme.text)
             .padding(.vertical, 7)
             .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
             .frame(maxWidth: .infinity)
@@ -904,7 +909,7 @@ struct AddExerciseSheet: View {
             } else if session.add(e, raw: store.backup.raw) { dismiss() } else { already = true }
         } label: {
             HStack(spacing: 10) {
-                LogThumb(url: e.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: e.muscle)
+                LogThumb(url: (e.custom ? ExPhotoStore.url(e.id) : nil) ?? e.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: e.muscle)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(e.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
                     Text([LibraryMath.capW(e.muscle), LibraryMath.capW(e.equip)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
