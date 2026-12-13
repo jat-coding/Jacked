@@ -24,7 +24,7 @@ enum PWAIcon {
         "exclamationmark.triangle.fill": "warning", "doc.on.clipboard": "clipboard", "arrow.up.arrow.down": "sort",
         "arrow.left.arrow.right": "replace", "arrow.up.circle.fill": "arrowUp", "square.grid.2x2": "tab-routines",
         "books.vertical": "tab-library", "house": "tab-home", "waveform.path.ecg": "tab-metrics", "person.2": "tab-friends",
-        "heart.fill": "heart", "target": "target"]
+        "heart.fill": "heart", "target": "target", "plus": "plus", "xmark.circle.fill": "close", "chart.bar.fill": "barchart"]
 }
 
 /// Icon given as an SF Symbol name: shows the PWA's equivalent when there is one.

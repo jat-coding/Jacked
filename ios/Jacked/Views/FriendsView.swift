@@ -321,7 +321,7 @@ private struct CmpChips: View {
                 HStack(spacing: 6) {
                     ForEach(rows[r], id: \.k) { c in
                         Button { on = c.k } label: {
-                            HStack(spacing: 4) { SFIcon(c.icon, 10); Text(c.label) }
+                            HStack(spacing: 4) { SFIcon(c.icon, 10).foregroundStyle(on == c.k ? AnyShapeStyle(c.col) : AnyShapeStyle(ForegroundStyle())); Text(c.label) }
                         }.buttonStyle(ChipButtonStyle(on: on == c.k))
                     }
                 }

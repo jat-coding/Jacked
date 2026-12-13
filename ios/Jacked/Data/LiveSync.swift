@@ -433,7 +433,7 @@ final class LiveSync: ObservableObject {
             session.summary = WorkoutSession.Summary(
                 name: (a.name.isEmpty || a.name == "Quick Workout") ? WorkoutMath.autoName(a.exercises, bw: bw) : a.name,
                 duration: String(format: "%02d:%02d", sec / 60, sec % 60), sets: ts, volume: vol.rounded(.toNearestOrAwayFromZero),
-                prs: [], suggested: [], exerciseIds: a.exercises.map(\.exId), routine: nil, notes: [], savedToServer: true)
+                startedAt: a.startedAt > 0 ? a.startedAt : nil, prs: [], suggested: [], exerciseIds: a.exercises.map(\.exId), routine: nil, notes: [], savedToServer: true)
         }
         session.toast = why == .mine ? "Workout saved" : "Workout finished on your \(name)"
         pullSoon()

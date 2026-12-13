@@ -64,8 +64,18 @@ jobs:
           fi
           echo "Key written ($(wc -c < "$KEY_PATH") bytes)"
 
+      - name: Access to the watch package (Phil's private repo)
+        env:
+          WATCHOS_REPO_TOKEN: ${{ secrets.WATCHOS_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          # The Apple Watch app comes from pberry3452/jacked-watchos as a Swift package (pinned by commit).
+          if [ -z "$WATCHOS_REPO_TOKEN" ]; then echo "::error::Repository secret WATCHOS_REPO_TOKEN is not set (read access to pberry3452/jacked-watchos)"; exit 1; fi
+          git config --global url."https://x-access-token:${WATCHOS_REPO_TOKEN}@github.com/pberry3452/".insteadOf "https://github.com/pberry3452/"
+          git ls-remote https://github.com/pberry3452/jacked-watchos.git refs/heads/feature/embed-package >/dev/null && echo "watch package repo reachable"
+
       - name: List schemes
-        run: xcodebuild -list -project "$PROJECT"
+        run: xcodebuild -list -project "$PROJECT" -scmProvider system
 
       - name: Archive (automatic signing, both targets)
         env:
@@ -75,6 +85,7 @@ jobs:
           set -euo pipefail
           echo "Build number $BUILD_NUMBER"
           xcodebuild archive \
+            -scmProvider system \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
             -configuration Release \

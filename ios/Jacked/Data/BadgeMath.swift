@@ -51,7 +51,11 @@ extension MetricsMath {
                 Variant(key: "ohpSmith", label: "Smith machine overhead press", mult: BadgeTables.BADGE_SMITH_CUT)],
     ]
     static let CARDIO_LEGS: [(key: String, ids: [String], label: String)] = [
-        ("cardio", ["bi_run_outdoor"], "Running (outdoor)"), ("cardioTread", ["Running_Treadmill", "Jogging_Treadmill"], "Running (treadmill)")]
+        ("cardio", ["bi_run_outdoor"], "Running (outdoor)"), ("cardioTread", ["Running_Treadmill", "Jogging_Treadmill"], "Running (treadmill)"),
+        ("cardioBike", ["Bicycling", "Bicycling_Stationary"], "Cycling")]
+    /// Bikes count toward Cardio-Maxing at 3 bike miles = 1 run mile (Mr. Roni, 2026-12-11); matches the PWA's cardioEquiv.
+    static let BIKE_IDS: Set<String> = ["Bicycling", "Bicycling_Stationary"]
+    static let BIKE_PER_RUN_MILE: Double = 3
 
     // MARK: units (lbN / lbTxt / fmtClock)
     var isLb: Bool { settings.isLb }
@@ -77,6 +81,11 @@ extension MetricsMath {
     func isStdEx(_ ex: HEx, _ key: String, _ w: HWorkout) -> Bool { badgeStdId(ex, w).map { BadgeTables.BADGE_STD[key]?.contains($0) ?? false } ?? false }
     func repBadgeEx(_ ex: HEx, _ kind: String, _ w: HWorkout) -> Bool { !ex.log.assist && WorkoutMath.bwMode(ex.log) != "assist" && isStdEx(ex, kind, w) }
     func stdRun(_ ex: HEx, _ w: HWorkout) -> Bool { ex.log.tracking == "distance" && isStdEx(ex, "cardio", w) }
+    /// cardioEquiv: a run set's endurance-adjusted mile time; a bike's miles are divided by 3 first (3 bike mi = 1 run mi).
+    func cardioEquiv(_ ex: HEx, _ w: HWorkout, _ s: LogSet) -> Double {
+        let isBike = badgeStdId(ex, w).map { Self.BIKE_IDS.contains($0) } ?? false
+        return WorkoutMath.mileEquiv(isBike ? s.weight / Self.BIKE_PER_RUN_MILE : s.weight, s.reps)
+    }
 
     // MARK: ladders (badgeT and friends)
     static func mccullochFactor(_ age: Int?) -> Double {
@@ -176,7 +185,7 @@ extension MetricsMath {
         var v = [Double](repeating: .infinity, count: Self.CARDIO_LEGS.count)
         for w in src { for ex in w.exercises where stdRun(ex, w) {
             guard let id = badgeStdId(ex, w), let i = Self.CARDIO_LEGS.firstIndex(where: { $0.ids.contains(id) }) else { continue }
-            for s in ex.log.sets where s.done && s.weight > 0 && s.reps > 0 { let me = WorkoutMath.mileEquiv(s.weight, s.reps); if me < v[i] { v[i] = me } }
+            for s in ex.log.sets where s.done && s.weight > 0 && s.reps > 0 { let me = cardioEquiv(ex, w, s); if me < v[i] { v[i] = me } }
         } }
         let lifts = Self.CARDIO_LEGS.indices.filter { v[$0].isFinite }.map { i in
             BadgeLift(key: Self.CARDIO_LEGS[i].key, label: Self.CARDIO_LEGS[i].label, v: v[i], tier: Self.tierOfLiveLow(v[i], T.cardio), disp: Self.fmtClock(v[i]) + "/mi") }
@@ -463,7 +472,7 @@ extension MetricsMath {
         case "Jacked": return "Every Monthly and 3-month badge earned -- any tier counts on the tiered ones. Permanent badges not needed. Locked while you hold Coward-Maxing."
         case "Pull-up-Maxing": return "Most reps in one set of strict pull-ups. Chin-ups, assisted and band pull-ups don't count. Bronze \(Self.jsStr(T.pullup[0])), Silver \(Self.jsStr(T.pullup[1])), Gold \(Self.jsStr(T.pullup[2]))." + stdHowNote("pullup")
         case "Push-up-Maxing": return "Most reps in one set of standard push-ups (not summed). Bronze \(Self.jsStr(T.pushup[0])), Silver \(Self.jsStr(T.pushup[1])), Gold \(Self.jsStr(T.pushup[2]))." + stdHowNote("pushup")
-        case "Cardio-Maxing": let c = T.cardio.map(Self.fmtClock); return "Best mile pace from Running (outdoor) or Running (treadmill); other cardio doesn't count. Bronze \(c[0]), Silver \(c[1]), Gold \(c[2]) per mile." + stdHowNote("cardio")
+        case "Cardio-Maxing": let c = T.cardio.map(Self.fmtClock); return "Best mile pace from Running (outdoor), Running (treadmill) or Cycling, where 3 bike miles count as 1 run mile; other cardio doesn't count. Bronze \(c[0]), Silver \(c[1]), Gold \(c[2]) per mile." + stdHowNote("cardio")
         case "Challenge-Maxing": return "Train your weakest muscle group (glutes excluded) enough times this month. New group every month."
         case "Comeback-Maxing": return "Train half the days this month, or beat last month after a slow one."
         case "Variety-Maxing": return "Log one real set on 100 different exercises (library and custom). Each counts once, forever."
@@ -478,7 +487,8 @@ extension MetricsMath {
                                      ("Smith machine counts too", "Flat Smith Machine Bench Press, credited at -15% (100 lb logged = 85 lb). Whichever lift reaches the higher tier sets the badge. The credit only counts here; your logged weight and PRs stay as lifted.")]
         case "Shoulder-Maxing": return [("Dumbbells count too", "Standing Dumbbell Press, both hands. Log both dumbbells added together; it gets +15% (two 50 lb dumbbells = 100 lb logged, credited 115 lb). Whichever lift reaches the higher tier sets the badge. The credit only counts here; your logged weight and PRs stay as lifted.")]
         case "Cardio-Maxing": return [("Running (outdoor)", "Log miles and minutes; placed on the ladder below."),
-                                      ("Running (treadmill)", "Same ladder, no conversion \u{2014} whichever run is faster sets the badge.")]
+                                      ("Running (treadmill)", "Same ladder, no conversion \u{2014} whichever run is faster sets the badge."),
+                                      ("Cycling (outdoor or stationary bike)", "Log miles and minutes. Every 3 bike miles count as 1 run mile, so 6 miles in 20:00 scores like a 2 mile run in 20:00.")]
         default: return []
         }
     }
@@ -495,7 +505,7 @@ extension MetricsMath {
         case "1000lb Club": return ("Your best barbell flat bench press + barbell back squat + conventional barbell deadlift, all from the same workout, added together to 1000 lb or more. The bench can also be a flat dumbbell bench (both dumbbells together +15%) or a flat Smith machine bench (-15%). No front squat, Smith squat, sumo or custom exercises.", [], nil)
         case "Pull-up-Maxing": return ("Most reps in one set of strict pull-ups (Pullups, palms facing away). Chin-ups, assisted, band, scapular and custom exercises don't count." + stdHowNote("pullup"), rt(T.pullup), three)
         case "Push-up-Maxing": return ("Most reps in one set of standard push-ups (Pushups), not summed across sets. Incline, knee, other variations and custom exercises don't count." + stdHowNote("pushup"), rt(T.pushup), three)
-        case "Cardio-Maxing": return ("Your best mile pace from Running (outdoor) or Running (treadmill), endurance-adjusted for distance. Bike, elliptical, rower, walking and custom exercises don't count." + stdHowNote("cardio"),
+        case "Cardio-Maxing": return ("Your best mile pace from Running (outdoor), Running (treadmill) or Cycling, endurance-adjusted for distance. Every 3 bike miles count as 1 run mile. Elliptical, rower, walking and custom exercises don't count." + stdHowNote("cardio"),
                                      [("Bronze", Self.fmtClock(T.cardio[0]) + " per mile"), ("Silver", Self.fmtClock(T.cardio[1]) + " per mile"), ("Gold", Self.fmtClock(T.cardio[2]) + " per mile")],
                                      "Your tier follows your best pace in the last 3 months.")
         case "Challenge-Maxing": return ("Your weakest muscle group each month (glutes excluded, never repeated). Train it in the target number of different workouts.", [], "Resets monthly with a new muscle group.")
@@ -536,7 +546,7 @@ extension MetricsMath {
             } else if key == "cardio" {
                 guard stdRun(ex, w) else { continue }
                 for s in ex.log.sets where s.done && s.weight > 0 && s.reps > 0 {
-                    out.append(TierEntry(ms: w.ms, ex: ex.name, reps: s.reps, weight: s.weight, value: WorkoutMath.mileEquiv(s.weight, s.reps), variant: nil))
+                    out.append(TierEntry(ms: w.ms, ex: ex.name, reps: s.reps, weight: s.weight, value: cardioEquiv(ex, w, s), variant: nil))
                 }
             }
         } }

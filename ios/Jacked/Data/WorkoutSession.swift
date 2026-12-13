@@ -69,12 +69,15 @@ final class WorkoutSession: ObservableObject {
     struct Summary: Identifiable {
         let id = UUID()
         let name: String; let duration: String; let sets: Int; let volume: Double
+        var startedAt: Double?
         let prs: [WorkoutMath.PRHit]; let suggested: [WorkoutMath.PRHit]
         let exerciseIds: [String]
         /// The routine the workout came from, when its exercise list ended up different.
         let routine: (id: String, name: String)?
         var notes: [WorkoutMath.Note] = []
         var savedToServer: Bool
+        /// History id of the saved workout, for the Achievement unlocked card (nil on a summary built from another device's finish).
+        var recId: String?
     }
 
     private(set) var code: String?
@@ -283,6 +286,33 @@ final class WorkoutSession: ObservableObject {
         return e
     }
 
+    /// hydrateAWFromLib (PARITY row 34): a workout started before the exercise library arrived was built from
+    /// byId's blank fallback (equip ""), so dips, pull-ups, push-ups showed a weight box instead of Bodyweight.
+    /// Once the library is here, fill those blanks. An exercise with a typed weight is left exactly as logged.
+    /// Returns how many exercises were filled.
+    @discardableResult
+    func hydrateFromLibrary(_ catalog: ExerciseCatalog, raw: [String: JSONValue]) -> Int {
+        guard var a = active, !catalog.db.isEmpty else { return 0 }
+        var n = 0
+        for i in a.exercises.indices {
+            let e = a.exercises[i]
+            guard !e.exId.isEmpty, e.equip.isEmpty else { continue }
+            let lib = catalog.byId(e.exId, raw: raw)
+            guard !lib.equip.isEmpty else { continue }   // not in the library: nothing to fill
+            guard !e.sets.contains(where: { $0.weight > 0 }) else { continue }
+            a.exercises[i].equip = lib.equip
+            if lib.assist && !e.assist { a.exercises[i].assist = true }
+            if e.muscle.isEmpty && !lib.muscle.isEmpty { a.exercises[i].muscle = lib.muscle }
+            if e.imgUrl == nil, let img = lib.image { a.exercises[i].imgUrl = ExerciseImages.base + img }
+            let slug = e.exId.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " ")
+            if e.name == slug { a.exercises[i].name = lib.name }
+            if e.tracking != lib.tracking && !e.sets.contains(where: { $0.done }) { a.exercises[i].tracking = lib.tracking }
+            n += 1
+        }
+        if n > 0 { active = a }
+        return n
+    }
+
     // MARK: edits (addSet / togSet / uSet / rmEx)
 
     /// addExToWorkout: an exercise already in the workout is refused (returns false).
@@ -362,6 +392,59 @@ final class WorkoutSession: ObservableObject {
         // A chain segment of one exercise is not a superset.
         for g in [id, fresh] {
             let m = a.exercises.indices.filter { a.exercises[$0].supersetId == g }
+            if m.count == 1 { a.exercises[m[0]].supersetId = nil }
+        }
+        active = a
+    }
+
+    /// One Superset button (Mr. Roni 12/11): tap it on one exercise, then pick the exercise to superset with.
+    /// `pairFrom` is the uid of the exercise the button was pressed on while the user picks a partner.
+    @Published var pairFrom: String?
+
+    /// The run of adjacent cards sharing `ei`'s superset id (just `ei` when it is not in one).
+    static func supersetBlock(_ ex: [LogExercise], _ ei: Int) -> ClosedRange<Int> {
+        guard ex.indices.contains(ei), let id = ex[ei].supersetId else { return ei...ei }
+        var lo = ei, hi = ei
+        while lo > 0, ex[lo - 1].supersetId == id { lo -= 1 }
+        while hi + 1 < ex.count, ex[hi + 1].supersetId == id { hi += 1 }
+        return lo...hi
+    }
+
+    func startSupersetPick(_ ei: Int) {
+        guard let a = active, a.exercises.indices.contains(ei) else { return }
+        pairFrom = pairFrom == a.exercises[ei].uid ? nil : a.exercises[ei].uid
+    }
+    func cancelSupersetPick() { pairFrom = nil }
+
+    /// The partner was picked: its superset (or just it) moves to sit right under the first exercise's
+    /// superset (or just it), and all of them become one superset.
+    func supersetPick(_ dst: Int) {
+        defer { pairFrom = nil }
+        guard var a = active, let from = pairFrom, let src = a.exercises.firstIndex(where: { $0.uid == from }),
+              a.exercises.indices.contains(dst), dst != src else { return }
+        let g1 = Self.supersetBlock(a.exercises, src), g2 = Self.supersetBlock(a.exercises, dst)
+        if g1.contains(dst) { return }
+        let id = a.exercises[src].supersetId ?? a.exercises[dst].supersetId ?? "ss\(Self.nowMs)"
+        let members = Set(a.exercises[g1].map(\.uid)).union(a.exercises[g2].map(\.uid))
+        let moving = Array(a.exercises[g2])
+        a.exercises.removeSubrange(g2)
+        let end = g1.upperBound < g2.lowerBound ? g1.upperBound : g1.upperBound - moving.count
+        a.exercises.insert(contentsOf: moving, at: end + 1)
+        for i in a.exercises.indices where members.contains(a.exercises[i].uid) { a.exercises[i].supersetId = id }
+        active = a
+        Haptics.light()
+        toast = "Linked as a superset"
+    }
+
+    /// Take `ei` out of its superset; the cards above and below it stay supersets of their own if 2+ remain.
+    func leaveSuperset(_ ei: Int) {
+        guard var a = active, a.exercises.indices.contains(ei), let id = a.exercises[ei].supersetId else { return }
+        let g = Self.supersetBlock(a.exercises, ei)
+        a.exercises[ei].supersetId = nil
+        let fresh = "ss\(Self.nowMs)"
+        if ei < g.upperBound { for j in (ei + 1)...g.upperBound { a.exercises[j].supersetId = fresh } }
+        for grp in [id, fresh] {
+            let m = a.exercises.indices.filter { a.exercises[$0].supersetId == grp }
             if m.count == 1 { a.exercises[m[0]].supersetId = nil }
         }
         active = a
@@ -477,9 +560,9 @@ final class WorkoutSession: ObservableObject {
         guard kept != .noAccount, let f = result else { finishUnsaved(); return }
         let notes = WorkoutMath.progressNotes(exercises: a.exercises, pre: pre, postHistory: store.backup.raw["jk_hist"]?.array ?? [],
                                               prNames: Set(f.prs.map(\.name)), settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
-        summary = Summary(name: f.rec["name"]?.string ?? a.name, duration: f.duration, sets: f.sets, volume: f.volume,
+        summary = Summary(name: f.rec["name"]?.string ?? a.name, duration: f.duration, sets: f.sets, volume: f.volume, startedAt: f.rec["startedAt"]?.double,
                           prs: f.prs, suggested: f.suggested, exerciseIds: a.exercises.map(\.exId), routine: routine,
-                          notes: notes, savedToServer: true)
+                          notes: notes, savedToServer: true, recId: f.rec["id"]?.string)
         active = nil
         presented = false
         Haptics.success()

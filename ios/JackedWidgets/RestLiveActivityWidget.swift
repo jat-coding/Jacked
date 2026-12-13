@@ -32,20 +32,37 @@ private func bigStep(_ symbol: String, action: String) -> some View {
     }.buttonStyle(.plain)
 }
 
-/// One line: big minus far left, the value (and its unit) centred, big plus far right. No +5 / +1 chips.
+/// The step lines: big minus far left, big plus far right, and between them the numbers in ONE column
+/// (right-aligned, so 44 and 14 line up) with the unit words (lb, reps) in a column just right of them.
+/// A Grid shares those two column widths across the lines; the two clear columns either side split the
+/// spare width evenly, so the number+unit block stays centred between the buttons. No +5 / +1 chips.
 /// Sized so the whole card stays under the 160 pt Lock Screen cap on every iPhone (see the budget below).
-private struct StepLine: View {
-    let unit: String, value: String, key: String, enabled: Bool
+private struct StepRow: Identifiable {
+    let unit: String, value: String, key: String
+    var id: String { key }
+}
+
+private struct StepGrid: View {
+    let rows: [StepRow]
     var body: some View {
-        if enabled {
-            HStack(spacing: 0) {
-                bigStep("minus", action: key + "-")
-                Spacer(minLength: 0)
-                (Text(value).font(.system(size: 22, weight: .black).monospacedDigit()).foregroundColor(C.text)
-                 + Text(unit.isEmpty ? "" : " " + unit).font(.system(size: 12, weight: .bold)).foregroundColor(C.muted))
-                    .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 6)
-                Spacer(minLength: 0)
-                bigStep("plus", action: key + "+")
+        Grid(horizontalSpacing: 0, verticalSpacing: 4) {
+            ForEach(rows) { r in
+                GridRow {
+                    bigStep("minus", action: r.key + "-")
+                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                    Text(r.value).font(.system(size: 22, weight: .black).monospacedDigit()).foregroundColor(C.text)
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .gridColumnAlignment(.trailing)
+                    // The invisible 22 pt zero-width space gives the unit cell the number's line height, so the
+                    // grid's vertical centring puts "lb" / "reps" on the number's baseline, as before.
+                    (Text("\u{200B}").font(.system(size: 22, weight: .black))
+                     + Text(r.unit).font(.system(size: 12, weight: .bold)).foregroundColor(C.muted))
+                        .lineLimit(1).fixedSize()
+                        .padding(.leading, r.unit.isEmpty ? 0 : 4)
+                        .gridColumnAlignment(.leading)
+                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                    bigStep("plus", action: r.key + "+")
+                }
             }
         }
     }
@@ -67,8 +84,9 @@ private struct Controls: View {
             VStack(spacing: 4) {
                 // weightText is "135 lb": number big, unit small and muted, like the reps line.
                 let w = s.weightText.split(separator: " ", maxSplits: 1).map(String.init)
-                StepLine(unit: w.count > 1 ? w[1] : "", value: w.first ?? "", key: "w", enabled: s.canWeight)
-                StepLine(unit: "reps", value: s.repsText, key: "r", enabled: s.canReps)
+                let rows: [StepRow] = (s.canWeight ? [StepRow(unit: w.count > 1 ? w[1] : "", value: w.first ?? "", key: "w")] : [])
+                    + (s.canReps ? [StepRow(unit: "reps", value: s.repsText, key: "r")] : [])
+                if !rows.isEmpty { StepGrid(rows: rows) }
                 if !s.canWeight && !s.canReps {
                     Text([s.weightText, s.repsText].filter { !$0.isEmpty }.joined(separator: " \u{00D7} "))
                         .font(.system(size: 20, weight: .black).monospacedDigit()).foregroundStyle(C.text)

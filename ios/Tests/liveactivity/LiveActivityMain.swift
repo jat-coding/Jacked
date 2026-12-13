@@ -24,7 +24,7 @@ func workout() -> ActiveWorkout {
 func rawFor(_ unit: String) -> [String: JSONValue] { ["jk_settings": .object(["wUnit": .string(unit), "restDefault": .number(90), "autoRest": .bool(true)])] }
 
 @main struct LiveActivityMain {
-    static func main() {
+    @MainActor static func main() async {
         let lb = rawFor("lb"), kg = rawFor("kg")
         var a = workout()
 
@@ -97,6 +97,19 @@ func rawFor(_ unit: String) -> [String: JSONValue] { ["jk_settings": .object(["w
 
         var e = workout(); e.restEndsAt = Date().timeIntervalSince1970 * 1000 - 5000
         check(LiveActivityOps.state(for: e, raw: lb).endsAt == nil, "finished rest -> no countdown")
+        // Ordering: the card is told the new state BEFORE the commit runs, and a refused press touches neither.
+        var order: [String] = []; var cardW = ""; var commitW = ""
+        let w0 = workout()
+        let ran = await LiveActivityOps.applyCardFirst("w+", to: w0, raw: lb,
+            card: { order.append("card"); cardW = LiveActivityOps.state(for: $0, raw: lb).weightText },
+            commit: { order.append("commit"); commitW = LiveActivityOps.state(for: $0, raw: lb).weightText })
+        check(ran && order == ["card", "commit"], "card updates before commit: \(order)")
+        check(cardW == "140 lb" && commitW == "140 lb", "card and commit see the same new weight")
+        order = []
+        var fin = workout(); while !LiveActivityOps.readyToFinish(fin) { _ = LiveActivityOps.apply("done", to: &fin, raw: lb) }
+        let nothing = await LiveActivityOps.applyCardFirst("done", to: fin, raw: lb,
+            card: { _ in order.append("card") }, commit: { _ in order.append("commit") })
+        check(!nothing && order.isEmpty, "refused press touches neither card nor commit")
         print(fails == 0 ? "ALL PASS" : "\(fails) FAILED")
         exit(fails == 0 ? 0 : 1)
     }

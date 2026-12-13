@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Login / sign-up, the native version of the PWA's onboarding steps ob0 (Log in) and
 /// ob1 (Pick your username). Same copy, same rules, same server calls.
@@ -85,6 +86,7 @@ private struct LoginForm: View {
 
             SwitchLine(prompt: "Forgot your password?", action: "Reset it", tap: switchToReset)
             SwitchLine(prompt: "Don't have an account?", action: "Sign up", tap: switchToSignup)
+            RestoreLink()
         }
     }
 
@@ -160,9 +162,12 @@ private struct SignupForm: View {
 
     private func submit() {
         focus = nil
+        let code = Username.normalize(username)
         Task {
+            WelcomeStep.pendingCode = code   // ob3 "You're all set" shows once this account opens
             await auth.signUp(username: username, name: name, email: email,
                               password: password, confirm: confirm)
+            if auth.session?.code != code { WelcomeStep.pendingCode = nil }
         }
     }
 }
@@ -324,6 +329,73 @@ private struct BusyLabel: View {
             if auth.busy { ProgressView().tint(Theme.onAccent) }
             Text(auth.busy ? busyTitle : title)
         }
+    }
+}
+
+/// ob0's "Restore from a backup file". The iPhone keeps data on the account, so the file is read now
+/// and laid over the account (importJsonBackup's applyBundle) right after you log in or sign up.
+@MainActor
+enum PendingRestore {
+    static var bundle: [String: JSONValue]?
+    static func take() -> [String: JSONValue]? { defer { bundle = nil }; return bundle }
+}
+
+private struct RestoreLink: View {
+    @State private var picking = false
+    @State private var note: String?
+    @State private var good = false
+    var body: some View {
+        VStack(spacing: 6) {
+            Button("Restore from a backup file") { picking = true }
+                .font(Theme.body(12)).foregroundStyle(Theme.muted).underline()
+                .buttonStyle(.plain).padding(.vertical, 8).contentShape(Rectangle())
+            if let note {
+                Text(note).font(Theme.body(12)).foregroundStyle(good ? Theme.accent : Theme.orange).multilineTextAlignment(.center)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.json, .plainText, .text, .data]) { r in
+            guard case .success(let url) = r else { return }
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            guard let d = try? Data(contentsOf: url) else { note = "Could not read that file"; good = false; return }
+            switch ImportMath.parseBackup(String(decoding: d, as: UTF8.self)) {
+            case .invalid: note = "Invalid backup file"; good = false
+            case .noData: note = "No Jacked data found in file"; good = false
+            case .bundle(let b):
+                PendingRestore.bundle = b
+                note = "Backup loaded. Log in or sign up and it is restored to that account."; good = true
+            }
+        }
+    }
+}
+
+/// ob3: "You're all set" after sign-up, with Copy Username and Start Training.
+struct WelcomeStep: View {
+    static var pendingCode: String?
+    let code: String
+    let done: () -> Void
+    @State private var copied = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            JIcon("checkcircle", 32).foregroundStyle(Theme.green).padding(.bottom, 10)
+            Text("You're all set").font(Theme.heading(22, .bold)).foregroundStyle(Theme.text).padding(.bottom, 8)
+            Text("Share your username so friends can add you").font(Theme.body(13)).foregroundStyle(Theme.muted).padding(.bottom, 16)
+            VStack(spacing: 6) {
+                Text("YOUR USERNAME").font(Theme.body(11)).foregroundStyle(Theme.muted)
+                Text(code).font(Theme.heading(26, .bold)).tracking(1).foregroundStyle(Theme.accent)
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 18)
+            .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+            .padding(.bottom, 16)
+            Button { UIPasteboard.general.string = code; copied = true } label: { Text(copied ? "Copied" : "Copy Username") }
+                .buttonStyle(OutlinedButtonStyle()).padding(.bottom, 10)
+            Button(action: done) { Text("Start Training \u{2192}") }.buttonStyle(AccentButtonStyle())
+        }
+        .frame(maxWidth: 380)
+        .padding(.horizontal, 24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.bg.ignoresSafeArea())
     }
 }
 

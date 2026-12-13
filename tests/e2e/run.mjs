@@ -15,6 +15,7 @@ import { BW_DEFAULT_SUITES } from './bw-default.mjs';
 import { PASSWORD_RESET_SUITES } from './password-reset.mjs';
 import { ROUTINE_MERGE_SUITES } from './routine-merge.mjs';
 import { METRICS_NONCORE_SUITES } from './metrics-noncore.mjs';
+import { SUPERSET_PICK_SUITES } from './superset-pick.mjs';
 const SHOTS = process.env.SHOTS || '/tmp/jk16/shots';
 fs.mkdirSync(SHOTS, { recursive: true });
 const badges = page => page.evaluate(() => computeBadges().map(b => ({ name: b.name, earned: b.earned, tier: b.tier || null, desc: b.desc, detail: b.detail })));
@@ -2053,7 +2054,7 @@ async function badgeStandard() {
   check('standard: start-workout buttons start the exact standard exercises', JSON.stringify(plan) === JSON.stringify({ 'Bench-Maxing': 'Barbell_Bench_Press_-_Medium_Grip', 'Shoulder-Maxing': 'Standing_Military_Press', 'Leg-Maxing': 'Barbell_Squat',
     'Pull-up-Maxing': 'Pullups', 'Push-up-Maxing': 'Pushups', 'Cardio-Maxing': 'bi_run_outdoor', '1000lb Club': 'Barbell_Bench_Press_-_Medium_Grip+Barbell_Squat+Barbell_Deadlift' }), JSON.stringify(plan));
   const how = await page.evaluate(() => ['Bench-Maxing', 'Shoulder-Maxing', 'Leg-Maxing', 'Pull-up-Maxing', 'Push-up-Maxing', 'Cardio-Maxing', '1000lb Club'].map(n => BADGE_DETAIL[n].how + ' || ' + BADGE_HOW[n]));
-  const want = [/barbell flat bench/i, /standing barbell overhead press/i, /barbell back squat/i, /strict pull-ups/i, /standard push-ups/i, /Running \(outdoor\) or Running \(treadmill\)/, /barbell flat bench press \+ barbell back squat \+ conventional barbell deadlift/i];
+  const want = [/barbell flat bench/i, /standing barbell overhead press/i, /barbell back squat/i, /strict pull-ups/i, /standard push-ups/i, /Running \(outdoor\), Running \(treadmill\) or Cycling/, /barbell flat bench press \+ barbell back squat \+ conventional barbell deadlift/i];
   check('standard: every badge\'s how-to text names its exercise (list and popup)', how.every((h, i) => h.split(' || ').every(x => want[i].test(x))), how.filter((h, i) => !h.split(' || ').every(x => want[i].test(x))).join(' ## '));
   const run = await page.evaluate(() => { const e = byId('bi_run_outdoor'), t = byId('Running_Treadmill'); return [e.name, e.tracking, isCardioCat(e), isCustomEx(e.id), t.name, t.tracking, !!imgUrl(t)]; });
   check('standard: the two runs are built into the library, distance-tracked, under Cardio, with the treadmill photo', JSON.stringify(run) === JSON.stringify(['Running (outdoor)', 'distance', true, false, 'Running (treadmill)', 'distance', true]), JSON.stringify(run));
@@ -2138,14 +2139,24 @@ async function maxingStandards() {
     const o = {}; computeBadges().forEach(b => { o[b.name] = { tier: b.tier || (b.earned ? 'earned' : null), curV: b.curV, desc: b.desc, lifts: (b.lifts || []).map(l => [l.label, Math.round(l.v)]), secs: (b.sections || []).map(x => x.rows.map(r => r.join(': ')).join()) }; });
     o._T = { bench: badgeT().bench, ohp: badgeT().ohpFrac }; return o; }, [exs, wid]);   // ohpFrac is a sourced lb ladder now (2026-10-06), not a fraction -- no bodyweight multiply
   const tierOf = (v, T) => v >= T[2] ? 'gold' : v >= T[1] ? 'silver' : v >= T[0] ? 'bronze' : null;
+  const TIER_RANK_T = { bronze: 1, silver: 2, gold: 3 };
   // Every pinned id is a real library entry.
-  const ids = ['Barbell_Bench_Press_-_Medium_Grip', 'Dumbbell_Bench_Press', 'Smith_Machine_Bench_Press', 'Standing_Military_Press', 'Standing_Dumbbell_Press', 'Smith_Machine_Overhead_Shoulder_Press', 'Barbell_Squat', 'Barbell_Deadlift', 'Pullups', 'Pushups', 'Running_Treadmill', 'Jogging_Treadmill'];
+  const ids = ['Barbell_Bench_Press_-_Medium_Grip', 'Dumbbell_Bench_Press', 'Smith_Machine_Bench_Press', 'Standing_Military_Press', 'Standing_Dumbbell_Press', 'Smith_Machine_Overhead_Shoulder_Press', 'Barbell_Squat', 'Barbell_Deadlift', 'Pullups', 'Pushups', 'Running_Treadmill', 'Jogging_Treadmill', 'Bicycling', 'Bicycling_Stationary'];
   const miss = await page.evaluate(async ids => { const raw = await (await fetch(DB_URL)).json(); return ids.filter(id => !raw.some(e => e.id === id)); }, ids);
   check('maxing: every pinned standard id exists in the real exercise-db dataset (876 entries)', miss.length === 0, miss.join());
 
   // Cardio-Maxing: running only; bike, rower, elliptical, stair machines and trail walking earn nothing, even though they are cardio.
-  let r = await B([E('Bicycling_Stationary', 'Bicycling, Stationary', [[6, 18]], 'distance'), E('Recumbent_Bike', 'Recumbent Bike', [[6, 18]], 'distance'), E('Bicycling', 'Bicycling', [[10, 25]], 'distance')]);
-  check('maxing: stationary, recumbent and road bike rides no longer feed Cardio-Maxing', r['Cardio-Maxing'].tier === null, JSON.stringify(r['Cardio-Maxing']));
+  let r = await B([E('Recumbent_Bike', 'Recumbent Bike', [[6, 18]], 'distance')]);
+  check('maxing: a recumbent bike ride does not feed Cardio-Maxing', r['Cardio-Maxing'].tier === null, JSON.stringify(r['Cardio-Maxing']));
+  // Bikes count at 3 bike miles = 1 run mile (Mr. Roni, 2026-12-11): 9 bike mi in 21:00 scores the same as a 3 mi run in 21:00.
+  r = await B([E('bi_run_outdoor', 'Running (outdoor)', [[3, 21]], 'distance')]);
+  const runT = r['Cardio-Maxing'].tier;
+  for (const id of ['Bicycling', 'Bicycling_Stationary']) {
+    r = await B([E(id, id, [[9, 21]], 'distance')]);
+    check(`maxing: ${id} 9 mi in 21:00 earns the same tier as a 3 mi run in 21:00`, !!runT && r['Cardio-Maxing'].tier === runT, `${runT} vs ${r['Cardio-Maxing'].tier}`);
+  }
+  r = await B([E('Bicycling', 'Bicycling', [[3, 21]], 'distance')]);
+  check('maxing: 3 bike mi in 21:00 (1 run mile) is a lower tier than a 3 mi run in 21:00', (TIER_RANK_T[r['Cardio-Maxing'].tier] || 0) < (TIER_RANK_T[runT] || 0), `${r['Cardio-Maxing'].tier} vs ${runT}`);
   r = await B([E('Rowing_Stationary', 'Rowing, Stationary', [[3, 15]], 'distance'), E('Elliptical_Trainer', 'Elliptical Trainer', [[3, 15]], 'distance'), E('Stairmaster', 'Stairmaster', [[3, 15]], 'distance'), E('Trail_Running_Walking', 'Trail Running/Walking', [[3, 18]], 'distance')]);
   check('maxing: rower, elliptical, Stairmaster and trail running/walking earn no Cardio-Maxing', r['Cardio-Maxing'].tier === null, JSON.stringify(r['Cardio-Maxing']));
   r = await B([E('Running_Treadmill', 'Running, Treadmill', [[3, 21]], 'distance')]);
@@ -5149,7 +5160,7 @@ const MGROUPS_ok = (sc, only) => Object.entries(sc).every(([g, v]) => g === only
 await startServer();
 await launch();
 try {
-  for (const s of [regression, workoutFlow, tapToClear, coward, consistency, prMaxing, jacked, monthly, achievementsPage, narrowAndShots, pastPRs, prReconcile, portraitLock, suggestions, suggestTrained, badgeLadders, sourcedRepCardio, benchGoodlift, confirmCentered, cardioOrder, typeRulebook, haptics, tricepsTier, lifetimeAvgMin, crunchRegex, builtinMachines, exerciseAudit, multiMuscleCredit, profileTabs, signOutCancel, badgeStandard, benchSubstitutes, maxingStandards, badgePopupSections, timedHolds, avatarLightbox, exercisePhoto, backExtLoad, backExtRepair, popupScrollLock, navPinned, importUnits, importMalformed, resetPR, topPRRaw, monthReset, dipRepair, hevyRelabel, categoryChips, routineSwapPrompt, bodyWeightMerge, androidBack, cardioHoldEdit, weightEditUnchanged, cardioHoldBackfill, adv2StartOverOpen, adv2StorageFull, adv2ReorderAtEnd, adv2CorruptHist, adv2SignOutMidWorkout, adv2SignOutHung, adv2TabSpam, adv3TwoTabs, adv3SwUpdate, adv3FriendRemove, adv3CopyFriendWorkout, adv3CopyFriendWorkoutRecreatesMissing, friendLastFiveAndExNotes, adv3UnitSwitchBW, adv3BackdatedOrder, adv3ImportDates, adv4BadgeUnits, adv4PlateUnit, adv4StreakDST, adv4Consistency, adv4ImportRuns, adv4DeleteRun, adv4MergeOrder, adv4SignOutOtherTab, adv4SessionLost, adv4Back, adv4RemoveExercise, adv4BigHistory, adv4ModalFocus, doubleVolume, singleBoth, badgesDoneOnly, gymYears, routineMenu, destructiveRound2, calLiveToday, pickerAddBar, ...AUTH_FLOW_SUITES, ...PASSWORD_RESET_SUITES, ...STANDALONE_GAP_SUITES, ...SUGGESTED_SUITES, ...LIVE_SUITES, ...WEEKLY_REVIEW_SUITES, ...HIGH_FINDINGS_SUITES, ...EXERCISE_PHOTO_SUITES, ...NAV_OVERLAP_SUITES, ...BW_DEFAULT_SUITES, ...ROUTINE_MERGE_SUITES, ...METRICS_NONCORE_SUITES].filter(s => !process.env.JK_ONLY || process.env.JK_ONLY.split(',').includes(s.name))) {   // JK_ONLY=suiteA,suiteB runs a subset
+  for (const s of [regression, workoutFlow, tapToClear, coward, consistency, prMaxing, jacked, monthly, achievementsPage, narrowAndShots, pastPRs, prReconcile, portraitLock, suggestions, suggestTrained, badgeLadders, sourcedRepCardio, benchGoodlift, confirmCentered, cardioOrder, typeRulebook, haptics, tricepsTier, lifetimeAvgMin, crunchRegex, builtinMachines, exerciseAudit, multiMuscleCredit, profileTabs, signOutCancel, badgeStandard, benchSubstitutes, maxingStandards, badgePopupSections, timedHolds, avatarLightbox, exercisePhoto, backExtLoad, backExtRepair, popupScrollLock, navPinned, importUnits, importMalformed, resetPR, topPRRaw, monthReset, dipRepair, hevyRelabel, categoryChips, routineSwapPrompt, bodyWeightMerge, androidBack, cardioHoldEdit, weightEditUnchanged, cardioHoldBackfill, adv2StartOverOpen, adv2StorageFull, adv2ReorderAtEnd, adv2CorruptHist, adv2SignOutMidWorkout, adv2SignOutHung, adv2TabSpam, adv3TwoTabs, adv3SwUpdate, adv3FriendRemove, adv3CopyFriendWorkout, adv3CopyFriendWorkoutRecreatesMissing, friendLastFiveAndExNotes, adv3UnitSwitchBW, adv3BackdatedOrder, adv3ImportDates, adv4BadgeUnits, adv4PlateUnit, adv4StreakDST, adv4Consistency, adv4ImportRuns, adv4DeleteRun, adv4MergeOrder, adv4SignOutOtherTab, adv4SessionLost, adv4Back, adv4RemoveExercise, adv4BigHistory, adv4ModalFocus, doubleVolume, singleBoth, badgesDoneOnly, gymYears, routineMenu, destructiveRound2, calLiveToday, pickerAddBar, ...AUTH_FLOW_SUITES, ...PASSWORD_RESET_SUITES, ...STANDALONE_GAP_SUITES, ...SUGGESTED_SUITES, ...LIVE_SUITES, ...WEEKLY_REVIEW_SUITES, ...HIGH_FINDINGS_SUITES, ...EXERCISE_PHOTO_SUITES, ...NAV_OVERLAP_SUITES, ...BW_DEFAULT_SUITES, ...ROUTINE_MERGE_SUITES, ...METRICS_NONCORE_SUITES, ...SUPERSET_PICK_SUITES].filter(s => !process.env.JK_ONLY || process.env.JK_ONLY.split(',').includes(s.name))) {   // JK_ONLY=suiteA,suiteB runs a subset
     try { await s(); } catch (e) { check(`${s.name}: suite crashed`, false, e.stack.split('\n').slice(0, 3).join(' ')); }
   }
 } finally { await close(); stopServer(); }

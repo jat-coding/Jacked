@@ -167,7 +167,8 @@ struct WorkoutDetailSheet: View {
             let pr = workout.shownPRs(replay: PRReplay.map(raw: store.backup.raw))
             let prAt = Set(pr.list.map { "\($0.ei):\($0.si)" }), sugAt = Set(pr.sug.map { "\($0.ei):\($0.si)" })
             let prN = max(pr.list.count, workout.prCount)
-            Text(JackedDate.short(workout.date) + (workout.duration.isEmpty ? "" : "  \u{00B7}  " + workout.duration))
+            Text(JackedDate.short(workout.date) + (workout.duration.isEmpty ? "" : "  \u{00B7}  " + workout.duration)
+                 + (JackedDate.startedLabel(workout.startedAt).map { "  \u{00B7}  " + $0 } ?? ""))
                 .font(Theme.body(12)).foregroundStyle(Theme.muted)
             HStack(spacing: 8) {
                 stat("\(workout.sets)", "Sets")
@@ -640,6 +641,19 @@ struct SheetScaffold<Content: View>: View {
 // (see ios/SCREEN-AUDIT.md).
 
 /// A header action: `primary` is the solid accent pill (Done / Save / Add), otherwise the outlined header pill.
+/// The PWA's `.cb` close button (130db44: one centered X closes every popup), for sheets whose title row
+/// came from `.sheetScreen` and used a "Close" / "Cancel" text pill. Same look as SheetScaffold's X.
+struct SheetCloseX: View {
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            JIcon("close", 13).foregroundStyle(Theme.text2)
+                .frame(width: 30, height: 30).background(Theme.bg4, in: Circle()).tapTarget(Circle(), width: 30, height: 30)
+        }
+        .accessibilityLabel("Close")
+    }
+}
+
 struct SheetButton: View {
     let title: String
     var primary = false

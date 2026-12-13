@@ -19,6 +19,31 @@ enum HistRepair {
 
     // MARK: saveWE / delW
 
+    /// histFillTimes (PWA): an old record has only `date` (the start, an ISO time) and `duration` "mm:ss". Derive startedAt /
+    /// endedAt and mark timesEst. A date that is only a day has no start to show, so it stays empty. True if it changed.
+    @discardableResult
+    static func fillTimes(_ w: inout Obj) -> Bool {
+        guard w["startedAt"]?.double == nil, let ds = w["date"]?.string,
+              ds.range(of: #"T\d\d:\d\d"#, options: .regularExpression) != nil else { return false }
+        let t = BackupMerge.parseISO(ds); if t.isNaN { return false }
+        w["startedAt"] = .number(t); w["timesEst"] = .bool(true)
+        if w["endedAt"]?.double == nil, let dur = w["duration"]?.string,
+           let m = dur.range(of: #"^(\d+):(\d\d)$"#, options: .regularExpression) {
+            let p = dur[m].split(separator: ":").compactMap { Double($0) }
+            w["endedAt"] = .number(t + (p[0] * 60 + p[1]) * 1000)
+        }
+        return true
+    }
+
+    /// Backfill every old record once (idempotent). True if any changed.
+    static func backfillTimes(_ raw: inout Obj) -> Bool {
+        guard var h = raw["jk_hist"]?.array else { return false }
+        var n = 0
+        for i in h.indices { if var w = h[i].object, fillTimes(&w) { h[i] = .object(w); n += 1 } }
+        if n > 0 { raw["jk_hist"] = .array(h) }
+        return n > 0
+    }
+
     /// saveWE(): `draft` is the edited copy of workout `id`; `dayKey` the date field ("YYYY-MM-DD", nil = unchanged).
     static func saveEdit(_ raw: inout Obj, id: JSONValue, draft d0: Obj, name: String, dayKey: String?, at: String) {
         var draft = d0
@@ -33,9 +58,15 @@ enum HistRepair {
             }
             let p = dv.split(separator: "-").compactMap { Int($0) }
             if p.count == 3, let t = Calendar.current.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: hh, minute: mm, second: 0)) {
+                // A moved day carries the recorded start/end with it (the PWA's saveWE shift).
+                if !old.isNaN {
+                    let shift = t.timeIntervalSince1970 * 1000 - old
+                    for k in ["startedAt", "endedAt"] { if let v = draft[k]?.double, v > 0 { draft[k] = .number(v + shift) } }
+                }
                 draft["date"] = .string(isoString(t))
             }
         }
+        fillTimes(&draft)
         let bw = jsNum(raw["jk_bw"]), wid = PRReplay.key(draft["id"])
         let exs = (draft["exercises"]?.array ?? []).compactMap(exOf)
         let ts = exs.reduce(0) { $0 + $1.sets.filter(\.done).count }

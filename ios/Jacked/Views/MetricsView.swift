@@ -372,6 +372,8 @@ private struct MuscleScoringSheet: View {
     let sex: String
     static let LIFT = ["chest": "Bench press", "shoulders": "Overhead press", "legs": "Squat", "back": "Barbell row", "glutes": "Hip thrust",
                        "biceps": "Barbell curl", "triceps": "Close-grip bench", "core": "Cable crunch"]
+    /// Our tier -> Strength Level's tier.
+    static let TIERS = [("Needs Work", "Below Novice"), ("Building", "Novice"), ("Strong", "Intermediate"), ("Elite", "Advanced")]
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
@@ -382,8 +384,17 @@ private struct MuscleScoringSheet: View {
                 section("Your best, not your average", "Each group looks at your best few exercises for that muscle (your top 3, using the best set of each), not every set you've done. Warm-ups and light days never drag it down. Triceps and core use your single strongest exercise, and a big compound lift also gives credit to the other muscles it works.")
                 section("Last 90 days only", "Only workouts from the last 90 days count. Stop training a group and its rank slides back down; train it again and it comes back.")
                 section("Adjusted for you", "Men and women have separate standards, and the targets get easier for lifters under 18 and 40 or older. Set your sex, birthday and body weight in Profile to get yours.")
-                section("Where the numbers come from", "The cutoffs are the published strength standards from Strength Level (strengthlevel.com), built from millions of lifts logged by real lifters.")
-                Text("Strong starts at (\(sex == "female" ? "women" : "men")'s standard)").font(Theme.body(14, .bold)).foregroundStyle(Theme.text).padding(.top, 6)
+                section("Where the numbers come from", "The cutoffs are the published strength standards from Strength Level (strengthlevel.com), built from millions of lifts logged by real lifters. Their tiers map onto ours like this:")
+                ForEach(Self.TIERS, id: \.0) { t in
+                    HStack {
+                        Text(t.0).font(Theme.body(14, .heavy)).tracking(0.5).foregroundStyle(MuscleMapCard.TIER_COL[t.0] ?? Theme.text)
+                        Spacer()
+                        Text(t.1).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text2)
+                    }
+                    .padding(.vertical, 6)
+                    Divider().overlay(Theme.border)
+                }
+                section("Strong starts at", "Your one-rep max on each group's benchmark lift, as a multiple of body weight (\(sex == "female" ? "women" : "men")'s standard, before any age adjustment):")
                 ForEach(MetricsMath.MGROUPS, id: \.self) { g in
                     HStack {
                         Text(MetricsMath.MGNAME[g]!).font(Theme.body(14, .bold))
@@ -471,6 +482,7 @@ struct RecapSheet: View {
     @EnvironmentObject private var store: BackupStore
     @EnvironmentObject private var catalog: ExerciseCatalog
     @EnvironmentObject private var friends: FriendsStore
+    @State private var recapH: CGFloat = 0
     static let tierShort = ["Bench-Maxing": "Bench", "Shoulder-Maxing": "Shoulder", "Leg-Maxing": "Leg", "Pull-up-Maxing": "Pull-up",
                             "Push-up-Maxing": "Push-up", "Cardio-Maxing": "Cardio"]
 
@@ -484,17 +496,25 @@ struct RecapSheet: View {
         let isPrev = r.y * 12 + (r.m + 1) == now.year! * 12 + now.month! - 1
         let you = m.yourStats(code: auth.session?.code ?? "", badges: badges)
         let crown = isPrev && m.crownCodes([you] + friends.friends.filter { !$0.pending }).contains(you.code)
-        ScrollView {
-            content(crown: crown, tiered: tiered).padding(20).padding(.top, 10)
-            // shareRecap: the recap as a picture plus a one-line caption, through the share sheet.
-            if let img = ImageRenderer(content: content(crown: crown, tiered: tiered).padding(24).frame(width: 400).background(Theme.bg)
-                                        .environment(\.colorScheme, .dark)).uiImage.map(Image.init(uiImage:)) {
-                ShareLink(item: img, message: Text(shareText), preview: SharePreview("\(r.label) recap", image: img)) {
-                    Text("Share").font(Theme.body(15, .semibold)).foregroundStyle(Theme.bg).frame(maxWidth: 220).padding(.vertical, 12)
-                        .background(Color(hex: 0xEDEDED), in: RoundedRectangle(cornerRadius: Theme.radius))
+        // PARITY row 50: the recap fits one phone screen, no scrolling (PWA d7a7ef5 / f391ee5). The card is laid
+        // out at its natural height and shrunk from the top only when that is taller than the sheet.
+        GeometryReader { g in
+            VStack(spacing: 0) {
+                content(crown: crown, tiered: tiered).padding(20).padding(.top, 10)
+                // shareRecap: the recap as a picture plus a one-line caption, through the share sheet.
+                if let img = ImageRenderer(content: content(crown: crown, tiered: tiered).padding(24).frame(width: 400).background(Theme.bg)
+                                            .environment(\.colorScheme, .dark)).uiImage.map(Image.init(uiImage:)) {
+                    ShareLink(item: img, message: Text(shareText), preview: SharePreview("\(r.label) recap", image: img)) {
+                        Text("Share").font(Theme.body(15, .semibold)).foregroundStyle(Theme.bg).frame(maxWidth: 220).padding(.vertical, 12)
+                            .background(Color(hex: 0xEDEDED), in: RoundedRectangle(cornerRadius: Theme.radius))
+                    }
+                    .padding(.bottom, 24)
                 }
-                .padding(.bottom, 24)
             }
+            .fixedSize(horizontal: false, vertical: true)
+            .background(GeometryReader { c in Color.clear.onAppear { recapH = c.size.height }.onChange(of: c.size.height) { _, v in recapH = v } })
+            .scaleEffect(recapH > g.size.height && recapH > 0 ? g.size.height / recapH : 1, anchor: .top)
+            .frame(width: g.size.width, height: g.size.height, alignment: .top)
         }
         .background(Theme.bg2.ignoresSafeArea())
         .sheetChrome()

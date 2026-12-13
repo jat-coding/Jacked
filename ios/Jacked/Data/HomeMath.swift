@@ -2,6 +2,13 @@ import Foundation
 
 /// Dates the way index.html handles them: ISO strings in, LOCAL calendar days out.
 enum JackedDate {
+    /// "Started 6:42 PM" for a workout's startedAt (ms since 1970), nil when it has none.
+    static func startedLabel(_ ms: Double?) -> String? {
+        guard let ms, ms > 0 else { return nil }
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = "h:mm a"
+        return "Started " + f.string(from: Date(timeIntervalSince1970: ms / 1000))
+    }
+
     private static let isoFrac: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]; return f
     }()

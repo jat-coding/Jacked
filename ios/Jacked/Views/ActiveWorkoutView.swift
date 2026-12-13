@@ -26,11 +26,16 @@ struct ActiveWorkoutView: View {
                     if let a = session.active {
                         LiveStats(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
                             .trackBottom(in: "awScroll") { tileBottom = $0 }
+                        // Superset picking: the card the button was pressed on, and the cards already in its superset.
+                        let pickSrc = session.pairFrom.flatMap { u in a.exercises.firstIndex { $0.uid == u } }
+                        let pickBlock = pickSrc.map { WorkoutSession.supersetBlock(a.exercises, $0) }
                         ForEach(Array(a.exercises.enumerated()), id: \.element.uid) { ei, ex in
                             ExerciseCard(ei: ei, ex: ex, settings: settings,
                                          linkedAbove: ei > 0 && ex.supersetId != nil && a.exercises[ei - 1].supersetId == ex.supersetId,
                                          linkedBelow: ei + 1 < a.exercises.count && ex.supersetId != nil && a.exercises[ei + 1].supersetId == ex.supersetId,
-                                         hasPrev: ei > 0, hasNext: ei + 1 < a.exercises.count).equatable()
+                                         hasPrev: ei > 0, hasNext: ei + 1 < a.exercises.count,
+                                         canSuperset: WorkoutSession.supersetBlock(a.exercises, ei).count < a.exercises.count,
+                                         pick: pickSrc == nil ? .off : ei == pickSrc ? .source : pickBlock!.contains(ei) ? .member : .target).equatable()
                         }
                         if a.exercises.isEmpty {
                             Text("No exercises yet. Add one to start logging.")
@@ -268,7 +273,10 @@ extension LiveTier: Identifiable { var id: String { key + tier } }
 
 /// One exercise and its sets (renderWS).
 struct ExerciseCard: View, Equatable {
-    static func == (a: ExerciseCard, b: ExerciseCard) -> Bool { a.ei == b.ei && a.ex == b.ex && a.settings == b.settings && a.linkedAbove == b.linkedAbove && a.linkedBelow == b.linkedBelow && a.hasPrev == b.hasPrev && a.hasNext == b.hasNext }
+    static func == (a: ExerciseCard, b: ExerciseCard) -> Bool { a.ei == b.ei && a.ex == b.ex && a.settings == b.settings && a.linkedAbove == b.linkedAbove && a.linkedBelow == b.linkedBelow && a.hasPrev == b.hasPrev && a.hasNext == b.hasNext && a.pick == b.pick && a.canSuperset == b.canSuperset }
+    /// Superset picking state of this card: the card the Superset button was pressed on, a card that can be
+    /// picked as its partner, or one already in its superset.
+    enum Pick { case off, source, target, member }
     @EnvironmentObject private var store: BackupStore
     @EnvironmentObject private var session: WorkoutSession
     @EnvironmentObject private var catalog: ExerciseCatalog
@@ -281,6 +289,9 @@ struct ExerciseCard: View, Equatable {
     var linkedBelow = false
     var hasPrev = false
     var hasNext = false
+    /// Some exercise is not in this card's superset yet, so there is a partner to pick.
+    var canSuperset = false
+    var pick: Pick = .off
     @State private var confirmRemove = false
     @State private var showSwitch = false
     @State private var showReorder = false
@@ -291,8 +302,22 @@ struct ExerciseCard: View, Equatable {
         let _ = Perf.hit("ExerciseCard")
         let prIdx = WorkoutMath.prIndex(ex, raw: store.backup.raw)
                 VStack(alignment: .leading, spacing: 8) {
+            if pick == .source {
+                HStack(spacing: 8) {
+                    JIcon("link", 13).foregroundStyle(Theme.accent)
+                    Text("Pick the exercise to superset with").font(Theme.body(12, .bold)).foregroundStyle(Theme.accent)
+                    Spacer()
+                    Button("Cancel") { session.cancelSupersetPick() }.buttonStyle(SmallPill(fill: Theme.bg3, fg: Theme.text2))
+                }
+            } else if pick == .target {
+                Button { session.supersetPick(ei) } label: {
+                    HStack(spacing: 6) { JIcon("link", 14); Text("Superset with this") }
+                }
+                .buttonStyle(AccentButtonStyle(vertical: 10))
+                .accessibilityHint("Links this exercise as a superset with the one you picked")
+            }
             HStack(spacing: 10) {
-                LogThumb(url: ex.imgUrl.map(ExerciseImages.rewrite).flatMap(URL.init(string:)), muscle: ex.muscle)
+                LogThumb(url: ExPhotoStore.url(ex.exId) ?? ex.imgUrl.map(ExerciseImages.rewrite).flatMap(URL.init(string:)), muscle: ex.muscle)
                 VStack(alignment: .leading, spacing: 2) {
                     // openExInfo: tap the name for the exercise's info page.
                     Button { infoEx = catalog.byId(ex.exId, raw: store.backup.raw) } label: {
@@ -304,10 +329,11 @@ struct ExerciseCard: View, Equatable {
                 }
                 Spacer()
                 Menu {
-                    if hasNext && !linkedBelow { Button { session.linkSuperset(ei) } label: { Label("Superset with exercise below", systemImage: "link") } }
-                    if hasPrev && !linkedAbove { Button { session.linkSuperset(ei - 1) } label: { Label("Superset with exercise above", systemImage: "link") } }
-                    if linkedAbove { Button { session.unlinkSuperset(ei - 1) } label: { Label("Unlink from exercise above", systemImage: "link.badge.plus") } }
-                    if linkedBelow { Button { session.unlinkSuperset(ei) } label: { Label("Unlink from exercise below", systemImage: "link.badge.plus") } }
+                    // One Superset button (Mr. Roni 12/11): press it here, then pick the exercise to superset with.
+                    if canSuperset {
+                        Button { session.startSupersetPick(ei) } label: { Label("Superset", systemImage: "link") }
+                    }
+                    if linkedAbove || linkedBelow { Button { session.leaveSuperset(ei) } label: { Label("Remove from superset", systemImage: "link.badge.plus") } }
                     Button { showReorder = true } label: { Label("Reorder exercises", image: "ic-sort") }
                     Button { showSwitch = true } label: { Label("Switch exercise", image: "ic-replace") }
                     Button(role: .destructive) {
@@ -519,10 +545,10 @@ struct SetRow: View, Equatable {
                     if ex.tracking == "duration" {
                         let u = WorkoutMath.durUnit(ex)
                         NumberField(value: set.weight, placeholder: sug.w, format: { WorkoutMath.toDispDur($0, u) },
-                                    parse: { WorkoutMath.fromDispDur($0, u) }, done: set.done) { session.set(ei, si, weight: $0) }
+                                    parse: { WorkoutMath.fromDispDur($0, u) }, done: set.done, live: true) { session.set(ei, si, weight: $0) }
                             .id(u)
                     } else {
-                        NumberField(value: shown(set.weight, weightLike: true), placeholder: shown(sug.w, weightLike: true), done: set.done) {
+                        NumberField(value: shown(set.weight, weightLike: true), placeholder: shown(sug.w, weightLike: true), done: set.done, live: true) {
                             session.set(ei, si, weight: stored($0, weightLike: true))
                         }
                         .accessibilityIdentifier("set-weight-\(ei)-\(si)")
@@ -530,11 +556,11 @@ struct SetRow: View, Equatable {
                 } else { Text("—").frame(maxWidth: .infinity).foregroundStyle(set.done ? Theme.text : Theme.muted) }
                 if ex.tracking != "duration" {
                     if ex.tracking == "distance" {
-                        NumberField(value: set.reps, placeholder: sug.r, format: WorkoutMath.minToClock, parse: WorkoutMath.clockToMin, done: set.done) {
+                        NumberField(value: set.reps, placeholder: sug.r, format: WorkoutMath.minToClock, parse: WorkoutMath.clockToMin, done: set.done, live: true) {
                             session.set(ei, si, reps: $0)
                         }
                     } else {
-                        NumberField(value: set.reps, placeholder: sug.r, keyboard: .numberPad, done: set.done) { session.set(ei, si, reps: $0) }
+                        NumberField(value: set.reps, placeholder: sug.r, keyboard: .numberPad, done: set.done, live: true) { session.set(ei, si, reps: $0) }
                     }
                 } else { Text("—").frame(maxWidth: .infinity).foregroundStyle(set.done ? Theme.text : Theme.muted) }
             }
@@ -609,6 +635,9 @@ struct NumberField: View {
     var parse: ((String) -> Double)? = nil
     var keyboard: UIKeyboardType = .decimalPad
     var done = false
+    /// Live workout only (Mr. Roni flag 12/11): an unticked set's numbers stay grey, like the hint,
+    /// until the set is checked. The history editor leaves this off and keeps white numbers.
+    var live = false
     let commit: (Double) -> Void
     @State private var text = ""
     @FocusState private var focused: Bool
@@ -619,11 +648,13 @@ struct NumberField: View {
     @State private var skipClear = false
 
     var body: some View {
-        TextField("", text: $text, prompt: Text(held ?? fmt(placeholder)).foregroundColor(done ? Theme.text : nil))
+        // The hint gets its own explicit grey: a nil colour inherited the field's white foregroundStyle,
+        // so the old number looked unchanged after a tap (Mr. Roni flag 12/11).
+        TextField("", text: $text, prompt: Text(held ?? fmt(placeholder)).foregroundColor(done ? Theme.text : Theme.muted))
             .keyboardType(keyboard)
             .multilineTextAlignment(.center)
             .font(Theme.body(15, .semibold)).monospacedDigit()
-            .foregroundStyle(Theme.text)
+            .foregroundStyle(live && !done && !focused ? Theme.muted : Theme.text)
             .padding(.vertical, 7)
             .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
             .frame(maxWidth: .infinity)
@@ -703,8 +734,8 @@ struct RestBar: View {
                     Text(left >= 60 ? "\(left / 60):\(String(format: "%02d", left % 60))" : "\(left)")
                         .font(Theme.heading(28, .black)).monospacedDigit().foregroundStyle(Theme.accent)
                     Spacer()
-                    Button("−15") { session.adjustRest(-15) }
-                    Button("+15") { session.adjustRest(15) }
+                    Button("−15") { Haptics.light(); session.adjustRest(-15) }
+                    Button("+15") { Haptics.light(); session.adjustRest(15) }
                     Button("Skip") { session.skipRest() }.foregroundStyle(Theme.text2)
                 }
                 .font(Theme.body(14, .semibold))
@@ -878,7 +909,7 @@ struct AddExerciseSheet: View {
             } else if session.add(e, raw: store.backup.raw) { dismiss() } else { already = true }
         } label: {
             HStack(spacing: 10) {
-                LogThumb(url: e.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: e.muscle)
+                LogThumb(url: (e.custom ? ExPhotoStore.url(e.id) : nil) ?? e.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: e.muscle)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(e.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
                     Text([LibraryMath.capW(e.muscle), LibraryMath.capW(e.equip)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
@@ -964,7 +995,7 @@ struct PlateCalcSheet: View {
                     .font(Theme.body(13)).foregroundStyle(Theme.text2)
             }
             HStack(spacing: 10) {
-                Button { if !perSide.isEmpty { perSide.removeLast() } } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
+                Button { if !perSide.isEmpty { Haptics.light(); perSide.removeLast() } } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
                     .buttonStyle(GhostButtonStyle()).disabled(perSide.isEmpty)
                 Button { perSide = [] } label: { Text("Clear") }
                     .buttonStyle(GhostButtonStyle()).disabled(perSide.isEmpty)
@@ -974,6 +1005,72 @@ struct PlateCalcSheet: View {
         .padding(20)
         .background(Theme.bg2.ignoresSafeArea())
         .onAppear { if plateUnit != u { bar = ""; plateUnit = u } }
+    }
+}
+
+/// Slim single-row "Achievement unlocked" card at the top of the finish summary (approved 12/12). Shows the highest
+/// tier unlocked; several unlocks add a small "+N more" chip. Same look as the PWA's .fs-ach.
+struct AchievementUnlockedCard: View {
+    let unlocks: [(tier: LiveTier, title: String, detail: String)]
+    @State private var open = false
+    var body: some View {
+        if let top = unlocks.first {
+            let more = unlocks.count - 1
+            let c = BadgeUI.tierColor[top.tier.tier] ?? Theme.gold
+            VStack(spacing: 0) {
+                HStack(spacing: 12) {
+                    JIcon(top.tier.key == "cardio" ? "heart" : "dumbbell", 22).foregroundStyle(c)
+                        .frame(width: 40, height: 40).overlay(Circle().stroke(c, lineWidth: 2))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("ACHIEVEMENT UNLOCKED").font(Theme.body(9.5, .bold)).tracking(0.8).foregroundStyle(Theme.goldSoft)
+                        Text(top.title).font(Theme.heading(18, .bold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(top.detail).font(Theme.body(12)).foregroundStyle(Theme.muted).lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    if more > 0 {
+                        Button { withAnimation(.easeInOut(duration: 0.22)) { open.toggle() } } label: {
+                            HStack(spacing: 4) {
+                                Text("+\(more) more").font(Theme.body(11, .semibold))
+                                Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).rotationEffect(.degrees(open ? 180 : 0))
+                            }
+                            .foregroundStyle(Theme.gold)
+                            .padding(.horizontal, 9).padding(.vertical, 3)
+                            .background(Theme.gold.opacity(0.1), in: Capsule()).overlay(Capsule().stroke(Theme.gold.opacity(0.35), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("\(more) more achievements")
+                        .accessibilityValue(open ? "expanded" : "collapsed")
+                        .accessibilityHint(open ? "Collapses the list" : "Expands the list")
+                    }
+                }
+                if open && more > 0 {
+                    VStack(spacing: 0) {
+                        ForEach(Array(unlocks.dropFirst().enumerated()), id: \.offset) { _, u in
+                            let rc = BadgeUI.tierColor[u.tier.tier] ?? Theme.gold
+                            HStack(spacing: 10) {
+                                JIcon(u.tier.key == "cardio" ? "heart" : "dumbbell", 14).foregroundStyle(rc)
+                                    .frame(width: 26, height: 26).overlay(Circle().stroke(rc, lineWidth: 1.5))
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(u.title).font(Theme.body(13, .bold)).foregroundStyle(Theme.text).lineLimit(1)
+                                    Text(u.detail).font(Theme.body(12)).foregroundStyle(Theme.muted).lineLimit(1)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.top, 8)
+                            .overlay(alignment: .top) { Rectangle().fill(Theme.gold.opacity(0.15)).frame(height: 1) }
+                            .padding(.top, 8)
+                        }
+                    }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+            }
+            .padding(.leading, 14).padding(.trailing, 12).padding(.vertical, 10)
+            .background(Theme.gold.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.gold.opacity(0.3), lineWidth: 1))
+            .overlay(alignment: .leading) { Capsule().fill(Theme.gold).frame(width: 3).padding(.vertical, 1) }
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .accessibilityElement(children: .contain)
+        }
     }
 }
 
@@ -987,6 +1084,7 @@ struct FinishSummarySheet: View {
     @State private var naming = false
     @State private var routineName = ""
     @State private var done: String?
+    @State private var unlocks: [(tier: LiveTier, title: String, detail: String)] = []
     @EnvironmentObject private var catalog: ExerciseCatalog
 
     /// The changes against the saved routine: switches (A \u{2192} B), adds, removes, and a new order.
@@ -1008,10 +1106,11 @@ struct FinishSummarySheet: View {
         let settings = store.backup.settings
         ScrollView {
             VStack(spacing: 12) {
+                if !unlocks.isEmpty { AchievementUnlockedCard(unlocks: unlocks).padding(.top, 18) }
                 SFIcon(s.prs.isEmpty ? "dumbbell" : "trophy.fill", 38)
-                    .foregroundStyle(s.prs.isEmpty ? Theme.muted : Theme.gold).padding(.top, 24)
+                    .foregroundStyle(s.prs.isEmpty ? Theme.muted : Theme.gold).padding(.top, unlocks.isEmpty ? 24 : 6)
                 Text(s.name).font(Theme.heading(26, .extraBold)).foregroundStyle(Theme.text)
-                Text(s.savedToServer ? "Workout complete" : "Workout complete · saved on this phone, will sync when online")
+                Text((s.savedToServer ? "Workout complete" : "Workout complete · saved on this phone, will sync when online") + (JackedDate.startedLabel(s.startedAt).map { " · " + $0 } ?? ""))
                     .font(Theme.body(12)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                 HStack(spacing: 8) {
                     StatTile(v: Self.clock(s.duration), l: "Time", size: 22, centered: true); StatTile(v: "\(s.sets)", l: "Sets", size: 22, centered: true)
@@ -1075,6 +1174,11 @@ struct FinishSummarySheet: View {
         .background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusCard + 6))
         .overlay(RoundedRectangle(cornerRadius: Theme.radiusCard + 6).stroke(Theme.border2, lineWidth: 1))
         .padding(.horizontal, 10).padding(.bottom, 10)   // floating: the card clears the screen edges (D062)
+        .task {
+            if unlocks.isEmpty, let id = s.recId {
+                unlocks = MetricsMath.summaryUnlocks(raw: store.backup.raw, excluding: id, db: catalog.db)
+            }
+        }
         .onAppear {
             // New-PR moment: a second, distinct success tap just after the finish one.
             if !s.prs.isEmpty { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { Haptics.success() } }

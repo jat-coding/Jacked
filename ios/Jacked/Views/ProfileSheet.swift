@@ -771,7 +771,7 @@ struct UnitsPicker: View {
                 let on = selection == v
                 Button { selection = v } label: {
                     HStack(spacing: 6) {
-                        if on { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)) }
+                        if on { JIcon("tick", 11) }
                         Text(t).font(Theme.body(13, .semibold))
                     }
                     .foregroundStyle(on ? Theme.accent : Theme.text2)
