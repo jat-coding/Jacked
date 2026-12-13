@@ -24,6 +24,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # No GITHUB_TOKEN auth header in the repo's git config: it would override the
+          # WATCHOS_REPO_TOKEN rewrite below, and GITHUB_TOKEN cannot see Phil's private repo
+          # ("Repository not found", run 49088521830, 12/13).
+          persist-credentials: false
 
       - name: Paths
         run: |
