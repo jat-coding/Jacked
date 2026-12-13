@@ -511,3 +511,7 @@ Set buttons now read "+ Add Set" and "− Set", one 44pt row, − Set always lai
 ## Duplicate routine 2026-12-12
 
 Routine 3-dot menu now has Duplicate between Edit and Delete (PWA rMenuDup/dupR/dupRoutine in index.html, iOS RoutineRow onDuplicate + RoutineDraft.duplicate(of:)). It opens the routine editor titled "Duplicate Routine" on a deep copy with the name prefilled "<name> copy" (editable), same description, section and exercises. Nothing is stored until Save, which files it under a new id with a fresh updatedAt. The original is never touched. Test: tests/duplicate-routine.mjs (PWA function). Swift not compiled (no Swift on Linux); build on the Mac before TestFlight.
+
+## Active-workout header: Finish never truncates, re-applied (2026-12-13)
+
+Mr. Roni flagged "Fin..." again on 12/13. The 12/3 fix (check + Finish, fixedSize with layout priority, X and plate buttons fixedSize, title one line scaling to 0.6) had been dropped by a later merge, so the header was back to a plain Text pill the toolbar could squeeze. Re-applied unchanged, plus an accessibility label "Finish workout". If this header is touched in a merge again, keep `.fixedSize().layoutPriority(1)` on the Finish label.
