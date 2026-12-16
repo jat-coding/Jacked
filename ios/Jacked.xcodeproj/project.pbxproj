@@ -1248,8 +1248,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/pberry3452/jacked-watchos.git";
 			requirement = {
-				kind = revision;
-				revision = fd5634d651034d8bc120630e24bf127182710f0f;
+				kind = exactVersion;
+				version = 1.0.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
