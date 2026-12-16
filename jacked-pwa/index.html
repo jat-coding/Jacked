@@ -142,6 +142,50 @@ label{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;displa
 .tog::after{content:'';position:absolute;width:18px;height:18px;background:var(--text2);border-radius:50%;top:3px;left:3px;transition:transform .2s,background .2s}
 .tog.on::after{transform:translateX(20px);background:var(--on-accent)}
 
+/* ===== Reel animations (Mr. Roni 12/16): origin menu, hold delete, skeleton, finish bar, search expand, toggle squash, tilt ===== */
+.mo.org .md{transform-origin:var(--ox,50%) var(--oy,100%);animation:orgIn .36s cubic-bezier(.2,.9,.25,1.12) both}
+@keyframes orgIn{0%{transform:scale(.4);opacity:0}45%{opacity:1}100%{transform:none;opacity:1}}
+.mo.org{animation:orgBg .2s ease-out both}
+@keyframes orgBg{from{background-color:rgba(0,0,0,0)}}
+.mo.pop{align-items:flex-start;justify-content:flex-start;background:rgba(0,0,0,.38);backdrop-filter:none;-webkit-backdrop-filter:none}
+.mo.pop .md{position:absolute;width:236px;max-width:calc(100vw - 24px);border-radius:16px;padding:8px 14px 6px;max-height:none;box-shadow:0 18px 40px -12px rgba(0,0,0,.8);background:var(--bg3)}
+.mo.pop.org .md{animation-name:popIn;animation-duration:.34s}
+@keyframes popIn{0%{transform:scale(.18);opacity:0;border-radius:30px}55%{opacity:1;transform:scale(1.03);border-radius:16px}100%{transform:none;opacity:1;border-radius:16px}}
+.mo.pop .drag-handle,.mo.pop .mh .cb{display:none}
+.mo.pop .mh{margin-bottom:2px}
+.mo.pop .mh .mt{font-size:12px!important;font-weight:600;color:var(--muted);letter-spacing:.3px}
+.mo.pop .rmenu-row{min-height:46px;font-size:14px;animation:rowIn .26s cubic-bezier(.2,.9,.3,1) both}
+.mo.pop .rmenu-row:nth-of-type(1){animation-delay:.05s}.mo.pop .rmenu-row:nth-of-type(2){animation-delay:.09s}.mo.pop .rmenu-row:nth-of-type(3){animation-delay:.13s}.mo.pop .rmenu-row:nth-of-type(4){animation-delay:.17s}
+@keyframes rowIn{from{opacity:0;transform:translateY(-6px)}}
+.hold{position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+.hold .hf{position:absolute;inset:0;background:rgba(255,77,77,.38);transform:scaleX(0);transform-origin:left;pointer-events:none}
+.hold.drain .hf{transition:transform .28s cubic-bezier(.3,0,.2,1)}
+.hold .hl{position:relative}
+.hold.done{background:var(--red);color:#1a0306}.hold.done .hf{display:none}
+.sk-row{display:flex;align-items:center;gap:10px;height:62px;border-bottom:1px solid var(--border)}
+.sk-row i,.sk-row em{display:block;border-radius:8px;background:linear-gradient(100deg,var(--bg2) 30%,#2a2a34 50%,var(--bg2) 70%);background-size:300% 100%;animation:skSh 1.3s linear infinite}
+.sk-row i{width:44px;height:44px;border-radius:10px;flex-shrink:0}.sk-row em{height:11px}
+@keyframes skSh{from{background-position:100% 0}to{background-position:-50% 0}}
+.sk-reveal{animation:skIn .42s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--i,0)*40ms)}
+@keyframes skIn{from{opacity:0;transform:translateY(4px);filter:blur(3px)}}
+.fin-morph{position:relative;overflow:hidden;transition:width .3s cubic-bezier(.3,1.2,.4,1),border-radius .3s,background .2s}
+.fin-morph .fbar{position:absolute;left:0;top:0;bottom:0;width:100%;transform:scaleX(0);transform-origin:left;background:var(--accent);transition:transform .55s cubic-bezier(.4,0,.2,1)}
+.fin-morph .fl{position:relative;display:inline-flex;align-items:center;gap:6px}
+.fin-morph.go .fbar{transform:scaleX(1)}
+.fin-morph.tick{background:var(--green)!important;color:#03140c}
+.ph>.sw.sx{position:absolute;left:0;right:0;top:calc(var(--sat) + 11px);height:40px;margin:0;z-index:2;clip-path:inset(0 calc(var(--sxr,96px)) 0 calc(100% - var(--sxr,96px) - 40px) round 20px);opacity:0;pointer-events:none;transition:clip-path .34s cubic-bezier(.3,1.1,.4,1),opacity .12s}
+.ph.sx-on>.sw.sx{clip-path:inset(0 0 0 0 round 12px);opacity:1;pointer-events:auto}
+.ph.sx-on>.sw.sx input{border-color:var(--accent)}
+.ph>.pt,.ph>.btn.sm{transition:transform .28s cubic-bezier(.3,1,.4,1),opacity .2s}
+.ph.sx-on>.pt{transform:translateX(-40px);opacity:0}.ph.sx-on>.btn.sm{opacity:0;pointer-events:none}
+.sxb{width:40px;height:40px;border-radius:20px;background:var(--bg2);border:1px solid var(--border2);color:var(--text2);display:grid;place-items:center;cursor:pointer;margin-left:auto;margin-right:8px;flex-shrink:0;padding:0;touch-action:manipulation;transition:opacity .15s,transform .15s}
+.sxb:active{transform:scale(.94)}.ph.sx-on .sxb{opacity:0;pointer-events:none}
+.tog.sqA.on::after{animation:sqOn .34s cubic-bezier(.3,.9,.4,1)}
+.tog.sqA:not(.on)::after{animation:sqOff .34s cubic-bezier(.3,.9,.4,1)}
+@keyframes sqOn{0%{width:18px;height:18px;transform:translateX(0);top:3px}30%{width:28px;height:16px;top:4px;transform:translateX(2px)}65%{width:28px;height:16px;top:4px;transform:translateX(12px)}85%{width:17px;height:19px;top:2.5px;transform:translateX(21px)}100%{width:18px;height:18px;top:3px;transform:translateX(20px)}}
+@keyframes sqOff{0%{width:18px;height:18px;transform:translateX(20px);top:3px}30%{width:28px;height:16px;top:4px;transform:translateX(10px)}65%{width:28px;height:16px;top:4px;transform:translateX(0)}85%{width:17px;height:19px;top:2.5px;transform:translateX(-1px)}100%{width:18px;height:18px;top:3px;transform:translateX(0)}}
+@media (prefers-reduced-motion:reduce){.mo.org .md,.mo.pop .rmenu-row,.sk-reveal,.tog.sqA::after{animation:none!important}}
+
 /* MODAL */
 .mo{position:fixed;inset:0;bottom:var(--fixedBottom);background:rgba(0,0,0,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:200;display:none;align-items:flex-end;justify-content:center}
 .mo.open{display:flex}
@@ -853,9 +897,9 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 
 <!-- EXERCISES / LIBRARY -->
 <div class="page" id="page-exercises">
-  <div class="ph"><div class="pt">Library</div><button class="btn bg sm" onclick="openCE()">+ Custom</button></div>
+  <div class="ph" id="exPh"><div class="pt">Library</div><button class="sxb" id="exSxBtn" onclick="exSxOpen()" aria-label="Search exercises"><svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0'/><path d='M21 21l-6 -6'/></svg></button><button class="btn bg sm" id="exCustBtn" onclick="openCE()">+ Custom</button>
+    <div class="sw sx" id="exSw"><span class="sw-ic"><svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0'/><path d='M21 21l-6 -6'/></svg></span><input type="text" id="exSearch" placeholder="Search exercises..." oninput="renderEx()" onblur="exSxClose()"></div></div>
   <div class="sticky-sub" style="padding-bottom:6px">
-    <div class="sw"><span class="sw-ic"><svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0'/><path d='M21 21l-6 -6'/></svg></span><input type="text" id="exSearch" placeholder="Search exercises..." oninput="renderEx()"></div>
     <div class="chips" id="muscleChips"></div>
   </div>
   <div class="sec"><div class="blk-head"><div class="blk-t">Exercises</div><span id="exLoadState"></span></div><div id="exList"></div></div>
@@ -895,7 +939,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
     </div>
     <div style="display:flex;gap:8px">
       <button class="btn bg sm" onclick="cancelW()">Cancel</button>
-      <button class="btn ba sm" onclick="finishW()">✓ Finish</button>
+      <button class="btn ba sm" id="finBtn" onclick="finishW()">✓ Finish</button>
     </div>
   </div>
   <div class="wmini" id="wMini"></div>
@@ -905,7 +949,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 <!-- ============ MODALS ============ -->
 
 <!-- Quick Start -->
-<div class="mo" id="qsModal">
+<div class="mo org" id="qsModal">
   <div class="md">
     <div class="drag-handle"></div>
     <div class="mh"><div class="mt">Start Workout</div><button class="cb" onclick="cm('qsModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -934,7 +978,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 </div>
 
 <!-- Routine card 3-dot menu: Edit / Duplicate / Delete -->
-<div class="mo" id="rMenuModal">
+<div class="mo org pop" id="rMenuModal">
   <div class="md">
     <div class="drag-handle"></div>
     <div class="mh" style="margin-bottom:10px"><div class="mt" id="rMenuName" style="font-size:20px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div><button class="cb" onclick="cm('rMenuModal')" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -946,7 +990,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 
 <!-- 3-dot action sheet for popups (workout detail, exercise info, profile photo): same .mo sheet as rMenuModal,
      z-index above the popup it opens from (200/250) and below the confirm (700) that Delete then shows. -->
-<div class="mo" id="actMenu" style="z-index:300">
+<div class="mo org pop" id="actMenu" style="z-index:300">
   <div class="md">
     <div class="drag-handle"></div>
     <div class="mh" style="margin-bottom:10px"><div class="mt" id="actMenuName" style="font-size:20px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div><button class="cb" onclick="cm('actMenu')" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -1152,7 +1196,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 </div>
 
 <!-- Profile -->
-<div class="mo ctr" id="profModal">
+<div class="mo ctr org" id="profModal">
   <div class="md">
     <div class="mh"><div class="mt">My Profile</div><button class="cb" onclick="cm('profModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
@@ -1321,7 +1365,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
     <div class="fg" id="cfInputWrap" style="display:none;margin-top:12px"><input type="text" id="cfInput"></div>
     <div class="fr" id="cfBtns" style="margin-top:16px">
       <button class="btn bg" id="cfCancel" onclick="_cfDone(_cfCancelVal)">Cancel</button>
-      <button class="btn ba" id="cfOk" onclick="_cfSubmit()">OK</button>
+      <button class="btn ba" id="cfOk" onclick="_cfClick(event)">OK</button>
     </div>
   </div>
 </div>
@@ -2769,6 +2813,13 @@ function exSearchMatch(q,e){
   });
 }
 
+function exSxOpen(){
+  const ph=document.getElementById('exPh'), c=document.getElementById('exCustBtn'); if(!ph) return;
+  ph.style.setProperty('--sxr',(c.offsetWidth+8+48)+'px'); ph.classList.add('sx-on');
+  const i=document.getElementById('exSearch'); setTimeout(()=>i&&i.focus(),30);
+}
+function exSxClose(){ const i=document.getElementById('exSearch'); if(i&&i.value) return; const ph=document.getElementById('exPh'); if(ph) ph.classList.remove('sx-on'); }
+let _exSk=false;
 function renderEx() {
   const q=(document.getElementById('exSearch')?.value||'').toLowerCase();
   const all=allEx();
@@ -2781,13 +2832,15 @@ function renderEx() {
   ).sort(exRankCmp).slice(0,80);   // favourites → used-before → rest
   const prs=gPR(), hp=gHoldPR(), cp=gCardioPR(), sp=gPRSug();
   const el=document.getElementById('exList');
-  if (!filt.length) { el.innerHTML='<div class="es"><h3>No results</h3></div>'; return; }
-  el.innerHTML=filt.map(e=>{
+  if (!dbLoaded && dbLoading && !filt.length) { _exSk=true; el.innerHTML=Array.from({length:9},(_,i)=>'<div class="sk-row"><i></i><div style="flex:1"><em style="width:'+(48+(i*13)%30)+'%"></em><em style="width:28%;margin-top:7px;height:9px"></em></div></div>').join(''); return; }
+  if (!filt.length) { el.innerHTML='<div class="es"><h3>No results</h3></div>'; _exSk=false; return; }
+  const _rev=_exSk; _exSk=false;
+  el.innerHTML=filt.map((e,_i)=>{
     const pr=prs[e.id];
     const u=imgUrl(e);
     const img=u?`<img class="eth" src="${u}" onerror="this.style.display='none'" loading="lazy">`:`<div class="etp">${exIcon(e.muscle)}</div>`;
     const trackLabel={weight_reps:'Weight+Reps',bodyweight_reps:'BW+Reps',duration:'Duration',distance:'Distance',reps_only:'Reps'}[e.tracking]||'';
-    return `<div class="eli" style="cursor:pointer" onclick="openExInfo('${e.id}')">${img}
+    return `<div class="eli${_rev&&_i<14?' sk-reveal':''}" style="${_rev?'--i:'+_i+';':''}cursor:pointer" onclick="openExInfo('${e.id}')">${img}
       <div style="flex:1;min-width:0">
         <div style="font-weight:600;font-size:13px">${isFav(e.id)?'<span style="color:#ffd700">★</span> ':''}${esc(e.name)}</div>
         <div style="font-size:11px;color:var(--muted);margin-top:2px">${capW(e.muscle)} ${e.equip?'· '+capW(e.equip):''} ${e.category?'· '+capW(e.category):''} ${trackLabel?'· '+trackLabel:''}</div>
@@ -6496,6 +6549,17 @@ const SUG_EXPLAIN='Estimated PR from a higher-rep set — it won’t count as a 
 const SUG_TAG=(sp='',id='')=>id?`${sp}<span class="sug-tag" style="cursor:pointer" onclick="event.stopPropagation();toggleTierXp('${id}')">suggested</span>`:`${sp}<span class="sug-tag">suggested</span>`;
 const sugText=p=>`${dW(prE1rm(p))}${uL()}`;   // the weight a suggested PR implies for 1 rep
 
+// Finish button turns into a progress bar, then a tick (reel #3), before the save commits.
+function finMorph(){
+  const b=document.getElementById('finBtn'); if(!b||!b.offsetWidth||navigator.webdriver||matchMedia('(prefers-reduced-motion:reduce)').matches) return Promise.resolve();
+  const w=b.offsetWidth; b.style.width=w+'px'; b.dataset.old=b.innerHTML;
+  b.classList.add('fin-morph'); b.innerHTML='<i class="fbar"></i><span class="fl">Saving</span>';
+  return new Promise(res=>{
+    requestAnimationFrame(()=>{ b.classList.add('go'); });
+    setTimeout(()=>{ b.style.width='44px'; b.style.borderRadius='22px'; b.classList.add('tick'); b.innerHTML='<span class="fl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>'; },580);
+    setTimeout(()=>{ res(); setTimeout(()=>{ b.classList.remove('fin-morph','go','tick'); b.style.width=''; b.style.borderRadius=''; if(b.dataset.old) b.innerHTML=b.dataset.old; },600); },760);
+  });
+}
 function finishW(auto) {
   if (!aw) return;
   const ts=aw.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
@@ -6504,6 +6568,7 @@ function finishW(auto) {
   showConfirm(ts===0 ? 'No sets logged — finish anyway?' : 'Finish and save this workout?').then(async ok=>{
     if(!ok) return;
     await maybeUpdateRoutine();
+    await finMorph();
     _finishWContinue(auto,ts);
   });
 }
@@ -8222,9 +8287,14 @@ function cardDragStart(e){
     // Move the NEIGHBOUR, never the dragged node: re-parenting it would drop pointer capture and lose pointerup.
     if(p&&c<p.offsetTop+p.offsetHeight/2) cont.insertBefore(p,el.nextSibling);
     else if(n&&c>n.offsetTop+n.offsetHeight/2) cont.insertBefore(n,el);
-    el.style.transform=`translateY(${top-el.offsetTop}px)`;
+    curTY=top-el.offsetTop; applyT();
   }
+  // Velocity tilt (reel #8): the lifted row swings against drag speed and settles level when it slows.
+  let curTY=0, tilt=0, lastY=y, lastT=performance.now();
+  function applyT(){ el.style.transformOrigin='28px 50%'; el.style.transform=`translateY(${curTY}px) scale(1.02) rotate(${tilt.toFixed(2)}deg)`; }
   function tick(){
+    const now=performance.now(), dt=Math.max(8,now-lastT), v=(y-lastY)/dt*16; lastY=y; lastT=now;
+    tilt+=(Math.max(-7,Math.min(7,-v*.7))-tilt)*.22; applyT();
     const h=sp?_aRect(sp):{top:0,bottom:_aH()};
     const d=y<h.top+70?-9:(y>h.bottom-70?9:0);
     if(d){ (sp||window).scrollBy(0,d); place(); }
@@ -9718,6 +9788,7 @@ if(isDirty()) scheduleSync();
 // PROFILE
 // ============================================================
 // Auto-rest toggle persists immediately (so it survives leaving the profile page).
+document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('.tog'); if(!t) return; t.classList.remove('sqA'); void t.offsetWidth; t.classList.add('sqA'); setTimeout(()=>t.classList.remove('sqA'),420); });
 function toggleAutoRest(btn){ btn.classList.toggle('on'); S.s('settings',{...gSet(),autoRest:btn.classList.contains('on')}); }
 
 // Body weight saves the instant it's changed (no need to press Save Profile).
@@ -10386,7 +10457,28 @@ async function importWorkoutCsv(text) {
 // ============================================================
 // MODALS
 // ============================================================
-function om(id) { const el=document.getElementById(id); if(el) el.classList.add('open'); }
+// Origin-aware open (reel #4): the last pointerdown is remembered, and a menu/options popup marked .org springs out
+// of the control that opened it. .pop ones are small popovers anchored under (or over) that control.
+let _tapO=null;
+document.addEventListener('pointerdown',e=>{ const t=e.target.closest&&e.target.closest('button,[onclick],a,.rc,.cdrag'); _tapO={el:t||e.target,x:e.clientX,y:e.clientY,t:performance.now()}; },true);
+function _orgPlace(el){
+  const md=el.querySelector('.md'); if(!md) return;
+  const o=_tapO; el.style.removeProperty('--ox'); el.style.removeProperty('--oy'); md.style.removeProperty('left'); md.style.removeProperty('top');
+  if(!o||performance.now()-o.t>1500||!document.body.contains(o.el)) return;   // opened by code, not a tap: default entrance
+  const r=o.el.getBoundingClientRect(); if(!r.width) return;
+  const cx=r.left+r.width/2, cy=r.top+r.height/2, W=el.clientWidth, H=el.clientHeight;
+  if(el.classList.contains('pop')){
+    const w=md.offsetWidth, h=md.offsetHeight;
+    let left=Math.min(Math.max(r.right-w,12),W-w-12), top=r.bottom+6;
+    if(top+h>H-12) top=Math.max(12,r.top-h-6);
+    md.style.left=left+'px'; md.style.top=top+'px';
+    el.style.setProperty('--ox',(cx-left)+'px'); el.style.setProperty('--oy',(cy-top)+'px');
+  } else {
+    const b=md.getBoundingClientRect();
+    el.style.setProperty('--ox',Math.min(Math.max(cx-b.left,0),b.width)+'px'); el.style.setProperty('--oy',Math.min(Math.max(cy-b.top,0),b.height)+'px');
+  }
+}
+function om(id) { const el=document.getElementById(id); if(!el) return; const was=el.classList.contains('open'); el.classList.add('open'); if(!was&&el.classList.contains('org')) _orgPlace(el); }
 function cm(id) { const el=document.getElementById(id); if(el) el.classList.remove('open'); }
 function pwToggle(btn) {
   const inp = btn.previousElementSibling;
@@ -10489,14 +10581,19 @@ document.getElementById('jkRoot').addEventListener('scroll',_wMiniSync,{passive:
 // other modal in the app.
 let _cfResolve=null;
 let _cfCancelVal=null;   // what the Cancel button resolves with (default null; backdrop tap is always null)
-function showConfirm(msg,{isPrompt=false,defaultValue='',okText='OK',cancelText='Cancel',hideCancel=false,cancelValue=null}={}){
+let _cfHold=false;
+function showConfirm(msg,{hold,isPrompt=false,defaultValue='',okText='OK',cancelText='Cancel',hideCancel=false,cancelValue=null}={}){
   return new Promise(resolve=>{
     _cfResolve=resolve; _cfCancelVal=cancelValue;
     document.getElementById('cfMsg').textContent=msg;
     const wrap=document.getElementById('cfInputWrap'), input=document.getElementById('cfInput');
     wrap.style.display=isPrompt?'block':'none';
     if(isPrompt){ input.value=defaultValue; setTimeout(()=>input.focus(),50); }
-    document.getElementById('cfOk').textContent=okText;
+    const ok=document.getElementById('cfOk');
+    _cfHold=!isPrompt&&!hideCancel&&(hold===true||(hold!==false&&/^(Delete|Remove|Hide|Discard|Reset|Cancel workout|Import will REPLACE)/i.test(msg)));
+    ok.className=_cfHold?'btn bd hold':'btn ba'; ok.style.cssText='';
+    if(_cfHold){ const lab=okText!=='OK'?okText.charAt(0).toLowerCase()+okText.slice(1):(/^Delete/i.test(msg)?'delete':'confirm'); ok.innerHTML='<i class="hf"></i><span class="hl">Hold to '+esc(lab)+'</span>'; }
+    else ok.textContent=okText;
     document.getElementById('cfCancel').textContent=cancelText;
     document.getElementById('cfCancel').style.display=hideCancel?'none':'';
     document.getElementById('cfBtns').classList.toggle('one',!!hideCancel);
@@ -10505,6 +10602,21 @@ function showConfirm(msg,{isPrompt=false,defaultValue='',okText='OK',cancelText=
 }
 // Tap the crown key on the leaderboards title (Mr. Roni, 2026-09-24).
 function crownInfo(){ showConfirm("The crown goes to whoever lifted the most total weight last calendar month, among the people on that leaderboard. It only counts last month's weight lifted, and it stays all month. Nobody who lifted nothing gets it.",{okText:'Got it',hideCancel:true}); }
+// Hold-to-confirm (reel #1): press and hold fills the button, letting go early drains it back. A keyboard/AT click
+// (detail 0) still confirms at once so nothing becomes unreachable.
+function _cfClick(e){ if(!_cfHold||e.detail===0) _cfSubmit(); }
+(function(){
+  const ok=document.getElementById('cfOk'); let raf=0,t0=0,on=false; const DUR=650;
+  const f=()=>ok.querySelector('.hf');
+  function step(){ if(!on) return; const k=Math.min(1,(performance.now()-t0)/DUR); const h=f(); if(h) h.style.transform='scaleX('+k+')';
+    if(k>=1){ on=false; ok.classList.add('done'); const hl=ok.querySelector('.hl'); if(hl) hl.textContent='Done'; try{haptic('success');}catch(_){}
+      setTimeout(()=>{ ok.classList.remove('done'); _cfSubmit(); },140); return; }
+    raf=requestAnimationFrame(step); }
+  ok.addEventListener('pointerdown',e=>{ if(!_cfHold||ok.classList.contains('done')) return; on=true; t0=performance.now(); ok.classList.remove('drain'); ok.style.transform='scale(.97)'; cancelAnimationFrame(raf); raf=requestAnimationFrame(step); });
+  const stop=()=>{ if(!_cfHold||!on) return; on=false; cancelAnimationFrame(raf); ok.style.transform=''; ok.classList.add('drain'); const h=f(); if(h) h.style.transform='scaleX(0)'; };
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>ok.addEventListener(ev,stop));
+  ok.addEventListener('contextmenu',e=>{ if(_cfHold) e.preventDefault(); });
+})();
 function _cfSubmit(){
   const isPrompt=document.getElementById('cfInputWrap').style.display!=='none';
   _cfDone(isPrompt?document.getElementById('cfInput').value:true);

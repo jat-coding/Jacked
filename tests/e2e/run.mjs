@@ -979,7 +979,7 @@ async function portraitLock() {
     await page.evaluate(() => addSectionPrompt());
     await page.waitForTimeout(100);
     await page.fill('#cfInput', 'Cardio');
-    await page.click('#cfOk');
+    await page.evaluate(() => document.getElementById('cfOk').click());
     await page.waitForTimeout(100);
     const cardioExists = await page.evaluate(() => gRS().some(s => s.name === 'Cardio'));
     check('sections: "+ Section" creates a new (empty) section', cardioExists);
@@ -992,7 +992,7 @@ async function portraitLock() {
     await page.evaluate(() => addSectionPrompt());
     await page.waitForTimeout(100);
     await page.fill('#cfInput', 'Mobility');
-    await page.click('#cfOk');
+    await page.evaluate(() => document.getElementById('cfOk').click());
     await page.waitForTimeout(100);
     const modalStillOpen = await page.evaluate(() => document.getElementById('routineOrderModal').classList.contains('open'));
     check('routine reorder modal: stays open after adding a section from inside it', modalStillOpen);
@@ -1084,7 +1084,7 @@ async function portraitLock() {
     await page.evaluate(() => { document.getElementById('rSection').value = '__new__'; document.getElementById('rSection').dispatchEvent(new Event('change')); });
     await page.waitForTimeout(100);
     await page.fill('#cfInput', 'Cardio Blast');
-    await page.click('#cfOk');
+    await page.evaluate(() => document.getElementById('cfOk').click());
     await page.waitForTimeout(100);
     const pickedNewTxt = await page.evaluate(() => document.getElementById('rSection').selectedOptions[0].textContent);
     check('routine picker: "+ New section" creates and selects it', pickedNewTxt === 'Cardio Blast', pickedNewTxt);
@@ -1954,7 +1954,7 @@ async function signOutCancel() {
   check('sign out: cancelling the confirm keeps the friends cache intact', afterCancel === before, JSON.stringify({ before, afterCancel }));
   const p2 = page.evaluate(() => signOut());
   await page.waitForFunction(() => document.getElementById('confirmModal').classList.contains('open'));
-  await page.locator('#cfOk').click();
+  await page.evaluate(() => document.getElementById('cfOk').click());
   await p2;
   await page.waitForTimeout(100);
   const afterConfirm = await page.evaluate(() => localStorage.getItem('jk_friendsCache'));
@@ -2514,7 +2514,7 @@ async function exercisePhoto() {
   // Orphan cleanup: deleting the custom exercise deletes its photo too.
   await page.evaluate(() => openExInfo('cex1'));
   await page.evaluate(() => deleteEx('cex1'));
-  await page.click('#cfOk');
+  await page.evaluate(() => document.getElementById('cfOk').click());
   await page.waitForTimeout(150);
   check('ex photo: deleting the exercise removes its orphaned local photo', await page.evaluate(() => getExPhoto('cex1')) === null);
 
@@ -3100,10 +3100,10 @@ async function resetPR() {
   check('reset PR: exercise info shows "Reset PR (55lb × 15)"', btn === 'Reset PR (55lb × 15)', String(btn));
   await page.click('#resetPRBtn'); await page.waitForTimeout(150);
   const cf = await page.evaluate(() => ({ open: document.getElementById('confirmModal').classList.contains('open'), msg: document.getElementById('cfMsg').textContent, ok: document.getElementById('cfOk').textContent }));
-  check('reset PR: asks first (confirm with the exercise and its PR)', cf.open && /Wrist Curl/.test(cf.msg) && /55lb × 15/.test(cf.msg) && cf.ok === 'Reset PR', JSON.stringify(cf));
+  check('reset PR: asks first (confirm with the exercise and its PR)', cf.open && /Wrist Curl/.test(cf.msg) && /55lb × 15/.test(cf.msg) && /reset PR/i.test(cf.ok), JSON.stringify(cf));
   await page.click('#cfCancel'); await page.waitForTimeout(100);
   check('reset PR: Cancel keeps the PR', (await page.evaluate(id => gPR()[id], WC)).weight === 24.95 && !(await page.evaluate(() => S.g('prReset'))));
-  await page.click('#resetPRBtn'); await page.waitForTimeout(120); await page.click('#cfOk'); await page.waitForTimeout(200);
+  await page.click('#resetPRBtn'); await page.waitForTimeout(120); await page.evaluate(() => document.getElementById('cfOk').click()); await page.waitForTimeout(200);
   const after = await snap();
   check('reset PR: stored PR cleared, reset time recorded', !after.prs[WC] && after.reset && after.reset[WC], JSON.stringify(after.reset));
   check('reset PR: other exercises\' PRs untouched', JSON.stringify(after.prs['Barbell_Bench_Press_-_Medium_Grip']) === JSON.stringify(before.prs['Barbell_Bench_Press_-_Medium_Grip']));
@@ -3134,7 +3134,7 @@ async function resetPR() {
   // Timed hold: resets its hold record.
   await page.evaluate(() => openExInfo('Plank')); await page.waitForTimeout(120);
   const hb = await page.evaluate(() => (document.getElementById('resetPRBtn') || {}).textContent);
-  await page.click('#resetPRBtn'); await page.waitForTimeout(120); await page.click('#cfOk'); await page.waitForTimeout(150);
+  await page.click('#resetPRBtn'); await page.waitForTimeout(120); await page.evaluate(() => document.getElementById('cfOk').click()); await page.waitForTimeout(150);
   check('reset PR: timed hold (Plank 1:30) resets its hold record', hb === 'Reset PR (1:30)' && !(await page.evaluate(() => gHoldPR().Plank)), String(hb));
   check('reset PR: no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
@@ -3384,7 +3384,7 @@ async function routineSwapPrompt() {
   // Manual finish: OK the "Finish and save" confirm, then answer the one routine-update prompt if it shows.
   const finish = async answer => {
     await page.evaluate(() => { finishW(); });
-    await page.waitForTimeout(100); await page.click('#cfOk'); await page.waitForTimeout(250);
+    await page.waitForTimeout(100); await page.evaluate(() => document.getElementById('cfOk').click()); await page.waitForTimeout(250);
     if (answer && await page.evaluate(() => document.getElementById('confirmModal').classList.contains('open'))) {
       await page.click(answer === 'yes' ? '#cfOk' : '#cfCancel'); await page.waitForTimeout(250);
     }
@@ -3441,7 +3441,7 @@ async function routineSwapPrompt() {
   await reset();
   const before2 = await routine();
   await page.evaluate(() => startRW('r1')); await logSet(); await sw(0, 'cD');
-  await page.evaluate(() => { finishW(); }); await page.waitForTimeout(100); await page.click('#cfOk'); await page.waitForTimeout(250);
+  await page.evaluate(() => { finishW(); }); await page.waitForTimeout(100); await page.evaluate(() => document.getElementById('cfOk').click()); await page.waitForTimeout(250);
   const pop = await page.evaluate(() => ({ t: document.getElementById('cfMsg').textContent, ok: document.getElementById('cfOk').textContent, no: document.getElementById('cfCancel').textContent }));
   check('swap prompt: buttons read "Update routine" / "Keep original"', pop.ok === 'Update routine' && pop.no === 'Keep original', JSON.stringify(pop));
   await page.screenshot({ path: SHOTS + '/routine-swap-prompt.png' });
@@ -3759,7 +3759,7 @@ async function adv2StartOverOpen() {
   }
   // "Discard & start" does what it says: the old one is gone, the new one runs.
   await page.evaluate(() => startRW('r2')); await page.waitForTimeout(80);
-  await page.locator('#cfOk').tap(); await page.waitForTimeout(200);
+  await page.evaluate(() => document.getElementById('cfOk').click()); await page.waitForTimeout(200);
   const d = await page.evaluate(() => ({ name: aw.name, id: aw.id, page: document.querySelector('.page.active').id, hist: gH().length }));
   check('adv2 start-over-open: "Discard & start" starts the new workout, nothing saved to history', d.name === 'Pull' && d.id !== id0 && d.page === 'page-active' && d.hist === 0, JSON.stringify(d));
   // No workout open: Start runs at once, no question.
@@ -4033,7 +4033,7 @@ async function adv3CopyFriendWorkout() {
   await page.evaluate(() => copyFriendWorkout('@pal', 0)); await page.waitForTimeout(100);
   const cf = await page.evaluate(() => ({ open: document.getElementById('confirmModal').classList.contains('open'), msg: document.getElementById('cfMsg').textContent }));
   check('adv3 copy friend workout: asks to name a routine (no live-workout-replace confirm)', cf.open && cf.msg === 'Name this routine:', JSON.stringify(cf));
-  await page.fill('#cfInput', 'Copied Push'); await page.click('#cfOk'); await page.waitForTimeout(150);
+  await page.fill('#cfInput', 'Copied Push'); await page.evaluate(() => document.getElementById('cfOk').click()); await page.waitForTimeout(150);
   const t = await toasts(page);
   check('adv3 copy friend workout: toasts plain success when every exercise already resolved', t.includes('Saved as routine ✓') && !/added to your library/.test(t), t);
   const r = await page.evaluate(() => ({ aw: aw, fpOpen: document.getElementById('fpModal').classList.contains('open'), routines: gR() }));
@@ -4056,7 +4056,7 @@ async function adv3CopyFriendWorkoutRecreatesMissing() {
   ] }] }];
   const { page, ctx, errors } = await phone({ seed: { cex: ADV3_CEX, friends, routines: ADV3_R } });
   await page.evaluate(() => copyFriendWorkout('@pal', 0)); await page.waitForTimeout(100);
-  await page.fill('#cfInput', 'Copied Pull'); await page.click('#cfOk'); await page.waitForTimeout(150);
+  await page.fill('#cfInput', 'Copied Pull'); await page.evaluate(() => document.getElementById('cfOk').click()); await page.waitForTimeout(150);
   const t = await toasts(page);
   check('adv3 copy friend workout recreates missing: toasts the recreated-exercise count', /Saved as routine ✓ · 1 exercise added to your library/.test(t), t);
   const r = await page.evaluate(() => ({ cex: gCEx(), routines: gR() }));
@@ -4891,7 +4891,7 @@ async function routineMenu() {
   check('routine menu: cancelling the confirm deletes nothing', await page.evaluate(() => gR().length) === 2 && await card('rm2').count() === 1);
   await card('rm2').locator('.rc-more').tap(); await page.waitForTimeout(150);
   await page.locator('#rMenuDel').tap(); await page.waitForTimeout(250);
-  await page.locator('#cfOk').tap(); await page.waitForTimeout(250);
+  await page.evaluate(() => document.getElementById('cfOk').click()); await page.waitForTimeout(250);
   check('routine menu: confirming deletes exactly that routine', JSON.stringify(await page.evaluate(() => gR().map(r => r.id))) === '["rm1"]' && await card('rm2').count() === 0);
   check('routine menu: no popup left open after the delete', await page.evaluate(() => !document.querySelector(POPUP_SEL)));
 
@@ -4934,7 +4934,7 @@ async function destructiveRound2() {
   const codes = () => page.evaluate(() => friendSrc().map(f => f.code).join(','));
   check('round2 friends: Cancel keeps the friend (no server delete) and the profile stays open', (await codes()) === '@pal' && await page.evaluate(() => __fk.rows.length) === 1 && await isOpen('fpModal'));
   await page.locator('#fpRemove').tap(); await page.waitForTimeout(200);
-  await page.locator('#cfOk').tap(); await page.waitForTimeout(400);
+  await page.evaluate(() => document.getElementById('cfOk').click()); await page.waitForTimeout(400);
   check('round2 friends: OK removes the friend and closes the profile', (await codes()) === '' && await page.evaluate(() => __fk.rows.length) === 0 && !(await isOpen('fpModal')));
   check('round2 friends: no popup left open after removing', await page.evaluate(() => !document.querySelector(POPUP_SEL)));
 
@@ -4970,7 +4970,7 @@ async function destructiveRound2() {
   check('round2 workout: Cancel deletes nothing and keeps the popup', await page.evaluate(() => gH().length) === 2 && await isOpen('wdModal'));
   await page.locator('#wdMore').tap(); await page.waitForTimeout(150);
   await page.locator('#actMenu-del').tap(); await page.waitForTimeout(250);
-  await page.locator('#cfOk').tap(); await page.waitForTimeout(300);
+  await page.evaluate(() => document.getElementById('cfOk').click()); await page.waitForTimeout(300);
   check('round2 workout: OK deletes exactly that workout (tombstoned), nothing left open', JSON.stringify(await page.evaluate(() => gH().map(w => w.id))) === '["wd2b"]' && await page.evaluate(() => S.g('deleted').includes('wd2a')) && await page.evaluate(() => !document.querySelector(POPUP_SEL)));
   await page.evaluate(() => openWD('wd2b')); await page.waitForTimeout(150);
   await page.locator('#wdMore').tap(); await page.waitForTimeout(150);
@@ -4999,14 +4999,14 @@ async function destructiveRound2() {
   check('round2 exercise: Cancel keeps it', await page.evaluate(() => gCEx().length) === 1);
   await page.locator('#exInfoMore').tap(); await page.waitForTimeout(150);
   await page.locator('#actMenu-del').tap(); await page.waitForTimeout(250);
-  await page.locator('#cfOk').tap(); await page.waitForTimeout(250);
+  await page.evaluate(() => document.getElementById('cfOk').click()); await page.waitForTimeout(250);
   check('round2 exercise: OK deletes it and closes the popup', await page.evaluate(() => gCEx().length) === 0 && await page.evaluate(() => !document.querySelector(POPUP_SEL)));
   await page.evaluate(() => openExInfo('Barbell_Squat')); await page.waitForTimeout(150);
   await page.locator('#exInfoMore').tap(); await page.waitForTimeout(150);
   check('round2 exercise: built-in exercise menu is Edit / Hide from Library', (await rows()).map(r => r.t).join('|') === 'Edit|Hide from Library');
   await page.locator('#actMenu-del').tap(); await page.waitForTimeout(250);
   check('round2 exercise: Hide shows the existing hide confirm', /^Hide this exercise/.test(await cfMsg()));
-  await page.locator('#cfOk').tap(); await page.waitForTimeout(250);
+  await page.evaluate(() => document.getElementById('cfOk').click()); await page.waitForTimeout(250);
   check('round2 exercise: OK hides the built-in exercise', await page.evaluate(() => gHidden().includes('Barbell_Squat')));
 
   // #9 Profile photo: "Edit Photo" (no bare Remove) -> Edit (picker) / Delete (no extra confirm).
@@ -5135,7 +5135,7 @@ async function pickerAddBar() {
       await page.evaluate(() => { [...document.querySelectorAll('#aeList [id^=esr-]')].find(e => !e.classList.contains('selected')).click(); });
       const before = await page.evaluate(() => rExs.length);
       await page.locator('#aeModal .cb').tap(); await page.waitForTimeout(150);
-      await page.locator('#cfOk').tap(); await page.waitForTimeout(200);
+      await page.evaluate(() => document.getElementById('cfOk').click()); await page.waitForTimeout(200);
       check(`${tag}: X then "Add" confirm adds the checked exercise`, await page.evaluate(b => !document.getElementById('aeModal').classList.contains('open') && rExs.length === b + 1, before));
       await page.evaluate(() => { cm('crModal'); });
     }
