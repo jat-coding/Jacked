@@ -112,7 +112,7 @@ struct ActiveWorkoutView: View {
                         FinishPillLabel(phase: finishPhase).fixedSize().layoutPriority(1)
                     }
                         .accessibilityLabel("Finish workout")
-                        .buttonStyle(.plain).disabled(finishing || finishPhase != 0)
+                        .buttonStyle(.plain).allowsHitTesting(!(finishing || finishPhase != 0))
                 }
                 .noSystemGlass()
             }
@@ -122,6 +122,9 @@ struct ActiveWorkoutView: View {
         .background(Theme.navBar.ignoresSafeArea())
         .sheet(isPresented: $showAdd) { AddExerciseSheet().presentationDetents([.fraction(0.9), .large]).popup() }
         .onAppear { Haptics.warm() }
+        #if DEBUG
+        .task { if ReelDev.mode.hasPrefix("finish") { try? await Task.sleep(nanoseconds: 3_000_000_000); finishPhase = ReelDev.mode == "finish2" ? 2 : 1 } }
+        #endif
         #if DEBUG
         .task { if DevHooks.picker == "add" { try? await Task.sleep(nanoseconds: 1_200_000_000); showAdd = true } }
         #endif
