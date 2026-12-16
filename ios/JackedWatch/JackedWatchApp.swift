@@ -3,6 +3,7 @@
 // PhoneLink below is ours: the WatchConnectivity link to the iPhone app (WATCH_HANDOFF_SPEC.md steps 2 to 4), kept
 // in the shell because JackedWatchKit 1.0.0 has no WCSession code. One WCSession delegate per process: this one.
 import JackedWatchKit
+import JackedWidgetKit
 import SwiftUI
 import UserNotifications
 import WatchConnectivity
