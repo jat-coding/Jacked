@@ -422,7 +422,7 @@ struct TiltReorderList<Item: Identifiable, Row: View>: View {
             }
         }
         #if DEBUG
-        .task { if ReelDev.mode == "tilt", let f = items.first { try? await Task.sleep(nanoseconds: 2_500_000_000); dragging = f.id; startIndex = 0; dy = rowHeight; tilt = -5 } }
+        .task(id: items.count) { if ReelDev.mode == "tilt", let f = items.first { try? await Task.sleep(nanoseconds: 2_500_000_000); dragging = f.id; startIndex = 0; dy = rowHeight; tilt = -5 } }
         #endif
     }
 

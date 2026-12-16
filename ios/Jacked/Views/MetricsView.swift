@@ -59,6 +59,9 @@ struct MetricsView: View {
             .toolbar(.hidden, for: .navigationBar)
         }.blackNavBar()
         .sheet(isPresented: $showOrder) { CardOrderSheet().popup() }
+        #if DEBUG
+        .task { if ReelDev.mode == "tilt" { try? await Task.sleep(nanoseconds: 1_500_000_000); showOrder = true } }
+        #endif
         .sheet(item: $recap) { RecapSheet(r: $0, settings: store.backup.settings).popup() }
         .sheet(isPresented: $showScoring) { MuscleScoringSheet(sex: m.sex).popup() }
         .onChange(of: showAch) { _, v in if v { Haptics.light() } }
