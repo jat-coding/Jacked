@@ -122,23 +122,25 @@ private func headerSub(_ s: S) -> some View {
 /// Lock-in animation C (Mr. Roni picked it 12/15): one dot per set of the current exercise in the header, the
 /// logged ones filled. When a set is logged the new filled dot is inserted far below and to the left, where the
 /// check is, at 1.6x, and springs up into its slot (the dot "flies up" from the check and lands with a bounce).
-/// Only drawn for 1 to 10 sets so it never crowds the name; 7 pt dots, 5 pt gaps (4 sets = 43 pt).
+/// Only drawn for 1 to 10 sets. 7 pt dots, 5 pt gaps up to 6 sets (4 sets = 43 pt); 5 pt dots, 3 pt gaps from 7 sets
+/// (10 sets = 77 pt, was 115) so a long name still reads on the iPhone SE (12/16 render: "Inc..." at 10 sets).
 private struct ProgressDots: View {
     let done: Int, count: Int
     var body: some View {
-        HStack(spacing: 5) {
+        let dot: CGFloat = count > 6 ? 5 : 7, gap: CGFloat = count > 6 ? 3 : 5
+        HStack(spacing: gap) {
             ForEach(0..<count, id: \.self) { i in
                 ZStack {
                     Circle().fill(C.accent.opacity(0.25))
                     if i < done {
                         Circle().fill(C.accent)
                             .transition(.asymmetric(
-                                insertion: .offset(x: -CGFloat(110 - (count - 1 - i) * 12), y: 100)
+                                insertion: .offset(x: -(110 - CGFloat(count - 1 - i) * (dot + gap)), y: 100)
                                     .combined(with: .scale(scale: 1.6)),
                                 removal: .opacity))
                     }
                 }
-                .frame(width: 7, height: 7)
+                .frame(width: dot, height: dot)
             }
         }
         .animation(.spring(response: 0.45, dampingFraction: 0.55).delay(0.1), value: done)
