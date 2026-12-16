@@ -553,10 +553,7 @@ private struct DiscardGuard: ViewModifier {
             .sheetChrome()
             .interactiveDismissDisabled(dirty)
             .background(DismissGuardHook { if dirty { ask = true } })
-            .confirmationDialog("Discard your changes?", isPresented: $ask, titleVisibility: .visible) {
-                Button("Discard changes", role: .destructive) { dismiss() }
-                Button("Keep editing", role: .cancel) {}
-            }
+            .choiceConfirm("Discard your changes?", cancel: "Keep editing", isPresented: $ask, choices: [ChoiceButton(title: "Discard changes", destructive: true) { dismiss() }])
     }
 }
 /// Custom sheet grabber: the system .presentationDragIndicator can't be repositioned, so hide it and draw our own

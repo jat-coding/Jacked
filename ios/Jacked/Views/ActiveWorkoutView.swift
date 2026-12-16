@@ -132,9 +132,7 @@ struct ActiveWorkoutView: View {
             Button("OK", role: .cancel) {}
         }
         .sheet(isPresented: $showPlates) { PlateCalcSheet(settings: settings).presentationDetents([.large]).popup() }
-        .confirmationDialog(finishPrompt, isPresented: $confirmFinish, titleVisibility: .visible) {
-            Button("Finish and save") { runFinish() }
-        }
+        .choiceConfirm(finishPrompt, cancel: "Keep going", isPresented: $confirmFinish, choices: [ChoiceButton(title: "Finish and save") { runFinish() }])
         .holdConfirm("Cancel workout?", message: "All progress will be lost.", button: "Hold to cancel workout", isPresented: $confirmCancel) { Haptics.warning(); session.cancel() }
     }
 
@@ -549,6 +547,7 @@ struct SetRow: View, Equatable {
     let star: Bool
     /// The check's own look, flipped synchronously in the tap; the model write follows a runloop turn later.
     @State private var localDone: Bool?
+    @State private var setMenu = false
     private var shownDone: Bool { localDone ?? set.done }
 
     var body: some View {
@@ -613,7 +612,8 @@ struct SetRow: View, Equatable {
             .accessibilityLabel(shownDone ? "Set \(si + 1) done" : "Mark set \(si + 1) done")
         }
         .frame(maxWidth: .infinity)
-        .contextMenu { Button("Delete set", role: .destructive) { SetCountMotion.perform { session.removeSet(ei, si) } } }
+        .onLongPressGesture(minimumDuration: 0.45) { Haptics.medium(); withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { setMenu = true } }
+        .originPopover(isPresented: $setMenu, items: [OriginMenuItem(title: "Delete set", image: "ic-trash", destructive: true) { SetCountMotion.perform { session.removeSet(ei, si) } }])
     }
 
     /// The PREV column: last session's numbers for this set, else the PR, else a dash.
