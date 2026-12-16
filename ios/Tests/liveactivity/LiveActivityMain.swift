@@ -53,7 +53,7 @@ func rawFor(_ unit: String) -> [String: JSONValue] { ["jk_settings": .object(["w
         check((a.restEndsAt ?? 0) >= before + 89_000 && (a.restEndsAt ?? 0) <= before + 91_000, "rest timer started (90 s)")
         s = LiveActivityOps.state(for: a, raw: lb)
         check(s.setNo == 2 && s.setCount == 3 && s.endsAt != nil, "advances to set 2 of 3 with a rest countdown")
-        check(LiveActivityOps.apply("done", to: &a, raw: lb) && near(a.exercises[0].sets[1].weight, 130 / 2.20462) && a.exercises[0].sets[1].reps == 7, "set 2 was prefilled from set 1 (130 lb x 7) and logs that")
+        check(LiveActivityOps.apply("done", to: &a, raw: lb) && near(a.exercises[0].sets[1].weight, 61.2349) && a.exercises[0].sets[1].reps == 8, "set 2 logs last time's set 2 (135 lb x 8), not a copy of set 1 (130 x 7)")
 
         var n = workout(); let off: [String: JSONValue] = ["jk_settings": .object(["wUnit": .string("lb"), "autoRest": .bool(false)])]
         _ = LiveActivityOps.apply("done", to: &n, raw: off)
@@ -87,11 +87,16 @@ func rawFor(_ unit: String) -> [String: JSONValue] { ["jk_settings": .object(["w
         check(seq == ["Bench Press 1/3", "Bench Press 2/3", "Bench Press 3/3", "Plank 1/1", "Dips 1/1"], "flow order: \(seq)")
         check(LiveActivityOps.state(for: f, raw: lb).allDone && LiveActivityOps.apply("finish", to: &f, raw: lb), "flow ends on Finish")
 
-        // Prefill: set 2 starts with what set 1 was logged at; first set of the next exercise gets its own values.
+        // Prefill: set 2 shows last time's set 2 (history), not a copy of set 1 as just logged; a set with no history
+        // falls back to the earlier sets; first set of the next exercise gets its own values.
         var p = workout(); _ = LiveActivityOps.apply("w+", to: &p, raw: lb); _ = LiveActivityOps.apply("done", to: &p, raw: lb)
         s = LiveActivityOps.state(for: p, raw: lb)
-        check(s.setNo == 2 && s.weightText == "140 lb" && s.repsText == "8", "prefill: set 2 shows 140 lb x 8 from set 1")
-        _ = LiveActivityOps.apply("done", to: &p, raw: lb); _ = LiveActivityOps.apply("done", to: &p, raw: lb)
+        check(s.setNo == 2 && s.weightText == "135 lb" && s.repsText == "8", "prefill: set 2 shows last time's 135 lb x 8, not set 1's 140")
+        check(p.exercises[0].sets[1].weight == 0 && p.exercises[0].sets[1].reps == 0, "set 2 left unfilled (no copy written)")
+        _ = LiveActivityOps.apply("done", to: &p, raw: lb)
+        s = LiveActivityOps.state(for: p, raw: lb)
+        check(s.setNo == 3 && s.weightText == "135 lb" && s.repsText == "8", "set 3 has no history: falls back to set 2 as logged")
+        _ = LiveActivityOps.apply("done", to: &p, raw: lb)
         s = LiveActivityOps.state(for: p, raw: lb)
         check(s.exercise == "Plank" && s.setNo == 1 && s.setCount == 1 && s.endsAt != nil, "last set done -> next exercise, set counter reset, rest still just a countdown")
 

@@ -218,6 +218,10 @@ struct MainTabView: View {
                 }
                 await session.resolveOnLaunch(store: store, auth: auth)
                 session.share.boot()   // liveBoot: Realtime on this account's row, flush an offline finish, reconcile once
+                // Listen to the watch from launch, not only after the first workout change: its hello gets the open workout
+                // back, and a workout it started is pulled in through the shared live row.
+                let liveShare = session.share
+                WatchHandoff.start { liveShare.becameActive() }
                 await catalog.load()
                 await runDevLog()
                 if let n = DevHooks.fakeBadge { try? await Task.sleep(nanoseconds: 5_000_000_000); AppBadge.set(n) }
