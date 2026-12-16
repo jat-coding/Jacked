@@ -49,6 +49,34 @@ final class WatchHandoff: NSObject, WCSessionDelegate {
     static let shared = WatchHandoff()
     private var last: [String: Any]?
     private var pending: [String: Any]?
+    /// Run when the watch says hello: reconcile the shared live row so a workout started on the watch shows here.
+    private var onHello: (@MainActor () -> Void)?
+    static let helloKey = "jkWatchHello"
+
+    /// Activate at app launch so the phone hears the watch even before any workout changes (two-way link).
+    @MainActor static func start(onHello: @escaping @MainActor () -> Void) {
+        guard WCSession.isSupported() else { return }
+        shared.onHello = onHello
+        let s = WCSession.default
+        s.delegate = shared
+        if s.activationState != .activated { s.activate() }
+    }
+
+    /// What the phone answers a watch hello with: the latest workout state it sent, or "no workout open".
+    private func current() -> [String: Any] {
+        last ?? WatchHandoffPayload.make(nil, nowMs: Date().timeIntervalSince1970 * 1000)
+    }
+    private func heard(_ message: [String: Any]) {
+        guard message[Self.helloKey] != nil else { return }
+        if let h = onHello { Task { @MainActor in h() } }
+    }
+    /// Watch -> phone: the watch app's hello (sent when it opens or becomes reachable). Reply with the open workout.
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
+        heard(message)
+        replyHandler(message[Self.helloKey] != nil ? current() : [:])
+    }
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any]) { heard(message) }
+    func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) { heard(applicationContext) }
 
     /// Called from WorkoutSession whenever `active` changes.
     @MainActor static func sync(_ a: ActiveWorkout?) {
@@ -94,5 +122,8 @@ final class WatchHandoff: NSObject, WCSessionDelegate {
     func sessionDidDeactivate(_ session: WCSession) { session.activate() }
 }
 #else
-enum WatchHandoff { @MainActor static func sync(_ a: ActiveWorkout?) {} }
+enum WatchHandoff {
+    @MainActor static func sync(_ a: ActiveWorkout?) {}
+    @MainActor static func start(onHello: @escaping @MainActor () -> Void) {}
+}
 #endif

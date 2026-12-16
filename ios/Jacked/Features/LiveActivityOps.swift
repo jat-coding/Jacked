@@ -61,14 +61,10 @@ enum LiveActivityOps {
         guard let c = cursor(a) else { return false }
         let settings = Settings(raw["jk_settings"]?.object ?? [:])
         if action == "done" {
-            let nowDone = WorkoutMath.applyToggle(&a, c.ei, c.si, raw: raw, settings: settings, nowMs: nowMs)
-            // The next set of the same exercise starts on what this one was logged at (an unfilled set only: never overwrite typed values).
-            let n = c.si + 1
-            if nowDone, n < a.exercises[c.ei].sets.count, !a.exercises[c.ei].sets[n].done {
-                let d = a.exercises[c.ei].sets[c.si]
-                if !(a.exercises[c.ei].sets[n].weight > 0) { a.exercises[c.ei].sets[n].weight = d.weight }
-                if !(a.exercises[c.ei].sets[n].reps > 0) { a.exercises[c.ei].sets[n].reps = d.reps }
-            }
+            _ = WorkoutMath.applyToggle(&a, c.ei, c.si, raw: raw, settings: settings, nowMs: nowMs)
+            // The next set is NOT copied from the one just logged (Mr. Roni 12/15): it stays unfilled, so the card shows
+            // WorkoutMath.suggestion for it, which is last time's numbers for that same set (pw/pr) when there is
+            // history, else the cascade from the earlier sets. Same as the workout screen's greyed placeholder.
             return true
         }
         let e = a.exercises[c.ei], s = e.sets[c.si]
