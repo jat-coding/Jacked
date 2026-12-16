@@ -120,23 +120,53 @@ private func headerSub(_ s: S) -> some View {
 }
 
 /// Lock-in animation C (Mr. Roni picked it 12/15): one dot per set of the current exercise in the header, the
-/// logged ones filled. When a set is logged the new filled dot is inserted far below and to the left, where the
-/// check is, at 1.6x, and springs up into its slot (the dot "flies up" from the check and lands with a bounce).
+/// logged ones filled. When a set is logged the new filled dot is inserted at 1.6x exactly on the centre of the
+/// check (the checkmark glyph sits in the middle of the full-width check bar) and springs up into its slot.
 /// Only drawn for 1 to 10 sets. 7 pt dots, 5 pt gaps up to 6 sets (4 sets = 43 pt); 5 pt dots, 3 pt gaps from 7 sets
 /// (10 sets = 77 pt, was 115) so a long name still reads on the iPhone SE (12/16 render: "Inc..." at 10 sets).
+/// 12/16 fix (his flag: "fly up from the exact center of the checkmark, not from its left side"): the start
+/// point was a fixed 110 pt left / 100 pt down, so it only matched one card width. It is now worked out from the
+/// real header row width (measured), so it is the check's centre on every iPhone, and the scale is applied
+/// under the offset so the 1.6x pop no longer stretches the travel distance.
+private enum Lock {
+    static let restW: CGFloat = 22 * 3.3, rowGap: CGFloat = 8, headerH: CGFloat = 22, vGap: CGFloat = 6
+    static let stepH: CGFloat = 34, stepGap: CGFloat = 4, plainLineH: CGFloat = 24, checkH: CGFloat = 28
+}
+
+/// From the dot row's trailing end (vertical middle of the header) to the centre of the check bar.
+/// Mirrors the card layout: the dots sit flush right of the header row (left of the rest timer when it shows),
+/// the check bar is full width, under the step lines (34 pt each, 4 pt apart) or the plain "w x r" line.
+private func checkFromDotsEnd(_ s: S, rowWidth: CGFloat) -> CGSize {
+    let trailing = s.endsAt != nil ? Lock.restW + Lock.rowGap : 0
+    let lines = (s.canWeight ? 1 : 0) + (s.canReps ? 1 : 0)
+    let stepsH = lines > 0 ? CGFloat(lines) * Lock.stepH + CGFloat(lines - 1) * Lock.stepGap : Lock.plainLineH
+    let checkMidY = Lock.headerH + Lock.vGap + stepsH + Lock.stepGap + Lock.checkH / 2
+    return CGSize(width: trailing - rowWidth / 2, height: checkMidY - Lock.headerH / 2)
+}
+
 private struct ProgressDots: View {
     let done: Int, count: Int
+    /// checkFromDotsEnd for this card (zero = no fly-in).
+    var checkFromEnd: CGSize = .zero
+    var dot: CGFloat { count > 6 ? 5 : 7 }
+    var gap: CGFloat { count > 6 ? 3 : 5 }
+    /// Offset that puts dot i's centre on the check's centre.
+    func flyStart(_ i: Int) -> CGSize {
+        let dotMidX = -(CGFloat(count - 1 - i) * (dot + gap) + dot / 2)
+        return CGSize(width: checkFromEnd.width - dotMidX, height: checkFromEnd.height)
+    }
     var body: some View {
-        let dot: CGFloat = count > 6 ? 5 : 7, gap: CGFloat = count > 6 ? 3 : 5
         HStack(spacing: gap) {
             ForEach(0..<count, id: \.self) { i in
                 ZStack {
                     Circle().fill(C.accent.opacity(0.25))
                     if i < done {
+                        // Scale first, offset last (combined applies the second one outermost), so the
+                        // offset is not multiplied by the 1.6x and the dot starts dead on the check's centre.
                         Circle().fill(C.accent)
                             .transition(.asymmetric(
-                                insertion: .offset(x: -(110 - CGFloat(count - 1 - i) * (dot + gap)), y: 100)
-                                    .combined(with: .scale(scale: 1.6)),
+                                insertion: AnyTransition.scale(scale: 1.6)
+                                    .combined(with: .offset(x: flyStart(i).width, y: flyStart(i).height)),
                                 removal: .opacity))
                     }
                 }
@@ -148,10 +178,11 @@ private struct ProgressDots: View {
     }
 }
 
-@ViewBuilder private func progressDots(_ s: S) -> some View {
+@ViewBuilder private func progressDots(_ s: S, rowWidth: CGFloat) -> some View {
     if s.setCount >= 1 && s.setCount <= 10 {
         // A new exercise gets a fresh row (no fly-in replay of its already logged sets).
-        ProgressDots(done: s.allDone ? s.setCount : min(s.setsDone, s.setCount), count: s.setCount)
+        ProgressDots(done: s.allDone ? s.setCount : min(s.setsDone, s.setCount), count: s.setCount,
+                     checkFromEnd: s.allDone ? .zero : checkFromDotsEnd(s, rowWidth: rowWidth))
             .id(s.exercise)
             .layoutPriority(1)
     }
@@ -182,13 +213,17 @@ struct RestLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RestActivityAttributes.self) { ctx in
             VStack(spacing: 6) {
-                HStack(alignment: .center, spacing: 8) {
-                    header(ctx.state)
-                    Spacer(minLength: 0)
-                    progressDots(ctx.state)
-                    if let end = ctx.state.endsAt { restBlock(end, size: 22) }
+                // GeometryReader only to know the row width, so the new dot can start on the check's centre.
+                GeometryReader { g in
+                    HStack(alignment: .center, spacing: Lock.rowGap) {
+                        header(ctx.state)
+                        Spacer(minLength: 0)
+                        progressDots(ctx.state, rowWidth: g.size.width)
+                        if let end = ctx.state.endsAt { restBlock(end, size: 22) }
+                    }
+                    .frame(width: g.size.width, height: Lock.headerH)
                 }
-                .frame(height: 22)
+                .frame(height: Lock.headerH)
                 Controls(s: ctx.state)
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
