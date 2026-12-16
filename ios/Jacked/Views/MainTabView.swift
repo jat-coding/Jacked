@@ -122,11 +122,8 @@ struct MainTabView: View {
                 .presentationBackgroundInteraction(.enabled)   // no black dim over the strip above the sheet
                 // minimize = swipe down; the workout lives in WorkoutSession, nothing is lost
         }
-        .confirmationDialog(busyPrompt, isPresented: Binding(get: { session.busyStart != nil }, set: { if !$0 { session.busyStart = nil } }),
-                            titleVisibility: .visible) {
-            Button("Discard & start", role: .destructive) { Haptics.warning(); let f = session.busyStart; session.busyStart = nil; f?() }
-            Button("Keep it", role: .cancel) { session.busyStart = nil }
-        }
+        .choiceConfirm(busyPrompt, cancel: "Keep it", isPresented: Binding(get: { session.busyStart != nil }, set: { if !$0 { session.busyStart = nil } }),
+                       choices: [ChoiceButton(title: "Discard & start", destructive: true) { Haptics.warning(); let f = session.busyStart; session.busyStart = nil; f?() }])
         .onReceive(NotificationCenter.default.publisher(for: .jackedDeviceBench)) { _ in
             let (st, se, ca) = (store, session, catalog)
             Task { await deviceBench.run(store: st, session: se, catalog: ca) { t in withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) { tab = t } } }

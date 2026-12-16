@@ -166,10 +166,8 @@ struct ProfileSheet: View {
                     note("Signing out removes this account's copy from this phone. Your workouts stay saved in your account.")
                     Button(signOutChecking ? "Syncing\u{2026}" : "Sign Out") { Task { await startSignOut() } }
                         .buttonStyle(GhostButtonStyle()).disabled(signOutChecking)
-                        .confirmationDialog("Sign out on this device?", isPresented: Binding(get: { signOutMsg != nil }, set: { if !$0 { signOutMsg = nil } }), titleVisibility: .visible) {
-                            Button("Sign Out", role: .destructive) { Task { dismiss(); store.signedOut(); await auth.logOut() } }
-                            Button("Cancel", role: .cancel) {}
-                        } message: { Text(signOutMsg ?? "") }
+                        .choiceConfirm("Sign out on this device?", message: signOutMsg, isPresented: Binding(get: { signOutMsg != nil }, set: { if !$0 { signOutMsg = nil } }),
+                                       choices: [ChoiceButton(title: "Sign Out", destructive: true) { Task { dismiss(); store.signedOut(); await auth.logOut() } }])
                     Button("Delete Account") { showDelete = true }
                         .buttonStyle(DestructiveGhostButtonStyle())
                     Text("Jacked for iPhone " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""))

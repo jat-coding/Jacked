@@ -49,11 +49,11 @@ struct RoutinesView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .contextMenu {
-                        if !b.id.isEmpty && !b.id.hasPrefix("auto:") {
-                            Button { renameDraft = b.name; renaming = b } label: { Label("Rename section", image: "ic-pencil") }
-                        }
+                    .onLongPressGesture(minimumDuration: 0.45) {
+                        if !b.id.isEmpty && !b.id.hasPrefix("auto:") { Haptics.medium(); withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { sectionMenu = b.id } }
                     }
+                    .originPopover(isPresented: Binding(get: { sectionMenu == b.id }, set: { if !$0 { sectionMenu = nil } }),
+                                   items: [OriginMenuItem(title: "Rename section", image: "ic-pencil") { renameDraft = b.name; renaming = b }], leading: true)
                     if isCollapsed { EmptyView() } else {
                     if b.routines.isEmpty {
                         Text("No routines yet — edit a routine to move it here.").font(Theme.body(12)).foregroundStyle(Theme.muted)
@@ -131,6 +131,7 @@ struct RoutinesView: View {
     }
     @EnvironmentObject private var catalog: ExerciseCatalog
     @State private var renaming: RoutineMath.Block?
+    @State private var sectionMenu: String?
     @State private var renameDraft = ""
     @State private var showOrder = false
     @State private var toast: String?
@@ -705,11 +706,10 @@ struct ExercisePickerSheet: View {
             .sheetScreen(multi ? "Add Exercises" : "Replace Exercise") {
                 SheetCloseX { if selected.isEmpty { dismiss() } else { askClose = true } }
             }
-            .confirmationDialog("You checked \(selected.count) exercise\(selected.count == 1 ? "" : "s") but haven't added \(selected.count == 1 ? "it" : "them") yet.",
-                                isPresented: $askClose, titleVisibility: .visible) {
-                Button("Add \(selected.count) to routine") { pickMany(selected); dismiss() }
-                Button("Discard", role: .destructive) { dismiss() }
-            }
+            .choiceConfirm("You checked \(selected.count) exercise\(selected.count == 1 ? "" : "s") but haven't added \(selected.count == 1 ? "it" : "them") yet.", cancel: "Keep choosing",
+                           isPresented: $askClose, choices: [
+                ChoiceButton(title: "Add \(selected.count) to routine") { pickMany(selected); dismiss() },
+                ChoiceButton(title: "Discard", destructive: true) { dismiss() }])
             .interactiveDismissDisabled(!selected.isEmpty)
         }.blackNavBar()
         .sheet(isPresented: $showCreate) {

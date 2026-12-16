@@ -3473,6 +3473,19 @@ function openActMenu(title,rows){
   document.getElementById('actMenuRows').innerHTML=rows.map((r,i)=>`<button class="rmenu-row${r.del?' del':''}" id="actMenu-${r.id}" onclick="actMenuPick(${i})"><span style="width:18px;display:inline-flex;flex-shrink:0">${r.icon?uic(r.icon):''}</span>${esc(r.label)}</button>`).join('');
   om('actMenu');
 }
+// Exercise card menu (sweep 12/16): reorder, superset, switch and remove used to be four icon buttons; now one dots
+// button opening the same #4 popover as the other menus, matching the iOS card.
+function openExMenu(ei){
+  [ei]=wsAt(ei); if(!aw||!aw.exercises[ei]) return;
+  const ex=aw.exercises[ei], ssUp=ex.supersetId&&ei>0&&aw.exercises[ei-1].supersetId===ex.supersetId, ssDn=ex.supersetId&&ei+1<aw.exercises.length&&aw.exercises[ei+1].supersetId===ex.supersetId;
+  const rows=[];
+  if(ssBlock(ei).length<aw.exercises.length) rows.push({id:'ss',label:'Superset',icon:'link',fn:()=>tapSuperset(ei)});
+  if(ssUp||ssDn) rows.push({id:'unss',label:'Remove from superset',icon:'link',fn:()=>unlinkSuperset(ssUp?ei-1:ei)});
+  rows.push({id:'reorder',label:'Reorder exercises',icon:'sort',fn:()=>openReorder()});
+  rows.push({id:'switch',label:'Switch exercise',icon:'replace',fn:()=>switchEx(ei)});
+  rows.push({id:'rm',label:'Remove exercise',icon:'trash',del:true,fn:()=>rmExAsk(ei)});
+  openActMenu(ex.name,rows);
+}
 function actMenuPick(i){
   const r=_actRows[i]; cm('actMenu'); if(r) r.fn();
 }
@@ -4649,10 +4662,7 @@ function renderWS() {
         </div>
         <div class="eb-actions" style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;max-width:150px">
           <div style="display:flex;gap:4px">
-            <button class="btn bg ic xs" onclick="openReorder()" aria-label="Reorder">${uic('sort',undefined,14)}</button>
-            ${canSS?`<button class="btn bg ic xs" style="${pickRole==='src'?'color:var(--accent);border-color:var(--accent)':''}" onclick="tapSuperset(${ei})" aria-label="Superset">${uic('link',pickRole==='src'?'var(--accent)':undefined,14)}</button>`:''}
-            <button class="btn bg ic xs" onclick="switchEx(${ei})" aria-label="Switch exercise">${uic('replace',undefined,14)}</button>
-            <button class="btn bd ic xs" onclick="rmExAsk(${ei})" aria-label="Remove">${uic('trash',undefined,14)}</button>
+            <button class="btn bg ic xs rc-more" id="exMore${ei}" style="${pickRole==='src'?'color:var(--accent);border-color:var(--accent)':''}" onclick="openExMenu(${ei})" aria-label="Exercise options" aria-haspopup="dialog">${uic('dots','currentColor',18)}</button>
           </div>
           <div class="badge-row">
             ${exGotPR?`<span class="progress-chip" style="color:#ffd700;background:rgba(255,215,0,.12);border-color:rgba(255,215,0,.4)">★ PR</span>`:''}

@@ -101,6 +101,51 @@ extension View {
     }
 }
 
+/// A plain choice confirm (replaces `.confirmationDialog` for non-hold choices): the same centred card, springing in,
+/// with one button per choice and Cancel. Destructive choices are red.
+struct ChoiceButton: Identifiable {
+    let id = UUID()
+    let title: String
+    var destructive = false
+    let action: () -> Void
+}
+private struct ChoiceConfirmCard: View {
+    let title: String; let message: String?; let choices: [ChoiceButton]; let cancelTitle: String
+    let pick: (ChoiceButton) -> Void; let cancel: () -> Void
+    @State private var shown = false
+    var body: some View {
+        ConfirmCard(title: title, message: message) {
+            ForEach(choices) { c in
+                if c.destructive { Button(c.title) { pick(c) }.buttonStyle(DestructiveGhostButtonStyle()) }
+                else { Button(c.title) { pick(c) }.buttonStyle(AccentButtonStyle()) }
+            }
+            Button(cancelTitle, action: cancel).buttonStyle(GhostButtonStyle())
+        }
+        .scaleEffect(shown ? 1 : 0.92).opacity(shown ? 1 : 0)
+        .onAppear { withAnimation(reelSpring) { shown = true } }
+    }
+}
+private struct ChoiceConfirmModifier: ViewModifier {
+    @Binding var isPresented: Bool
+    let title: String; let message: String?; let choices: [ChoiceButton]; let cancelTitle: String
+    @State private var cover = false
+    private func set(_ v: Bool) { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { cover = v } }
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: isPresented) { _, v in if v != cover { set(v) } }
+            .fullScreenCover(isPresented: $cover, onDismiss: { isPresented = false }) {
+                ChoiceConfirmCard(title: title, message: message, choices: choices, cancelTitle: cancelTitle,
+                                  pick: { c in set(false); c.action() }, cancel: { set(false) })
+                    .presentationBackground(.clear)
+            }
+    }
+}
+extension View {
+    func choiceConfirm(_ title: String, message: String? = nil, cancel: String = "Cancel", isPresented: Binding<Bool>, choices: [ChoiceButton]) -> some View {
+        modifier(ChoiceConfirmModifier(isPresented: isPresented, title: title, message: message, choices: choices, cancelTitle: cancel))
+    }
+}
+
 // MARK: - 2. Skeleton loading
 
 /// Shimmer sweep over a placeholder shape (.sk in the PWA). Reduce Motion = static.
