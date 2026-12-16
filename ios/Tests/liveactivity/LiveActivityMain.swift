@@ -7,6 +7,7 @@ struct RestActivityAttributes {
     struct ContentState: Hashable {
         var endsAt: Date?; var exercise: String; var setNo: Int; var setCount: Int
         var weightText: String; var repsText: String; var canWeight: Bool; var canReps: Bool; var weightStep: String; var allDone: Bool
+        var setsDone: Int = 0
     }
 }
 
@@ -29,7 +30,7 @@ func rawFor(_ unit: String) -> [String: JSONValue] { ["jk_settings": .object(["w
         var a = workout()
 
         var s = LiveActivityOps.state(for: a, raw: lb)
-        check(s.exercise == "Bench Press" && s.setNo == 1 && s.setCount == 3, "starts on bench set 1 of 3")
+        check(s.exercise == "Bench Press" && s.setNo == 1 && s.setCount == 3 && s.setsDone == 0, "starts on bench set 1 of 3, no dots filled")
         check(s.weightText == "135 lb" && s.repsText == "8" && s.weightStep == "5", "shows 135 lb x 8, step 5 (lb)")
         check(LiveActivityOps.state(for: a, raw: kg).weightText == "61.2 kg" && LiveActivityOps.state(for: a, raw: kg).weightStep == "2.5", "kg user sees kg, step 2.5")
 
@@ -53,6 +54,7 @@ func rawFor(_ unit: String) -> [String: JSONValue] { ["jk_settings": .object(["w
         check((a.restEndsAt ?? 0) >= before + 89_000 && (a.restEndsAt ?? 0) <= before + 91_000, "rest timer started (90 s)")
         s = LiveActivityOps.state(for: a, raw: lb)
         check(s.setNo == 2 && s.setCount == 3 && s.endsAt != nil, "advances to set 2 of 3 with a rest countdown")
+        check(s.setsDone == 1, "progress dots: one set of bench logged fills one dot")
         check(LiveActivityOps.apply("done", to: &a, raw: lb) && near(a.exercises[0].sets[1].weight, 61.2349) && a.exercises[0].sets[1].reps == 8, "set 2 logs last time's set 2 (135 lb x 8), not a copy of set 1 (130 x 7)")
 
         var n = workout(); let off: [String: JSONValue] = ["jk_settings": .object(["wUnit": .string("lb"), "autoRest": .bool(false)])]

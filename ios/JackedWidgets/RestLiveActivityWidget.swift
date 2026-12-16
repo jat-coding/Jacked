@@ -97,8 +97,13 @@ private struct Controls: View {
                         .font(.system(size: 20, weight: .black).monospacedDigit()).foregroundStyle(C.text)
                 }
                 Button(intent: CompleteSetIntent()) {
+                    // Lock-in C, step 1: the check pops. A new id per logged set re-inserts the mark, so it springs in
+                    // from 1.4x when the card gets the next set (setsDone went up).
                     Image(systemName: "checkmark").font(.system(size: 18, weight: .black)).foregroundStyle(Color.black)
+                        .id(s.setsDone)
+                        .transition(.asymmetric(insertion: .scale(scale: 1.4).combined(with: .opacity), removal: .opacity))
                         .frame(maxWidth: .infinity).frame(height: 28).background(C.accent, in: RoundedRectangle(cornerRadius: 11))
+                        .animation(.spring(response: 0.35, dampingFraction: 0.5), value: s.setsDone)
                 }.buttonStyle(.plain)
             }
         }
@@ -106,10 +111,48 @@ private struct Controls: View {
 }
 
 private func headerSub(_ s: S) -> some View {
+    // Lock-in C, step 3: "Set N of M" rolls up to the next number (value-aware, so it rolls upward as N grows).
     Text(s.allDone ? "Workout complete" : "Set \(s.setNo) of \(s.setCount)")
         .font(.system(size: 12, weight: .semibold)).foregroundStyle(C.muted).lineLimit(1)
-        .contentTransition(.numericText())
+        .contentTransition(.numericText(value: Double(s.setNo)))
         .invalidatableContent()
+        .animation(.easeOut(duration: 0.35).delay(0.3), value: s.setNo)
+}
+
+/// Lock-in animation C (Mr. Roni picked it 12/15): one dot per set of the current exercise in the header, the
+/// logged ones filled. When a set is logged the new filled dot is inserted far below and to the left, where the
+/// check is, at 1.6x, and springs up into its slot (the dot "flies up" from the check and lands with a bounce).
+/// Only drawn for 1 to 10 sets so it never crowds the name; 7 pt dots, 5 pt gaps (4 sets = 43 pt).
+private struct ProgressDots: View {
+    let done: Int, count: Int
+    var body: some View {
+        HStack(spacing: 5) {
+            ForEach(0..<count, id: \.self) { i in
+                ZStack {
+                    Circle().fill(C.accent.opacity(0.25))
+                    if i < done {
+                        Circle().fill(C.accent)
+                            .transition(.asymmetric(
+                                insertion: .offset(x: -CGFloat(110 - (count - 1 - i) * 12), y: 100)
+                                    .combined(with: .scale(scale: 1.6)),
+                                removal: .opacity))
+                    }
+                }
+                .frame(width: 7, height: 7)
+            }
+        }
+        .animation(.spring(response: 0.45, dampingFraction: 0.55).delay(0.1), value: done)
+        .fixedSize()
+    }
+}
+
+@ViewBuilder private func progressDots(_ s: S) -> some View {
+    if s.setCount >= 1 && s.setCount <= 10 {
+        // A new exercise gets a fresh row (no fly-in replay of its already logged sets).
+        ProgressDots(done: s.allDone ? s.setCount : min(s.setsDone, s.setCount), count: s.setCount)
+            .id(s.exercise)
+            .layoutPriority(1)
+    }
 }
 
 /// Lock Screen: one line, exercise name (truncates first on narrow phones) then "Set N of M" (never truncates).
@@ -140,6 +183,7 @@ struct RestLiveActivityWidget: Widget {
                 HStack(alignment: .center, spacing: 8) {
                     header(ctx.state)
                     Spacer(minLength: 0)
+                    progressDots(ctx.state)
                     if let end = ctx.state.endsAt { restBlock(end, size: 22) }
                 }
                 .frame(height: 22)

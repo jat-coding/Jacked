@@ -27,7 +27,8 @@ enum LiveActivityOps {
         guard let c = cursor(a) else {
             let last = a.exercises.last(where: { !$0.sets.isEmpty })
             return .init(endsAt: rest, exercise: last?.name ?? a.name, setNo: last?.sets.count ?? 0, setCount: last?.sets.count ?? 0,
-                         weightText: "", repsText: "", canWeight: false, canReps: false, weightStep: step, allDone: true)
+                         weightText: "", repsText: "", canWeight: false, canReps: false, weightStep: step, allDone: true,
+                         setsDone: last?.sets.count ?? 0)
         }
         let e = a.exercises[c.ei], s = e.sets[c.si]
         let sug = WorkoutMath.suggestion(e, c.si, raw: raw)
@@ -45,7 +46,8 @@ enum LiveActivityOps {
             rt = WorkoutMath.n(r)
         }
         return .init(endsAt: rest, exercise: e.name, setNo: c.si + 1, setCount: e.sets.count, weightText: wt, repsText: rt,
-                     canWeight: canWeight(e), canReps: canReps(e), weightStep: step, allDone: false)
+                     canWeight: canWeight(e), canReps: canReps(e), weightStep: step, allDone: false,
+                     setsDone: e.sets.filter(\.done).count)
     }
 
     /// Every set of every exercise is done (and there is at least one set): the card swaps the check for Finish workout.

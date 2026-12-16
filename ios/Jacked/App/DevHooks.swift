@@ -279,7 +279,7 @@ extension DevHooks {
             exercise: long ? "Incline Dumbbell Bench Press" : "Bench Press",
             setNo: long ? 10 : 2, setCount: long ? 12 : 4,
             weightText: long ? "227.5 lb" : "135 lb", repsText: long ? "12" : "8",
-            canWeight: true, canReps: true, weightStep: "5", allDone: false)
+            canWeight: true, canReps: true, weightStep: "5", allDone: false, setsDone: long ? 9 : 1)
         do {
             _ = try Activity.request(attributes: RestActivityAttributes(workoutName: long ? "Upper Body Hypertrophy" : "Push"),
                                      content: ActivityContent(state: state, staleDate: nil), pushType: nil)

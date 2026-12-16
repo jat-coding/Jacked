@@ -24,6 +24,10 @@ struct RestActivityAttributes: ActivityAttributes {
         var weightStep: String
         /// Every set in the workout is done: the card keeps the rest countdown but drops the set controls.
         var allDone: Bool
+        /// Sets of the current exercise already logged: fills the header's progress dots (one dot per set,
+        /// setCount of them). Lock-in animation C (Mr. Roni 12/15): when this goes up the check pops and the new
+        /// dot flies up from the check into its place while "Set N of M" rolls to the next number.
+        var setsDone: Int = 0
     }
     var workoutName: String
 }
