@@ -59,6 +59,9 @@ struct MetricsView: View {
             .toolbar(.hidden, for: .navigationBar)
         }.blackNavBar()
         .sheet(isPresented: $showOrder) { CardOrderSheet().popup() }
+        #if DEBUG
+        .task { if ReelDev.mode == "tilt" { try? await Task.sleep(nanoseconds: 1_500_000_000); showOrder = true } }
+        #endif
         .sheet(item: $recap) { RecapSheet(r: $0, settings: store.backup.settings).popup() }
         .sheet(isPresented: $showScoring) { MuscleScoringSheet(sex: m.sex).popup() }
         .onChange(of: showAch) { _, v in if v { Haptics.light() } }
@@ -431,26 +434,27 @@ private struct CardOrderSheet: View {
         let sraw = store.backup.raw["jk_settings"]?.object ?? [:]
         let hidden = MetricsMath.orderedCards(sraw).filter { MetricsMath.hiddenCards(sraw).contains($0) }
         NavigationStack {
-            List {
-                Section {
-                    ForEach(ids, id: \.self) { Text(MetricsMath.cardTitles[$0] ?? $0).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text) }
-                        .onMove { ids.move(fromOffsets: $0, toOffset: $1); save() }
-                        .sheetRowCard()
-                }
-                if !hidden.isEmpty {
-                    Section {
-                        ForEach(hidden, id: \.self) { id in
-                            Button("+ " + (MetricsMath.cardTitles[id] ?? id)) {
-                                Task { await MetricsView.toggleCard(id, store: store, auth: auth); reload() }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    TiltReorderList(items: ids.map(ReelID.init), onMove: { f, t in ids.move(fromOffsets: IndexSet(integer: f), toOffset: t); save() }) { it in
+                        Text(MetricsMath.cardTitles[it.id] ?? it.id).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
+                    }
+                    if !hidden.isEmpty {
+                        SheetSectionTitle(text: "Hidden sections")
+                        VStack(spacing: 8) {
+                            ForEach(hidden, id: \.self) { id in
+                                Button { Task { await MetricsView.toggleCard(id, store: store, auth: auth); reload() } } label: {
+                                    Text("+ " + (MetricsMath.cardTitles[id] ?? id)).font(Theme.body(14, .semibold)).foregroundStyle(Theme.accent)
+                                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).frame(height: 48)
+                                        .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                                        .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
+                                }.buttonStyle(.plain)
                             }
-                            .foregroundStyle(Theme.accent)
                         }
-                        .sheetRowCard()
-                    } header: { SheetSectionTitle(text: "Hidden sections") }
-                }
+                    }
+                }.padding(16)
             }
-            .environment(\.editMode, .constant(.active))
-            .sheetList()
+            .background(Theme.bg2)
             .sheetScreen("Reorder Sections") { SheetButton(title: "Done", primary: true) { dismiss() } }
         }.blackNavBar()
         .onAppear(perform: reload)

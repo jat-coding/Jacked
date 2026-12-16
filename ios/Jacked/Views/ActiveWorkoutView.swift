@@ -13,6 +13,7 @@ struct ActiveWorkoutView: View {
     @State private var confirmFinish = false
     @State private var confirmCancel = false
     @State private var finishing = false
+    @State private var finishPhase = 0   // reel: 0 idle, 1 bar filling, 2 tick, then the save commits
     @State private var tileBottom: CGFloat = 1000   // LiveStats' bottom edge in the scroll view's space
     private var miniShown: Bool { session.active != nil && tileBottom < topInset + 4 }
     @State private var topInset: CGFloat = 0        // nav-bar height the scroll view extends under (0 if its frame starts below the bar)
@@ -107,12 +108,11 @@ struct ActiveWorkoutView: View {
                 }
                 .noSystemGlass()
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { confirmFinish = true } label: { HStack(spacing: 5) {   // PWA: check + Finish. Never truncates (flag 12/13, regressed from 12/3): fixedSize + layout priority, the title gives way instead.
-                        SFIcon("checkmark", 13)
-                        Text("Finish").font(Theme.body(15, .bold)).lineLimit(1).fixedSize(horizontal: true, vertical: false)
-                    }.foregroundStyle(Theme.text).padding(.horizontal, 14).frame(height: 36).flatGlass(Capsule()).fixedSize().layoutPriority(1) }
+                    Button { confirmFinish = true } label: {   // PWA: check + Finish. Never truncates (flag 12/13, regressed from 12/3): fixedSize + layout priority, the title gives way instead.
+                        FinishPillLabel(phase: finishPhase).fixedSize().layoutPriority(1)
+                    }
                         .accessibilityLabel("Finish workout")
-                        .buttonStyle(.plain).disabled(finishing)
+                        .buttonStyle(.plain).allowsHitTesting(!(finishing || finishPhase != 0))
                 }
                 .noSystemGlass()
             }
@@ -123,6 +123,9 @@ struct ActiveWorkoutView: View {
         .sheet(isPresented: $showAdd) { AddExerciseSheet().presentationDetents([.fraction(0.9), .large]).popup() }
         .onAppear { Haptics.warm() }
         #if DEBUG
+        .task { if ReelDev.mode.hasPrefix("finish") { try? await Task.sleep(nanoseconds: 3_000_000_000); finishPhase = ReelDev.mode == "finish2" ? 2 : 1 } }
+        #endif
+        #if DEBUG
         .task { if DevHooks.picker == "add" { try? await Task.sleep(nanoseconds: 1_200_000_000); showAdd = true } }
         #endif
         .alert(session.notice ?? "", isPresented: Binding(get: { session.notice != nil }, set: { if !$0 { session.notice = nil } })) {
@@ -130,10 +133,28 @@ struct ActiveWorkoutView: View {
         }
         .sheet(isPresented: $showPlates) { PlateCalcSheet(settings: settings).presentationDetents([.large]).popup() }
         .confirmationDialog(finishPrompt, isPresented: $confirmFinish, titleVisibility: .visible) {
-            Button("Finish and save") { Task { finishing = true; await session.finish(store: store, auth: auth); finishing = false } }
+            Button("Finish and save") { runFinish() }
         }
-        .confirmationDialog("Cancel workout? All progress will be lost.", isPresented: $confirmCancel, titleVisibility: .visible) {
-            Button("Cancel workout", role: .destructive) { Haptics.warning(); session.cancel() }
+        .holdConfirm("Cancel workout?", message: "All progress will be lost.", button: "Hold to cancel workout", isPresented: $confirmCancel) { Haptics.warning(); session.cancel() }
+    }
+
+    /// Reel: the Finish pill fills as a bar, shrinks to a green tick, then the save commits.
+    private func runFinish() {
+        #if DEBUG
+        let skip = ProcessInfo.processInfo.arguments.contains("-UITests")
+        #else
+        let skip = false
+        #endif
+        finishing = true
+        Task {
+            if !skip && !UIAccessibility.isReduceMotionEnabled {
+                finishPhase = 1
+                try? await Task.sleep(nanoseconds: 520_000_000)
+                finishPhase = 2
+                try? await Task.sleep(nanoseconds: 260_000_000)
+            }
+            await session.finish(store: store, auth: auth)
+            finishing = false; finishPhase = 0
         }
     }
 
@@ -333,18 +354,7 @@ struct ExerciseCard: View, Equatable {
                     if let pr = prLine { Text(pr).font(Theme.body(11)).foregroundStyle(Theme.muted) }
                 }
                 Spacer()
-                Menu {
-                    // One Superset button (Mr. Roni 12/11): press it here, then pick the exercise to superset with.
-                    if canSuperset {
-                        Button { session.startSupersetPick(ei) } label: { Label("Superset", systemImage: "link") }
-                    }
-                    if linkedAbove || linkedBelow { Button { session.leaveSuperset(ei) } label: { Label("Remove from superset", systemImage: "link.badge.plus") } }
-                    Button { showReorder = true } label: { Label("Reorder exercises", image: "ic-sort") }
-                    Button { showSwitch = true } label: { Label("Switch exercise", image: "ic-replace") }
-                    Button(role: .destructive) {
-                        if ex.sets.contains(where: \.done) { confirmRemove = true } else { session.removeExercise(ei) }
-                    } label: { Label("Remove exercise", image: "ic-trash") }
-                } label: { SFIcon("ellipsis").foregroundStyle(Theme.text2).frame(width: 32, height: 32) }
+                OriginMenu(items: exerciseMenuItems) { SFIcon("ellipsis").foregroundStyle(Theme.text2).frame(width: 32, height: 32).contentShape(Rectangle()) }
             }
             let chips = makeChips(prIdx: prIdx)
             if !chips.isEmpty {
@@ -427,9 +437,7 @@ struct ExerciseCard: View, Equatable {
         #if DEBUG
         .task { await DevHooks.driveSetButtons(ei: ei, add: tapAddSet, remove: tapRemoveSet) }
         #endif
-        .confirmationDialog(removePrompt, isPresented: $confirmRemove, titleVisibility: .visible) {
-            Button("Remove", role: .destructive) { Haptics.warning(); session.removeExercise(ei) }
-        }
+        .holdConfirm(removePrompt, button: "Hold to remove", isPresented: $confirmRemove) { Haptics.warning(); session.removeExercise(ei) }
         .alert(info ?? "", isPresented: Binding(get: { info != nil }, set: { if !$0 { info = nil } })) {
             Button("Got it", role: .cancel) {}
         }
@@ -447,6 +455,19 @@ struct ExerciseCard: View, Equatable {
 
     private func tapAddSet() { SetCountMotion.perform { session.addSet(ei) } }
     private func tapRemoveSet() { SetCountMotion.perform { session.removeSet(ei, ex.sets.count - 1) } }
+
+    private var exerciseMenuItems: [OriginMenuItem] {
+        var items: [OriginMenuItem] = []
+        // One Superset button (Mr. Roni 12/11): press it here, then pick the exercise to superset with.
+        if canSuperset { items.append(OriginMenuItem(title: "Superset", system: "link") { session.startSupersetPick(ei) }) }
+        if linkedAbove || linkedBelow { items.append(OriginMenuItem(title: "Remove from superset", system: "link.badge.plus") { session.leaveSuperset(ei) }) }
+        items.append(OriginMenuItem(title: "Reorder exercises", image: "ic-sort") { showReorder = true })
+        items.append(OriginMenuItem(title: "Switch exercise", image: "ic-replace") { showSwitch = true })
+        items.append(OriginMenuItem(title: "Remove exercise", image: "ic-trash", destructive: true) {
+            if ex.sets.contains(where: \.done) { confirmRemove = true } else { session.removeExercise(ei) }
+        })
+        return items
+    }
 
     private var removePrompt: String {
         let n = ex.sets.filter(\.done).count
@@ -784,15 +805,12 @@ struct ReorderSheet: View {
     @EnvironmentObject private var session: WorkoutSession
     var body: some View {
         NavigationStack {
-            List {
-                ForEach(session.active?.exercises ?? []) { e in
-                    Text(e.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
-                }
-                .onMove { session.moveExercises(from: $0, to: $1) }
-                .sheetRowCard()
+            ScrollView {
+                TiltReorderList(items: session.active?.exercises ?? [], onMove: { f, t in session.moveExercises(from: IndexSet(integer: f), to: t) }) { e in
+                    Text(e.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                }.padding(16)
             }
-            .environment(\.editMode, .constant(.active))
-            .sheetList()
+            .background(Theme.bg2)
             .sheetScreen("Reorder") { SheetButton(title: "Done", primary: true) { dismiss() } }
         }.blackNavBar()
     }

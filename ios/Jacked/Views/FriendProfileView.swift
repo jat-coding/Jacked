@@ -53,9 +53,7 @@ struct FriendProfileSheet: View {
             Button("Cancel", role: .cancel) { copying = nil }
             Button("Save") { if let w = copying { saveCopy(w, copyName) }; copying = nil }
         }
-        .confirmationDialog("Remove this friend?", isPresented: $confirmRemove, titleVisibility: .visible) {
-            Button("Remove", role: .destructive) { let c = p.code; dismiss(); Task { await friends.remove(c, auth: auth, store: store) } }
-        }
+        .holdConfirm("Remove this friend?", button: "Hold to remove", isPresented: $confirmRemove) { let c = p.code; dismiss(); Task { await friends.remove(c, auth: auth, store: store) } }
         .task {
             #if DEBUG
             if let o = DevHooks.open, o.hasPrefix("friend:"), let r = o.split(separator: "/").dropFirst().first {

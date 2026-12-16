@@ -11,6 +11,7 @@ struct HomeView: View {
     @State private var workout: Workout?
     @State private var showAccount = false
     @State private var showStartNote = false
+    @Namespace private var zoomNS
     @State private var showGymYears = false
 
     struct DayKey: Identifiable { let id: String }
@@ -31,6 +32,7 @@ struct HomeView: View {
                     HStack(spacing: 6) { JIcon("play", 15); Text("Start Workout") }.font(Theme.body(16, .semibold))
                 }
                 .buttonStyle(AccentButtonStyle())
+                .zoomSource("start", in: zoomNS)
                 .padding(.bottom, Theme.blockGap)
                 SuggestCard().id("suggest")
                 RecentWorkouts(history: h, settings: settings) { workout = $0 }
@@ -47,6 +49,7 @@ struct HomeView: View {
             Button { showAccount = true } label: {
                 AvatarBadge(name: store.backup.profileName, url: store.backup.avatarURL)
             }
+            .zoomSource("profile", in: zoomNS)
             .accessibilityLabel("Profile")
         }
         .backdropBlur(workout != nil)   // D056: the page behind Workout Detail is blurred and darkened, like the PWA
@@ -89,10 +92,10 @@ struct HomeView: View {
             }).popup()
         }
         .sheet(item: $workout) { WorkoutDetailSheet(workout: $0, settings: settings).popup() }
-        .sheet(isPresented: $showAccount) { ProfileSheet().popup() }
+        .sheet(isPresented: $showAccount) { ProfileSheet().zoomSheet("profile", in: zoomNS).popup() }
         .onChange(of: showGymYears) { _, v in if v { Haptics.light() } }
         .sheet(isPresented: $showGymYears) { GymYearsView(who: "You", days: Set(h.map(\.dayKey).filter { !$0.isEmpty })).popup() }
-        .sheet(isPresented: $showStartNote) { StartWorkoutSheet().presentationDetents([.medium, .large]).popup() }
+        .sheet(isPresented: $showStartNote) { StartWorkoutSheet().zoomSheet("start", in: zoomNS).presentationDetents([.medium, .large]).popup() }
     }
 
     @ViewBuilder private var syncLine: some View {

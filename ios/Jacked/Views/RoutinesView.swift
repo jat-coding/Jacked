@@ -274,11 +274,11 @@ struct RoutineRow: View {
                     Text("\(r["desc"]?.string ?? "") · \(ids.count) exercises").font(Theme.body(12)).foregroundStyle(Theme.muted)
                 }
                 Spacer()
-                Menu {
-                    Button { onEdit() } label: { Label("Edit", image: "ic-pencil") }
-                    Button { onDuplicate() } label: { Label("Duplicate", image: "ic-clipboard") }
-                    Button(role: .destructive) { confirmDelete = true } label: { Label("Delete", image: "ic-trash") }
-                } label: { SFIcon("ellipsis").foregroundStyle(Theme.text2).frame(width: 32, height: 32) }
+                OriginMenu(items: [
+                    OriginMenuItem(title: "Edit", image: "ic-pencil") { onEdit() },
+                    OriginMenuItem(title: "Duplicate", image: "ic-clipboard") { onDuplicate() },
+                    OriginMenuItem(title: "Delete", image: "ic-trash", destructive: true) { confirmDelete = true },
+                ], devKey: "routine") { SFIcon("ellipsis").foregroundStyle(Theme.text2).frame(width: 32, height: 32).contentShape(Rectangle()) }
                 .accessibilityLabel("Routine options")
             }
             FlowChips(items: Array(names.prefix(5)) + (names.count > 5 ? ["+\(names.count - 5) more"] : []))
@@ -290,15 +290,13 @@ struct RoutineRow: View {
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) }
-        .confirmationDialog("Delete this routine?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) {
+        .holdConfirm("Delete this routine?", isPresented: $confirmDelete) {
                 let id = r["id"]
                 Task { _ = await store.edit(auth: auth) { raw in
                     if let rid = id?.string { BackupMerge.tombstone(&raw, [rid]) }
                     raw["jk_routines"] = .array((raw["jk_routines"]?.array ?? []).filter { $0["id"] != id })
                 } }
             }
-        }
     }
 }
 
@@ -865,30 +863,24 @@ struct RoutineOrderSheet: View {
     var body: some View {
         let blocks = RoutineMath.sections(store.backup.raw, catalog: catalog).filter { !$0.id.isEmpty && !$0.id.hasPrefix("auto:") }
         NavigationStack {
-            List {
-                Section {
-                    ForEach(blocks, id: \.id) { b in
-                        Text(b.name.uppercased()).font(Theme.body(13, .bold)).tracking(0.4).foregroundStyle(Theme.text)
-                    }
-                    .onMove { f, t in Task { await RoutineMath.moveSection(from: f, to: t, store: store, auth: auth) } }
-                    .sheetRowCard()
-                } header: {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
                     Text("Drag a section's grip to reorder sections. Drag a routine's grip to reorder it within its section.")
-                        .font(Theme.body(12)).foregroundStyle(Theme.muted).textCase(nil)
-                }
-                ForEach(blocks, id: \.id) { b in
-                    Section {
+                        .font(Theme.body(12)).foregroundStyle(Theme.muted)
+                    TiltReorderList(items: blocks.map { ReelID(id: $0.id, label: $0.name) }, onMove: { f, t in Task { await RoutineMath.moveSection(from: IndexSet(integer: f), to: t, store: store, auth: auth) } }) { it in
+                        Text(it.label.uppercased()).font(Theme.body(13, .bold)).tracking(0.4).foregroundStyle(Theme.text).lineLimit(1)
+                    }
+                    ForEach(blocks, id: \.id) { b in
+                        SheetSectionTitle(text: b.name)
                         if b.routines.isEmpty { Text("No routines yet").font(Theme.body(13)).foregroundStyle(Theme.muted) }
-                        ForEach(Array(b.routines.enumerated()), id: \.offset) { _, r in
-                            Text(r["name"]?.string ?? "").font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
+                        TiltReorderList(items: b.routines.enumerated().map { ReelID(id: String($0.offset), label: $0.element["name"]?.string ?? "") },
+                                        onMove: { f, t in Task { await RoutineMath.moveRoutine(in: b, from: IndexSet(integer: f), to: t, store: store, auth: auth) } }) { it in
+                            Text(it.label).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
                         }
-                        .onMove { f, t in Task { await RoutineMath.moveRoutine(in: b, from: f, to: t, store: store, auth: auth) } }
-                        .sheetRowCard()
-                    } header: { SheetSectionTitle(text: b.name) }
-                }
+                    }
+                }.padding(16)
             }
-            .environment(\.editMode, .constant(.active))
-            .sheetList()
+            .background(Theme.bg2)
             .sheetScreen("Reorder") {
                 SheetButton(title: "+ Section") { newName = ""; adding = true }
                 SheetButton(title: "Done", primary: true) { dismiss() }
