@@ -33,5 +33,7 @@ The payload is a pointer, not the data: the watch should NOT trust it for sets/w
 5. Optional later: HKWorkoutSession mirroring (`startMirroringToCompanionDevice`, iOS 17/watchOS 10) for heart rate on the phone; not needed for this goal.
 
 ## Not done / open
-- The iPhone side does not yet write `live_workouts` (A17); until it does the watch has only the pointer above.
+- 2026-12-15: the native iPhone app DOES write `live_workouts` (A17, `ios/Jacked/Data/LiveSync.swift`), so the row in step 3 exists.
+- 2026-12-15: `jacked-watchos` tag `1.0.0` (6e7bee8) has no `WatchConnectivity` code under `JackedWatch/` (no `jkLiveWorkout`, no
+  `didReceiveApplicationContext`). Steps 2 to 4 are still to do on the watch side; the phone pin is now Exact Version 1.0.0.
 - Not testable without a real paired watch with the embedded app.
