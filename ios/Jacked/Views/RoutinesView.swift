@@ -184,8 +184,26 @@ struct TrustedPrograms: View {
                 HStack(alignment: .top, spacing: 10) {
                     ForEach(Array(Curated.programs.enumerated()).filter { !hidden.contains($0.element.name) }, id: \.offset) { i, p in
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(p.name).font(Theme.heading(18, .extraBold)).foregroundStyle(Theme.text)
-                            Text(p.desc).font(Theme.body(11)).foregroundStyle(Theme.muted)
+                            // Flag 12/16 "Why can't I remove the trusted programs?": the x used to float in an overlay
+                            // over a card inside the sideways scroller, where a tap could be taken by the scroller and
+                            // nothing happened. It now sits in the card's own title row as a plain in-layout button
+                            // with a high-priority tap, so the scroller can never take it. Every card has one.
+                            HStack(alignment: .top, spacing: 6) {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(p.name).font(Theme.heading(18, .extraBold)).foregroundStyle(Theme.text)
+                                    Text(p.desc).font(Theme.body(11)).foregroundStyle(Theme.muted)
+                                }
+                                Spacer(minLength: 0)
+                                SFIcon("xmark", 10).foregroundStyle(Theme.muted)
+                                    .frame(width: 24, height: 24).background(Theme.bg3, in: Circle())
+                                    .overlay(Circle().stroke(Theme.border2, lineWidth: 1))
+                                    .frame(width: 44, height: 44).contentShape(Rectangle())
+                                    .padding(.top, -12).padding(.trailing, -12)
+                                    .highPriorityGesture(TapGesture().onEnded { remove(p.name) })
+                                    .accessibilityElement().accessibilityAddTraits(.isButton)
+                                    .accessibilityLabel("Remove \(p.name) from Trusted Programs")
+                                    .accessibilityAction { remove(p.name) }
+                            }
                             ForEach(Array(p.routines.enumerated()), id: \.offset) { ri, r in
                                 // The Suggested today card's trusted pick, marked here too (renderCurated isPick).
                                 let isPick = pick?.pi == i && pick?.ri == ri
@@ -201,17 +219,7 @@ struct TrustedPrograms: View {
                         }
                         .frame(width: 210, alignment: .leading).frame(minHeight: 150)
                         .padding(14).overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).stroke(Theme.border2, lineWidth: 1))
-                        .overlay(alignment: .topTrailing) {
-                            // hideCurated: tap removes the program from the strip now (jk_hiddenCurated, synced).
-                            Button { setHidden(p.name, true) } label: {
-                                SFIcon("xmark", 10).foregroundStyle(Theme.muted)
-                                    .frame(width: 24, height: 24).background(Theme.bg3, in: Circle())
-                                    .overlay(Circle().stroke(Theme.border2, lineWidth: 1))
-                                    .frame(width: 44, height: 44).contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain).padding(.top, 2).padding(.trailing, 2)
-                            .accessibilityLabel("Remove \(p.name) from Trusted Programs")
-                        }
+                        .transition(.scale(scale: 0.9).combined(with: .opacity))
                     }
                 }
             }
@@ -227,12 +235,18 @@ struct TrustedPrograms: View {
     }
 
     /// hideCurated: append the program name to jk_hiddenCurated. The daily pick skips hidden programs (SuggestMath).
-    private func setHidden(_ name: String, _ hide: Bool) {
-        Task { _ = await store.edit(auth: auth) { r in
-            var h = (r["jk_hiddenCurated"]?.array ?? []).compactMap(\.string)
-            if hide, !h.contains(name) { h.append(name) }
-            r["jk_hiddenCurated"] = .array(h.map(JSONValue.string))
-        } }
+    /// The card leaves the strip at once (local edit, synchronous), then the change is sent behind it.
+    private func remove(_ name: String) {
+        Haptics.medium()
+        var result: BackupStore.LocalEdit = .unchanged
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+            result = store.editLocal { r in
+                var h = (r["jk_hiddenCurated"]?.array ?? []).compactMap(\.string)
+                if !h.contains(name) { h.append(name) }
+                r["jk_hiddenCurated"] = .array(h.map(JSONValue.string))
+            }
+        }
+        if case .saved = result { Task { _ = await store.push(auth: auth) } }
     }
     /// addCurated: every workout of the program becomes one of your routines, desc "<program> · <source>".
     private func add(_ i: Int) async {
