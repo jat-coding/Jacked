@@ -78,11 +78,15 @@ struct ProfileSheet: View {
                     VStack(alignment: .leading, spacing: 6) {
                         // One "Edit Photo" button with a photo (Edit / Delete behind it), the plain picker without.
                         Button(photoBusy ? "Uploading\u{2026}" : store.backup.avatarURL == nil ? "Add Photo" : "Edit Photo") {
-                            if store.backup.avatarURL == nil { pickingPhoto = true } else { photoMenu = true }
+                            if store.backup.avatarURL == nil { pickingPhoto = true } else { withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { photoMenu.toggle() } }
                         }
                         .font(Theme.body(13, .semibold)).foregroundStyle(Theme.text2).padding(.horizontal, 14).padding(.vertical, 7)
                         .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border2, lineWidth: 1))
                         .disabled(photoBusy)
+                        .originPopover(isPresented: $photoMenu, items: [
+                            OriginMenuItem(title: "Edit", image: "ic-pencil") { pickingPhoto = true },
+                            OriginMenuItem(title: "Delete", image: "ic-trash", destructive: true) { Task { await removeAvatar() } },
+                        ], leading: true)
                         Text("Friends can see this.").font(Theme.body(11)).foregroundStyle(Theme.muted)
                     }
                     Spacer(minLength: 0)
@@ -194,19 +198,11 @@ struct ProfileSheet: View {
             guard let d = try? Data(contentsOf: url) else { message = ("Could not read that file", false); return }
             Task { await importText(String(decoding: d, as: UTF8.self)) }
         }
-        .alert("Import will REPLACE all current data on this device. Continue?", isPresented: $confirmReplace) {
-            Button("Cancel", role: .cancel) { pendingBundle = nil }
-            Button("OK") { if let b = pendingBundle { pendingBundle = nil; Task { await applyBackup(b) } } }
-        }
+        .holdConfirm("Replace all current data?", message: "Import will REPLACE all current data on this device.", button: "Hold to replace", isPresented: $confirmReplace) { if let b = pendingBundle { pendingBundle = nil; Task { await applyBackup(b) } } }
         .alert("This file doesn't say whether its weights are in pounds or kilograms. Which are they?", isPresented: $askUnit) {
             Button("Pounds (lb)") { if let p = pendingCSV { pendingCSV = nil; Task { await importCSV(p, unit: .lb) } } }
             Button("Kilograms (kg)") { if let p = pendingCSV { pendingCSV = nil; Task { await importCSV(p, unit: .kg) } } }
             Button("Cancel", role: .cancel) { pendingCSV = nil; message = ("Import cancelled", false) }
-        }
-        .confirmationDialog("Profile photo", isPresented: $photoMenu, titleVisibility: .visible) {
-            Button("Edit") { pickingPhoto = true }
-            Button("Delete", role: .destructive) { Task { await removeAvatar() } }
-            Button("Cancel", role: .cancel) {}
         }
         .onAppear(perform: load)
         .task { await loadEmail() }
@@ -720,7 +716,7 @@ struct ProfileSheet: View {
                 Text(help).font(Theme.body(11)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .tint(Theme.accent).padding(.horizontal, 14).padding(.vertical, 10).frame(minHeight: 48)
+        .toggleStyle(JackedToggleStyle()).padding(.horizontal, 14).padding(.vertical, 10).frame(minHeight: 48)
     }
     private func smallButton(_ t: String, _ a: @escaping () -> Void) -> some View {
         Button(t, action: a).font(Theme.body(13, .semibold)).lineLimit(1).fixedSize().foregroundStyle(Theme.text2).padding(.horizontal, 12).padding(.vertical, 6)

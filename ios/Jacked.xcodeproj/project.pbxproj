@@ -100,6 +100,7 @@
 		05831B50D4F4FDBF21F799D6 /* JackedWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = E466B8813E1BD930D0833196 /* JackedWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		2F5EAB30FF36A258BD7F769F /* JackedWatchKit in Frameworks */ = {isa = PBXBuildFile; productRef = 0B5EB32E2F2BDFFC71E41814 /* JackedWatchKit */; };
 		D8611E44EFD0AE896AD31A74 /* JackedWidgetKit in Frameworks */ = {isa = PBXBuildFile; productRef = EE1600B738E0BF6317483C87 /* JackedWidgetKit */; };
+		A190D4B0C65F1CDC2DC9EB3B /* ReelMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE2FBFD7CE3F966FAF8E4F9B /* ReelMotion.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -260,6 +261,7 @@
 		98EA0CC37E7B2D444027249C /* JackedWatchWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JackedWatchWidgetBundle.swift; sourceTree = "<group>"; };
 		0D96F9D43231914A9A9AFA9C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B72551B4338E74881DC29C17 /* JackedWatchWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = JackedWatchWidget.entitlements; sourceTree = "<group>"; };
+		DE2FBFD7CE3F966FAF8E4F9B /* ReelMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelMotion.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -447,6 +449,7 @@
 		7E5C7084BED80FB89B624295 /* Theme */ = {
 			isa = PBXGroup;
 			children = (
+				DE2FBFD7CE3F966FAF8E4F9B /* ReelMotion.swift */,
 				FB2AA65BD32996C2729F7F5C /* Haptics.swift */,
 				80675D7654CBD11A3E55DA63 /* JIcon.swift */,
 				8DF8CAD4FFBC408695BE1AE4 /* Theme.swift */,
@@ -734,6 +737,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A190D4B0C65F1CDC2DC9EB3B /* ReelMotion.swift in Sources */,
 				CFB9B0A82C625177F7EC31AD /* Haptics.swift in Sources */,
 				22D71F8B46FC52BC2EADE3B1 /* ImageCache.swift in Sources */,
 				910184F24B98C4D487B5615A /* JIcon.swift in Sources */,

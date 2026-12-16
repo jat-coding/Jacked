@@ -245,10 +245,7 @@ struct WorkoutDetailSheet: View {
                 .popup()
             }
         }
-        .confirmationDialog("Delete this workout?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { Task { await deleteWorkout() } }
-            Button("Cancel", role: .cancel) {}
-        }
+        .holdConfirm("Delete this workout?", isPresented: $confirmDelete) { Task { await deleteWorkout() } }
         .task {
             #if DEBUG
             if DevHooks.editW != nil { try? await Task.sleep(nanoseconds: 800_000_000); editing = true }
@@ -293,13 +290,13 @@ struct WorkoutDetailSheet: View {
 
     /// The compact 3-dot menu in the title row: Edit, Save as Routine, Delete.
     private var optionsMenu: some View {
-        Menu {
-            Button { editing = true } label: { Label("Edit Workout", image: "ic-pencil") }
-            Button { routineName = workout.name; savingRoutine = true } label: { Label("Save as Routine", image: "ic-clipboard") }
-            Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Workout", image: "ic-trash") }
-        } label: {
+        OriginMenu(items: [
+            OriginMenuItem(title: "Edit Workout", image: "ic-pencil") { editing = true },
+            OriginMenuItem(title: "Save as Routine", image: "ic-clipboard") { routineName = workout.name; savingRoutine = true },
+            OriginMenuItem(title: "Delete Workout", image: "ic-trash", destructive: true) { confirmDelete = true },
+        ]) {
             JIcon("dots", 14).foregroundStyle(Theme.text2)
-                .frame(width: 30, height: 30).background(Theme.bg4, in: Circle())
+                .frame(width: 30, height: 30).background(Theme.bg4, in: Circle()).tapTarget(Circle(), width: 30, height: 30)
         }
         .disabled(rawWorkout == nil)
         .accessibilityLabel("Workout options")
@@ -361,10 +358,7 @@ struct EditWorkoutSheet: View {
         }
         .popup(dirty: dirty)
         .sheet(isPresented: $adding) { ExercisePickerSheet { addExercise($0) }.popup() }
-        .confirmationDialog("Remove this exercise from the workout?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
-            Button("Remove", role: .destructive) { if let ei = removing { mutateExercises { $0.remove(at: ei) } }; removing = nil }
-            Button("Cancel", role: .cancel) { removing = nil }
-        }
+        .holdConfirm("Remove this exercise from the workout?", button: "Hold to remove", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) { if let ei = removing { mutateExercises { $0.remove(at: ei) } }; removing = nil }
         .task {
             #if DEBUG
             if let script = DevHooks.editW { try? await Task.sleep(nanoseconds: 600_000_000); runDev(script); await save() }
