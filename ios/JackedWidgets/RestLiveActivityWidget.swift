@@ -50,7 +50,12 @@ private struct StepGrid: View {
                 GridRow {
                     bigStep("minus", action: r.key + "-")
                     Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                    // Reacts on the tap itself: invalidatableContent makes iOS dim/shimmer the number the moment a
+                    // button is pressed, before the app has even woken up, and numericText rolls the digits to the
+                    // new value when it lands. The wake-up + redraw wait is iOS's; this is what the card can show meanwhile.
                     Text(r.value).font(.system(size: 22, weight: .black).monospacedDigit()).foregroundColor(C.text)
+                        .contentTransition(.numericText())
+                        .invalidatableContent()
                         .lineLimit(1).minimumScaleFactor(0.6)
                         .gridColumnAlignment(.trailing)
                     // The invisible 22 pt zero-width space gives the unit cell the number's line height, so the
@@ -103,6 +108,8 @@ private struct Controls: View {
 private func headerSub(_ s: S) -> some View {
     Text(s.allDone ? "Workout complete" : "Set \(s.setNo) of \(s.setCount)")
         .font(.system(size: 12, weight: .semibold)).foregroundStyle(C.muted).lineLimit(1)
+        .contentTransition(.numericText())
+        .invalidatableContent()
 }
 
 /// Lock Screen: one line, exercise name (truncates first on narrow phones) then "Set N of M" (never truncates).
