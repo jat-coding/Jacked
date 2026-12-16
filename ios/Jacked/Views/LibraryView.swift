@@ -11,11 +11,14 @@ struct LibraryView: View {
     @State private var chip: String?
     @State private var info: CatalogExercise?
     @State private var showCreate = false
+    @State private var loaded = false      // reel: skeleton rows until the exercise database has loaded
+    @State private var handoff = false     // reel: staggered blur-in right after the skeleton
 
     var body: some View {
         let _ = Perf.hit("Library")
         let raw = store.backup.raw
         let all = catalog.all(custom: raw)
+        let loading = !loaded && all.count <= PWATables.builtIns.count || devSkeleton
         let shown = LibraryMath.list(all, raw: raw, query: q, chip: chip)
         let fav = Set((raw["jk_favEx"]?.array ?? []).compactMap(\.string))
         NavigationStack {
@@ -25,18 +28,25 @@ struct LibraryView: View {
                     HStack(alignment: .firstTextBaseline) {
                         BlockTitle(text: "Exercises")
                         Spacer()
-                        if all.count <= PWATables.builtIns.count { ProgressView().tint(Theme.accent).padding(.bottom, Theme.cardTitleGap) }
+                        if loading { EmptyView() }
                         else { Text("\(all.count) loaded \u{2713}").font(Theme.body(11)).foregroundStyle(Theme.muted) }   // D070: small muted caption
                     }
+                    if loading {
+                        SkeletonRows().padding(.top, -9)
+                    } else {
                     if shown.isEmpty {
                         EmptyState(title: "No results")
                     }
                     LazyVStack(alignment: .leading, spacing: 0) {   // lazy: ~900 rows (each with a photo) were all built at once
-                    ForEach(shown) { e in
-                        Button { info = e } label: { LibraryRow(e: e, fav: fav.contains(e.id)).contentShape(Rectangle()) }.buttonStyle(.plain)
-                        Divider().overlay(Theme.border)
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { i, e in
+                        VStack(spacing: 0) {
+                            Button { info = e } label: { LibraryRow(e: e, fav: fav.contains(e.id)).contentShape(Rectangle()) }.buttonStyle(.plain)
+                            Divider().overlay(Theme.border)
+                        }
+                        .reelStagger(i, active: handoff)
                     }
                     }.padding(.top, -9)   // first row's own 9pt inset must not add to the shared title gap
+                    }
                     }
                     .padding(18).background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))
                 }
@@ -46,22 +56,28 @@ struct LibraryView: View {
             // PWA .sticky-sub (row 32): the search box and muscle chips stay pinned under the title while the list scrolls.
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
-                    SearchBox(text: $q).padding(.bottom, 10)
                     MuscleChipRow(chip: $chip).padding(.bottom, 12)
                 }
                 .padding(.horizontal, 16)
                 .frame(maxWidth: .infinity)
                 .background(Theme.bg)
             }
-            .pinnedPageHeader("Library") {
-                Button("+ Custom") { showCreate = true }.buttonStyle(HeaderPillStyle())
+            .safeAreaInset(edge: .top, spacing: 0) {
+                ExpandingSearchHeader(title: "Library", text: $q, trailing: AnyView(Button("+ Custom") { showCreate = true }.buttonStyle(HeaderPillStyle())))
+                    .padding(.horizontal, 16).frame(maxWidth: .infinity).background(Theme.bg.ignoresSafeArea(edges: .top))
             }
             .background(Theme.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
         }.blackNavBar()
         .sheet(item: $info) { ExerciseInfoSheet(ex: $0).popup() }
         .sheet(isPresented: $showCreate) { CreateExerciseSheet() }
-        .task { await catalog.load() }
+        .task {
+            let wasLoading = !loaded && catalog.all(custom: store.backup.raw).count <= PWATables.builtIns.count
+            await catalog.load()
+            if wasLoading { handoff = true }
+            loaded = true
+            if wasLoading { try? await Task.sleep(nanoseconds: 1_600_000_000); handoff = false }
+        }
         .task {
             #if DEBUG
             if let o = DevHooks.open, o.hasPrefix("ex:") {
@@ -82,6 +98,14 @@ struct LibraryView: View {
             #endif
         }
     }
+}
+
+private var devSkeleton: Bool {
+    #if DEBUG
+    return ReelDev.mode == "skeleton"
+    #else
+    return false
+    #endif
 }
 
 struct SearchBox: View {
@@ -239,25 +263,14 @@ struct ExerciseInfoSheet: View {
             }
             .sheetScreen(ex.name) {
                 if hasMoreMenu {   // no Close and no X on this page: swipe down (standing rule 11/30)
-                    Menu {
-                        if !ex.custom { Button(role: .destructive) { confirmHide = true } label: { Label("Hide from Library", image: "ic-eyeoff") } }
-                        // deleteEx: your own custom exercise can be deleted outright.
-                        if CreateExerciseSheet.isUserCustom(ex.id, raw: store.backup.raw) {
-                            Button(role: .destructive) { confirmDelete = true } label: { Label("Delete exercise", image: "ic-trash") }
-                        }
-                    } label: {
+                    OriginMenu(items: moreItems) {
                         SFIcon("ellipsis").foregroundStyle(Theme.text2)
-                            .frame(width: 32, height: 32).background(Theme.bg4, in: Circle())
+                            .frame(width: 32, height: 32).background(Theme.bg4, in: Circle()).tapTarget(Circle(), width: 32, height: 32)
                     }
                     .accessibilityLabel("More options")
                 }
             }
-            .alert("Reset PR", isPresented: Binding(get: { resetText != nil }, set: { if !$0 { resetText = nil } })) {
-                Button("Reset PR", role: .destructive) { Task { await Self.resetPR(ex.id, store: store, auth: auth); toast = "PR reset" } }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Reset your PR for \(ex.name) (\(resetText ?? ""))? The next set you log becomes your new PR, whatever the weight. Your logged sets and workouts stay as they are. This can't be undone.")
-            }
+            .holdConfirm("Reset PR", message: "Reset your PR for \(ex.name) (\(resetText ?? ""))? The next set you log becomes your new PR, whatever the weight. Your logged sets and workouts stay as they are. This can't be undone.", button: "Hold to reset", isPresented: Binding(get: { resetText != nil }, set: { if !$0 { resetText = nil } })) { Task { await Self.resetPR(ex.id, store: store, auth: auth); toast = "PR reset" } }
             .overlay(alignment: .top) { ToastView(text: $toast) }
             .sheet(isPresented: $editing) { CreateExerciseSheet(editing: ex, onSaved: { dismiss() }) }
             .task {
@@ -290,19 +303,22 @@ struct ExerciseInfoSheet: View {
                 }
                 #endif
             }
-            .confirmationDialog("Hide this exercise from your library? Built-in exercises can't be deleted, but this removes it from all lists.",
-                                isPresented: $confirmHide, titleVisibility: .visible) {
-                Button("Hide", role: .destructive) { Task { await hide(); dismiss() } }
-            }
-            .confirmationDialog("Delete this custom exercise? It is removed from your library and routines. Logged history is kept.",
-                                isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Delete", role: .destructive) { Task { await Self.deleteCustom(ex.id, store: store, auth: auth); dismiss() } }
-            }
+            .holdConfirm("Hide this exercise?", message: "Built-in exercises can't be deleted, but this removes it from all lists.", button: "Hold to hide", isPresented: $confirmHide) { Task { await hide(); dismiss() } }
+            .holdConfirm("Delete this exercise?", message: "It is removed from your library and routines. Logged history is kept.", isPresented: $confirmDelete) { Task { await Self.deleteCustom(ex.id, store: store, auth: auth); dismiss() } }
         }.blackNavBar()
         .presentationDetents([.medium, .large])   // D072: medium-height sheet
     }
 
     /// Hide / Delete live in the 3-dot menu; Edit is a button beside Favorite now.
+    private var moreItems: [OriginMenuItem] {
+        var items: [OriginMenuItem] = []
+        if !ex.custom { items.append(OriginMenuItem(title: "Hide from Library", image: "ic-eyeoff", destructive: true) { confirmHide = true }) }
+        // deleteEx: your own custom exercise can be deleted outright.
+        if CreateExerciseSheet.isUserCustom(ex.id, raw: store.backup.raw) {
+            items.append(OriginMenuItem(title: "Delete exercise", image: "ic-trash", destructive: true) { confirmDelete = true })
+        }
+        return items
+    }
     private var hasMoreMenu: Bool { !ex.custom || CreateExerciseSheet.isUserCustom(ex.id, raw: store.backup.raw) }
 
     @ViewBuilder private var photos: some View {
@@ -528,7 +544,7 @@ struct CreateExerciseSheet: View {
                 Section {
                     Picker("Muscle", selection: $muscle) { ForEach(Self.muscles, id: \.self) { Text($0) } }
                     Picker("Category", selection: $category) { ForEach(Self.categories, id: \.0) { Text($0.1).tag($0.0) } }
-                    Toggle("Bodyweight exercise", isOn: $bodyweight).tint(Theme.accent)
+                    Toggle("Bodyweight exercise", isOn: $bodyweight).toggleStyle(JackedToggleStyle())
                     if !bodyweight { Picker("Equipment", selection: $equip) { ForEach(Self.equips, id: \.0) { Text($0.1).tag($0.0) } } }
                     if gripShown {
                         Picker("Grip / Variant", selection: $grip) {
@@ -543,7 +559,7 @@ struct CreateExerciseSheet: View {
                         Picker("Hold unit", selection: $durUnit) { Text("Seconds").tag("sec"); Text("Minutes").tag("min"); Text("Hours").tag("hr") }
                     }
                     if bodyweight || tracking == "bodyweight_reps" || equip == "machine" {
-                        Toggle("Add assist/band weight?", isOn: $assist).tint(Theme.accent)
+                        Toggle("Add assist/band weight?", isOn: $assist).toggleStyle(JackedToggleStyle())
                     }
                 }
                 .pickerStyle(.menu).sheetRowCard()
