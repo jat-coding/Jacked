@@ -3582,7 +3582,7 @@ function repGrip(e,i){
   const box=document.getElementById('rExPicker'), cards=[...box.querySelectorAll('.rep-card')], card=cards[i]; if(!card) return;
   const y0=e.clientY, pid=e.pointerId; let live=false, dy=0, to=i;
   const step=card.offsetHeight+parseFloat(getComputedStyle(card).marginBottom||0);
-  const hold=setTimeout(()=>{ live=true; card.classList.add('rep-lift'); cards.forEach(c=>c!==card&&c.classList.add('rep-anim')); try{navigator.vibrate&&navigator.vibrate(8);}catch(_){} },200);
+  const hold=setTimeout(()=>{ live=true; card.classList.add('rep-lift'); cards.forEach(c=>c!==card&&c.classList.add('rep-anim')); try{haptic();}catch(_){} },200);
   const mv=ev=>{ if(ev.pointerId!==pid) return; if(!live){ if(Math.abs(ev.clientY-y0)>8) end(); return; }
     ev.preventDefault(); dy=ev.clientY-y0; to=Math.max(0,Math.min(cards.length-1,i+Math.round(dy/step)));
     card.style.transform=`translateY(${dy}px) scale(1.02)`;
