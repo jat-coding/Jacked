@@ -769,6 +769,22 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 .fs-ach .fa-r .fa-ic{width:26px;height:26px;border-width:1.5px}
 .fs-ach .fa-r .fa-rn{font-size:var(--fs-13);font-weight:var(--fw-semi);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(prefers-reduced-motion:reduce){.fs-ach .fa-list,.fs-ach .fa-more svg{transition:none}}
+.mgg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.mgt{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rl);padding:16px 14px;cursor:pointer;text-align:left;color:var(--text);font-family:var(--fb);transition:transform .12s,border-color .2s;min-width:0;-webkit-appearance:none}
+.mgt:active{transform:scale(.96);border-color:var(--accent)}
+.mgt .mgi{width:30px;height:30px;display:block;margin-bottom:10px;border-radius:7px;object-fit:cover;color:var(--accent)}
+.mgt .gn{font-family:var(--fh);font-size:22px;font-weight:800;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mgt .gc{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap}
+.mgt.all{grid-column:1/3;display:flex;align-items:center;gap:12px}
+.mgt.all .mgi{margin:0;width:24px;height:24px}
+.mgt.add{border-style:dashed;background:transparent}
+.mg-back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--accent);font-family:var(--fb);font-size:var(--fs-13);font-weight:600;padding:4px 0;margin-bottom:10px;cursor:pointer}
+.mg-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.mg-hd .blk-t{margin:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mg-mv{position:absolute;top:12px;right:12px;max-width:44%;background:var(--bg3);color:var(--text2);border:1px solid var(--border2);border-radius:9px;font-family:var(--fb);font-size:var(--fs-11);padding:5px 8px}
+.mg-wrap{position:relative}.mg-wrap .rn{padding-right:46%}
+.mg-pics{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 10px}
+.mg-pic{aspect-ratio:1;border:2px solid transparent;border-radius:10px;background:var(--bg3);padding:0;overflow:hidden;cursor:pointer}
+.mg-pic img{width:100%;height:100%;object-fit:cover;display:block}.mg-pic.on{border-color:var(--accent)}
 .blk-t{font-family:var(--fh);font-size:var(--fs-24);font-weight:var(--fw-xbold);letter-spacing:.6px;text-transform:uppercase;color:var(--text);line-height:1;margin:0 0 var(--title-gap,16px);padding:0;border:0}
 /* Type and spacing rulebook (artifacts/jacked-type-and-spacing-rules.md, Home is the standard): ONE block-title class (.blk-t),
    one title row (.blk-head), 22px between any two blocks (margin on the block, never also a container gap). */
@@ -1014,8 +1030,6 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
     <div class="mh"><div class="mt">Start Workout</div><button class="cb" onclick="cm('qsModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <button class="btn bg wf" onclick="startEmpty()"><svg viewBox='0 0 24 24' width='14' height='14' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px'><path d='M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11'/></svg> Empty Workout</button>
     <div class="sep"></div>
-    <div class="blk-t">Choose Routine</div>
-    <div class="chips" id="qsChips" style="margin-bottom:10px"></div>
     <div id="qsRoutines"></div>
   </div>
 </div>
@@ -1835,7 +1849,7 @@ async function usernameTaken(u, exceptMine){
 const KEY_SHAPE={
   routines:'a',routineSections:'a',collapsedSections:'a',hiddenCurated:'a',hist:'a',cex:'a',friends:'a',closeBuddies:'a',favEx:'a',hiddenEx:'a',deleted:'a',bwlog:'a',
   prof:'o',prs:'o',settings:'o',exRename:'o',exOverride:'o',exNotes:'o',cardioPR:'o',holdPR:'o',metrics:'o',
-  sugToday:'o',sugLog:'o',sugCuratedLog:'o',activeWorkout:'o',monthBadges:'o',prRepair:'o',prReset:'o',prSug:'o',routinesDel:'o'
+  sugToday:'o',sugLog:'o',sugCuratedLog:'o',activeWorkout:'o',monthBadges:'o',prRepair:'o',prReset:'o',prSug:'o',routinesDel:'o',mgroups:'o'
 };
 function shapeOk(k,v){
   const t=KEY_SHAPE[k];
@@ -4509,7 +4523,6 @@ window.addEventListener('storage', e=>{
 // muscle only, so a squat is Legs, not Core or Glutes (the Suggested card's wider credit would put squats
 // in a Core list).
 const QS_LBLS=[['chest','Chest'],['back','Back'],['shoulders','Shoulders'],['arms','Arms'],['legs','Legs'],['glutes','Glutes'],['core','Core']];
-let qsFlt=null;
 function primLbl(id){ const g=muscleGroup(byId(id).muscle); return MGROUPS.includes(g)?(SUGNAME[g]||g):null; }
 function qsQuickIds(l){
   const n={}; gH().forEach(w=>(w.exercises||[]).forEach(ex=>{ if(ex.exId&&(ex.sets||[]).length&&primLbl(ex.exId)===l) n[ex.exId]=(n[ex.exId]||0)+1; }));
@@ -4521,7 +4534,6 @@ function routineLabels(r){
   Object.keys(n).forEach(l=>{ if(n[l]>=2||n[l]/ids.length>=1/3) out[l]=n[l]/ids.length; });
   return out;
 }
-function qsPick(l){ qsFlt=(qsFlt===l?null:l); renderQS(); }
 function qsCard(r){
   const exs=(r.exercises||[]).map(id=>byId(id));
   return `<div class="rc" style="cursor:pointer;margin-bottom:8px" onclick="startRW('${r.id}');cm('qsModal')">
@@ -4533,39 +4545,99 @@ function qsCard(r){
       </div>
     </div>`;
 }
+// Start Workout, Design B (Mr. Roni flags 12/17): pick a muscle group first, then its routines. Tiles copy his
+// screenshot exactly (2 columns, 10px gap, 16/14 padding, 30px icon, 22px name, 11px count, All routines row);
+// with more than 6 groups the sheet scrolls and no tile shrinks. Every routine defaults into the group most of
+// its lifts train (main muscle only); he can move any routine to any group, open any preset even when empty
+// (Cardio), add his own group with a title and a preset icon or a photo, and rename / re-picture / reset any of
+// them. Saved in jk_mgroups {assign:{routineId:groupId}, meta:{groupId:{name,icon,img}}, custom:[groupId]},
+// synced like every jk_ key. The iPhone app reads the same key.
+const MG_PRE=[['chest','Chest'],['back','Back'],['shoulders','Shoulders'],['biceps','Biceps'],['triceps','Triceps'],['legs','Legs'],['glutes','Glutes'],['core','Core'],['cardio','Cardio'],['warmup','Warm-up']];
+const MG_ICONS=MG_PRE.map(x=>x[0]);
+let mgSel=null, mgEdit=null, mgDraft=null, mgAdd=false;
+function mgData(){ const d=S.g('mgroups')||{}; return {assign:d.assign&&typeof d.assign==='object'?d.assign:{}, meta:d.meta&&typeof d.meta==='object'?d.meta:{}, custom:Array.isArray(d.custom)?d.custom:[]}; }
+function mgSave(d){ S.s('mgroups',d); }
+function mgGroups(){ const d=mgData(); return MG_PRE.map(([id,n])=>({id,name:(d.meta[id]&&d.meta[id].name)||n,pre:true,m:d.meta[id]||{}}))
+  .concat(d.custom.filter(id=>d.meta[id]).map(id=>({id,name:d.meta[id].name||'My group',pre:false,m:d.meta[id]}))); }
+function mgDefault(r){
+  const ids=r.exercises||[]; if(!ids.length) return null;
+  if(ids.every(id=>String(id).startsWith('wu_'))) return 'warmup';
+  const n={}; ids.forEach(id=>{ const e=byId(id); let g=e?muscleGroup(e.muscle):null; if(e&&/cardio/i.test((e.equip||'')+' '+(e.muscle||''))) g='cardio'; if(g&&MG_ICONS.includes(g)) n[g]=(n[g]||0)+1; });
+  let best=null; ids.forEach(id=>{ const e=byId(id); let g=e?muscleGroup(e.muscle):null; if(e&&/cardio/i.test((e.equip||'')+' '+(e.muscle||''))) g='cardio'; if(g&&n[g]&&(!best||n[g]>n[best])) best=g; });
+  return best;
+}
+function mgOf(r,d,valid){ const a=d.assign[r.id]; return (a&&valid.has(a))?a:mgDefault(r); }
+function mgIcon(g,cls){ const m=g.m||{};
+  if(m.img) return `<img class="${cls||'mgi'}" src="${esc(m.img)}" alt="">`;
+  const ic=MG_ICONS.includes(m.icon)?m.icon:(MG_ICONS.includes(g.id)?g.id:'chest');
+  return `<img class="${cls||'mgi'}" src="img/mg/${ic}.png" alt="">`; }
+const mgCnt=n=>n+(n===1?' routine':' routines');
+function mgMove(rid,gid){ const d=mgData(); d.assign[rid]=gid; mgSave(d); const g=mgGroups().find(x=>x.id===gid); toast('Moved to '+(g?g.name:'group'),'ok'); renderQS(); }
+function mgCard(r,groups,cur){
+  const opts=groups.map(g=>`<option value="${g.id}" ${g.id===cur?'selected':''}>${esc(g.name)}</option>`).join('');
+  return `<div class="mg-wrap">${qsCard(r)}<select class="mg-mv" aria-label="Move ${esc(r.name)} to a group" onclick="event.stopPropagation()" onchange="mgMove('${esc(r.id)}',this.value)">${cur?'':'<option selected disabled>Move to</option>'}${opts}</select></div>`;
+}
+function mgOpen(id){ mgSel=id; mgEdit=null; mgAdd=false; renderQS(); const md=document.querySelector('#qsModal .md'); if(md) md.scrollTop=0; }
+function mgEditOpen(id){ const d=mgData(); const g=id==='new'?null:mgGroups().find(x=>x.id===id);
+  mgEdit=id; mgDraft={name:g?g.name:'', icon:g?((g.m&&g.m.icon)||(g.pre?g.id:'chest')):'chest', img:g&&g.m?g.m.img||null:null}; renderQS(); }
+function mgPickIcon(ic){ mgDraft.name=document.getElementById('mgName').value; mgDraft.icon=ic; mgDraft.img=null; renderQS(); }
+function mgPhoto(inp){ const f=inp.files&&inp.files[0]; if(!f) return; mgDraft.name=document.getElementById('mgName').value;
+  const fr=new FileReader(); fr.onload=()=>{ const im=new Image(); im.onload=()=>{ const c=document.createElement('canvas'); c.width=c.height=96;
+    const s=Math.min(im.width,im.height); c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,96,96);
+    mgDraft.img=c.toDataURL('image/jpeg',.8); renderQS(); }; im.src=fr.result; }; fr.readAsDataURL(f); }
+function mgEditSave(){ const name=document.getElementById('mgName').value.trim(); if(!name){ toast('Give the group a name','err'); return; }
+  const d=mgData(); let id=mgEdit;
+  if(id==='new'){ id='c'+Date.now().toString(36); d.custom.push(id); }
+  d.meta[id]={name:name.slice(0,30), icon:mgDraft.icon, img:mgDraft.img||null}; mgSave(d);
+  mgEdit=null; mgSel=id; renderQS(); }
+function mgEditDrop(){ const id=mgEdit, d=mgData(), pre=MG_ICONS.includes(id);
+  if(!pre&&!confirm('Delete this group? Its routines go back to their usual groups.')) return;
+  delete d.meta[id]; if(!pre){ d.custom=d.custom.filter(x=>x!==id); Object.keys(d.assign).forEach(k=>{ if(d.assign[k]===id) delete d.assign[k]; }); mgSel=null; }
+  mgSave(d); mgEdit=null; renderQS(); }
 function renderQS(){
   const rs=gR().slice().reverse();   // newest-created routine first
-  const tags=new Map(rs.map(r=>[r,routineLabels(r)]));
-  const quick={}; QS_LBLS.forEach(([l])=>{ quick[l]=qsQuickIds(l); });
-  // Only groups he can actually start something for: a routine that trains it, or lifts he has logged for it.
-  const avail=QS_LBLS.filter(([l])=>rs.some(r=>tags.get(r)[l])||quick[l].length);
-  if(qsFlt&&!avail.some(([l])=>l===qsFlt)) qsFlt=null;
-  const cnt=l=>rs.filter(r=>tags.get(r)[l]).length;
-  const chipsEl=document.getElementById('qsChips');
-  chipsEl.style.display=avail.length?'':'none';
-  chipsEl.innerHTML=avail.length?[[null,'All']].concat(avail).map(([l,lab])=>
-    `<button class="chip ${l===qsFlt?'on':''}" aria-pressed="${l===qsFlt}" onclick="qsPick(${l?`'${l}'`:'null'})">${lab}<span class="cnt">${l?cnt(l):rs.length}</span></button>`).join(''):'';
-  let html='';
-  if(!qsFlt){
-    html=rs.map(qsCard).join('')||'<div style="color:var(--muted);font-size:var(--fs-13);padding:8px 0">No routines yet. Create one first.</div>';
+  const d=mgData(), groups=mgGroups(), valid=new Set(groups.map(g=>g.id));
+  const of=new Map(rs.map(r=>[r,mgOf(r,d,valid)]));
+  const el=document.getElementById('qsRoutines'); let html='';
+  const back=`<button class="mg-back" onclick="${mgEdit&&mgSel?'mgEdit=null;renderQS()':'mgOpen(null)'}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></svg>${mgEdit&&mgSel?'Back':'Muscle groups'}</button>`;
+  if(mgEdit){
+    const isNew=mgEdit==='new', pre=MG_ICONS.includes(mgEdit);
+    html=back+`<div class="blk-t">${isNew?'New group':'Edit group'}</div>
+    <div class="fg"><label>Group name</label><input type="text" id="mgName" maxlength="30" placeholder="e.g. Upper body" value="${esc(mgDraft.name)}"></div>
+    <div class="fg"><label>Picture</label><div class="mg-pics">${MG_ICONS.map(ic=>`<button class="mg-pic ${!mgDraft.img&&mgDraft.icon===ic?'on':''}" aria-label="${ic} icon" onclick="mgPickIcon('${ic}')"><img src="img/mg/${ic}.png" alt=""></button>`).join('')}
+      ${mgDraft.img?`<button class="mg-pic on" aria-label="Your photo"><img src="${esc(mgDraft.img)}" alt=""></button>`:''}</div>
+      <button class="btn bg wf" onclick="document.getElementById('mgFile').click()">Choose from my photos</button><input id="mgFile" type="file" accept="image/*" style="display:none" onchange="mgPhoto(this)"></div>
+    <button class="btn ba wf" onclick="mgEditSave()">${isNew?'Add group':'Save'}</button>
+    ${isNew?'':`<button class="btn bg wf" style="margin-top:8px" onclick="mgEditDrop()">${pre?'Reset name and picture':'Delete group'}</button>`}`;
+  } else if(!mgSel){
+    html=`<div class="blk-t">Pick a muscle group</div><div class="mgg">`+groups.map(g=>{ const n=rs.filter(r=>of.get(r)===g.id).length;
+      return `<button class="mgt" onclick="mgOpen('${g.id}')">${mgIcon(g)}<div class="gn">${esc(g.name)}</div><div class="gc">${mgCnt(n)}</div></button>`; }).join('')
+      +`<button class="mgt add" onclick="mgSel=null;mgEditOpen('new')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><div class="gn">New group</div><div class="gc">Your own title and picture</div></button>`
+      +`<button class="mgt all" onclick="mgOpen('all')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><div><div class="gn">All routines</div><div class="gc">${mgCnt(rs.length)}</div></div></button></div>`;
+  } else if(mgSel==='all'){
+    html=back+`<div class="blk-t">All routines</div>`+(rs.map(r=>mgCard(r,groups,of.get(r))).join('')||'<div style="color:var(--muted);font-size:var(--fs-13);padding:8px 0">No routines yet. Create one first.</div>');
   } else {
-    const lab=QS_LBLS.find(x=>x[0]===qsFlt)[1], ids=quick[qsFlt];
-    if(ids.length){
-      const exs=ids.map(id=>byId(id));
-      html+=`<div class="rc" style="cursor:pointer;margin-bottom:8px;border-color:var(--accent)" onclick="startGroupWorkout('${qsFlt}',${esc(JSON.stringify(ids))})">
-      <div class="rn" style="font-size:var(--fs-16)">Quick ${lab} Workout</div>
-      <div style="font-size:var(--fs-11);color:var(--muted);margin-top:2px">Your ${ids.length} most-logged ${lab.toLowerCase()} lifts</div>
-      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px">${exs.slice(0,4).map(e=>`<span class="badge bm">${esc(e.name)}</span>`).join('')}${exs.length>4?`<span class="badge bm">+${exs.length-4}</span>`:''}</div>
-    </div>`;
+    const g=groups.find(x=>x.id===mgSel); if(!g){ mgSel=null; renderQS(); return; }
+    html=back+`<div class="mg-hd"><div class="blk-t">${esc(g.name)}</div><button class="btn bg sm" onclick="mgEditOpen('${g.id}')">Edit</button></div>`;
+    const lbl=SUGNAME[g.id]===g.id?g.id:null, ids=lbl?qsQuickIds(lbl):[];
+    if(ids.length){ const exs=ids.map(id=>byId(id));
+      html+=`<div class="rc" style="cursor:pointer;margin-bottom:8px;border-color:var(--accent)" onclick="startGroupWorkout('${lbl}',${esc(JSON.stringify(ids))})">
+      <div class="rn" style="font-size:var(--fs-16)">Quick ${esc(g.name)} Workout</div>
+      <div style="font-size:var(--fs-11);color:var(--muted);margin-top:2px">Your ${ids.length} most-logged ${esc(g.name.toLowerCase())} lifts</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px">${exs.slice(0,4).map(e=>`<span class="badge bm">${esc(e.name)}</span>`).join('')}${exs.length>4?`<span class="badge bm">+${exs.length-4}</span>`:''}</div></div>`; }
+    const mine=rs.filter(r=>of.get(r)===g.id);
+    html+=mine.map(r=>mgCard(r,groups,g.id)).join('')||`<div style="color:var(--muted);font-size:var(--fs-13);padding:8px 0">No routines in ${esc(g.name)} yet.</div>`;
+    const others=rs.filter(r=>of.get(r)!==g.id);
+    if(others.length){
+      html+=`<button class="btn bg wf" style="margin-top:6px" onclick="mgAdd=!mgAdd;renderQS()">${mgAdd?'Done adding':'+ Add routines to '+esc(g.name)}</button>`;
+      if(mgAdd) html+=`<div style="margin-top:10px">`+others.map(r=>{ const cg=groups.find(x=>x.id===of.get(r));
+        return `<div class="rc" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;padding:10px 14px"><div style="min-width:0"><div class="rn" style="font-size:var(--fs-16);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.name)}</div><div style="font-size:var(--fs-11);color:var(--muted)">${cg?'In '+esc(cg.name):'No group yet'}</div></div><button class="btn ba sm" onclick="mgMove('${esc(r.id)}','${g.id}')">Add</button></div>`; }).join('')+`</div>`;
     }
-    const m=rs.filter(r=>tags.get(r)[qsFlt]).sort((a,b)=>tags.get(b)[qsFlt]-tags.get(a)[qsFlt]);
-    html+=m.map(qsCard).join('')||`<div style="color:var(--muted);font-size:var(--fs-13);padding:8px 0">No ${lab.toLowerCase()} routines yet.</div>`;
   }
-  document.getElementById('qsRoutines').innerHTML=html;
-  chipsEl.scrollLeft=0;
+  el.innerHTML=html;
 }
 function openQS() {
-  qsFlt=null;
+  mgSel=null; mgEdit=null; mgAdd=false;
   renderQS();
   om('qsModal');
 }
