@@ -346,9 +346,11 @@ struct RoutineRow: View {
             }
             FlowChips(items: Array(names.prefix(5)) + (names.count > 5 ? ["+\(names.count - 5) more"] : []))
             Button { session.start(routine: r, catalog: catalog, raw: store.backup.raw) } label: {
-                Text("Start Workout").font(Theme.body(Theme.fs13, .semibold)).padding(.horizontal, 24)
+                // Button standard Large (12/17): 16pt, 48 tall, full card width, like Home's Start Workout.
+                Text("Start Workout").font(Theme.body(Theme.fsButton, .semibold)).frame(maxWidth: .infinity, minHeight: Theme.btnLarge)
             }
-            .buttonStyle(AccentButtonStyle(vertical: 9)).fixedSize()
+            .buttonStyle(AccentButtonStyle(vertical: 0))
+            .padding(.top, 4)
         }
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)

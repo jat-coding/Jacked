@@ -40,6 +40,11 @@ enum Theme {
     static let fs9: CGFloat = 9, fs10: CGFloat = 10
     static let fs11: CGFloat = 11, fs13: CGFloat = 13, fs16: CGFloat = 16, fs24: CGFloat = 24, fs34: CGFloat = 34
     static let fsButton: CGFloat = 16
+    // Button standard (12/17), mirrored by the PWA --btn-lg/md/sm: Large 16pt 48 tall (the one main
+    // action), Medium 13pt 36 tall, Small 11pt 28 tall.
+    static let btnLarge: CGFloat = 48
+    static let btnMedium: CGFloat = 36
+    static let btnSmall: CGFloat = 28
     /// Outside the scale on purpose: sign-in logo mark and app-lock title.
     static let fsX44: CGFloat = 44, fsX64: CGFloat = 64
     static let amber = gold                       // merged into gold 12/16 (two golds only: gold, goldSoft)
