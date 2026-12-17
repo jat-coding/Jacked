@@ -39,7 +39,7 @@ struct ActiveWorkoutView: View {
                         }
                         if a.exercises.isEmpty {
                             Text("No exercises yet. Add one to start logging.")
-                                .font(Theme.body(14)).foregroundStyle(Theme.muted).padding(.vertical, 30)
+                                .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).padding(.vertical, 30)
                         }
                     }
                     Button { showAdd = true } label: { Label("Add Exercise", systemImage: "plus") }
@@ -93,7 +93,7 @@ struct ActiveWorkoutView: View {
                 .noSystemGlass()
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 0) {   // title yields first: it shrinks/truncates before any button does
-                        Text(session.active?.name ?? "Workout").font(Theme.heading(20, .extraBold)).foregroundStyle(Theme.text)
+                        Text(session.active?.name ?? "Workout").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
                             .lineLimit(1).minimumScaleFactor(0.6)
                         ElapsedClock(start: session.active?.startedAt ?? 0)
                         LiveStatsLine(live: session.share)
@@ -188,11 +188,11 @@ struct LiveMiniBar: View {
         // Mockup A: a flush strip attached under the header (same Theme.navBar fill = PWA .ab/.wmini 10,10,11),
         // no card, no radius, no side inset; the header's own bottom line is hidden while this shows.
         HStack(spacing: 14) {
-            (Text("\(HomeMath.fmtV(settings.display(t.vol))) \(settings.unitLabel)").font(Theme.body(12, .heavy)).foregroundColor(Theme.accent) + Text(" lifted"))
+            (Text("\(HomeMath.fmtV(settings.display(t.vol))) \(settings.unitLabel)").font(Theme.body(Theme.fs13, .semibold)).foregroundColor(Theme.accent) + Text(" lifted"))
             Rectangle().fill(Theme.border).frame(width: 1, height: 12)
-            (Text("\(t.done)").font(Theme.body(12, .heavy)).foregroundColor(Theme.accent) + Text(" sets done"))
+            (Text("\(t.done)").font(Theme.body(Theme.fs13, .semibold)).foregroundColor(Theme.accent) + Text(" sets done"))
         }
-        .font(Theme.body(12)).foregroundStyle(Theme.muted)
+        .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
         .frame(maxWidth: .infinity).padding(.top, 7).padding(.bottom, 8)
         .background(Theme.navBar)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.border2).frame(height: 1) }
@@ -217,8 +217,8 @@ struct LiveStats: View {
     }
     private func stat(_ v: String, _ l: String) -> some View {
         VStack(spacing: 2) {
-            Text(v).font(Theme.heading(26, .extraBold)).foregroundStyle(Theme.accent)
-            Text(l.uppercased()).font(Theme.body(11, .semibold)).foregroundStyle(Theme.muted)
+            Text(v).font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.accent)
+            Text(l.uppercased()).font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.muted)
         }
         .frame(maxWidth: .infinity)
     }
@@ -247,8 +247,8 @@ struct LiveStatsLine: View {
     @ObservedObject var live: LiveSync
     var body: some View {
         if let s = live.stats, !s.text.isEmpty {
-            HStack(spacing: 4) { JIcon("heart", 11); Text(s.text).font(Theme.body(11, .semibold)) }
-                .foregroundStyle(Color(hex: 0xFF5D6C))
+            HStack(spacing: 4) { JIcon("heart", 11); Text(s.text).font(Theme.body(Theme.fs11, .semibold)) }
+                .foregroundStyle(Theme.red)
         }
     }
 }
@@ -260,7 +260,7 @@ struct ElapsedClock: View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
             let s = max(0, Int(ctx.date.timeIntervalSince1970 - start / 1000))
             Text(s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String(format: "%02d:%02d", s / 60, s % 60))
-                .font(Theme.body(12, .semibold)).monospacedDigit().foregroundStyle(color)
+                .font(Theme.body(Theme.fs13, .semibold)).monospacedDigit().foregroundStyle(color)
         }
     }
 }
@@ -275,12 +275,12 @@ struct LiveTierSheet: View {
         let i = m.liveTierInfo(tier, exName: exName), c = BadgeUI.tierColor[tier.tier] ?? Theme.gold
         VStack(spacing: 8) {
             JIcon(tier.key == "cardio" ? "heart" : "dumbbell", 48).foregroundStyle(c).padding(.top, 8)
-            Text(tier.tier.prefix(1).uppercased() + tier.tier.dropFirst()).font(Theme.heading(26, .extraBold)).foregroundStyle(c)
-            Text(i.title).font(Theme.heading(22, .bold)).foregroundStyle(Theme.text)
-            if !i.forLine.isEmpty { Text(i.forLine).font(Theme.body(12)).foregroundStyle(Theme.muted) }
+            Text(tier.tier.prefix(1).uppercased() + tier.tier.dropFirst()).font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(c)
+            Text(i.title).font(Theme.heading(Theme.fs24, .bold)).foregroundStyle(Theme.text)
+            if !i.forLine.isEmpty { Text(i.forLine).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted) }
             (Text(i.achieved).bold().foregroundColor(c) + Text(" \u{2014} that's what just crossed the \(tier.tier.capitalized) line."))
-                .font(Theme.body(13)).foregroundStyle(Theme.text).multilineTextAlignment(.center).padding(.top, 6)
-            Text(i.rule).font(Theme.body(12)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text).multilineTextAlignment(.center).padding(.top, 6)
+            Text(i.rule).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             Spacer(minLength: 0)
             Button("OK") { dismiss() }.buttonStyle(AccentButtonStyle())
         }
@@ -324,7 +324,7 @@ struct ExerciseCard: View, Equatable {
             if pick == .source {
                 HStack(spacing: 8) {
                     JIcon("link", 13).foregroundStyle(Theme.accent)
-                    Text("Pick the exercise to superset with").font(Theme.body(12, .bold)).foregroundStyle(Theme.accent)
+                    Text("Pick the exercise to superset with").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.accent)
                     Spacer()
                     Button("Cancel") { session.cancelSupersetPick() }.buttonStyle(SmallPill(fill: Theme.bg3, fg: Theme.text2))
                 }
@@ -340,18 +340,18 @@ struct ExerciseCard: View, Equatable {
                 VStack(alignment: .leading, spacing: 2) {
                     // openExInfo: tap the name for the exercise's info page.
                     Button { infoEx = catalog.byId(ex.exId, raw: store.backup.raw) } label: {
-                        Text(ex.name).font(Theme.body(15, .semibold)).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
+                        Text(ex.name).font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.hapticPlain).accessibilityHint("Opens the exercise info")
                     if let pr = prLine {
                         if WorkoutMath.isCardio(ex) || !(ex.tracking == "weight_reps" || ex.tracking == "bodyweight_reps") {
-                            Text(pr).font(Theme.body(11)).foregroundStyle(Theme.muted)
+                            Text(pr).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
                         } else {
                             // PR / Suggested line = the plate calculator button (Mr. Roni flag 12/16, PWA .eb-prpc).
                             Button { showPlates = true } label: {
                                 HStack(spacing: 6) {
-                                    Text(pr).font(Theme.body(11)).foregroundStyle(Theme.muted).multilineTextAlignment(.leading)
+                                    Text(pr).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).multilineTextAlignment(.leading)
                                     SFIcon("plus.forwardslash.minus", 11).foregroundStyle(Theme.text2)
                                 }
                                 .padding(.horizontal, 8).padding(.vertical, 3)
@@ -376,7 +376,7 @@ struct ExerciseCard: View, Equatable {
                                 if c.tier != nil { JIcon("trophy", 11) }
                                 Text(c.text)
                             }
-                            .font(Theme.body(11, .bold)).foregroundStyle(c.color)
+                            .font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(c.color)
                                 .padding(.horizontal, 8).padding(.vertical, 3)
                                 .background(c.color.opacity(0.12), in: Capsule())
                                 .overlay(Capsule().stroke(c.color.opacity(0.4), lineWidth: 1))
@@ -411,13 +411,13 @@ struct ExerciseCard: View, Equatable {
                 Text(col2).frame(maxWidth: .infinity)
                 SFIcon("checkmark").frame(width: 40)
             }
-            .font(Theme.body(10, .bold)).foregroundStyle(Theme.muted)
+            .font(Theme.body(Theme.fs10, .semibold)).foregroundStyle(Theme.muted)
             ForEach(Array(ex.sets.enumerated()), id: \.offset) { si, s in
                 Group {
                     SetRow(ei: ei, si: si, ex: ex, set: s, settings: settings, star: prIdx == si).equatable()
                     if ex.tracking == "distance" && s.weight > 0 && s.reps > 0 {
                         Text("Pace \(WorkoutMath.fmtPace(WorkoutMath.pacePerMile(s.weight, s.reps)))")
-                            .font(Theme.body(11)).foregroundStyle(Theme.accent)
+                            .font(Theme.body(Theme.fs11)).foregroundStyle(Theme.accent)
                             .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 44)
                     }
                 }
@@ -505,7 +505,7 @@ struct ExerciseCard: View, Equatable {
             out.append(Chip(text: "▲ Go up", color: Theme.accent,
                             info: "Ready to go up: you've hit \(settings.repMax)+ reps on every set, \(WorkoutMath.progressStreak) workouts in a row, at the same weight."))
         } else if p.down && !gotPR {
-            out.append(Chip(text: "▼ Lighter", color: Color(hex: 0xFFA94D),
+            out.append(Chip(text: "▼ Lighter", color: Theme.orange,
                             info: "Consider lighter: no set reached \(settings.repMin) reps in your last workout. If you can't hit the minimum, the weight is too heavy."))
         }
         return out
@@ -570,16 +570,16 @@ struct SetRow: View, Equatable {
         HStack {
             HStack {
                 HStack(spacing: 2) {
-                    Text("\(si + 1)").font(Theme.body(14, .bold))
+                    Text("\(si + 1)").font(Theme.body(Theme.fs13, .semibold))
                     if star { JIcon("starfill", 9).foregroundStyle(Theme.gold) }
                 }
                 .padding(.leading, 10)  // breathing room from the done-row highlight's left edge
                 .frame(width: 34, alignment: .leading).foregroundStyle(set.done ? Theme.accent : Theme.text2)
-                Text(prev).font(Theme.body(11)).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.7).frame(width: 62)
+                Text(prev).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.7).frame(width: 62)
                 if WorkoutMath.bwCapable(ex) && WorkoutMath.bwMode(ex) == "body" {
                     let bw = jsNum(store.backup.raw["jk_bw"])
                     Text(bw > 0 ? "\(WorkoutMath.n(settings.display(bw).rounded()))\(settings.unitLabel)" : "set BW")
-                        .font(Theme.body(14, .semibold)).foregroundStyle(Theme.text2).frame(maxWidth: .infinity)
+                        .font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2).frame(maxWidth: .infinity)
                 } else if ex.tracking != "reps_only" {
                     if ex.tracking == "duration" {
                         let u = WorkoutMath.durUnit(ex)
@@ -696,7 +696,7 @@ struct NumberField: View {
         TextField("", text: $text, prompt: Text(held ?? fmt(placeholder)).foregroundColor(done ? Theme.text : Theme.muted))
             .keyboardType(keyboard)
             .multilineTextAlignment(.center)
-            .font(Theme.body(15, .semibold)).monospacedDigit()
+            .font(Theme.body(Theme.fs16, .semibold)).monospacedDigit()
             .foregroundStyle(live && !done && !focused ? Theme.muted : Theme.text)
             .padding(.vertical, 7)
             .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
@@ -773,15 +773,15 @@ struct RestBar: View {
             TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
                 let left = max(0, Int(((end / 1000) - ctx.date.timeIntervalSince1970).rounded()))
                 HStack(spacing: 14) {
-                    Text("REST").font(Theme.body(11, .bold)).foregroundStyle(Theme.muted)
+                    Text("REST").font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.muted)
                     Text(left >= 60 ? "\(left / 60):\(String(format: "%02d", left % 60))" : "\(left)")
-                        .font(Theme.heading(28, .black)).monospacedDigit().foregroundStyle(Theme.accent)
+                        .font(Theme.heading(Theme.fs24, .extraBold)).monospacedDigit().foregroundStyle(Theme.accent)
                     Spacer()
                     Button("−15") { Haptics.light(); session.adjustRest(-15) }
                     Button("+15") { Haptics.light(); session.adjustRest(15) }
                     Button("Skip") { session.skipRest() }.foregroundStyle(Theme.text2)
                 }
-                .font(Theme.body(14, .semibold))
+                .font(Theme.body(Theme.fs13, .semibold))
                 .padding(.horizontal, 18).padding(.vertical, 12)
                 .background(Theme.navBar)
                 .overlay(alignment: .top) { Rectangle().fill(Theme.border2).frame(height: 1) }
@@ -802,7 +802,7 @@ struct NoteField: View {
         let _ = Perf.hit("NoteField")
         let note = store.backup.raw["jk_exNotes"]?[exId]?.string ?? ""
         TextField(note.isEmpty ? "Add note (remembered next time)…" : note, text: $text)
-            .font(Theme.body(13)).foregroundStyle(Theme.text)
+            .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text)
             .padding(.horizontal, 12).padding(.vertical, 8)
             .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
             .submitLabel(.done)
@@ -824,7 +824,7 @@ struct ReorderSheet: View {
         NavigationStack {
             ScrollView {
                 TiltReorderList(items: session.active?.exercises ?? [], onMove: { f, t in session.moveExercises(from: IndexSet(integer: f), to: t) }) { e in
-                    Text(e.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                    Text(e.name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
                 }.padding(16)
             }
             .background(Theme.bg2)
@@ -841,11 +841,11 @@ struct OptionRow<V: Equatable>: View {
     let pick: (V) -> Void
     var body: some View {
         HStack(spacing: 6) {
-            Text(label.uppercased()).font(Theme.body(10, .bold)).foregroundStyle(Theme.muted).frame(width: 40, alignment: .leading)
+            Text(label.uppercased()).font(Theme.body(Theme.fs10, .semibold)).foregroundStyle(Theme.muted).frame(width: 40, alignment: .leading)
             ForEach(options.indices, id: \.self) { i in
                 let on = options[i].1 == selected
                 Button { pick(options[i].1) } label: {
-                    Text(options[i].0).font(Theme.body(12, .semibold))
+                    Text(options[i].0).font(Theme.body(Theme.fs13, .semibold))
                         .foregroundStyle(on ? Theme.onAccent : Theme.text2)
                         .padding(.horizontal, 10).padding(.vertical, 5)
                         .background(on ? Theme.accent : Theme.bg3, in: Capsule())
@@ -888,7 +888,7 @@ struct AddExerciseSheet: View {
                         Button { showCreate = true } label: {
                             HStack(spacing: 8) {
                                 SFIcon("plus", 14).foregroundStyle(Theme.accent)
-                                Text("Create new exercise").font(Theme.body(13, .semibold)).foregroundStyle(Theme.accent)
+                                Text("Create new exercise").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.accent)
                                 Spacer(minLength: 0)
                             }
                             .contentShape(Rectangle())
@@ -903,7 +903,7 @@ struct AddExerciseSheet: View {
                 Section {
                     ForEach(l.rest) { row($0) }
                     if l.more > 0 {
-                        Text("+\(l.more) more \u{2014} search to narrow results").font(Theme.body(11)).foregroundStyle(Theme.muted)
+                        Text("+\(l.more) more \u{2014} search to narrow results").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
                             .frame(maxWidth: .infinity).listRowBackground(Color.clear)
                     }
                     if l.recent.isEmpty && l.rest.isEmpty {
@@ -955,9 +955,9 @@ struct AddExerciseSheet: View {
             HStack(spacing: 10) {
                 LogThumb(url: (e.custom ? ExPhotoStore.url(e.id) : nil) ?? e.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: e.muscle)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(e.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
+                    Text(e.name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text)
                     Text([LibraryMath.capW(e.muscle), LibraryMath.capW(e.equip)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
-                        .font(Theme.body(11)).foregroundStyle(Theme.muted)
+                        .font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
                 }
             }
         }
@@ -1005,9 +1005,9 @@ struct PlateCalcSheet: View {
         let plates: [Double] = lb ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25]
         let side = perSide.reduce(0, +)
         VStack(spacing: 16) {
-            Text("PLATE CALCULATOR").font(Theme.heading(22, .extraBold)).foregroundStyle(Theme.text)
+            Text("PLATE CALCULATOR").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
             VStack(alignment: .leading, spacing: 4) {
-                Text("Bar (\(u))").font(Theme.body(11, .bold)).foregroundStyle(Theme.muted)
+                Text("Bar (\(u))").font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.muted)
                 TextField(lb ? "45" : "20", text: $bar).keyboardType(.decimalPad).modifier(JackedFieldStyle(focused: false))
             }
             // The bar, one side: the plates tapped so far, heaviest nearest the middle.
@@ -1021,11 +1021,11 @@ struct PlateCalcSheet: View {
             }
             .frame(height: 84).padding(.horizontal, 12)
             .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
-            Text("TAP PLATES TO ADD TO EACH SIDE").font(Theme.body(11, .bold)).foregroundStyle(Theme.muted)
+            Text("TAP PLATES TO ADD TO EACH SIDE").font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.muted)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 8)], spacing: 8) {
                 ForEach(plates, id: \.self) { p in
                     Button { Haptics.light(); perSide.append(p); perSide.sort(by: >) } label: {
-                        Text(WorkoutMath.n(p)).font(Theme.heading(20, .bold)).foregroundStyle(Theme.accent)
+                        Text(WorkoutMath.n(p)).font(Theme.heading(Theme.fs24, .bold)).foregroundStyle(Theme.accent)
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .background(Theme.accent.opacity(0.15), in: RoundedRectangle(cornerRadius: Theme.radius))
                             .contentShape(Rectangle())
@@ -1034,9 +1034,9 @@ struct PlateCalcSheet: View {
                 }
             }
             VStack(spacing: 2) {
-                Text("\(WorkoutMath.n(b + side * 2)) \(u)").font(Theme.heading(34, .extraBold)).foregroundStyle(Theme.text)
+                Text("\(WorkoutMath.n(b + side * 2)) \(u)").font(Theme.heading(Theme.fs34, .extraBold)).foregroundStyle(Theme.text)
                 Text(perSide.isEmpty ? "Just the bar" : "\(WorkoutMath.n(side)) \(u) each side")
-                    .font(Theme.body(13)).foregroundStyle(Theme.text2)
+                    .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2)
             }
             HStack(spacing: 10) {
                 Button { if !perSide.isEmpty { Haptics.light(); perSide.removeLast() } } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
@@ -1066,16 +1066,16 @@ struct AchievementUnlockedCard: View {
                     JIcon(top.tier.key == "cardio" ? "heart" : "dumbbell", 22).foregroundStyle(c)
                         .frame(width: 40, height: 40).overlay(Circle().stroke(c, lineWidth: 2))
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("ACHIEVEMENT UNLOCKED").font(Theme.body(9.5, .bold)).tracking(0.8).foregroundStyle(Theme.goldSoft)
-                        Text(top.title).font(Theme.heading(18, .bold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.8)
-                        Text(top.detail).font(Theme.body(12)).foregroundStyle(Theme.muted).lineLimit(1)
+                        Text("ACHIEVEMENT UNLOCKED").font(Theme.body(Theme.fs10, .semibold)).tracking(0.8).foregroundStyle(Theme.goldSoft)
+                        Text(top.title).font(Theme.heading(Theme.fs16, .bold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(top.detail).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).lineLimit(1)
                     }
                     Spacer(minLength: 4)
                     if more > 0 {
                         Button { withAnimation(.easeInOut(duration: 0.22)) { open.toggle() } } label: {
                             HStack(spacing: 4) {
-                                Text("+\(more) more").font(Theme.body(11, .semibold))
-                                Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).rotationEffect(.degrees(open ? 180 : 0))
+                                Text("+\(more) more").font(Theme.body(Theme.fs11, .semibold))
+                                Image(systemName: "chevron.down").font(.system(size: Theme.fs9, weight: .semibold)).rotationEffect(.degrees(open ? 180 : 0))
                             }
                             .foregroundStyle(Theme.gold)
                             .padding(.horizontal, 9).padding(.vertical, 3)
@@ -1095,8 +1095,8 @@ struct AchievementUnlockedCard: View {
                                 JIcon(u.tier.key == "cardio" ? "heart" : "dumbbell", 14).foregroundStyle(rc)
                                     .frame(width: 26, height: 26).overlay(Circle().stroke(rc, lineWidth: 1.5))
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(u.title).font(Theme.body(13, .bold)).foregroundStyle(Theme.text).lineLimit(1)
-                                    Text(u.detail).font(Theme.body(12)).foregroundStyle(Theme.muted).lineLimit(1)
+                                    Text(u.title).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                                    Text(u.detail).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).lineLimit(1)
                                 }
                                 Spacer(minLength: 0)
                             }
@@ -1153,20 +1153,20 @@ struct FinishSummarySheet: View {
                 if !unlocks.isEmpty { AchievementUnlockedCard(unlocks: unlocks).padding(.top, 18) }
                 SFIcon(s.prs.isEmpty ? "dumbbell" : "trophy.fill", 38)
                     .foregroundStyle(s.prs.isEmpty ? Theme.muted : Theme.gold).padding(.top, unlocks.isEmpty ? 24 : 6)
-                Text(s.name).font(Theme.heading(26, .extraBold)).foregroundStyle(Theme.text)
+                Text(s.name).font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
                 Text((s.savedToServer ? "Workout complete" : "Workout complete · saved on this phone, will sync when online") + (JackedDate.startedLabel(s.startedAt).map { " · " + $0 } ?? ""))
-                    .font(Theme.body(12)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                    .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                 HStack(spacing: 8) {
-                    StatTile(v: Self.clock(s.duration), l: "Time", size: 22, centered: true); StatTile(v: "\(s.sets)", l: "Sets", size: 22, centered: true)
-                    StatTile(v: HomeMath.fmtV(settings.display(s.volume)), l: "\(settings.unitLabel) Lifted", size: 22, centered: true)
+                    StatTile(v: Self.clock(s.duration), l: "Time", size: Theme.fs24, centered: true); StatTile(v: "\(s.sets)", l: "Sets", size: Theme.fs24, centered: true)
+                    StatTile(v: HomeMath.fmtV(settings.display(s.volume)), l: "\(settings.unitLabel) Lifted", size: Theme.fs24, centered: true)
                 }
-                StatTile(v: "\(s.prs.count)", l: "Personal Records", size: 22, color: Theme.gold, centered: true)
+                StatTile(v: "\(s.prs.count)", l: "Personal Records", size: Theme.fs24, color: Theme.gold, centered: true)
                 if !s.prs.isEmpty { BlockTitle(text: "New PRs").padding(.top, 6) }
                 ForEach(Array(s.prs.enumerated()), id: \.offset) { _, p in
                     VStack(spacing: 2) {
-                        Text("★ \(p.name)").font(Theme.body(13, .semibold)).multilineTextAlignment(.center)
+                        Text("★ \(p.name)").font(Theme.body(Theme.fs13, .semibold)).multilineTextAlignment(.center)
                         Text(p.label ?? "\(WorkoutMath.n(settings.display(p.weight)))\(settings.unitLabel) × \(Int(p.reps))")
-                            .font(Theme.heading(16, .bold)).foregroundStyle(Theme.accent)
+                            .font(Theme.heading(Theme.fs16, .bold)).foregroundStyle(Theme.accent)
                     }
                     .frame(maxWidth: .infinity).padding(12).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
                 }
@@ -1174,11 +1174,11 @@ struct FinishSummarySheet: View {
                 ForEach(Array(s.suggested.enumerated()), id: \.offset) { _, p in
                     let implied = WorkoutMath.e1rm(p.weight, p.reps)
                     VStack(spacing: 3) {
-                        Text(p.name).font(Theme.body(13, .semibold))
+                        Text(p.name).font(Theme.body(Theme.fs13, .semibold))
                         Text("\(WorkoutMath.n((settings.display(implied) * 10).rounded() / 10))\(settings.unitLabel)")
-                            .font(Theme.heading(16, .bold)).foregroundStyle(Theme.goldSoft)
+                            .font(Theme.heading(Theme.fs16, .bold)).foregroundStyle(Theme.goldSoft)
                         Text("Estimated from \(WorkoutMath.n(settings.display(p.weight)))\(settings.unitLabel) × \(Int(p.reps)). Becomes your PR once you lift \(WorkoutMath.n((settings.display(implied) * 10).rounded() / 10))\(settings.unitLabel).")
-                            .font(Theme.body(11)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                            .font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity).padding(12).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
                 }
@@ -1186,17 +1186,17 @@ struct FinishSummarySheet: View {
                     HStack(alignment: .top, spacing: 8) {
                         Text(n.up ? "▲" : "▼"); Text(n.text).frame(maxWidth: .infinity, alignment: .center).multilineTextAlignment(.center)
                     }
-                    .font(Theme.body(12.5)).foregroundStyle(n.up ? Theme.accentBright : Theme.muted)
+                    .font(Theme.body(Theme.fs13)).foregroundStyle(n.up ? Theme.accent : Theme.muted)
                     .padding(.horizontal, 12).padding(.vertical, 9)
                     .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
                 }
-                if let done { Text(done).font(Theme.body(13, .semibold)).foregroundStyle(Theme.accent) }
+                if let done { Text(done).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.accent) }
                 if let r = s.routine, done == nil {
                     // maybeUpdateRoutine: one question listing what changed against the routine.
                     VStack(spacing: 8) {
-                        Text("Update \"\(r.name)\"?").font(Theme.body(15, .bold)).foregroundStyle(Theme.text)
+                        Text("Update \"\(r.name)\"?").font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.text)
                         ForEach(routineChanges(r.id), id: \.self) { line in
-                            Text(line).font(Theme.body(13)).foregroundStyle(Theme.text2)
+                            Text(line).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2)
                         }
                         HStack(spacing: 8) {
                             Button("Keep original") { done = "Routine kept as it was" }.buttonStyle(GhostButtonStyle())

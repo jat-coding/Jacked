@@ -87,12 +87,12 @@ struct LockScreen: View {
             VStack(spacing: 18) {
                 Spacer()
                 (Text("JACKED") + Text(".").foregroundColor(Theme.accent))
-                    .font(Theme.heading(44, .black)).tracking(1).foregroundStyle(Theme.text)
+                    .font(Theme.heading(Theme.fsX44, .extraBold)).tracking(1).foregroundStyle(Theme.text)
                 VStack(spacing: 10) {
                     SFIcon("lock.fill", 30).foregroundStyle(Theme.accent)
-                    Text("Locked").font(Theme.heading(24, .extraBold)).foregroundStyle(Theme.text)
+                    Text("Locked").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
                     Text(lock.failed ? "Could not unlock. Try again." : "Use Face ID or your passcode to open Jacked.")
-                        .font(Theme.body(13)).foregroundStyle(lock.failed ? Theme.red : Theme.muted).multilineTextAlignment(.center)
+                        .font(Theme.body(Theme.fs13)).foregroundStyle(lock.failed ? Theme.red : Theme.muted).multilineTextAlignment(.center)
                     Button("Unlock") { Haptics.light(); Task { await lock.unlock() } }
                         .buttonStyle(AccentButtonStyle()).padding(.top, 6)
                 }

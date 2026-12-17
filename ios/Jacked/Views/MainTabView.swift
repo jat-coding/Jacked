@@ -78,7 +78,7 @@ struct MainTabView: View {
                                 // updateResumeBar: the bar carries the running time.
                                 ElapsedClock(start: session.active?.startedAt ?? 0, color: Theme.onAccent.opacity(0.8))
                             }
-                                .font(Theme.body(14, .bold))
+                                .font(Theme.body(Theme.fs13, .semibold))
                                 .foregroundStyle(Theme.onAccent).padding(.horizontal, 18).padding(.vertical, 10)
                                 .background(Theme.accent, in: Capsule())
                         }
@@ -130,7 +130,7 @@ struct MainTabView: View {
         }
         .overlay(alignment: .top) {
             if let s = deviceBench.status {
-                Text(s + " \u{2014} please don't touch the screen").font(Theme.body(12, .bold)).foregroundStyle(Theme.onAccent)
+                Text(s + " \u{2014} please don't touch the screen").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.onAccent)
                     .padding(.horizontal, 12).padding(.vertical, 6).background(Theme.accent, in: Capsule()).padding(.top, 4).allowsHitTesting(false)
             }
         }
@@ -320,7 +320,7 @@ struct PlaceholderTab: View {
             PageHeader(title: title, accentDot: false)
             Spacer()
             Text(note)
-                .font(Theme.body(14))
+                .font(Theme.body(Theme.fs13))
                 .foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
@@ -343,7 +343,7 @@ struct PageHeader<Trailing: View>: View {
         HStack {
             // Held Jacked: the whole title incl. the dot is shimmering gold (`.pt` / `.pt span`).
             (Text(title) + Text(accentDot ? "." : "").foregroundColor(gold.held ? Theme.gold : Theme.accent))
-                .font(Theme.heading(36, .black))
+                .font(Theme.heading(Theme.fs34, .extraBold))
                 .tracking(1)
                 .foregroundStyle(Theme.text)
                 .titleGoldShimmer()
@@ -381,8 +381,8 @@ struct EmptyState: View {
     var subtitle: String? = nil
     var body: some View {
         VStack(spacing: 6) {
-            Text(title).font(Theme.heading(22, .bold)).foregroundStyle(Theme.text2)
-            if let subtitle { Text(subtitle).font(Theme.body(13)).foregroundStyle(Theme.muted) }
+            Text(title).font(Theme.heading(Theme.fs24, .bold)).foregroundStyle(Theme.text2)
+            if let subtitle { Text(subtitle).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted) }
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity).padding(.vertical, 44).padding(.horizontal, 20)
@@ -394,7 +394,7 @@ struct BlockTitle: View {
     let text: String
     var body: some View {
         Text(text.uppercased())
-            .font(Theme.heading(24, .extraBold))
+            .font(Theme.heading(Theme.fs24, .extraBold))
             .tracking(0.6)
             .foregroundStyle(Theme.text)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -418,12 +418,12 @@ struct CardBackground: ViewModifier {
         } else {
             content
                 .background(
-                    shape.fill(LinearGradient(colors: [Color(hex: 0x1A1A21), Color(hex: 0x131318)], startPoint: .top, endPoint: .bottom))
+                    shape.fill(LinearGradient(colors: [Theme.bg3, Theme.bg2], startPoint: .top, endPoint: .bottom))
                         .shadow(color: .black.opacity(0.55), radius: 15, x: 0, y: 12)
                 )
                 .overlay(shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(0.05), .clear], startPoint: .top, endPoint: .center), lineWidth: 1))
                 // :root[data-jacked] .sec/.cw/...: gold outline inside the radius, adds no layout.
-                .overlay { if gold.held { shape.strokeBorder(Color(hex: 0xFFD700).opacity(0.5), lineWidth: 1.5) } }
+                .overlay { if gold.held { shape.strokeBorder(Theme.gold.opacity(0.5), lineWidth: 1.5) } }
         }
     }
 }
@@ -456,7 +456,7 @@ struct NavCapsule: View {
                 Button { Haptics.light(); withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) { tab = it.0 } } label: {
                     VStack(spacing: 3) {
                         JIcon(it.1, 20).shadow(color: on ? hue.opacity(0.7) : .clear, radius: gold.held ? 9 : 5)
-                        Text(it.2.uppercased()).font(Theme.body(9, .semibold)).tracking(0.3).lineLimit(1)
+                        Text(it.2.uppercased()).font(Theme.body(Theme.fs9, .semibold)).tracking(0.3).lineLimit(1)
                     }
                     .foregroundStyle(on ? hue : Theme.muted)
                     .padding(.top, 8).padding(.bottom, 7).frame(maxWidth: .infinity)
@@ -472,9 +472,9 @@ struct NavCapsule: View {
                     .overlay(alignment: .top) {
                         if it.0 == .friends && requests > 0 {
                             Text(requests > 99 ? "99+" : "\(requests)")
-                                .font(.system(size: 10, weight: .heavy)).foregroundStyle(.white)
+                                .font(.system(size: Theme.fs10, weight: .semibold)).foregroundStyle(Theme.text)
                                 .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16)
-                                .background(Theme.alert, in: Capsule())
+                                .background(Theme.red, in: Capsule())
                                 .overlay(Capsule().stroke(Theme.bg, lineWidth: 2))
                                 .offset(x: 14, y: 2)
                                 .accessibilityLabel("\(requests) friend requests")
