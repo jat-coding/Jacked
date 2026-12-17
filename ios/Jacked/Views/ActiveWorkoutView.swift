@@ -95,7 +95,7 @@ struct ActiveWorkoutView: View {
                     VStack(spacing: 0) {   // title yields first: it shrinks/truncates before any button does
                         Text(session.active?.name ?? "Workout").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
                             .lineLimit(1).minimumScaleFactor(0.6)
-                        ElapsedClock(start: session.active?.startedAt ?? 0)
+                        ElapsedClock(start: session.active?.startedAt ?? 0, big: true)
                         LiveStatsLine(live: session.share)
                     }
                 }
@@ -256,11 +256,14 @@ struct LiveStatsLine: View {
 struct ElapsedClock: View {
     let start: Double
     var color: Color = Theme.accent
+    /// Big = the active workout header timer (the one big size, 34, like the PWA .td); small = the mini bar.
+    var big = false
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
             let s = max(0, Int(ctx.date.timeIntervalSince1970 - start / 1000))
             Text(s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String(format: "%02d:%02d", s / 60, s % 60))
-                .font(Theme.body(Theme.fs13, .semibold)).monospacedDigit().foregroundStyle(color)
+                .font(big ? Theme.heading(Theme.fs34, .extraBold) : Theme.body(Theme.fs13, .semibold)).monospacedDigit().foregroundStyle(color)
+                .lineLimit(1).minimumScaleFactor(0.6)
         }
     }
 }
@@ -411,7 +414,7 @@ struct ExerciseCard: View, Equatable {
                 Text(col2).frame(maxWidth: .infinity)
                 SFIcon("checkmark").frame(width: 40)
             }
-            .font(Theme.body(Theme.fs10, .semibold)).foregroundStyle(Theme.muted)
+            .font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.muted)
             ForEach(Array(ex.sets.enumerated()), id: \.offset) { si, s in
                 Group {
                     SetRow(ei: ei, si: si, ex: ex, set: s, settings: settings, star: prIdx == si).equatable()
@@ -841,7 +844,7 @@ struct OptionRow<V: Equatable>: View {
     let pick: (V) -> Void
     var body: some View {
         HStack(spacing: 6) {
-            Text(label.uppercased()).font(Theme.body(Theme.fs10, .semibold)).foregroundStyle(Theme.muted).frame(width: 40, alignment: .leading)
+            Text(label.uppercased()).font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.muted).frame(width: 40, alignment: .leading)
             ForEach(options.indices, id: \.self) { i in
                 let on = options[i].1 == selected
                 Button { pick(options[i].1) } label: {
@@ -1066,7 +1069,7 @@ struct AchievementUnlockedCard: View {
                     JIcon(top.tier.key == "cardio" ? "heart" : "dumbbell", 22).foregroundStyle(c)
                         .frame(width: 40, height: 40).overlay(Circle().stroke(c, lineWidth: 2))
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("ACHIEVEMENT UNLOCKED").font(Theme.body(Theme.fs10, .semibold)).tracking(0.8).foregroundStyle(Theme.goldSoft)
+                        Text("ACHIEVEMENT UNLOCKED").font(Theme.body(Theme.fs11, .semibold)).tracking(0.8).foregroundStyle(Theme.goldSoft)
                         Text(top.title).font(Theme.heading(Theme.fs16, .bold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.8)
                         Text(top.detail).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).lineLimit(1)
                     }

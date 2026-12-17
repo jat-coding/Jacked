@@ -86,7 +86,7 @@ struct FriendsView: View {
                     HStack(spacing: 4) {
                         Text("+ Friend")
                         if !pending.isEmpty {
-                            Text("\(pending.count)").font(Theme.body(Theme.fs10, .semibold)).foregroundStyle(Theme.text)
+                            Text("\(pending.count)").font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.text)
                                 .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16).background(Theme.red, in: Capsule())
                         }
                     }
@@ -254,7 +254,7 @@ struct FriendsView: View {
             HStack(spacing: 5) {
                 if crown { JIcon("crown", 12).foregroundStyle(Theme.gold) }
                 Text(p.name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
-                if p.isYou { Text("(You)").font(Theme.body(Theme.fs10, .semibold)).foregroundStyle(Theme.accent) }
+                if p.isYou { Text("(You)").font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.accent) }
             }
             HStack(spacing: 3) {
                 Text(sub).lineLimit(1)
@@ -404,7 +404,7 @@ struct AddFriendSheet: View {
             }
             VStack(spacing: 6) {
                 Text("Invite a friend \u{2014} send your link").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
-                Text(code.isEmpty ? "\u{2014}" : code).font(Theme.heading(Theme.fs24, .extraBold)).tracking(1).foregroundStyle(Theme.accent)
+                Text(code.isEmpty ? "\u{2014}" : code).font(Theme.heading(Theme.fs34, .extraBold)).tracking(1).foregroundStyle(Theme.accent)
                 Text(link).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).multilineTextAlignment(.center).padding(.bottom, 4)
                 HStack(spacing: 8) {
                     if let u = URL(string: link) {
