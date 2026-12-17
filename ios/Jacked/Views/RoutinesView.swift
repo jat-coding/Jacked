@@ -246,9 +246,12 @@ struct TrustedPrograms: View {
                             Text("\(p.routines.count) workout\(p.routines.count == 1 ? "" : "s") · \(p.source)")
                                 .font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).padding(.top, 4)
                             Spacer(minLength: 6)
-                            Button(added == p.name ? "Added ✓" : "+ Add to Routines") { Task { await add(i) } }
-                                .buttonStyle(SmallAccentButtonStyle())
-                                .disabled(added == p.name)
+                            // Same size and style as each routine's Start Workout button (flag f1797489075).
+                            Button { Task { await add(i) } } label: {
+                                Text(added == p.name ? "Added ✓" : "+ Add to Routines").font(Theme.body(Theme.fs13, .semibold)).padding(.horizontal, 24)
+                            }
+                            .buttonStyle(AccentButtonStyle(vertical: 9)).fixedSize()
+                            .disabled(added == p.name)
                         }
                         .frame(width: 210, alignment: .leading).frame(minHeight: 150)
                         .padding(14).overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).stroke(Theme.border2, lineWidth: 1))
