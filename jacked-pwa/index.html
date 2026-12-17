@@ -390,9 +390,9 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 /* ROUTINE EDITOR exercise card (name+photo bar, labeled action buttons) */
 .rep-card{background:var(--bg3);border:1px solid var(--border);border-radius:11px;padding:10px 11px;margin-bottom:10px}
 .rep-bar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.rep-thumb{width:40px;height:40px;border-radius:8px;object-fit:cover;background:var(--bg4);flex-shrink:0}
+.rep-thumb{cursor:pointer;width:40px;height:40px;border-radius:8px;object-fit:cover;background:var(--bg4);flex-shrink:0}
 .rep-thumb-empty{background:var(--bg4)}
-.rep-name{flex:1;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rep-name{flex:1;cursor:pointer;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rep-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .repb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border-radius:8px;border:1px solid var(--border2);background:var(--bg4);color:var(--text2);cursor:pointer;font-family:var(--fb);-webkit-appearance:none}
 .repb span{font-size:16px;line-height:1}
@@ -639,7 +639,8 @@ html:has(#page-active.active),body:has(#page-active.active){background:var(--wk)
 /* Stat tiles get a gentle inner gradient so they read as objects, not flat boxes. */
 .sc,.wstats{background:linear-gradient(165deg,var(--bg3),var(--bg2))}
 /* Floating capsule bottom nav, frosted glass (Mr. Roni 2026-09-20), sitting low above the home line. */
-nav{background:rgba(8,8,12,.78);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 30px -8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
+/* Flag 12/16: translucent black, content shows faintly through (light blur, no saturate so warm photos don't tint it brown). */
+nav{background:rgba(8,8,12,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 30px -8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
 .nb.active svg{filter:drop-shadow(0 0 9px rgba(32,211,194,.7))}
 .frdot{display:inline-block;min-width:16px;height:16px;line-height:16px;padding:0 4px;margin-left:4px;border-radius:8px;background:#ff453a;color:#fff;font-size:10px;font-weight:800;text-align:center;vertical-align:1px}
 .nb.has-req::after{content:attr(data-req);position:absolute;top:2px;left:calc(50% + 4px);min-width:16px;height:16px;line-height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#ff453a;color:#fff;font-size:10px;font-weight:800;text-align:center;box-shadow:0 0 0 2px var(--bg,#0b0b10)}
@@ -3562,11 +3563,11 @@ function renderREP() {
   el.innerHTML=rExs.map((id,i)=>{
     const ex=byId(id);
     const u=imgUrl(ex);
-    const img=u?`<img class="rep-thumb" src="${u}" loading="lazy" onerror="this.style.display='none'">`:`<div class="rep-thumb rep-thumb-empty"></div>`;
+    const img=u?`<img class="rep-thumb" src="${u}" loading="lazy" onerror="this.style.display='none'" onclick="openExInfo('${id}')">`:`<div class="rep-thumb rep-thumb-empty" onclick="openExInfo('${id}')"></div>`;
     return `<div class="rep-card">
       <div class="rep-bar">
         ${img}
-        <span class="rep-name">${esc(ex.name)}</span>
+        <span class="rep-name" onclick="openExInfo('${id}')">${esc(ex.name)}</span>
         <span class="rep-grip" aria-label="Reorder" onpointerdown="repGrip(event,${i})"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span>
       </div>
       <div class="rep-btns two">
