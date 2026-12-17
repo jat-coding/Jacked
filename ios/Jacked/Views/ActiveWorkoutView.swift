@@ -9,7 +9,6 @@ struct ActiveWorkoutView: View {
     @EnvironmentObject private var session: WorkoutSession
     @EnvironmentObject private var catalog: ExerciseCatalog
     @State private var showAdd = false
-    @State private var showPlates = false
     @State private var confirmFinish = false
     @State private var confirmCancel = false
     @State private var finishing = false
@@ -100,13 +99,8 @@ struct ActiveWorkoutView: View {
                         LiveStatsLine(live: session.share)
                     }
                 }
-                // Separate items so Finish gets its own pill and its label is centered in it
-                // (inside a shared group it sat off-center next to the plate icon).
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showPlates = true } label: { SFIcon("plus.forwardslash.minus").foregroundStyle(Theme.text).frame(width: 40, height: 36).flatGlass(Capsule()).fixedSize() }
-                        .buttonStyle(.hapticPlain).accessibilityLabel("Plate calculator")
-                }
-                .noSystemGlass()
+                // No plate calculator button up here any more: each lift's PR / Suggested line opens it
+                // (Mr. Roni flag 12/16, same as the PWA). Finish keeps its own pill.
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { confirmFinish = true } label: {   // PWA: check + Finish. Never truncates (flag 12/13, regressed from 12/3): fixedSize + layout priority, the title gives way instead.
                         FinishPillLabel(phase: finishPhase).fixedSize().layoutPriority(1)
@@ -132,7 +126,6 @@ struct ActiveWorkoutView: View {
         .alert(session.notice ?? "", isPresented: Binding(get: { session.notice != nil }, set: { if !$0 { session.notice = nil } })) {
             Button("OK", role: .cancel) {}
         }
-        .sheet(isPresented: $showPlates) { PlateCalcSheet(settings: settings).presentationDetents([.large]).popup() }
         .choiceConfirm(finishPrompt, cancel: "Keep going", isPresented: $confirmFinish, choices: [ChoiceButton(title: "Finish and save") { runFinish() }])
         .holdConfirm("Cancel workout?", message: "All progress will be lost.", button: "Hold to cancel workout", isPresented: $confirmCancel) { Haptics.warning(); session.cancel() }
     }
@@ -322,6 +315,7 @@ struct ExerciseCard: View, Equatable {
     @State private var showReorder = false
     @State private var info: String?
     @State private var liveTierInfo: LiveTier?
+    @State private var showPlates = false
 
     var body: some View {
         let _ = Perf.hit("ExerciseCard")
@@ -350,7 +344,25 @@ struct ExerciseCard: View, Equatable {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.hapticPlain).accessibilityHint("Opens the exercise info")
-                    if let pr = prLine { Text(pr).font(Theme.body(11)).foregroundStyle(Theme.muted) }
+                    if let pr = prLine {
+                        if WorkoutMath.isCardio(ex) || !(ex.tracking == "weight_reps" || ex.tracking == "bodyweight_reps") {
+                            Text(pr).font(Theme.body(11)).foregroundStyle(Theme.muted)
+                        } else {
+                            // PR / Suggested line = the plate calculator button (Mr. Roni flag 12/16, PWA .eb-prpc).
+                            Button { showPlates = true } label: {
+                                HStack(spacing: 6) {
+                                    Text(pr).font(Theme.body(11)).foregroundStyle(Theme.muted).multilineTextAlignment(.leading)
+                                    SFIcon("plus.forwardslash.minus", 11).foregroundStyle(Theme.text2)
+                                }
+                                .padding(.horizontal, 8).padding(.vertical, 3)
+                                .background(Theme.bg3, in: RoundedRectangle(cornerRadius: 10))
+                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border2, lineWidth: 1))
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.hapticPlain).padding(.top, 2)
+                            .accessibilityLabel(pr).accessibilityHint("Opens the plate calculator")
+                        }
+                    }
                 }
                 Spacer()
                 OriginMenu(items: exerciseMenuItems, devKey: "ex\(ei)") { SFIcon("ellipsis").foregroundStyle(Theme.text2).frame(width: 32, height: 32).contentShape(Rectangle()) }
@@ -446,6 +458,7 @@ struct ExerciseCard: View, Equatable {
         .task { if DevHooks.picker == "reorder" && ei == 0 { try? await Task.sleep(nanoseconds: 1_200_000_000); showReorder = true } }
         #endif
         .sheet(item: $infoEx) { ExerciseInfoSheet(ex: $0).popup() }
+        .sheet(isPresented: $showPlates) { PlateCalcSheet(settings: settings).presentationDetents([.large]).popup() }
         .sheet(item: $liveTierInfo) { t in
             LiveTierSheet(tier: t, exName: ex.name, m: MetricsMath(raw: store.backup.raw, lib: ExLib(db: catalog.db, raw: store.backup.raw)))
                 .presentationDetents([.height(330)]).popup()
