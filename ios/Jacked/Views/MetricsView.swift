@@ -417,7 +417,7 @@ private struct MuscleScoringSheet: View {
                                     Circle().fill(MuscleMapCard.hexColor(h)!).frame(width: 28, height: 28)
                                         .overlay(Circle().stroke(Color.white, lineWidth: 2).padding(-4).opacity(cur == h ? 1 : 0))
                                         .frame(width: 34, height: 34).contentShape(Rectangle())
-                                }.buttonStyle(.plain).accessibilityLabel("\(t) color")
+                                }.buttonStyle(.hapticPlain).accessibilityLabel("\(t) color")
                             }
                         }
                     }
@@ -427,7 +427,7 @@ private struct MuscleScoringSheet: View {
                 Button { pick(nil, nil) } label: {
                     Text("Reset to default").font(Theme.body(13, .semibold)).foregroundStyle(Theme.text2)
                         .padding(.horizontal, 12).frame(height: 32).overlay(Capsule().stroke(Theme.border, lineWidth: 1))
-                }.buttonStyle(.plain)
+                }.buttonStyle(.hapticPlain)
                 section("What it measures", "Your heaviest lift for each muscle group, divided by your body weight. Benching 1.25 times your body weight scores the same whether you weigh 150 lb or 220 lb. You never have to test a true max: it's estimated from the weight and reps you logged.")
                 section("Your best, not your average", "Each group looks at your best few exercises for that muscle (your top 3, using the best set of each), not every set you've done. Warm-ups and light days never drag it down. Triceps and core use your single strongest exercise, and a big compound lift also gives credit to the other muscles it works.")
                 section("Last 90 days only", "Only workouts from the last 90 days count. Stop training a group and its rank slides back down; train it again and it comes back.")
