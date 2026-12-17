@@ -87,7 +87,7 @@ struct LockScreen: View {
             VStack(spacing: 18) {
                 Spacer()
                 (Text("JACKED") + Text(".").foregroundColor(Theme.accent))
-                    .font(Theme.heading(Theme.fsX44, .extraBold)).tracking(1).foregroundStyle(Theme.text)
+                    .font(Theme.heading(Theme.fsX44, .black)).tracking(1).foregroundStyle(Theme.text)   // JACKED wordmark: original Black (900)
                 VStack(spacing: 10) {
                     SFIcon("lock.fill", 30).foregroundStyle(Theme.accent)
                     Text("Locked").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)

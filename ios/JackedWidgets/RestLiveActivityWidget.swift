@@ -67,7 +67,7 @@ private struct StepGrid: View {
                     // The invisible 22 pt zero-width space gives the unit cell the number's line height, so the
                     // grid's vertical centring puts "lb" / "reps" on the number's baseline, as before.
                     (Text("\u{200B}").font(.system(size: FS.fs24, weight: .heavy))
-                     + Text(r.unit).font(.system(size: FS.fs13, weight: .bold)).foregroundColor(C.muted))
+                     + Text(r.unit).font(.system(size: FS.fs13, weight: .semibold)).foregroundColor(C.muted))
                         .lineLimit(1).fixedSize()
                         .padding(.leading, r.unit.isEmpty ? 0 : 4)
                         .gridColumnAlignment(.leading)
@@ -88,7 +88,7 @@ private struct Controls: View {
     var body: some View {
         if s.allDone {
             Button(intent: FinishWorkoutIntent()) {
-                Text("Finish workout").font(.system(size: FS.fs16, weight: .bold)).foregroundStyle(C.onAccent)
+                Text("Finish workout").font(.system(size: FS.fs16, weight: .semibold)).foregroundStyle(C.onAccent)
                     .frame(maxWidth: .infinity).frame(height: 40).background(C.accent, in: RoundedRectangle(cornerRadius: 11))
             }.buttonStyle(.plain)
         } else {
@@ -119,7 +119,7 @@ private struct Controls: View {
 private func headerSub(_ s: S) -> some View {
     // Lock-in C, step 3: "Set N of M" rolls up to the next number (value-aware, so it rolls upward as N grows).
     Text(s.allDone ? "Workout complete" : "Set \(s.setNo) of \(s.setCount)")
-        .font(.system(size: FS.fs13, weight: .bold)).foregroundStyle(C.muted).lineLimit(1)
+        .font(.system(size: FS.fs13, weight: .semibold)).foregroundStyle(C.muted).lineLimit(1)
         .contentTransition(.numericText(value: Double(s.setNo)))
         .invalidatableContent()
         .animation(.easeOut(duration: 0.35).delay(0.3), value: s.setNo)
@@ -252,7 +252,7 @@ struct RestLiveActivityWidget: Widget {
                 DynamicIslandExpandedRegion(.bottom) { Controls(s: ctx.state) }
             } compactLeading: {
                 Text(ctx.state.allDone ? "DONE" : "\(ctx.state.setNo)/\(ctx.state.setCount)")
-                    .font(.system(size: FS.fs13, weight: .bold).monospacedDigit()).foregroundStyle(C.accent)
+                    .font(.system(size: FS.fs13, weight: .semibold).monospacedDigit()).foregroundStyle(C.accent)
             } compactTrailing: {
                 if let end = restEnd(ctx) { countdown(end, size: FS.fs13).frame(width: 44) }
                 else { Image(systemName: "checkmark").foregroundStyle(C.accent) }
