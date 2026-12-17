@@ -69,7 +69,7 @@ struct ProfileSheet: View {
                     // renderAvPrev: the photo, else initials on the name's colour (avHTML), like the web app.
                     ZStack {
                         Circle().fill(Color(hex: FriendsMath.avc(name)))
-                        Text(FriendsMath.avi(name)).font(Theme.body(23, .semibold)).foregroundStyle(Theme.onAccent)
+                        Text(FriendsMath.avi(name)).font(Theme.body(Theme.fs24, .semibold)).foregroundStyle(Theme.onAccent)
                         if let u = store.backup.avatarURL {
                             CachedImage(url: u) { Color.clear }.clipShape(Circle())
                         }
@@ -80,14 +80,14 @@ struct ProfileSheet: View {
                         Button(photoBusy ? "Uploading\u{2026}" : store.backup.avatarURL == nil ? "Add Photo" : "Edit Photo") {
                             if store.backup.avatarURL == nil { pickingPhoto = true } else { withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { photoMenu.toggle() } }
                         }
-                        .font(Theme.body(13, .semibold)).foregroundStyle(Theme.text2).padding(.horizontal, 14).padding(.vertical, 7)
+                        .font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2).padding(.horizontal, 14).padding(.vertical, 7)
                         .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border2, lineWidth: 1))
                         .disabled(photoBusy)
                         .originPopover(isPresented: $photoMenu, items: [
                             OriginMenuItem(title: "Edit", image: "ic-pencil") { pickingPhoto = true },
                             OriginMenuItem(title: "Delete", image: "ic-trash", destructive: true) { Task { await removeAvatar() } },
                         ], leading: true)
-                        Text("Friends can see this.").font(Theme.body(11)).foregroundStyle(Theme.muted)
+                        Text("Friends can see this.").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
                     }
                     Spacer(minLength: 0)
                 }
@@ -99,7 +99,7 @@ struct ProfileSheet: View {
                 // Save Profile covers everything on the two tabs above.
                 VStack(alignment: .leading, spacing: 12) {
                     if let m = message {
-                        Text(m.text).font(Theme.body(13, .semibold)).foregroundStyle(m.ok ? Theme.green : Theme.red)
+                        Text(m.text).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(m.ok ? Theme.green : Theme.red)
                     }
                     Button(saving ? "Saving\u{2026}" : "Save Profile") { Task { await save() } }
                         .buttonStyle(AccentButtonStyle()).disabled(saving)
@@ -142,7 +142,7 @@ struct ProfileSheet: View {
                             .buttonStyle(GhostButtonStyle()).disabled(syncing)
                         }
                         if let r = syncResult {
-                            Text(r.text).font(Theme.body(13, .semibold)).foregroundStyle(r.ok ? Theme.green : Theme.red)
+                            Text(r.text).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(r.ok ? Theme.green : Theme.red)
                         }
                     }
                     .padding(14)
@@ -171,7 +171,7 @@ struct ProfileSheet: View {
                     Button("Delete Account") { showDelete = true }
                         .buttonStyle(DestructiveGhostButtonStyle())
                     Text("Jacked for iPhone " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""))
-                        .font(Theme.body(11)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity).padding(.top, 4)
+                        .font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity).padding(.top, 4)
                         .contentShape(Rectangle())
                         .onLongPressGesture(minimumDuration: 2) {   // hidden: on-device speed measurement
                             Haptics.medium(); dismiss()
@@ -234,7 +234,7 @@ struct ProfileSheet: View {
                 rowDivider
                 row("Share username") {
                     HStack(spacing: 10) {
-                        Text(auth.session?.code ?? "\u{2014}").font(Theme.body(15, .bold)).foregroundStyle(Theme.accent).textSelection(.enabled)
+                        Text(auth.session?.code ?? "\u{2014}").font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.accent).textSelection(.enabled)
                             .lineLimit(1).minimumScaleFactor(0.6)
                         smallButton("Copy") { UIPasteboard.general.string = auth.session?.code; message = ("Username copied", true) }
                     }
@@ -252,7 +252,7 @@ struct ProfileSheet: View {
                 row("Progress badge rep range") {
                     HStack(spacing: 8) {
                         TextField("5", text: $repMin).keyboardType(.numberPad).multilineTextAlignment(.center).frame(width: 44)
-                        Text("to").font(Theme.body(13)).foregroundStyle(Theme.muted)
+                        Text("to").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
                         TextField("12", text: $repMax).keyboardType(.numberPad).multilineTextAlignment(.center).frame(width: 44)
                     }
                 }
@@ -300,7 +300,7 @@ struct ProfileSheet: View {
                     rowDivider
                     row("Age") {
                         HStack(spacing: 10) {
-                            if let a = Self.age(birthday) { Text("\(a)").font(Theme.body(14)).foregroundStyle(Theme.text2) }
+                            if let a = Self.age(birthday) { Text("\(a)").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2) }
                             smallButton("Clear birthday") { hasBirthday = false }
                         }
                     }
@@ -312,7 +312,7 @@ struct ProfileSheet: View {
     @ViewBuilder private var emailBlock: some View {
         if editingEmail {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Email").font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
+                Text("Email").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text)
                 TextField("you@example.com", text: $emailIn).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .padding(12).background(Theme.bg, in: RoundedRectangle(cornerRadius: Theme.radius))
                     .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border2, lineWidth: 1))
@@ -327,7 +327,7 @@ struct ProfileSheet: View {
         } else {
             row("Email") {
                 HStack(spacing: 10) {
-                    Text(emailNote ?? email ?? "No email on file").font(Theme.body(14)).foregroundStyle(email == nil || emailNote != nil ? Theme.muted : Theme.text)
+                    Text(emailNote ?? email ?? "No email on file").font(Theme.body(Theme.fs13)).foregroundStyle(email == nil || emailNote != nil ? Theme.muted : Theme.text)
                         .lineLimit(1).truncationMode(.middle)
                     if emailNote == nil {
                         smallButton(email == nil ? "Add email" : "Change") { emailIn = email ?? ""; editingEmail = true }
@@ -699,10 +699,10 @@ struct ProfileSheet: View {
         return VStack(alignment: .leading, spacing: 0) {
             Button { withAnimation(.easeOut(duration: 0.16)) { vnOpen.toggle() } } label: {
                 HStack(spacing: 8) {
-                    Text("VERSION NOTES").font(Theme.body(12, .bold)).tracking(0.8).foregroundStyle(Theme.text2)
+                    Text("VERSION NOTES").font(Theme.body(Theme.fs13, .semibold)).tracking(0.8).foregroundStyle(Theme.text2)
                     Spacer(minLength: 0)
-                    Text(cur).font(Theme.body(12, .semibold)).foregroundStyle(Theme.muted)
-                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted)
+                    Text(cur).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.muted)
+                    Image(systemName: "chevron.down").font(.system(size: Theme.fs13, weight: .semibold)).foregroundStyle(Theme.muted)
                         .rotationEffect(.degrees(vnOpen ? 0 : -90))
                 }
                 .padding(.horizontal, 14).frame(minHeight: 48).contentShape(Rectangle())
@@ -717,9 +717,9 @@ struct ProfileSheet: View {
                         Rectangle().fill(Theme.border).frame(height: 1)
                         Button { withAnimation(.easeOut(duration: 0.16)) { if vnOpenVersions.contains(v) { vnOpenVersions.remove(v) } else { vnOpenVersions.insert(v) } } } label: {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text(v + (i == 0 ? " (current)" : "")).font(Theme.body(14, .bold)).foregroundStyle(Theme.text)
+                                Text(v + (i == 0 ? " (current)" : "")).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text)
                                 Spacer(minLength: 0)
-                                Text(Self.vnDate(e.date)).font(Theme.body(11)).foregroundStyle(Theme.muted)
+                                Text(Self.vnDate(e.date)).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
                             }
                             .padding(.vertical, 12).contentShape(Rectangle())
                         }
@@ -728,8 +728,8 @@ struct ProfileSheet: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 ForEach(Array(e.notes.enumerated()), id: \.offset) { _, n in
                                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                        Text("\u{2022}").font(Theme.body(13)).foregroundStyle(Theme.muted)
-                                        Text(n).font(Theme.body(13)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
+                                        Text("\u{2022}").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
+                                        Text(n).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
                                     }
                                 }
                             }
@@ -751,45 +751,45 @@ struct ProfileSheet: View {
     }
     private func section<C: View>(_ title: String, footer: String? = nil, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title.uppercased()).font(Theme.body(12, .bold)).tracking(0.8).foregroundStyle(Theme.text2).padding(.horizontal, 4)
+            Text(title.uppercased()).font(Theme.body(Theme.fs13, .semibold)).tracking(0.8).foregroundStyle(Theme.text2).padding(.horizontal, 4)
             content()
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
                 .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
-            if let f = footer { Text(f).font(Theme.body(11)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4) }
+            if let f = footer { Text(f).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4) }
         }
     }
     private var rowDivider: some View { Rectangle().fill(Theme.border).frame(height: 1).padding(.leading, 14) }
     /// Label left, control right, 48pt minimum.
     private func row<C: View>(_ l: String, @ViewBuilder _ c: () -> C) -> some View {
         HStack(spacing: 12) {
-            Text(l).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            Text(l).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
-            c().font(Theme.body(15)).foregroundStyle(Theme.text)
+            c().font(Theme.body(Theme.fs16)).foregroundStyle(Theme.text)
         }
         .padding(.horizontal, 14).frame(minHeight: 48)
     }
     private func toggleRow(_ title: String, _ help: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
-                Text(help).font(Theme.body(11)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text)
+                Text(help).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
         .toggleStyle(JackedToggleStyle()).padding(.horizontal, 14).padding(.vertical, 10).frame(minHeight: 48)
     }
     private func smallButton(_ t: String, _ a: @escaping () -> Void) -> some View {
-        Button(t, action: a).font(Theme.body(13, .semibold)).lineLimit(1).fixedSize().foregroundStyle(Theme.text2).padding(.horizontal, 12).padding(.vertical, 6)
+        Button(t, action: a).font(Theme.body(Theme.fs13, .semibold)).lineLimit(1).fixedSize().foregroundStyle(Theme.text2).padding(.horizontal, 12).padding(.vertical, 6)
             .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border2, lineWidth: 1))
     }
     private func sep() -> some View { Rectangle().fill(Theme.border).frame(height: 1).padding(.vertical, 6) }
     /// The PWA's <label>: small, bold, uppercase, muted.
-    private func label(_ t: String) -> some View { Text(t.uppercased()).font(Theme.body(11, .bold)).tracking(0.6).foregroundStyle(Theme.text2) }
-    private func note(_ t: String) -> some View { Text(t).font(Theme.body(12)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true) }
+    private func label(_ t: String) -> some View { Text(t.uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(0.6).foregroundStyle(Theme.text2) }
+    private func note(_ t: String) -> some View { Text(t).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true) }
     private func field<C: View>(_ l: String, @ViewBuilder _ c: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             label(l)
-            c().font(Theme.body(15)).foregroundStyle(Theme.text).padding(12).frame(maxWidth: .infinity, alignment: .leading)
+            c().font(Theme.body(Theme.fs16)).foregroundStyle(Theme.text).padding(12).frame(maxWidth: .infinity, alignment: .leading)
                 .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
                 .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border2, lineWidth: 1))
         }
@@ -804,7 +804,7 @@ struct Seg: View {
         HStack(spacing: 4) {
             ForEach(options, id: \.0) { v, t in
                 Button { selection = v } label: {
-                    Text(t).font(Theme.body(14, .semibold)).foregroundStyle(selection == v ? Theme.onAccent : Theme.text2)
+                    Text(t).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(selection == v ? Theme.onAccent : Theme.text2)
                         .frame(maxWidth: .infinity).padding(.vertical, 9)
                         .background(selection == v ? Theme.accent : .clear, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
                         .contentShape(RoundedRectangle(cornerRadius: Theme.radiusSM))
@@ -828,7 +828,7 @@ struct UnitsPicker: View {
                 Button { selection = v } label: {
                     HStack(spacing: 6) {
                         if on { JIcon("tick", 11) }
-                        Text(t).font(Theme.body(13, .semibold))
+                        Text(t).font(Theme.body(Theme.fs13, .semibold))
                     }
                     .foregroundStyle(on ? Theme.accent : Theme.text2)
                     .frame(maxWidth: .infinity).frame(height: 34)
@@ -859,14 +859,14 @@ struct DeleteAccountSheet: View {
             VStack(alignment: .leading, spacing: 12) {
                 JIcon("warning", 34).foregroundStyle(Theme.red).frame(maxWidth: .infinity)
                 Text("This permanently deletes your Jacked account and everything in it: every workout, routine, personal record, body weight entry, badge and photo. You leave your friends' leaderboards and they can no longer see you. It can't be undone.")
-                    .font(Theme.body(14)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
-                Text("Want to keep your history? Use Export on your Profile first.").font(Theme.body(13)).foregroundStyle(Theme.muted)
-                Text("Type your username to confirm").font(Theme.body(13, .semibold)).foregroundStyle(Theme.text2).padding(.top, 4)
+                    .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
+                Text("Want to keep your history? Use Export on your Profile first.").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
+                Text("Type your username to confirm").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2).padding(.top, 4)
                 TextField(code, text: $typed).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .font(Theme.body(15)).foregroundStyle(Theme.text).padding(12)
+                    .font(Theme.body(Theme.fs16)).foregroundStyle(Theme.text).padding(12)
                     .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
                     .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(matches ? Theme.red : Theme.border2, lineWidth: 1))
-                if let r = result { Text(r).font(Theme.body(13, .semibold)).foregroundStyle(Theme.orange).fixedSize(horizontal: false, vertical: true) }
+                if let r = result { Text(r).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.orange).fixedSize(horizontal: false, vertical: true) }
                 Button { Task { await delete() } } label: {
                     Text(busy ? "Deleting\u{2026}" : "Delete my account")
                 }

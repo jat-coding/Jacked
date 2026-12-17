@@ -29,13 +29,13 @@ struct BodyFigure: View {
                 let dx = (size.width - vw * k) / 2 - vx * k, dy = (size.height - vh * k) / 2 - vy * k
                 ctx.translateBy(x: dx, y: dy); ctx.scaleBy(x: k, y: k)
                 for (slug, path) in regions {
-                    let col = map[slug].map { MuscleMapCard.heat(score[$0] ?? 0) } ?? Color(hex: 0x2A2A33)
+                    let col = map[slug].map { MuscleMapCard.heat(score[$0] ?? 0) } ?? Theme.bg4
                     ctx.fill(path, with: .color(col))
                 }
-                ctx.stroke(BodyFigurePaths.outline(ol), with: .color(Color(hex: 0x55555F)), lineWidth: 2)
+                ctx.stroke(BodyFigurePaths.outline(ol), with: .color(Theme.muted), lineWidth: 2)
             }
             .frame(maxWidth: 140).frame(height: 220)
-            Text(front ? "FRONT" : "BACK").font(Theme.body(10)).foregroundStyle(Theme.muted)
+            Text(front ? "FRONT" : "BACK").font(Theme.body(Theme.fs10)).foregroundStyle(Theme.muted)
         }
         .frame(maxWidth: .infinity)
     }
