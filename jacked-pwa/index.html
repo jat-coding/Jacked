@@ -2603,12 +2603,20 @@ const calDays=(a,b)=>{ const u=k=>{ const [y,m,d]=k.split('-').map(Number); retu
 const sugGroups=lbl=>MGROUPS.filter(g=>(SUGNAME[g]||g)===lbl);
 // A saved routine only counts as a match when at least half its exercises hit the
 // label's groups -- a Chest routine with one triceps move is not an "Arms" workout.
-function bestRoutineFor(lbl){
-  const gs=sugGroups(lbl); let best=null,bf=0;
-  gR().forEach(r=>{ const ids=r.exercises||[]; if(!ids.length) return;
+function bestRoutineFor(lbl){ return routinesFor(lbl)[0]||null; }
+// Every routine that counts for this group (at least half its exercises hit it), best match first; ties keep list order.
+function routinesFor(lbl){
+  const gs=sugGroups(lbl), out=[];
+  gR().forEach((r,i)=>{ const ids=r.exercises||[]; if(!ids.length) return;
     const c=ids.filter(id=>{ const e=byId(id); return [...exGroups({exId:id,name:e.name,muscle:e.muscle,tracking:e.tracking})].some(g=>gs.includes(g)); }).length, f=c/ids.length;
-    if(f>=0.5&&f>bf){bf=f;best=r;} });
-  return best;
+    if(f>=0.5) out.push({r,f,i}); });
+  return out.sort((a,b)=>b.f-a.f||a.i-b.i).map(x=>x.r);
+}
+// Flag 12/16: more than one routine for the group -> a small popover to pick which; one -> start it directly.
+function sugStart(lbl){
+  const rs=routinesFor(lbl); if(!rs.length) return startGroupWorkout(lbl);
+  if(rs.length===1) return startRW(rs[0].id);
+  openActMenu(`Pick a ${lbl} routine`,rs.map(r=>({id:'sug-'+r.id,label:r.name+' \u00b7 '+(r.exercises||[]).length+' exercises',icon:'play',fn:()=>startRW(r.id)})));
 }
 // No matching routine: start an ad-hoc workout seeded with the exercises he has actually
 // done most for this label. Nothing is saved as a routine (see startCuratedRoutine).
@@ -2680,7 +2688,7 @@ function renderSuggest(){
     const sub = d>=900?'not trained yet':d===0?'trained today':`${d}d since last`;
     return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--border)">
         <div style="min-width:0"><span style="font-weight:700;text-transform:capitalize">${l}</span> <span style="font-size:11px;color:var(--muted)">· ${sub}</span></div>
-        ${r?`<button class="btn ba sm" onclick="startRW('${r.id}')">Start ${esc(r.name)}</button>`:`<button class="btn ba sm" onclick="startGroupWorkout('${l}')">Start</button>`}
+        ${r?`<button class="btn ba sm" onclick="sugStart('${l}')">Start ${esc(r.name)}</button>`:`<button class="btn ba sm" onclick="startGroupWorkout('${l}')">Start</button>`}
       </div>`;
   };
   el.innerHTML=`<div class="blk-head"><div class="blk-t">Suggested today</div><button class="btn bg ic xs" onclick="dismissSuggest()" aria-label="Dismiss">✕</button></div>

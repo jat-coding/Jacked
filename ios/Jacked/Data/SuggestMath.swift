@@ -36,15 +36,18 @@ extension MetricsMath {
     }
 
     /// bestRoutineFor(lbl): a saved routine counts only when at least half its exercises hit the label's groups.
-    func bestRoutineFor(_ lbl: String) -> [String: JSONValue]? {
-        let gs = Self.sugGroups(lbl); var best: [String: JSONValue]?, bf = 0.0
-        for r in (raw["jk_routines"]?.array ?? []).compactMap(\.object) {
+    func bestRoutineFor(_ lbl: String) -> [String: JSONValue]? { routinesFor(lbl).first }
+
+    /// routinesFor(lbl): every routine with at least half its exercises on this group, best match first (ties keep list order).
+    func routinesFor(_ lbl: String) -> [[String: JSONValue]] {
+        let gs = Self.sugGroups(lbl); var out: [(r: [String: JSONValue], f: Double, i: Int)] = []
+        for (i, r) in (raw["jk_routines"]?.array ?? []).compactMap(\.object).enumerated() {
             let ids = (r["exercises"]?.array ?? []).compactMap(\.string); if ids.isEmpty { continue }
             let c = ids.filter { id in exGroups(Self.routineEx(id, lib.byId(id))).contains { gs.contains($0) } }.count
             let f = Double(c) / Double(ids.count)
-            if f >= 0.5 && f > bf { bf = f; best = r }
+            if f >= 0.5 { out.append((r, f, i)) }
         }
-        return best
+        return out.sorted { $0.f != $1.f ? $0.f > $1.f : $0.i < $1.i }.map(\.r)
     }
 
     /// startGroupWorkout(lbl): the 5 exercises done most for this label, most first.

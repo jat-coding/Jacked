@@ -7,6 +7,7 @@ struct SuggestCard: View {
     @EnvironmentObject private var store: BackupStore
     @EnvironmentObject private var session: WorkoutSession
     @EnvironmentObject private var catalog: ExerciseCatalog
+    @State private var pickFor: String? = nil
 
     var body: some View {
         let _ = Perf.hit("SuggestCard")
@@ -31,7 +32,17 @@ struct SuggestCard: View {
                         (Text(s.label.capitalized).font(Theme.body(16, .bold)).foregroundStyle(Theme.text)
                          + Text(" \u{00B7} " + s.sub).font(Theme.body(12)).foregroundStyle(Theme.muted))
                     } button: {
-                        startButton(s.routine.map { "Start " + ($0["name"]?.string ?? "") } ?? "Start") { start(s, m, raw: raw) }
+                        let rs = m.routinesFor(s.label)
+                        startButton(s.routine.map { "Start " + ($0["name"]?.string ?? "") } ?? "Start") {
+                            if rs.count > 1 { withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { pickFor = s.label } } else { start(s, m, raw: raw) }
+                        }
+                        // Flag 12/16: several routines for this group -> pick one from a small popover; one starts directly.
+                        .originPopover(isPresented: Binding(get: { pickFor == s.label }, set: { if !$0 { pickFor = nil } }),
+                                       items: rs.map { r in
+                                           OriginMenuItem(title: (r["name"]?.string ?? "Routine") + " \u{00B7} \((r["exercises"]?.array ?? []).count) exercises", system: "play.fill") {
+                                               session.start(routine: r, catalog: catalog, raw: raw)
+                                           }
+                                       })
                     }
                 }
                 if let p = pick.pick {
