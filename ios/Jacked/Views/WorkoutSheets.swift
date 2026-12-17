@@ -88,7 +88,7 @@ struct DaySheet: View {
                                 } else if let g {
                                     Text(Workout.prSetText(g, settings: settings)).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
                                     Button { sugInfo = true } label: {
-                                        Text("SUGGESTED").font(Theme.body(Theme.fs9, .semibold)).tracking(0.4).foregroundStyle(Theme.goldSoft)
+                                        Text("SUGGESTED").font(Theme.body(Theme.fs11, .semibold)).tracking(0.4).foregroundStyle(Theme.goldSoft)
                                             .padding(.horizontal, 6).padding(.vertical, 1)
                                             .overlay(Capsule().stroke(Theme.goldSoft.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
                                     }
@@ -206,7 +206,7 @@ struct WorkoutDetailSheet: View {
                             if isSug {
                                 // SUG_EXPLAIN: tap the tag to see what a suggested PR is.
                                 Button { sugInfo = true } label: {
-                                    Text("SUGGESTED").font(Theme.body(Theme.fs9, .semibold)).tracking(0.4).foregroundStyle(Theme.goldSoft)
+                                    Text("SUGGESTED").font(Theme.body(Theme.fs11, .semibold)).tracking(0.4).foregroundStyle(Theme.goldSoft)
                                         .padding(.horizontal, 6).padding(.vertical, 1)
                                         .overlay(Capsule().stroke(Theme.goldSoft.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
                                         .contentShape(Capsule())
@@ -392,7 +392,7 @@ struct EditWorkoutSheet: View {
                 Text(c4.uppercased()).frame(maxWidth: .infinity)
                 Text("\u{2713}").frame(width: 40)
             }
-            .font(Theme.body(Theme.fs10)).foregroundStyle(Theme.muted)
+            .font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
             ForEach(Array(ex.sets.enumerated()), id: \.offset) { si, st in
                 HStack {
                     Text("\(si + 1)").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2).frame(width: 30, alignment: .leading)
