@@ -526,6 +526,7 @@ struct RoutineEditorSheet: View {
     @EnvironmentObject private var catalog: ExerciseCatalog
     @State var draft: RoutineDraft
     @State private var picking: Int? = nil   // -1 = add, else replace that index
+    @State private var infoEx: CatalogExercise? = nil   // Flag 12/16: tap a row's picture or name for the exercise page (openExInfo)
     @State private var dragIdx: Int? = nil
     @State private var dragDY: CGFloat = 0
     @State private var rowH: CGFloat = 110
@@ -587,9 +588,16 @@ struct RoutineEditorSheet: View {
                         let ex = catalog.byId(id, raw: raw), isDrag = dragIdx == i
                         VStack(spacing: 8) {
                             HStack(spacing: 10) {
-                                LogThumb(url: (ex.custom ? ExPhotoStore.url(ex.id) : nil) ?? ex.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: ex.muscle)
-                                Text(ex.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text).lineLimit(2)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                Button { infoEx = ex } label: {
+                                    HStack(spacing: 10) {
+                                        LogThumb(url: (ex.custom ? ExPhotoStore.url(ex.id) : nil) ?? ex.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: ex.muscle)
+                                        Text(ex.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text).lineLimit(2)
+                                            .multilineTextAlignment(.leading)
+                                            .frame(maxWidth: .infinity, alignment: .leading)
+                                    }
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.hapticPlain).accessibilityHint("Opens the exercise info")
                                 // Flag 12/16: press and hold the grip, then drag to reorder (replaces Up / Down).
                                 SFIcon("line.3.horizontal", 16).foregroundStyle(Theme.muted)
                                     .frame(width: 44, height: 44).contentShape(Rectangle())
@@ -629,6 +637,7 @@ struct RoutineEditorSheet: View {
                 Button("Add") { Task { await findOrCreateSection(newSectionName) } }
             }
             .popup(dirty: initial != nil && initial != draft && !saving)
+            .sheet(item: $infoEx) { ExerciseInfoSheet(ex: $0).popup() }
             .sheet(item: Binding(get: { picking.map { PickSlot(i: $0) } }, set: { picking = $0?.i })) { slot in
                 ExercisePickerSheet(multi: slot.i < 0, already: draft.exercises,
                                     pickMany: { ids in draft.exercises.append(contentsOf: ids.filter { !draft.exercises.contains($0) }) }) { id in
