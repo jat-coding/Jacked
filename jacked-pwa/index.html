@@ -80,6 +80,8 @@ if(navigator.standalone!==true&&!mm('(display-mode: standalone)')&&!mm('(display
   /* Type and color tokens (12/16 standard): sizes 11 13 16 24 + big 34, tiny 9/10 for tab bar, calendar and chart labels,
      all buttons 16. Weights: text 400/600, headings 700/800. iOS mirror: Theme.swift. */
   --fs-9:9px;--fs-10:10px;--fs-11:11px;--fs-13:13px;--fs-16:16px;--fs-24:24px;--fs-34:34px;--fs-btn:var(--fs-16);
+  /* Button standard (12/17): three sizes. Large 16/48 the one main action, Medium 13/36, Small 11/28. */
+  --btn-lg:48px;--btn-md:36px;--btn-sm:28px;
   --fs-x52:52px;--fs-x56:56px;--fs-x64:64px; /* logo, hero number, sign-in mark: outside the scale on purpose */
   --fw-regular:400;--fw-semi:600;--fw-bold:700;--fw-xbold:800;--fw-mark:900;
   --hairline:#23232b;--gold:#ffd700;--gold-soft:#d9b84a;--white:#ffffff;
@@ -138,7 +140,7 @@ nav{position:fixed;left:12px;right:12px;bottom:calc(var(--navB) - var(--standalo
 .ba{background:var(--accent);color:var(--on-accent)}.ba:active{background:var(--accent2);transform:scale(.97)}
 .bg{background:transparent;color:var(--text2);border:1px solid var(--border2)}.bg:active{background:var(--bg3)}
 .bd{background:var(--red-10);color:var(--red);border:1px solid rgba(255,93,108,.2)}
-.sm{padding:7px 14px;font-size:var(--fs-13)}.setbtns .btn{height:44px;box-sizing:border-box;transition:none;margin:0;line-height:1}.ic{padding:8px;border-radius:8px}
+.sm{padding:7px 14px;font-size:var(--fs-13)}.setbtns .btn{font-size:var(--fs-btn);height:44px;box-sizing:border-box;transition:none;margin:0;line-height:1}.ic{padding:8px;border-radius:8px}
 .xs{padding:4px 9px;font-size:var(--fs-11);border-radius:7px}.wf{width:100%}
 
 input,select,textarea{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--fb);font-size:var(--fs-16);padding:11px 13px;width:100%;outline:none;transition:border-color .2s;-webkit-appearance:none;appearance:none}
@@ -398,6 +400,15 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 .rn{font-family:var(--fh);font-size:var(--fs-24);font-weight:var(--fw-xbold);line-height:1.1}
 .rsb{background:var(--accent);color:var(--on-accent);border:none;border-radius:9px;padding:9px 18px;font-weight:var(--fw-semi);font-size:var(--fs-13);cursor:pointer;font-family:var(--fb);margin-top:10px;display:inline-flex;align-items:center;gap:6px}
 .rsb:active{background:var(--accent2);transform:scale(.97)}
+/* Button standard sizes (12/17). Phone sizes win: these mirror the iPhone app. */
+.btn.b-lg,.rsb.b-lg{font-size:var(--fs-16);min-height:var(--btn-lg);padding:0 18px;border-radius:var(--r);box-sizing:border-box;justify-content:center}
+.rsb.b-lg{display:flex;width:100%}
+.btn.b-md{font-size:var(--fs-13);min-height:var(--btn-md);padding:0 16px;box-sizing:border-box}
+.btn.b-sm{font-size:var(--fs-11);min-height:var(--btn-sm);padding:0 12px;border-radius:8px;box-sizing:border-box}
+/* iPhone SmallPill (Friends Accept / Decline / Cancel): 13pt, 6x10, radius 8, 28 tall */
+.btn.pill13{font-size:var(--fs-13);padding:6px 10px;border-radius:8px;min-height:var(--btn-sm);box-sizing:border-box}
+/* iPhone Suggest card Start: 16pt, 8x12, radius 8 */
+.btn.sgst{font-size:var(--fs-16);padding:8px 12px;border-radius:8px}
 
 /* ROUTINE EDITOR exercise card (name+photo bar, labeled action buttons) */
 .rep-card{background:var(--bg3);border:1px solid var(--border);border-radius:11px;padding:10px 11px;margin-bottom:10px}
@@ -1434,14 +1445,14 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 <div id="badgeFull" role="dialog" aria-modal="true">
   <button class="cb bf-x" onclick="closeBadgeFull()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div id="badgeFullBody" class="bf-wrap"></div>
-  <div class="bf-foot"><button class="btn bp wf" id="badgeStartBtn" style="display:none;margin-bottom:8px" onclick="badgeStart()"></button><button class="btn bg wf" onclick="closeBadgeFull()">Close</button></div>
+  <div class="bf-foot"><button class="btn ba wf" id="badgeStartBtn" style="display:none;margin-bottom:8px" onclick="badgeStart()"></button><button class="btn bg wf" onclick="closeBadgeFull()">Close</button></div>
 </div>
 
 <!-- Full-screen monthly recap (Home card / Metrics > Monthly Recaps) -->
 <div id="recapFull" role="dialog" aria-modal="true">
   <button class="cb bf-x" onclick="closeRecap()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div id="recapFullBody" class="bf-wrap" style="padding-top:0;flex:1 1 auto"></div>
-  <div class="bf-foot" style="margin-top:10px"><button class="btn bp" id="recapShareBtn" onclick="shareRecap()">Share</button></div>
+  <div class="bf-foot" style="margin-top:10px"><button class="btn ba" id="recapShareBtn" onclick="shareRecap()">Share</button></div>
 </div>
 
 <!-- Full-screen gym years: every trained day, yours (Home calendar label) or a friend's (their profile) -->
@@ -2688,7 +2699,7 @@ function curatedPickHtml(pick){
       <div style="font-size:var(--fs-11);color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-weight:var(--fw-semi);margin-bottom:4px">Trusted pick of the day</div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
         <div style="min-width:0"><span style="font-weight:var(--fw-semi)">${esc(pick.name)}</span> <span style="font-size:var(--fs-11);color:var(--muted)">· ${pick.program} (${pick.source})</span></div>
-        <button class="btn ba sm" onclick="startCuratedRoutine(${pick.pi},${pick.ri})">Start</button>
+        <button class="btn ba sm sgst" onclick="startCuratedRoutine(${pick.pi},${pick.ri})">Start</button>
       </div>
     </div>`;
 }
@@ -2717,7 +2728,7 @@ function renderSuggest(){
     const sub = d>=900?'not trained yet':d===0?'trained today':`${d}d since last`;
     return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--border)">
         <div style="min-width:0"><span style="font-weight:var(--fw-semi);text-transform:capitalize">${l}</span> <span style="font-size:var(--fs-11);color:var(--muted)">· ${sub}</span></div>
-        ${r?`<button class="btn ba sm" onclick="sugStart('${l}')">Start ${esc(r.name)}</button>`:`<button class="btn ba sm" onclick="startGroupWorkout('${l}')">Start</button>`}
+        ${r?`<button class="btn ba sm sgst" onclick="sugStart('${l}')">Start ${esc(r.name)}</button>`:`<button class="btn ba sm sgst" onclick="startGroupWorkout('${l}')">Start</button>`}
       </div>`;
   };
   el.innerHTML=`<div class="blk-head"><div class="blk-t">Suggested today</div><button class="btn bg ic xs" onclick="dismissSuggest()" aria-label="Dismiss">✕</button></div>
@@ -3439,7 +3450,7 @@ function routineCardHtml(r){
         ${exs.slice(0,5).map(e=>`<span class="badge bm">${esc(e.name)}</span>`).join('')}
         ${exs.length>5?`<span class="badge bm">+${exs.length-5} more</span>`:''}
       </div>
-      <button class="rsb" onclick="startRW('${r.id}')">Start Workout</button>
+      <button class="rsb b-lg" onclick="startRW('${r.id}')">Start Workout</button>
     </div>`;
 }
 // Slim section header -- .blk-t/.blk-head like the rest of the app, but scoped smaller
@@ -9004,7 +9015,7 @@ function renderLB() {
     <div class="qc">
       ${avHTML(f)}
       <div style="flex:1;min-width:0"><div style="font-weight:var(--fw-semi);font-size:var(--fs-13)">${esc(f.name)}</div><div style="font-size:var(--fs-11);color:var(--muted)">${esc(f.username)} · waiting for them to accept</div></div>
-      <button class="btn bd xs" onclick="rmFr('${f.code}')">Cancel</button>
+      <button class="btn bd pill13" onclick="rmFr('${f.code}')">Cancel</button>
     </div>`).join('');}
   else sw.style.display='none';
   const pw=document.getElementById('pendingWrap');
@@ -9012,7 +9023,7 @@ function renderLB() {
     <div class="qc">
       ${avHTML(f)}
       <div style="flex:1;min-width:0"><div style="font-weight:var(--fw-semi);font-size:var(--fs-13)">${esc(f.name)}</div><div style="font-size:var(--fs-11);color:var(--muted)">${esc(f.username)}</div></div>
-      <div style="display:flex;gap:6px"><button class="btn ba xs" onclick="acceptFr('${f.code}',event)">Accept</button><button class="btn bd xs" onclick="rmFr('${f.code}')">Decline</button></div>
+      <div style="display:flex;gap:6px"><button class="btn ba pill13" onclick="acceptFr('${f.code}',event)">Accept</button><button class="btn bd pill13" onclick="rmFr('${f.code}')">Decline</button></div>
     </div>`).join('');}
   else pw.style.display='none';
 }
