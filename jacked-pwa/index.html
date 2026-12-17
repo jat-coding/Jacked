@@ -580,6 +580,11 @@ body.wmini-on .ab{border-bottom-color:transparent}
 .unit-tog{display:flex;background:var(--bg4);border-radius:8px;padding:3px;gap:3px;margin-bottom:16px}
 .unit-tog button{flex:1;padding:7px;border:none;border-radius:6px;background:transparent;color:var(--muted);font-family:var(--fb);font-size:var(--fs-13);font-weight:var(--fw-semi);cursor:pointer;transition:all .2s}
 .unit-tog button.active{background:var(--accent);color:var(--on-accent)}
+/* Sliding variant (Leaderboards This Month / All Time): the teal fill is one pill that slides under the buttons. */
+.unit-tog.sl{position:relative}
+.unit-tog.sl button{position:relative;z-index:1;background:transparent!important}
+.unit-tog.sl .tog-ind{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 4.5px);border-radius:6px;background:var(--accent);transition:transform .28s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.unit-tog.sl .tog-ind.r{transform:translateX(calc(100% + 3px))}
 
 /* Profile modal tabs (2026-09-29, his pick "folder A"): the active tab rises into the card that
    holds its fields; the other tab sits behind, blended into the modal so it doesn't look cut off. */
@@ -3003,7 +3008,7 @@ function renderCurated() {
       <div style="font-size:var(--fs-11);color:var(--muted);margin-top:2px">${esc(p.desc)}</div>
       <div style="margin-top:6px">${routineList}</div>
       <div style="font-size:var(--fs-11);color:var(--muted);margin-top:6px">${days} workout${days!==1?'s':''} · ${p.source}</div>
-      <button class="btn ba xs" style="margin-top:10px" onclick="addCurated(${i})">+ Add to Routines</button>
+      <button class="rsb" onclick="addCurated(${i})">+ Add to Routines</button>
     </div>`;
   }).join('');
 }
@@ -8508,7 +8513,14 @@ const CMP=[
 ];
 let cmpM='volume', cmpRange='month';   // 'all' | 'month' (default: this month)
 function cmpSw(k){ cmpM=k; renderLB(); }
-function cmpRangeSet(r){ cmpRange=r; renderLB(); }
+let cmpRangeFrom=null;
+function cmpRangeSet(r){
+  if(r===cmpRange) return;
+  haptic('light');
+  cmpRangeFrom=cmpRange; cmpRange=r; renderLB(); cmpRangeFrom=null;
+  // Rendered at the old spot, then slid to the new one on the next frame.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ const i=document.querySelector('.unit-tog.sl .tog-ind'); if(i) i.classList.toggle('r', r==='all'); }));
+}
 
 // Consecutive-day workout streak (today optional — grace until you train).
 // Longest run of consecutive training days across all history.
@@ -8939,7 +8951,7 @@ function renderLB() {
   const getv = cmpRange==='month' ? def.mon : def.all;
   const medal=i=>i<3?uic('medal',[TIERC.gold,TIERC.silver,TIERC.bronze][i],16):'#'+(i+1);
   const chips=CMP.map(c=>`<button class="chip ${c.k===cmpM?'on':''}" onclick="cmpSw('${c.k}')">${uic(c.ic,c.k===cmpM?c.col:'var(--muted)')} ${c.label}</button>`).join('');
-  const rangeTog=`<div class="unit-tog" style="margin-bottom:10px">
+  const rangeTog=`<div class="unit-tog sl" style="margin-bottom:10px"><i class="tog-ind${(cmpRangeFrom||cmpRange)==='all'?' r':''}"></i>
       <button type="button" class="${cmpRange==='month'?'active':''}" onclick="cmpRangeSet('month')">This Month</button>
       <button type="button" class="${cmpRange==='all'?'active':''}" onclick="cmpRangeSet('all')">All Time</button>
     </div>`;
