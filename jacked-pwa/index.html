@@ -650,6 +650,12 @@ html:has(#page-active.active),body:has(#page-active.active){background:var(--wk)
 .cur-x{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;border:1px solid var(--border2);background:var(--bg3);color:var(--muted);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 .cur-x:active{color:var(--text);background:var(--border2)}
 .cur-slot{display:flex;flex-direction:column;align-items:center;gap:4px}
+/* Closed Trusted Programs (Mr. Roni 12/17): one small card-styled row under My routines; tap opens it back at the top. */
+.cur-closed{font-family:inherit;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:14px 18px;background:linear-gradient(180deg,#1e1e26,#16161c);border:0;border-radius:20px;color:var(--text);cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 30px -14px rgba(0,0,0,.8);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.cur-closed:active{background:var(--bg3)}
+.cur-closed+.cur-restore{margin-top:6px}
+.cur-closed-t{font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-xbold);letter-spacing:.6px;text-transform:uppercase;line-height:1}
+.cur-closed-chev{color:var(--muted);flex-shrink:0}
 .cur-restore{font-family:inherit;display:block;margin:10px auto 0;background:none;border:0;color:var(--muted);font-size:var(--fs-13);text-decoration:underline;padding:6px;cursor:pointer}
 .card,.rc,.eb,.metric-card,.cw,.cur-card{box-shadow:var(--shadow)}
 /* Primary buttons get a subtle vertical gradient + accent glow. */
@@ -926,14 +932,15 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 <!-- ROUTINES -->
 <div class="page" id="page-routines">
   <div class="ph"><div class="pt">Routines</div><button class="btn bg sm" onclick="openCR()">+ New</button></div>
-  <div class="sec"><div class="blk-head"><div class="blk-t">My routines</div><div style="display:flex;gap:6px"><button class="btn bg sm" onclick="openRoutineOrder()">Reorder</button></div></div><div id="routinesList"></div></div>
-  <!-- Mr. Roni 12/16: Trusted Programs sits BELOW My routines, and the whole section can be hidden (jk_hideTrusted,
-       synced like any jk_ key). Its "Show Trusted Programs" button and the restore link live at the very bottom. -->
+  <!-- Mr. Roni 12/17: Trusted Programs sits at the TOP of Routines while open. Close collapses it into a small
+       "Trusted Programs" row at the very bottom (jk_hideTrusted, synced like any jk_ key); tapping that row opens it
+       back up here at the top. The restore link for removed programs stays at the very bottom too. -->
   <div id="curatedWrap" class="sec">
-    <div class="blk-head"><div class="blk-t" id="curatedHead"><svg viewBox='0 0 24 24' width='18' height='18' fill='#ffd700' stroke='#ffd700' stroke-width='1' style='vertical-align:-2px'><path d='M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245'/></svg> Trusted Programs</div><button class="btn bg sm" onclick="hideTrusted(true)" aria-label="Hide Trusted Programs">Hide</button></div>
+    <div class="blk-head"><div class="blk-t" id="curatedHead"><svg viewBox='0 0 24 24' width='18' height='18' fill='#ffd700' stroke='#ffd700' stroke-width='1' style='vertical-align:-2px'><path d='M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245'/></svg> Trusted Programs</div><button class="btn bg sm" onclick="hideTrusted(true)" aria-label="Close Trusted Programs">Close</button></div>
     <div class="chips" id="curatedList" style="gap:10px"></div>
   </div>
-  <div id="curatedRestoreSlot" class="cur-slot"><button class="btn bg sm" id="curatedShow" style="display:none" onclick="hideTrusted(false)">Show Trusted Programs</button></div>
+  <div class="sec"><div class="blk-head"><div class="blk-t">My routines</div><div style="display:flex;gap:6px"><button class="btn bg sm" onclick="openRoutineOrder()">Reorder</button></div></div><div id="routinesList"></div></div>
+  <div id="curatedRestoreSlot" class="cur-slot"><button class="cur-closed" id="curatedShow" style="display:none" onclick="hideTrusted(false)" aria-label="Open Trusted Programs"><span class="cur-closed-t"><svg viewBox='0 0 24 24' width='18' height='18' fill='#ffd700' stroke='#ffd700' stroke-width='1' style='vertical-align:-2px'><path d='M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245'/></svg> Trusted Programs</span><svg class="cur-closed-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>
 </div>
 
 <!-- EXERCISES / LIBRARY -->
@@ -2977,6 +2984,7 @@ function hideCurated(i){ const p=CURATED[i]; if(!p) return; const h=[...gHiddenC
 function restoreCurated(){ S.s('hiddenCurated',[]); renderCurated(); renderSuggest(); }
 // The whole-section hide (Mr. Roni 12/16). Only a real true counts, so a stale '1' from the 12/4 local-only toggle never hides it.
 const trustedOff=()=>S.g('hideTrusted')===true;
+// Open: the section is back at the top of Routines, so scroll up to it. Close: it folds into the row at the bottom.
 function hideTrusted(on){ S.s('hideTrusted',!!on); renderCurated(); if(!on){ const w=document.getElementById('curatedWrap'); if(w) w.scrollIntoView({behavior:'smooth',block:'start'}); } }
 function renderCurated() {
   const el=document.getElementById('curatedList'); if(!el) return;
