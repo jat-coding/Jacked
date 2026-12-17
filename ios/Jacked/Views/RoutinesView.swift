@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 
 /// #page-routines: your routines grouped by section (jk_routineSections, the PWA's sectioned
 /// list), New Routine, and Edit / Delete behind each card's 3-dot. Saves go through merge + CAS.
@@ -876,85 +877,378 @@ enum QSMath {
     }
 }
 
-/// #qsModal: empty workout or one of your routines, with muscle-group chips that filter the list (renderQS).
+/// Start Workout, Design B (Mr. Roni flags 12/17, same as the PWA's renderQS): pick a muscle group first, then
+/// its routines. Tiles copy his screenshot (2 columns, 10pt gap, 16/14 padding, 30pt icon, 22pt name, 11pt count,
+/// All routines row); with more than 6 groups the sheet scrolls and no tile shrinks. Every routine defaults into
+/// the group most of its lifts train; he can move any routine to any group, open any preset even when empty
+/// (Cardio), add his own group with a title and a preset icon or a photo, and rename / re-picture / reset any of
+/// them. Saved in jk_mgroups {assign:{routineId:groupId}, meta:{groupId:{name,icon,img}}, custom:[groupId]},
+/// the same synced key the PWA writes.
+@MainActor
+enum MGMath {
+    static let pre = LibraryMath.chipCats
+    static let icons = pre.map(\.0)
+    struct Group: Identifiable, Equatable { let id: String; let name: String; let pre: Bool; let icon: String; let img: String? }
+    struct Store { var assign: [String: String] = [:]; var meta: [String: [String: JSONValue]] = [:]; var custom: [String] = [] }
+
+    static func data(_ raw: [String: JSONValue]) -> Store {
+        let o = raw["jk_mgroups"]?.object ?? [:]
+        var s = Store()
+        for (k, v) in o["assign"]?.object ?? [:] { if let g = v.string { s.assign[k] = g } }
+        for (k, v) in o["meta"]?.object ?? [:] { if let m = v.object { s.meta[k] = m } }
+        s.custom = (o["custom"]?.array ?? []).compactMap(\.string)
+        return s
+    }
+    static func encode(_ s: Store) -> JSONValue {
+        .object(["assign": .object(s.assign.mapValues { .string($0) }), "meta": .object(s.meta.mapValues { .object($0) }),
+                 "custom": .array(s.custom.map { .string($0) })])
+    }
+    static func groups(_ s: Store) -> [Group] {
+        func mk(_ id: String, _ def: String, _ pre: Bool) -> Group {
+            let m = s.meta[id] ?? [:]
+            let ic = m["icon"]?.string.flatMap { icons.contains($0) ? $0 : nil } ?? (icons.contains(id) ? id : "chest")
+            let nm = m["name"]?.string ?? ""
+            return Group(id: id, name: nm.isEmpty ? def : nm, pre: pre, icon: ic, img: m["img"]?.string)
+        }
+        return pre.map { mk($0.0, $0.1, true) } + s.custom.filter { s.meta[$0] != nil }.map { mk($0, "My group", false) }
+    }
+    /// mgDefault: all warm-up lifts -> warmup; otherwise the preset most of its lifts train (first one wins a tie).
+    static func defaultGroup(_ r: [String: JSONValue], catalog: ExerciseCatalog, raw: [String: JSONValue]) -> String? {
+        let ids = (r["exercises"]?.array ?? []).compactMap(\.string)
+        if ids.isEmpty { return nil }
+        if ids.allSatisfy({ $0.hasPrefix("wu_") }) { return "warmup" }
+        let gs: [String] = ids.map { id in
+            let e = catalog.byId(id, raw: raw)
+            if (e.equip + " " + e.muscle).lowercased().contains("cardio") { return "cardio" }
+            return LibraryMath.muscleGroup(e.muscle)
+        }
+        var n: [String: Int] = [:]
+        for g in gs where icons.contains(g) { n[g, default: 0] += 1 }
+        var best: String?
+        for g in gs where n[g] != nil { if best == nil || n[g]! > n[best!]! { best = g } }
+        return best
+    }
+    static func of(_ r: [String: JSONValue], _ s: Store, valid: Set<String>, catalog: ExerciseCatalog, raw: [String: JSONValue]) -> String? {
+        if let a = s.assign[r["id"]?.string ?? ""], valid.contains(a) { return a }
+        return defaultGroup(r, catalog: catalog, raw: raw)
+    }
+    static func count(_ n: Int) -> String { "\(n) routine\(n == 1 ? "" : "s")" }
+    /// A photo, center-cropped to a 96px JPEG data URL (the PWA's mgPhoto).
+    static func dataURL(_ img: UIImage) -> String? {
+        let side = min(img.size.width, img.size.height)
+        let r = UIGraphicsImageRenderer(size: CGSize(width: 96, height: 96), format: { let f = UIGraphicsImageRendererFormat(); f.scale = 1; return f }())
+        let out = r.image { _ in
+            let k = 96 / side
+            img.draw(in: CGRect(x: -(img.size.width - side) / 2 * k, y: -(img.size.height - side) / 2 * k, width: img.size.width * k, height: img.size.height * k))
+        }
+        return out.jpegData(compressionQuality: 0.8).map { "data:image/jpeg;base64," + $0.base64EncodedString() }
+    }
+    static func image(_ url: String?) -> UIImage? {
+        guard let u = url, let c = u.firstIndex(of: ",") else { return nil }
+        return Data(base64Encoded: String(u[u.index(after: c)...])).flatMap(UIImage.init(data:))
+    }
+}
+
+/// One group picture: his photo if set, else the compact muscle icon.
+struct MGIcon: View {
+    let icon: String; let img: String?; var size: CGFloat = 30
+    var body: some View {
+        Group {
+            if let ui = MGMath.image(img) { Image(uiImage: ui).resizable().scaledToFill() }
+            else { Image("mg-\(icon)").resizable().scaledToFill() }
+        }
+        .frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: 7))
+    }
+}
+
+/// #qsModal: empty workout, or a muscle group then its routines (Design B).
 struct StartWorkoutSheet: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var store: BackupStore
+    @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var session: WorkoutSession
     @EnvironmentObject private var catalog: ExerciseCatalog
-    /// qsFlt: nil = All. Resets on every open (the sheet is rebuilt each time).
-    @State private var flt: String?
+    /// mgSel: nil = the grid, "all" = every routine, else a group id. Resets on every open.
+    @State private var sel: String?
+    /// mgEdit: "new" or the group being edited.
+    @State private var edit: String?
+    @State private var draftName = ""
+    @State private var draftIcon = "chest"
+    @State private var draftImg: String?
+    @State private var adding = false
+    @State private var photoItem: PhotosPickerItem?
+    @State private var confirmDelete = false
 
     var body: some View {
         let raw = store.backup.raw
         // openQS: newest-created routine first.
         let rs = Array((raw["jk_routines"]?.array ?? []).compactMap(\.object).reversed())
-        let tags = rs.map { QSMath.routineLabels($0, catalog: catalog, raw: raw) }
-        let quick = Dictionary(uniqueKeysWithValues: QSMath.lbls.map { ($0.0, QSMath.quickIds($0.0, catalog: catalog, raw: raw)) })
-        // Only groups he can start something for: a routine that trains it, or lifts he has logged for it.
-        let avail = QSMath.lbls.filter { l in tags.contains { $0[l.0] != nil } || !(quick[l.0] ?? []).isEmpty }
-        let f = avail.contains { $0.0 == flt } ? flt : nil
-        ScrollView {
-            VStack(spacing: 12) {
-                Text("START WORKOUT").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text).padding(.top, 22)
-                Button { dismiss(); session.startEmpty() } label: { Label("Empty Workout", systemImage: "plus").font(Theme.body(Theme.fs16, .semibold)) }
-                    .buttonStyle(AccentButtonStyle())
-                if !rs.isEmpty || !avail.isEmpty { BlockTitle(text: "From a routine").padding(.top, 8) }
-                if !avail.isEmpty {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
-                            chip(nil, "All", rs.count, on: f == nil)
-                            ForEach(avail, id: \.0) { l in chip(l.0, l.1, tags.filter { $0[l.0] != nil }.count, on: f == l.0) }
+        let d = MGMath.data(raw), groups = MGMath.groups(d), valid = Set(groups.map(\.id))
+        let of = rs.map { MGMath.of($0, d, valid: valid, catalog: catalog, raw: raw) }
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 12) {
+                    Text("START WORKOUT").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text).padding(.top, 22).id("top")
+                    Button { dismiss(); session.startEmpty() } label: { Label("Empty Workout", systemImage: "plus").font(Theme.body(Theme.fs16, .semibold)) }
+                        .buttonStyle(AccentButtonStyle())
+                    VStack(alignment: .leading, spacing: 0) {
+                        if let e = edit { editor(e) }
+                        else if sel == nil { grid(rs: rs, of: of, groups: groups) }
+                        else if sel == "all" {
+                            back
+                            BlockTitle(text: "All routines").padding(.bottom, 12)
+                            if rs.isEmpty { emptyLine("No routines yet. Create one first.") }
+                            ForEach(Array(rs.enumerated()), id: \.offset) { i, r in moveCard(r, raw: raw, groups: groups, cur: of[i]) }
+                        } else if let g = groups.first(where: { $0.id == sel }) {
+                            groupView(g, rs: rs, of: of, groups: groups, raw: raw)
                         }
                     }
+                    .padding(.top, 8)
                 }
-                if let f, let lab = QSMath.lbls.first(where: { $0.0 == f })?.1 {
-                    let ids = quick[f] ?? []
-                    if !ids.isEmpty {
-                        Button {
-                            dismiss(); session.start(name: lab, ids: ids, catalog: catalog, raw: raw)
-                        } label: {
-                            card("Quick \(lab) Workout", "Your \(ids.count) most-logged \(lab.lowercased()) lifts", ids: ids, raw: raw, accent: true)
-                        }
-                    }
-                    let m = rs.indices.filter { tags[$0][f] != nil }
-                        .sorted { tags[$0][f]! != tags[$1][f]! ? tags[$0][f]! > tags[$1][f]! : $0 < $1 }
-                    if m.isEmpty {
-                        Text("No \(lab.lowercased()) routines yet.").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
-                            .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
-                    }
-                    ForEach(m, id: \.self) { i in routineButton(rs[i], raw: raw) }
-                } else {
-                    ForEach(Array(rs.enumerated()), id: \.offset) { _, r in routineButton(r, raw: raw) }
-                }
+                .padding(.horizontal, 16).padding(.bottom, 24)
             }
-            .padding(.horizontal, 16)
+            .onChange(of: sel) { _, _ in proxy.scrollTo("top", anchor: .top) }
         }
         .background(Theme.bg2.ignoresSafeArea())
-    }
-
-    /// qsPick: tapping the active chip goes back to All.
-    private func chip(_ l: String?, _ lab: String, _ n: Int, on: Bool) -> some View {
-        Button { withAnimation(.easeOut(duration: 0.2)) { flt = (flt == l || l == nil) ? nil : l } } label: {
-            HStack(spacing: 4) { Text(lab); Text("\(n)").opacity(0.6) }
+        .onAppear {   // capture hook: start:<group id|all|new>
+            if let o = DevHooks.open, o.hasPrefix("start:") {
+                let g = String(o.dropFirst(6))
+                if g == "new" { openEditor("new", groups: MGMath.groups(MGMath.data(store.backup.raw))) } else { sel = g }
+            }
         }
-        .buttonStyle(ChipButtonStyle(on: on))
-        .accessibilityAddTraits(on ? .isSelected : [])
+        .onChange(of: photoItem) { _, item in
+            Task {
+                if let data = try? await item?.loadTransferable(type: Data.self), let img = UIImage(data: data), let u = MGMath.dataURL(img) { draftImg = u }
+            }
+        }
+        .alert("Delete this group?", isPresented: $confirmDelete) {
+            Button("Delete", role: .destructive) { dropGroup() }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Its routines go back to their usual groups.") }
     }
 
-    private func routineButton(_ r: [String: JSONValue], raw: [String: JSONValue]) -> some View {
+    // MARK: grid
+
+    private func grid(rs: [[String: JSONValue]], of: [String?], groups: [MGMath.Group]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            BlockTitle(text: "Pick a muscle group").padding(.bottom, 12)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                ForEach(groups) { g in
+                    Button { open(g.id) } label: {
+                        tile(MGIcon(icon: g.icon, img: g.img), g.name, MGMath.count(of.filter { $0 == g.id }.count))
+                    }.buttonStyle(MGTileStyle())
+                }
+                Button { sel = nil; openEditor("new", groups: groups) } label: {
+                    tile(SFIcon("plus", 22).foregroundStyle(Theme.accent).frame(width: 30, height: 30), "New group", "Your own title and picture", dashed: true)
+                }.buttonStyle(MGTileStyle(dashed: true))
+            }
+            Button { open("all") } label: {
+                HStack(spacing: 12) {
+                    SFIcon("line.3.horizontal", 18).foregroundStyle(Theme.accent).frame(width: 24, height: 24)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("All routines").font(Theme.heading(22, .extraBold)).foregroundStyle(Theme.text).lineLimit(1)
+                        Text(MGMath.count(rs.count)).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, 16).padding(.horizontal, 14)
+            }.buttonStyle(MGTileStyle()).padding(.top, 10)
+        }
+    }
+
+    private func tile<I: View>(_ icon: I, _ name: String, _ sub: String, dashed: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            icon.padding(.bottom, 10)
+            Text(name).font(Theme.heading(22, .extraBold)).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.tail)
+            Text(sub).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).lineLimit(1).padding(.top, 3)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 16).padding(.horizontal, 14)
+    }
+
+    // MARK: one group
+
+    @ViewBuilder
+    private func groupView(_ g: MGMath.Group, rs: [[String: JSONValue]], of: [String?], groups: [MGMath.Group], raw: [String: JSONValue]) -> some View {
+        back
+        HStack(spacing: 10) {
+            BlockTitle(text: g.name).lineLimit(1)
+            Spacer(minLength: 0)
+            Button("Edit") { openEditor(g.id, groups: groups) }.buttonStyle(HeaderPillStyle())
+        }.padding(.bottom, 14)
+        let lbl: String? = (MetricsMath.SUGNAME[g.id] == g.id) ? g.id : nil
+        let ids = lbl.map { QSMath.quickIds($0, catalog: catalog, raw: raw) } ?? []
+        if let lbl, !ids.isEmpty {
+            Button { dismiss(); session.start(name: QSMath.lbls.first { $0.0 == lbl }?.1 ?? g.name, ids: ids, catalog: catalog, raw: raw) } label: {
+                card("Quick \(g.name) Workout", "Your \(ids.count) most-logged \(g.name.lowercased()) lifts", ids: ids, raw: raw, accent: true)
+            }.padding(.bottom, 8)
+        }
+        let mine = rs.indices.filter { of[$0] == g.id }
+        if mine.isEmpty { emptyLine("No routines in \(g.name) yet.") }
+        ForEach(mine, id: \.self) { i in moveCard(rs[i], raw: raw, groups: groups, cur: g.id) }
+        let others = rs.indices.filter { of[$0] != g.id }
+        if !others.isEmpty {
+            Button(adding ? "Done adding" : "+ Add routines to \(g.name)") { withAnimation(.easeOut(duration: 0.2)) { adding.toggle() } }
+                .buttonStyle(GhostButtonStyle()).padding(.top, 6)
+            if adding {
+                VStack(spacing: 8) {
+                    ForEach(others, id: \.self) { i in
+                        let r = rs[i], cg = groups.first { $0.id == of[i] }
+                        HStack(spacing: 10) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(r["name"]?.string ?? "Routine").font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                                Text(cg.map { "In \($0.name)" } ?? "No group yet").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
+                            }
+                            Spacer(minLength: 0)
+                            Button("Add") { move(r, to: g.id, groups: groups) }.buttonStyle(HeaderPillStyle())
+                        }
+                        .padding(.vertical, 10).padding(.horizontal, 14).card(fill: Theme.bg3)
+                    }
+                }.padding(.top, 10)
+            }
+        }
+    }
+
+    private var back: some View {
+        Button {
+            withAnimation(.easeOut(duration: 0.2)) { if edit != nil && sel != nil { edit = nil } else { open(nil) } }
+        } label: {
+            HStack(spacing: 4) { SFIcon("chevron.left", 13); Text(edit != nil && sel != nil ? "Back" : "Muscle groups") }
+                .font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.accent)
+        }
+        .buttonStyle(.plain).padding(.vertical, 4).padding(.bottom, 10)
+    }
+
+    private func emptyLine(_ t: String) -> some View {
+        Text(t).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+    }
+
+    /// mgCard: the routine card with a Move to picker in its top-right corner.
+    private func moveCard(_ r: [String: JSONValue], raw: [String: JSONValue], groups: [MGMath.Group], cur: String?) -> some View {
+        ZStack(alignment: .topTrailing) {
+            routineButton(r, raw: raw, reserve: true)
+            Menu {
+                ForEach(groups) { g in
+                    Button { move(r, to: g.id, groups: groups) } label: { if g.id == cur { Label(g.name, systemImage: "checkmark") } else { Text(g.name) } }
+                }
+            } label: {
+                HStack(spacing: 3) {
+                    Text(groups.first { $0.id == cur }?.name ?? "Move to").lineLimit(1)
+                    SFIcon("chevron.up.chevron.down", 9)
+                }
+                .font(Theme.body(Theme.fs11)).foregroundStyle(Theme.text2)
+                .padding(.horizontal, 8).padding(.vertical, 5)
+                .background(Theme.bg3, in: RoundedRectangle(cornerRadius: 9))
+                .overlay(RoundedRectangle(cornerRadius: 9).stroke(Theme.border2, lineWidth: 1))
+                .frame(maxWidth: 150, alignment: .trailing)
+            }
+            .accessibilityLabel("Move \(r["name"]?.string ?? "routine") to a group")
+            .padding(12)
+        }
+        .padding(.bottom, 12)
+    }
+
+    // MARK: editor
+
+    @ViewBuilder
+    private func editor(_ id: String) -> some View {
+        let isNew = id == "new", pre = MGMath.icons.contains(id)
+        back
+        BlockTitle(text: isNew ? "New group" : "Edit group").padding(.bottom, 12)
+        Text("Group name").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2).padding(.bottom, 6)
+        TextField("e.g. Upper body", text: $draftName)
+            .font(Theme.body(Theme.fs16)).foregroundStyle(Theme.text)
+            .padding(.horizontal, 14).padding(.vertical, 12)
+            .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+            .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border2, lineWidth: 1))
+            .onChange(of: draftName) { _, v in if v.count > 30 { draftName = String(v.prefix(30)) } }
+            .padding(.bottom, 14)
+        Text("Picture").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2).padding(.bottom, 6)
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 8) {
+            ForEach(MGMath.icons, id: \.self) { ic in
+                Button { draftIcon = ic; draftImg = nil } label: { pic(Image("mg-\(ic)"), on: draftImg == nil && draftIcon == ic) }
+                    .buttonStyle(.plain).accessibilityLabel("\(ic) icon")
+            }
+            if let ui = MGMath.image(draftImg) { pic(Image(uiImage: ui), on: true).accessibilityLabel("Your photo") }
+        }.padding(.bottom, 10)
+        PhotosPicker(selection: $photoItem, matching: .images) { Text("Choose from my photos") }
+            .buttonStyle(GhostButtonStyle()).padding(.bottom, 14)
+        Button(isNew ? "Add group" : "Save") { saveGroup() }.buttonStyle(AccentButtonStyle())
+        if !isNew {
+            Button(pre ? "Reset name and picture" : "Delete group") { if pre { dropGroup() } else { confirmDelete = true } }
+                .buttonStyle(GhostButtonStyle()).padding(.top, 8)
+        }
+    }
+
+    private func pic(_ im: Image, on: Bool) -> some View {
+        Color.clear.aspectRatio(1, contentMode: .fit)
+            .overlay(im.resizable().scaledToFill())
+            .background(Theme.bg3)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? Theme.accent : Color.clear, lineWidth: 2))
+    }
+
+    // MARK: actions
+
+    private func open(_ id: String?) { sel = id; edit = nil; adding = false }
+
+    private func openEditor(_ id: String, groups: [MGMath.Group]) {
+        let g = id == "new" ? nil : groups.first { $0.id == id }
+        let m = MGMath.data(store.backup.raw).meta[id]
+        draftName = g?.name ?? ""
+        draftIcon = m?["icon"]?.string ?? (g?.pre == true ? id : "chest")
+        draftImg = g?.img
+        photoItem = nil
+        edit = id
+    }
+
+    private func save(_ change: @escaping (inout MGMath.Store) -> Void) {
+        Task { _ = await store.edit(auth: auth) { r in var s = MGMath.data(r); change(&s); r["jk_mgroups"] = MGMath.encode(s) } }
+    }
+
+    private func move(_ r: [String: JSONValue], to gid: String, groups: [MGMath.Group]) {
+        guard let rid = r["id"]?.string, !rid.isEmpty else { return }
+        save { $0.assign[rid] = gid }
+        Haptics.success()
+    }
+
+    private func saveGroup() {
+        let name = String(draftName.trimmingCharacters(in: .whitespaces).prefix(30))
+        guard !name.isEmpty, let e = edit else { return }
+        let id = e == "new" ? "c" + String(Int(Date().timeIntervalSince1970 * 1000), radix: 36) : e
+        let icon = draftIcon, img = draftImg
+        save { s in
+            if e == "new" { s.custom.append(id) }
+            s.meta[id] = ["name": .string(name), "icon": .string(icon), "img": img.map(JSONValue.string) ?? .null]
+        }
+        edit = nil; sel = id; adding = false
+    }
+
+    private func dropGroup() {
+        guard let id = edit else { return }
+        let pre = MGMath.icons.contains(id)
+        save { s in
+            s.meta[id] = nil
+            if !pre { s.custom.removeAll { $0 == id }; s.assign = s.assign.filter { $0.value != id } }
+        }
+        edit = nil
+        if !pre { sel = nil }
+    }
+
+    private func routineButton(_ r: [String: JSONValue], raw: [String: JSONValue], reserve: Bool = false) -> some View {
         Button {
             dismiss(); session.start(routine: r, catalog: catalog, raw: raw)
         } label: {
-            card(r["name"]?.string ?? "Routine", r["desc"]?.string ?? "", ids: (r["exercises"]?.array ?? []).compactMap(\.string), raw: raw, accent: false)
+            card(r["name"]?.string ?? "Routine", r["desc"]?.string ?? "", ids: (r["exercises"]?.array ?? []).compactMap(\.string), raw: raw, accent: false, reserve: reserve)
         }
     }
 
-    private func card(_ title: String, _ desc: String, ids: [String], raw: [String: JSONValue], accent: Bool) -> some View {
+    private func card(_ title: String, _ desc: String, ids: [String], raw: [String: JSONValue], accent: Bool, reserve: Bool = false) -> some View {
         let names = ids.map { catalog.byId($0, raw: raw).name }
         return HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.text)
+                Text(title).font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
+                    .padding(.trailing, reserve ? 140 : 0)
                 if !desc.isEmpty { Text(desc).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).multilineTextAlignment(.leading) }
                 // The first 4 exercises as tags, then "+N".
                 if !names.isEmpty {
@@ -962,10 +1256,25 @@ struct StartWorkoutSheet: View {
                 }
             }
             Spacer()
-            SFIcon("play.fill").foregroundStyle(Theme.accent)
+            SFIcon("play.fill").foregroundStyle(Theme.accent).padding(.top, reserve ? 30 : 0)
         }
         .padding(14).card(fill: Theme.bg3)
         .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).stroke(accent ? Theme.accent : Color.clear, lineWidth: 1))
+    }
+}
+
+/// .mgt: the muscle-group tile (bg3, 1px border, --rl radius; dashed and clear for New group; shrinks a little and lights the border while pressed).
+struct MGTileStyle: ButtonStyle {
+    var dashed = false
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(dashed ? Color.clear : Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))
+            .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge)
+                .stroke(configuration.isPressed ? Theme.accent : Theme.border, style: StrokeStyle(lineWidth: 1, dash: dashed ? [4, 3] : [])))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.radiusLarge))
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .pressHaptic(configuration.isPressed)
     }
 }
 

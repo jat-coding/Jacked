@@ -75,6 +75,7 @@ struct HomeView: View {
             }
             guard let o = DevHooks.open else { return }
             if o == "profile" { showAccount = true }
+            else if o.hasPrefix("start") { showStartNote = true }   // capture hook: Start Workout (start, start:<group>, start:new)
             else if o == "gymyears" { showGymYears = true }
             else if o.hasPrefix("day:") {
                 let d = String(o.dropFirst(4)); dayKey = DayKey(id: d == "today" ? JackedDate.dayKey(Date()) : d)
