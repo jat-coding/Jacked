@@ -707,7 +707,7 @@ struct ProfileSheet: View {
                 }
                 .padding(.horizontal, 14).frame(minHeight: 48).contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hapticPlain)
             .accessibilityLabel("Version notes").accessibilityValue(vnOpen ? "expanded" : "collapsed")
             if vnOpen {
                 VStack(alignment: .leading, spacing: 0) {
@@ -723,7 +723,7 @@ struct ProfileSheet: View {
                             }
                             .padding(.vertical, 12).contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.hapticPlain)
                         if open {
                             VStack(alignment: .leading, spacing: 6) {
                                 ForEach(Array(e.notes.enumerated()), id: \.offset) { _, n in
@@ -809,7 +809,7 @@ struct Seg: View {
                         .background(selection == v ? Theme.accent : .clear, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
                         .contentShape(RoundedRectangle(cornerRadius: Theme.radiusSM))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hapticPlain)
             }
         }
         .padding(4).background(Theme.bg4, in: RoundedRectangle(cornerRadius: Theme.radius))
@@ -835,7 +835,7 @@ struct UnitsPicker: View {
                     .overlay(RoundedRectangle(cornerRadius: Theme.radiusSM).stroke(on ? Theme.accent : Theme.border2, lineWidth: on ? 1.5 : 1))
                     .contentShape(RoundedRectangle(cornerRadius: Theme.radiusSM))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hapticPlain)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }

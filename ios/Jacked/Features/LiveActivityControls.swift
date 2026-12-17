@@ -32,10 +32,20 @@ enum LiveActivityControls {
         return loadCtx()?.raw ?? [:]
     }
 
+    private static var rememberedCtx: Data?
     private static func remember(code: String, raw: [String: JSONValue]) {
-        guard let d = try? JSONEncoder().encode(Ctx(code: code, raw: raw)) else { return }
+        guard let d = try? JSONEncoder().encode(Ctx(code: code, raw: raw)), d != rememberedCtx else { return }
+        rememberedCtx = d   // every card sync used to rewrite UserDefaults even when nothing in it changed
         UserDefaults.standard.set(d, forKey: ctxKey)
     }
+
+    /// The newest workout a Lock Screen press produced that is not committed yet. Quick taps (+ + +) each start
+    /// their own intent; the card update is awaited before the commit, so a second tap used to read the OLD workout
+    /// and the taps after the first were lost (three taps, one step). Every press now builds on the newest one.
+    private static var pending: ActiveWorkout?
+    /// Presses running right now. While > 0 the app's own card refresh (an echo of an earlier press) stays off the card.
+    private static var inFlight = 0
+    static var pressInFlight: Bool { inFlight > 0 }
     private static func loadCtx() -> Ctx? {
         UserDefaults.standard.data(forKey: ctxKey).flatMap { try? JSONDecoder().decode(Ctx.self, from: $0) }
     }
@@ -62,9 +72,7 @@ enum LiveActivityControls {
             // Card first: the number on the Lock Screen changes before the session's save / watch / share work
             // runs. The session's own refresh after that finds the card already showing this state and skips it.
             let raw = st.backup.raw
-            _ = await LiveActivityOps.applyCardFirst(action, to: a, raw: raw,
-                card: { await RestLiveActivity.syncNow($0, raw: raw) },
-                commit: { live.active = $0 })
+            await press(action, base: a, raw: raw) { live.active = $0 }
             return
         }
         // Background launch, no screen yet: work on the saved file. Finish needs the signed-in app (the intent opens
@@ -73,12 +81,27 @@ enum LiveActivityControls {
         guard let ctx = loadCtx() else { return }
         let url = WorkoutSession.fileURL(ctx.code)
         guard let d = try? Data(contentsOf: url), let a = try? JSONDecoder().decode(ActiveWorkout.self, from: d) else { return }
-        _ = await LiveActivityOps.applyCardFirst(action, to: a, raw: ctx.raw,
-            card: { await RestLiveActivity.syncNow($0, raw: ctx.raw) },
-            commit: { next in
+        await press(action, base: a, raw: ctx.raw) { next in
                 guard let out = try? JSONEncoder().encode(next) else { return }
                 try? out.write(to: url, options: .atomic)
                 UserDefaults.standard.set(Double(WorkoutSession.nowMs), forKey: WorkoutSession.touchKey(ctx.code))
+        }
+    }
+
+    /// One press: build on the newest uncommitted press (or `base`), show it on the card, then commit it.
+    private static func press(_ action: String, base: ActiveWorkout, raw: [String: JSONValue],
+                              commit: (ActiveWorkout) -> Void) async {
+        inFlight += 1
+        defer { inFlight -= 1 }
+        _ = await LiveActivityOps.applyCardFirst(action, to: pending ?? base, raw: raw,
+            card: { next in
+                pending = next   // set before the first await: the next tap sees it at once
+                await RestLiveActivity.syncNow(next, raw: raw)
+            },
+            commit: { next in
+                // Only the newest press commits last; an older one landing here still commits (it is a step on the way).
+                if pending == next { pending = nil }
+                commit(next)
             })
     }
 }

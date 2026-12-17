@@ -48,7 +48,7 @@ struct RoutinesView: View {
                         .overlay(alignment: .bottom) { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) }   // D068: thin hairline
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.hapticPlain)
                     .onLongPressGesture(minimumDuration: 0.45) {
                         if !b.id.isEmpty && !b.id.hasPrefix("auto:") { Haptics.medium(); withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { sectionMenu = b.id } }
                     }

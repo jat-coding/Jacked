@@ -14,19 +14,32 @@ enum RestLiveActivity {
 
     /// The workout as the app just changed it (nil = none open: the card comes down).
     static func sync(_ a: ActiveWorkout?) {
-        Task { @MainActor in await syncNow(a, raw: LiveActivityControls.currentRaw()) }
+        seq &+= 1; let mine = seq
+        Task { @MainActor in
+            // A newer update was asked for while this one waited its turn: drop this one, or an older snapshot
+            // would land on the card after a newer one and roll the number back for a moment.
+            guard mine == seq else { return }
+            // A Lock Screen press is in flight: it puts its own (newer) state on the card. The app's echo of an
+            // earlier press must not overwrite it.
+            guard !LiveActivityControls.pressInFlight else { return }
+            await syncNow(a, raw: LiveActivityControls.currentRaw())
+        }
     }
+    private static var seq = 0
 
     /// Same, but returns once ActivityKit has the update: an intent running in the background must not
     /// return (and let the app suspend) before the card shows the new set.
     static func syncNow(_ a: ActiveWorkout?, raw: [String: JSONValue]) async {
+        seq &+= 1   // anything queued before this is older than what is being drawn now
         lastActive = a
         expiry?.cancel(); expiry = nil
         guard let a, a.exercises.contains(where: { !$0.sets.isEmpty }) else { shown = nil; await end(); return }
         let state = LiveActivityOps.state(for: a, raw: raw)
         if state != shown || current == nil {
             shown = state
-            let content = ActivityContent(state: state, staleDate: nil)
+            // staleDate = rest end: iOS redraws the card by itself when the rest is over, even with the app asleep
+            // (the expiry Task below cannot run while the app is suspended, so the card used to sit on 0:00).
+            let content = ActivityContent(state: state, staleDate: state.endsAt)
             if current == nil { current = Activity<RestActivityAttributes>.activities.first(where: { $0.activityState == .active }) }
             if let c = current, c.activityState == .active {
                 await c.update(content)

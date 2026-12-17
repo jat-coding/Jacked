@@ -36,7 +36,7 @@ struct FriendProfileSheet: View {
                     }
                     Spacer()
                     Button { dismiss() } label: { JIcon("close", 14).foregroundStyle(Theme.text2)
-                        .frame(width: 32, height: 32).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 32, height: 32) }.buttonStyle(.plain)
+                        .frame(width: 32, height: 32).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 32, height: 32) }.buttonStyle(.hapticPlain)
                 }
                 .padding(.bottom, 16)
                 if let i = workout, i < Self.shown, p.wd.indices.contains(i) { workoutDetail(p.wd[i]) } else { overview }
@@ -93,7 +93,7 @@ struct FriendProfileSheet: View {
                 StatTile(v: WorkoutMath.n(p.badges), l: "Badges \u{203A}", size: 20, color: Theme.amber)
                     .overlay(alignment: .topTrailing) { SFIcon("medal.fill").foregroundStyle(Theme.amber).padding(12) }
                     .contentShape(Rectangle())
-            }.buttonStyle(.plain)
+            }.buttonStyle(.hapticPlain)
         }
         .padding(.bottom, 14)
         MiniCalendar(days: Set(p.days), now: m.now) { ds in
@@ -112,11 +112,11 @@ struct FriendProfileSheet: View {
             .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
             .contentShape(RoundedRectangle(cornerRadius: Theme.radius))
         }
-        .buttonStyle(.plain).padding(.bottom, 20)
+        .buttonStyle(.hapticPlain).padding(.bottom, 20)
         if !p.wd.isEmpty {
             BlockTitle(text: "Last \(Self.shown) workouts")
             ForEach(Array(p.wd.prefix(Self.shown).enumerated()), id: \.offset) { i, w in
-                Button { workout = i } label: { wRow(name: w.name, date: w.date, vol: w.vol, sets: w.sets, dist: w.dist, pace: w.pace, chevron: true).contentShape(Rectangle()) }.buttonStyle(.plain)
+                Button { workout = i } label: { wRow(name: w.name, date: w.date, vol: w.vol, sets: w.sets, dist: w.dist, pace: w.pace, chevron: true).contentShape(Rectangle()) }.buttonStyle(.hapticPlain)
             }
         } else {
             BlockTitle(text: "Recent Workouts")
@@ -130,7 +130,7 @@ struct FriendProfileSheet: View {
                     .font(Theme.body(15, .semibold)).foregroundStyle(Theme.red).frame(maxWidth: .infinity).padding(.vertical, 13)
                     .background(Theme.red.opacity(0.12), in: RoundedRectangle(cornerRadius: Theme.radius))
                     .contentShape(RoundedRectangle(cornerRadius: Theme.radius))
-            }.buttonStyle(.plain)
+            }.buttonStyle(.hapticPlain)
         }
     }
 
@@ -244,7 +244,7 @@ struct MiniCalendar: View {
                             .frame(maxWidth: .infinity, minHeight: 30)
                             .background(worked ? Theme.accent : Color.clear, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
                             .overlay(RoundedRectangle(cornerRadius: Theme.radiusSM).stroke(ds == today ? Theme.accent : .clear, lineWidth: 1))
-                            .onTapGesture { if worked { tap(ds) } }
+                            .onTapGesture { if worked { Haptics.light(); tap(ds) } }
                     }
                 }
             }
@@ -272,7 +272,7 @@ struct FriendBadgesSheet: View {
                     }
                     Spacer()
                     Button { dismiss() } label: { JIcon("close", 14).foregroundStyle(Theme.text2)
-                        .frame(width: 32, height: 32).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 32, height: 32) }.buttonStyle(.plain)
+                        .frame(width: 32, height: 32).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 32, height: 32) }.buttonStyle(.hapticPlain)
                 }
                 .padding(.bottom, 10)
                 if list.isEmpty {

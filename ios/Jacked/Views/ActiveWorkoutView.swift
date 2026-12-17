@@ -89,7 +89,7 @@ struct ActiveWorkoutView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button { confirmCancel = true } label: { SFIcon("xmark").foregroundStyle(Theme.text).frame(width: 36, height: 36).flatGlass(Circle()).fixedSize() }
-                        .buttonStyle(.plain).accessibilityLabel("Cancel workout")
+                        .buttonStyle(.hapticPlain).accessibilityLabel("Cancel workout")
                 }
                 .noSystemGlass()
                 ToolbarItem(placement: .principal) {
@@ -104,7 +104,7 @@ struct ActiveWorkoutView: View {
                 // (inside a shared group it sat off-center next to the plate icon).
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showPlates = true } label: { SFIcon("plus.forwardslash.minus").foregroundStyle(Theme.text).frame(width: 40, height: 36).flatGlass(Capsule()).fixedSize() }
-                        .buttonStyle(.plain).accessibilityLabel("Plate calculator")
+                        .buttonStyle(.hapticPlain).accessibilityLabel("Plate calculator")
                 }
                 .noSystemGlass()
                 ToolbarItem(placement: .topBarTrailing) {
@@ -112,7 +112,7 @@ struct ActiveWorkoutView: View {
                         FinishPillLabel(phase: finishPhase).fixedSize().layoutPriority(1)
                     }
                         .accessibilityLabel("Finish workout")
-                        .buttonStyle(.plain).allowsHitTesting(!(finishing || finishPhase != 0))
+                        .buttonStyle(.hapticPlain).allowsHitTesting(!(finishing || finishPhase != 0))
                 }
                 .noSystemGlass()
             }
@@ -349,7 +349,7 @@ struct ExerciseCard: View, Equatable {
                         Text(ex.name).font(Theme.body(15, .semibold)).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain).accessibilityHint("Opens the exercise info")
+                    .buttonStyle(.hapticPlain).accessibilityHint("Opens the exercise info")
                     if let pr = prLine { Text(pr).font(Theme.body(11)).foregroundStyle(Theme.muted) }
                 }
                 Spacer()
@@ -370,7 +370,7 @@ struct ExerciseCard: View, Equatable {
                                 .overlay(Capsule().stroke(c.color.opacity(0.4), lineWidth: 1))
                                 .contentShape(Capsule())
                         }
-                        .buttonStyle(.plain).allowsHitTesting(c.info != nil || c.tier != nil)   // not .disabled: that dimmed the gold PR chip to bronze
+                        .buttonStyle(.hapticPlain).allowsHitTesting(c.info != nil || c.tier != nil)   // not .disabled: that dimmed the gold PR chip to bronze
                     }
                 }
             }
@@ -428,7 +428,7 @@ struct ExerciseCard: View, Equatable {
                     .background(Circle().fill(Theme.bg))
                     .overlay(Circle().stroke(Theme.accent, lineWidth: 1.5))
                     .offset(y: -20)   // centred on the 14pt gap between the cards
-                    .onTapGesture { session.unlinkSuperset(ei - 1) }
+                    .onTapGesture { Haptics.light(); session.unlinkSuperset(ei - 1) }
                     .accessibilityLabel("Unlink superset").accessibilityAddTraits(.isButton)
             }
         }
@@ -838,7 +838,7 @@ struct OptionRow<V: Equatable>: View {
                         .background(on ? Theme.accent : Theme.bg3, in: Capsule())
                         .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hapticPlain)
             }
             Spacer(minLength: 0)
         }
@@ -1013,7 +1013,7 @@ struct PlateCalcSheet: View {
                             .background(Theme.accent.opacity(0.15), in: RoundedRectangle(cornerRadius: Theme.radius))
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.hapticPlain)
                 }
             }
             VStack(spacing: 2) {
@@ -1064,7 +1064,7 @@ struct AchievementUnlockedCard: View {
                             .padding(.horizontal, 9).padding(.vertical, 3)
                             .background(Theme.gold.opacity(0.1), in: Capsule()).overlay(Capsule().stroke(Theme.gold.opacity(0.35), lineWidth: 1))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.hapticPlain)
                         .accessibilityLabel("\(more) more achievements")
                         .accessibilityValue(open ? "expanded" : "collapsed")
                         .accessibilityHint(open ? "Collapses the list" : "Expands the list")

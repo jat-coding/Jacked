@@ -40,7 +40,7 @@ struct LibraryView: View {
                     LazyVStack(alignment: .leading, spacing: 0) {   // lazy: ~900 rows (each with a photo) were all built at once
                     ForEach(Array(shown.enumerated()), id: \.element.id) { i, e in
                         VStack(spacing: 0) {
-                            Button { info = e } label: { LibraryRow(e: e, fav: fav.contains(e.id)).contentShape(Rectangle()) }.buttonStyle(.plain)
+                            Button { info = e } label: { LibraryRow(e: e, fav: fav.contains(e.id)).contentShape(Rectangle()) }.buttonStyle(.hapticPlain)
                             Divider().overlay(Theme.border)
                         }
                         .reelStagger(i, active: handoff)

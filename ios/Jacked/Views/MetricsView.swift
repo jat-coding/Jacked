@@ -34,7 +34,7 @@ struct MetricsView: View {
                                     JIcon("close", 11).foregroundStyle(Theme.text2)
                                         .frame(width: 26, height: 26).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusSM)).tapTarget(RoundedRectangle(cornerRadius: Theme.radiusSM), width: 26, height: 26)
                                 }
-                                .buttonStyle(.plain).accessibilityLabel("Hide card")
+                                .buttonStyle(.hapticPlain).accessibilityLabel("Hide card")
                             }
                             cardBody(id, m)
                         }
@@ -174,7 +174,7 @@ struct MetricsView: View {
                     }
                     .padding(.vertical, 10).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hapticPlain)
                 Divider().overlay(Theme.border)
             }
         case "badges":
@@ -342,7 +342,7 @@ struct MuscleMapCard: View {
                 Spacer(minLength: 0)
                 if r.mode == "strength" {
                     Button(action: info) { JIcon("info", 16).foregroundStyle(Theme.text2).frame(width: 16, height: 16).tapTarget(Rectangle(), width: 16, height: 16) }
-                        .buttonStyle(.plain).accessibilityLabel("How the muscle rankings are scored")
+                        .buttonStyle(.hapticPlain).accessibilityLabel("How the muscle rankings are scored")
                 }
             }
             .padding(.top, 14).padding(.bottom, 10)
@@ -448,7 +448,7 @@ private struct CardOrderSheet: View {
                                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).frame(height: 48)
                                         .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
                                         .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
-                                }.buttonStyle(.plain)
+                                }.buttonStyle(.hapticPlain)
                             }
                         }
                     }
@@ -628,10 +628,10 @@ struct HomeRecapCard: View {
                     JIcon("close", 11).foregroundStyle(Theme.text2)
                         .frame(width: 26, height: 26).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 26, height: 26)
                 }
-                .buttonStyle(.plain).accessibilityLabel("Dismiss")
+                .buttonStyle(.hapticPlain).accessibilityLabel("Dismiss")
             }
             .cwCard().contentShape(Rectangle())
-            .onTapGesture { open = d }
+            .onTapGesture { Haptics.light(); open = d }
             .padding(.bottom, 20)
             .sheet(item: $open) { RecapSheet(r: $0, settings: s).popup() }
         }

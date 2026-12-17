@@ -482,7 +482,7 @@ struct NavCapsule: View {
                     }
                     .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hapticPlain)
                 .accessibilityLabel(it.2).accessibilityAddTraits(on ? .isSelected : [])
             }
         }

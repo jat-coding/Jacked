@@ -299,7 +299,7 @@ private struct PasswordField<Field: Hashable>: View {
                     .frame(width: 34, height: 24)
                     .tapTarget(Rectangle(), width: 34, height: 24)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hapticPlain)
             .accessibilityLabel(revealed ? "Hide password" : "Show password")
         }
         .modifier(JackedFieldStyle(focused: focus.wrappedValue == field))
@@ -348,7 +348,7 @@ private struct RestoreLink: View {
         VStack(spacing: 6) {
             Button("Restore from a backup file") { picking = true }
                 .font(Theme.body(12)).foregroundStyle(Theme.muted).underline()
-                .buttonStyle(.plain).padding(.vertical, 8).contentShape(Rectangle())
+                .buttonStyle(.hapticPlain).padding(.vertical, 8).contentShape(Rectangle())
             if let note {
                 Text(note).font(Theme.body(12)).foregroundStyle(good ? Theme.accent : Theme.orange).multilineTextAlignment(.center)
             }
@@ -410,7 +410,7 @@ private struct SwitchLine: View {
                 .foregroundStyle(Theme.accent)
                 .fontWeight(.bold)
                 .underline()
-                .buttonStyle(.plain).padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
+                .buttonStyle(.hapticPlain).padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
         }
         .font(Theme.body(13))
         .frame(maxWidth: .infinity)

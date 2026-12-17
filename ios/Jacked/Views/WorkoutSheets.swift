@@ -92,7 +92,7 @@ struct DaySheet: View {
                                             .padding(.horizontal, 6).padding(.vertical, 1)
                                             .overlay(Capsule().stroke(Theme.goldSoft.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
                                     }
-                                    .buttonStyle(.plain).accessibilityHint("Explains suggested PRs")
+                                    .buttonStyle(.hapticPlain).accessibilityHint("Explains suggested PRs")
                                 } else {
                                     let n = e.sets.filter(\.done).count
                                     let c = n > 0 ? n : e.sets.count
@@ -211,7 +211,7 @@ struct WorkoutDetailSheet: View {
                                         .overlay(Capsule().stroke(Theme.goldSoft.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
                                         .contentShape(Capsule())
                                 }
-                                .buttonStyle(.plain).accessibilityHint("Explains suggested PRs")
+                                .buttonStyle(.hapticPlain).accessibilityHint("Explains suggested PRs")
                             }
                             Spacer()
                             Text(SetText.describe(s, exercise: e, settings: settings))

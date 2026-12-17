@@ -143,7 +143,7 @@ struct FriendsView: View {
                     HStack(spacing: 4) { JIcon("crown", 11).foregroundStyle(Theme.gold); Text("Last month's winner") }
                         .font(Theme.body(12, .semibold)).foregroundStyle(Theme.text2)
                         .padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
-                }.buttonStyle(.plain).padding(.top, 6)
+                }.buttonStyle(.hapticPlain).padding(.top, 6)
             }
             HStack(spacing: 3) {
                 ForEach([("month", "This Month"), ("all", "All Time")], id: \.0) { k, l in
@@ -152,7 +152,7 @@ struct FriendsView: View {
                             .foregroundStyle(range == k ? Theme.onAccent : Theme.muted)
                             .background(range == k ? Theme.accent : .clear, in: RoundedRectangle(cornerRadius: Theme.radiusXS))
                             .contentShape(RoundedRectangle(cornerRadius: Theme.radiusXS))
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.hapticPlain)
                 }
             }
             .padding(3).background(Theme.bg4, in: RoundedRectangle(cornerRadius: Theme.radiusSM)).padding(.bottom, 10)
@@ -194,7 +194,7 @@ struct FriendsView: View {
                         }
                         .padding(12).modifier(RowBox(gilded: hasJacked(p, m: m, badges: nil), you: p.isYou))
                         .contentShape(Rectangle())
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.hapticPlain)
                 }
             }
         }
@@ -236,7 +236,7 @@ struct FriendsView: View {
             }
             .padding(.vertical, 12).contentShape(Rectangle())
             .modifier(RowBox(gilded: p.hasJacked, plain: !p.hasJacked))
-        }.buttonStyle(.plain)
+        }.buttonStyle(.hapticPlain)
     }
 
     private func reqRow<B: View>(_ p: Person, note: String?, @ViewBuilder buttons: () -> B) -> some View {
@@ -402,7 +402,7 @@ struct AddFriendSheet: View {
                 Text("Add Friend").font(Theme.heading(26, .extraBold)).foregroundStyle(Theme.text)
                 Spacer()
                 Button { dismiss() } label: { JIcon("close", 14).foregroundStyle(Theme.text2)
-                    .frame(width: 32, height: 32).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 32, height: 32) }.buttonStyle(.plain)
+                    .frame(width: 32, height: 32).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 32, height: 32) }.buttonStyle(.hapticPlain)
             }
             VStack(spacing: 6) {
                 Text("Invite a friend \u{2014} send your link").font(Theme.body(11)).foregroundStyle(Theme.muted)

@@ -174,7 +174,7 @@ struct CalendarCard: View {
                     Text("\(Self.months[m - 1]) \(String(y))").font(Theme.heading(19, .bold)).foregroundStyle(Theme.text)
                         .padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
                 }
-                .buttonStyle(.plain).accessibilityHint("Opens Gym years")
+                .buttonStyle(.hapticPlain).accessibilityHint("Opens Gym years")
                 Spacer()
                 navButton("chevron.right") { shift(1) }
             }
@@ -193,7 +193,7 @@ struct CalendarCard: View {
                         let ds = String(format: "%04d-%02d-%02d", y, m, d)
                         dayCell(d, isToday: ds == today, isFuture: ds > today, worked: trained.contains(ds))
                             .contentShape(Rectangle())
-                            .onTapGesture { onDay(ds) }
+                            .onTapGesture { Haptics.light(); onDay(ds) }
                     }
                 }
             }
@@ -245,7 +245,7 @@ struct RecentWorkouts: View {
             } else {
                 ForEach(rec) { w in
                     Button { onTap(w) } label: { WorkoutRow(workout: w, settings: settings).contentShape(Rectangle()) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.hapticPlain)
                         .padding(.bottom, 8)
                 }
             }
@@ -374,7 +374,7 @@ struct GymYearsView: View {
                 JIcon("close", 14).foregroundStyle(Theme.text2)
                     .frame(width: 34, height: 34).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 34, height: 34)
             }
-            .buttonStyle(.plain).accessibilityLabel("Close").padding(.trailing, 16).padding(.top, 8)
+            .buttonStyle(.hapticPlain).accessibilityLabel("Close").padding(.trailing, 16).padding(.top, 8)
         }
     }
 

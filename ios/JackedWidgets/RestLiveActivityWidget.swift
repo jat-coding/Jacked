@@ -209,6 +209,14 @@ private func restBlock(_ end: Date, size: CGFloat) -> some View {
     countdown(end, size: size).frame(width: size * 3.3, alignment: .trailing)
 }
 
+/// The rest end to draw. The app sets the card's staleDate to the rest end, so iOS redraws the card on its own
+/// right when the rest runs out (isStale turns true) even if the app is asleep and cannot send an update:
+/// the countdown then drops off at once instead of sitting on 0:00 until the next button press.
+private func restEnd(_ ctx: ActivityViewContext<RestActivityAttributes>) -> Date? {
+    guard let end = ctx.state.endsAt else { return nil }
+    return ctx.isStale && end <= Date.now ? nil : end
+}
+
 struct RestLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RestActivityAttributes.self) { ctx in
@@ -219,7 +227,7 @@ struct RestLiveActivityWidget: Widget {
                         header(ctx.state)
                         Spacer(minLength: 0)
                         progressDots(ctx.state, rowWidth: g.size.width)
-                        if let end = ctx.state.endsAt { restBlock(end, size: 22) }
+                        if let end = restEnd(ctx) { restBlock(end, size: 22) }
                     }
                     .frame(width: g.size.width, height: Lock.headerH)
                 }
@@ -233,17 +241,17 @@ struct RestLiveActivityWidget: Widget {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) { header(ctx.state, size: 14, stacked: true).padding(.leading, 4) }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if let end = ctx.state.endsAt { restBlock(end, size: 20).padding(.trailing, 4) }
+                    if let end = restEnd(ctx) { restBlock(end, size: 20).padding(.trailing, 4) }
                 }
                 DynamicIslandExpandedRegion(.bottom) { Controls(s: ctx.state) }
             } compactLeading: {
                 Text(ctx.state.allDone ? "DONE" : "\(ctx.state.setNo)/\(ctx.state.setCount)")
                     .font(.system(size: 12, weight: .bold).monospacedDigit()).foregroundStyle(C.accent)
             } compactTrailing: {
-                if let end = ctx.state.endsAt { countdown(end, size: 13).frame(width: 44) }
+                if let end = restEnd(ctx) { countdown(end, size: 13).frame(width: 44) }
                 else { Image(systemName: "checkmark").foregroundStyle(C.accent) }
             } minimal: {
-                if let end = ctx.state.endsAt { countdown(end, size: 11).frame(width: 36) }
+                if let end = restEnd(ctx) { countdown(end, size: 11).frame(width: 36) }
                 else { Image(systemName: "dumbbell.fill").foregroundStyle(C.accent) }
             }
             .keylineTint(C.accent)

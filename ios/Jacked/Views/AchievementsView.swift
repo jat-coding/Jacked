@@ -90,7 +90,7 @@ struct BadgesCardRow: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hapticPlain)
     }
 }
 
@@ -114,7 +114,7 @@ struct AchievementsSheet: View {
                     Text("Achievements").font(Theme.heading(30, .extraBold)).foregroundStyle(Theme.text)
                     Spacer()
                     Button { dismiss() } label: { JIcon("close", 14).foregroundStyle(Theme.text2)
-                        .frame(width: 32, height: 32).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 32, height: 32) }.buttonStyle(.plain)
+                        .frame(width: 32, height: 32).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 32, height: 32) }.buttonStyle(.hapticPlain)
                 }
                 .padding(.bottom, 14)
                 if let jk {
@@ -132,7 +132,7 @@ struct AchievementsSheet: View {
                         .goldShimmer(held)
                         .clipShape(RoundedRectangle(cornerRadius: Theme.radius))
                     }
-                    .buttonStyle(.plain).padding(.bottom, 6)
+                    .buttonStyle(.hapticPlain).padding(.bottom, 6)
                 }
                 ForEach(0..<BadgeUI.groups.count, id: \.self) { gi in
                     let rows = rest.filter { BadgeUI.group($0) == gi }
@@ -140,7 +140,7 @@ struct AchievementsSheet: View {
                         Text(BadgeUI.groups[gi].uppercased()).font(Theme.body(11, .bold)).tracking(1.5).foregroundStyle(Theme.muted)
                             .padding(.top, 18).padding(.bottom, 4)
                         ForEach(rows) { b in
-                            Button { openBadge = b } label: { row(b).contentShape(Rectangle()) }.buttonStyle(.plain)
+                            Button { openBadge = b } label: { row(b).contentShape(Rectangle()) }.buttonStyle(.hapticPlain)
                         }
                     }
                 }
@@ -243,7 +243,7 @@ struct BadgeDetailSheet: View {
                         .padding(12).background(on ? c.opacity(0.08) : Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
                         .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(on ? c.opacity(0.55) : .clear, lineWidth: 1))
                         .contentShape(Rectangle())
-                        .onTapGesture { if reached { toggle(k) } }
+                        .onTapGesture { if reached { Haptics.light(); toggle(k) } }
                         if reached && open.contains(k) {
                             xp(cross[k].map { (MetricsMath.fmtD($0.ms), $0.ex, m.tierCrossStat(xKey!, $0)) },
                                none: "No logged set found for this tier -- it may predate your history.")
@@ -277,7 +277,7 @@ struct BadgeDetailSheet: View {
                         .rotationEffect(.degrees(open.contains("all") ? 90 : 0)) } }
                     .padding(12).padding(.trailing, xKey != nil ? 18 : 0).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius)).opacity(0.55)
                     .contentShape(Rectangle())
-                    .onTapGesture { if xKey != nil { toggle("all") } }
+                    .onTapGesture { if xKey != nil { Haptics.light(); toggle("all") } }
                     if let k = xKey, open.contains("all") {
                         xp(m.allTimeBestDetail(k, m.hist).map { (MetricsMath.fmtD($0.ms), $0.ex, m.tierCrossStat(k, $0)) },
                            none: "No logged set found for this -- it may predate your history.")

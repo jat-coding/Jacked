@@ -270,7 +270,7 @@ private struct OriginMenuRow: View {
 }
 private struct ReelRowPress: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.background(configuration.isPressed ? Theme.bg4 : Color.clear)
+        configuration.label.background(configuration.isPressed ? Theme.bg4 : Color.clear).pressHaptic(configuration.isPressed)
     }
 }
 
@@ -322,7 +322,7 @@ struct OriginMenu<Label: View>: View {
     @State private var open = false
     var body: some View {
         Button { withAnimation(reelSpring) { open.toggle() } } label: { label() }
-            .buttonStyle(.plain)
+            .buttonStyle(.hapticPlain)
             .originPopover(isPresented: $open, items: items)
             #if DEBUG
             .task { if !devKey.isEmpty, (ReelDev.mode == "menu" && devKey == "routine") || ReelDev.mode == "menu:" + devKey { try? await Task.sleep(nanoseconds: 2_500_000_000); withAnimation(reelSpring) { open = true } } }
@@ -371,7 +371,7 @@ struct ExpandingSearchHeader: View {
             .background(open ? Theme.bg3 : Color.clear, in: RoundedRectangle(cornerRadius: Theme.radius))
             .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(open ? (focused ? Theme.accent : Theme.border) : Theme.border2, lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: Theme.radius))
-            .onTapGesture { if !open { withAnimation(expand) { open = true }; focused = true } }
+            .onTapGesture { if !open { Haptics.light(); withAnimation(expand) { open = true }; focused = true } }
             .accessibilityLabel("Search exercises").accessibilityAddTraits(.isButton)
             trailing.offset(x: open ? 24 : 0).opacity(open ? 0 : 1).frame(maxWidth: open ? 0 : nil)
         }
@@ -399,7 +399,7 @@ struct JackedToggleStyle: ToggleStyle {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hapticPlain)
         .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
     }
 }

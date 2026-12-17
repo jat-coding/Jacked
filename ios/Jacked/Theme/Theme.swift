@@ -105,6 +105,7 @@ struct AccentButtonStyle: ButtonStyle {
             .contentShape(RoundedRectangle(cornerRadius: Theme.radius))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.18), value: configuration.isPressed)
+            .pressHaptic(configuration.isPressed)
     }
 }
 
@@ -126,6 +127,7 @@ struct OutlinedButtonStyle: ButtonStyle {
                         in: RoundedRectangle(cornerRadius: Theme.radius))
             .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(border, lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: Theme.radius))   // the whole rectangle taps, not just the lettering
+            .pressHaptic(configuration.isPressed)
     }
 }
 
@@ -156,6 +158,7 @@ struct DestructiveFilledButtonStyle: ButtonStyle {
             .background(Theme.red.opacity(armed ? (configuration.isPressed ? 0.8 : 1) : 0.35),
                         in: RoundedRectangle(cornerRadius: Theme.radius))
             .contentShape(RoundedRectangle(cornerRadius: Theme.radius))
+            .pressHaptic(configuration.isPressed)
     }
 }
 
@@ -171,6 +174,7 @@ struct HeaderPillStyle: ButtonStyle {
             .background(configuration.isPressed ? Theme.bg3 : Color.clear, in: RoundedRectangle(cornerRadius: Theme.radius))
             .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border2, lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: Theme.radius))
+            .pressHaptic(configuration.isPressed)
     }
 }
 
@@ -186,6 +190,7 @@ struct ChipButtonStyle: ButtonStyle {
             .overlay(Capsule().stroke(on ? Theme.accent : Theme.border, lineWidth: 1))
             .contentShape(Capsule())
             .opacity(configuration.isPressed ? 0.7 : 1)
+            .pressHaptic(configuration.isPressed)
     }
 }
 
@@ -195,6 +200,7 @@ struct SmallPill: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(Theme.body(12, .bold)).foregroundStyle(fg).padding(.horizontal, 10).padding(.vertical, 6)
             .background(fill, in: RoundedRectangle(cornerRadius: 8)).contentShape(RoundedRectangle(cornerRadius: 8)).opacity(configuration.isPressed ? 0.7 : 1)
+            .pressHaptic(configuration.isPressed)
     }
 }
 
@@ -207,6 +213,7 @@ struct SmallAccentButtonStyle: ButtonStyle {
             .padding(.horizontal, 12).padding(.vertical, vertical)
             .accentFill(RoundedRectangle(cornerRadius: 8), pressed: configuration.isPressed)
             .contentShape(RoundedRectangle(cornerRadius: 8))
+            .pressHaptic(configuration.isPressed)
     }
 }
 
@@ -266,6 +273,7 @@ struct SquareIconButtonStyle: ButtonStyle {
             .background(configuration.isPressed ? Theme.bg3 : Color.clear, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
             .overlay(RoundedRectangle(cornerRadius: Theme.radiusSM).stroke(border, lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: Theme.radiusSM))
+            .pressHaptic(configuration.isPressed)
     }
 }
 
