@@ -14,7 +14,7 @@ struct AuthView: View {
             VStack(spacing: 0) {
                 // .ob-logo: 64pt Barlow Condensed Black, teal, 2pt tracking.
                 Text("JACKED.")
-                    .font(Theme.heading(Theme.fsX64, .extraBold))
+                    .font(Theme.heading(Theme.fsX64, .black))   // JACKED wordmark: original Black (900)
                     .tracking(2)
                     .foregroundStyle(Theme.accent)
                     .padding(.bottom, 8)
@@ -408,7 +408,7 @@ private struct SwitchLine: View {
             Text(prompt).foregroundStyle(Theme.muted)
             Button(action, action: tap)
                 .foregroundStyle(Theme.accent)
-                .fontWeight(.bold)
+                .fontWeight(.semibold)
                 .underline()
                 .buttonStyle(.hapticPlain).padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
         }
