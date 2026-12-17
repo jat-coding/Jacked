@@ -426,12 +426,13 @@ body.wmini-on .ab{border-bottom-color:transparent}
 .wmini.show{opacity:1;transform:translateY(0)}
 .wstats>div:not(.wstats-d){flex:1 1 0;display:flex;flex-direction:column;align-items:center}
 .wstats-d{width:1px;align-self:stretch;background:var(--border)}
-.wpc{width:40px;height:31px;border-radius:16px;border:1px solid var(--border2);background:var(--bg3,rgba(255,255,255,.04));color:var(--text);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
-.wpc svg{width:17px;height:17px}
-.wpc.sm{width:34px;height:24px}.wpc.sm svg{width:14px;height:14px}
+/* PR / Suggested line doubles as the plate calculator button (flag 12/16): one compact pill, text + plate icon. */
+.eb-prpc{display:inline-flex;align-items:center;gap:6px;max-width:100%;margin-top:4px;padding:3px 8px;border-radius:10px;border:1px solid var(--border2);background:var(--bg3,rgba(255,255,255,.04));color:var(--muted);font:inherit;font-size:11px;line-height:1.3;text-align:left;cursor:pointer}
+.eb-prpc>span{min-width:0}
+.eb-prpc svg{width:12px;height:12px;flex-shrink:0;color:var(--text2,var(--text))}
+.eb-prpc:active{transform:scale(.97)}
 .wmini>span{flex:1 1 0;display:flex;justify-content:center;align-items:center;gap:3px}
 .wmini>i{width:1px;height:12px;background:var(--border)}
-.wmini.show .wpc{pointer-events:auto}
 .wmini b{color:var(--accent);font-weight:800;font-size:12px}
 .wstats-v{font-family:var(--fh);font-size:24px;font-weight:800;color:var(--accent);line-height:1}
 .wstats-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
@@ -4610,17 +4611,18 @@ function updWT() {
   const rt2=document.getElementById('resumeTimer'); if(rt2) rt2.textContent=t;
 }
 
+const PC_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h6M8 4v6M19 4L5 20M13 17h6"/></svg>';
 function renderWS() {
   hydrateAWFromLib();   // cheap no-op unless an entry was saved with blank equipment (see the function)
   stampSingle(aw);   // a set's Single / Both choice is explicit from the moment it is drawn
   const prs=gPR();
   const doneAll=aw.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
   const volAll=aw.exercises.reduce((a,e)=>a+(isWT(e)?e.sets.filter(s=>s.done).reduce((b,s)=>b+(volWeight(e,s,aw)*s.reps),0):0),0);
-  // Three even thirds: lifted, sets done, plate calculator (Mr. Roni 2026-12-05 flag: calculator moves into this tile; same on iOS).
-  const pcBtn=(cls)=>`<button class="${cls}" onclick="openPlate()" aria-label="Plate calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h6M8 4v6M19 4L5 20M13 17h6"/></svg></button>`;
-  let h=`<div class="wstats"><div><div class="wstats-v">${fmtW(volAll)}</div><div class="wstats-l">${uL()} lifted</div></div><div class="wstats-d"></div><div><div class="wstats-v">${doneAll}</div><div class="wstats-l">sets done</div></div><div class="wstats-d"></div><div>${pcBtn('wpc')}<div class="wstats-l">plates</div></div></div>`;
+  // Lifted and sets done. The plate calculator has no button of its own any more: each lift's PR / Suggested
+  // line opens it (Mr. Roni flag 12/16: "One combined control ... no separate plate calculator button"; same on iOS).
+  let h=`<div class="wstats"><div><div class="wstats-v">${fmtW(volAll)}</div><div class="wstats-l">${uL()} lifted</div></div><div class="wstats-d"></div><div><div class="wstats-v">${doneAll}</div><div class="wstats-l">sets done</div></div></div>`;
   const wMiniEl=document.getElementById('wMini');
-  if(wMiniEl) wMiniEl.innerHTML=`<span><b>${fmtW(volAll)} ${uL()}</b> lifted</span><i></i><span><b>${doneAll}</b> sets done</span><i></i><span>${pcBtn('wpc sm')}</span>`;
+  if(wMiniEl) wMiniEl.innerHTML=`<span><b>${fmtW(volAll)} ${uL()}</b> lifted</span><i></i><span><b>${doneAll}</b> sets done</span>`;
   const exPh=gExPhotos();   // own-exercise photos (this device only): the card thumb uses them like the info sheet does (Mr. Roni flag 12/11)
   h+=aw.exercises.map((ex,ei)=>{
     const pr=prs[vId(ex)];
@@ -4707,7 +4709,11 @@ function renderWS() {
       <div class="ebh">${ih}
         <div style="flex:1;min-width:0">
           <div class="ebn"><span onclick="openExInfo('${ex.exId}')" style="cursor:pointer;text-decoration:underline;text-decoration-color:var(--border2);text-underline-offset:3px">${esc(ex.name)}</span></div>
-          <div style="font-size:11px;color:var(--muted);margin-top:3px">${cardio?(cprev&&cprev.time?`Best ${fmtPace(pacePerMile(cprev.dist,cprev.time))}${cprev.maxDist?` · Longest ${cprev.maxDist} mi`:''}`:'No cardio PR yet'):(pr?`PR: ${dW(pr.weight)}${uL()} × ${pr.reps}`:'No PR yet')+(isW&&sugStands(psug,pr)?` · Suggested ${sugText(psug)}`:'')}</div>
+          ${cardio?`<div style="font-size:11px;color:var(--muted);margin-top:3px">${cprev&&cprev.time?`Best ${fmtPace(pacePerMile(cprev.dist,cprev.time))}${cprev.maxDist?` · Longest ${cprev.maxDist} mi`:''}`:'No cardio PR yet'}</div>`
+            :(()=>{const t=(pr?`PR: ${dW(pr.weight)}${uL()} × ${pr.reps}`:'No PR yet')+(isW&&sugStands(psug,pr)?` · Suggested ${sugText(psug)}`:'');
+              // PR / Suggested line = the plate calculator button (Mr. Roni flag 12/16), weight lifts only.
+              return isW?`<button class="eb-prpc" onclick="openPlate()" aria-label="${esc(t)}. Opens the plate calculator"><span>${t}</span>${PC_ICON}</button>`
+                :`<div style="font-size:11px;color:var(--muted);margin-top:3px">${t}</div>`;})()}
         </div>
         <div class="eb-actions" style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;max-width:150px">
           <div style="display:flex;gap:4px">
@@ -4783,7 +4789,6 @@ function renderWS() {
   }).join('');
   h+=`<div style="display:flex;gap:8px;justify-content:center;padding:16px 0 8px">
     <button class="btn bg" onclick="openAEModal('workout')">+ Add Exercise</button>
-    <button class="btn bg" onclick="openPlate()">Plates</button>
   </div>`;
   document.getElementById('wSession').innerHTML=h;
   if(typeof _wMiniSync==='function') _wMiniSync();
