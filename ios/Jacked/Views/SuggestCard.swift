@@ -39,7 +39,7 @@ struct SuggestCard: View {
                         // Flag 12/16: several routines for this group -> pick one from a small popover; one starts directly.
                         .originPopover(isPresented: Binding(get: { pickFor == s.label }, set: { if !$0 { pickFor = nil } }),
                                        items: rs.map { r in
-                                           OriginMenuItem(title: (r["name"]?.string ?? "Routine") + " \u{00B7} \((r["exercises"]?.array ?? []).count) exercises", system: "play.fill") {
+                                           OriginMenuItem(title: r["name"]?.string ?? "Routine", image: "ic-dumbbell") {
                                                session.start(routine: r, catalog: catalog, raw: raw)
                                            }
                                        })

@@ -2616,7 +2616,7 @@ function routinesFor(lbl){
 function sugStart(lbl){
   const rs=routinesFor(lbl); if(!rs.length) return startGroupWorkout(lbl);
   if(rs.length===1) return startRW(rs[0].id);
-  openActMenu(`Pick a ${lbl} routine`,rs.map(r=>({id:'sug-'+r.id,label:r.name+' \u00b7 '+(r.exercises||[]).length+' exercises',icon:'play',fn:()=>startRW(r.id)})));
+  openActMenu(`Pick a ${lbl} routine`,rs.map(r=>({id:'sug-'+r.id,label:r.name,icon:'dumbbell',fn:()=>startRW(r.id)})));
 }
 // No matching routine: start an ad-hoc workout seeded with the exercises he has actually
 // done most for this label. Nothing is saved as a routine (see startCuratedRoutine).
