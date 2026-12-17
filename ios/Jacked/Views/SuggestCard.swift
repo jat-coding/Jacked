@@ -47,7 +47,7 @@ struct SuggestCard: View {
                 }
                 if let p = pick.pick {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("TRUSTED PICK OF THE DAY").font(Theme.body(Theme.fs10, .semibold)).tracking(0.5).foregroundStyle(Theme.muted)
+                        Text("TRUSTED PICK OF THE DAY").font(Theme.body(Theme.fs11, .semibold)).tracking(0.5).foregroundStyle(Theme.muted)
                         row(divider: false) {
                             (Text(p.name).font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.text)
                              + Text(" \u{00B7} \(p.program) (\(p.source))").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted))

@@ -217,7 +217,7 @@ struct BadgeDetailSheet: View {
                     Spacer() }
                     .padding(.top, 10)
                 Text(status.uppercased()).font(Theme.body(Theme.fs13, .semibold)).tracking(2).foregroundStyle(col).frame(maxWidth: .infinity)
-                Text(b.name).font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text).frame(maxWidth: .infinity)
+                Text(b.name).font(Theme.heading(Theme.fs34, .extraBold)).foregroundStyle(Theme.text).frame(maxWidth: .infinity)
                 Text(BadgeUI.ladderText(b.detail ?? b.desc, ladder: b.ladder, base: Theme.text2)).font(Theme.body(Theme.fs13)).multilineTextAlignment(.center).frame(maxWidth: .infinity)
                 Rectangle().fill(Theme.border).frame(height: 1).padding(.vertical, 8)
                 h("How to earn it"); para(how.how)

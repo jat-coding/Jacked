@@ -237,7 +237,7 @@ struct StatTile: View {
     var body: some View {
         VStack(alignment: centered ? .center : .leading, spacing: 1) {
             Text(v).font(Theme.heading(size, .extraBold)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
-            Text(l.uppercased()).font(Theme.body(Theme.fs10, .semibold)).tracking(0.5).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.7)
+            Text(l.uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(0.5).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: centered ? .center : .leading).padding(12)
         .background(Theme.navBar, in: RoundedRectangle(cornerRadius: Theme.radiusTile))
@@ -632,7 +632,7 @@ struct RecapSheet: View {
                             SFIcon(BadgeUI.symbols[b.icon] ?? "rosette", 18)
                                 .foregroundStyle(BadgeUI.color(b.color)).frame(width: 22, height: 22)
                             Text(Self.tierShort[b.name] ?? b.name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1).padding(.top, 2)
-                            Text((b.tier ?? "\u{2014}").uppercased()).font(Theme.body(Theme.fs10, .semibold)).tracking(0.8).foregroundStyle(tc ?? Theme.muted)
+                            Text((b.tier ?? "\u{2014}").uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(0.8).foregroundStyle(tc ?? Theme.muted)
                             Text(b.curV ?? " ").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).lineLimit(1)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 8).padding(.horizontal, 4)
@@ -676,7 +676,7 @@ struct HomeRecapCard: View {
                 JIcon("calendarCheck", 24).foregroundStyle(Theme.accent)
                 VStack(alignment: .leading, spacing: 5) {
                     Text("\(d.label) recap".uppercased()).font(Theme.heading(Theme.fs24, .extraBold)).tracking(0.6).foregroundStyle(Theme.text)
-                    Text(MetricsView.recapLine(d, s).uppercased()).font(Theme.body(Theme.fs10, .semibold)).tracking(0.5).foregroundStyle(Theme.muted)
+                    Text(MetricsView.recapLine(d, s).uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(0.5).foregroundStyle(Theme.muted)
                 }
                 Spacer()
                 SFIcon("chevron.right").foregroundStyle(Theme.muted)
