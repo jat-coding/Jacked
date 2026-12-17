@@ -129,6 +129,10 @@ struct RoutinesView: View {
                 DevHooks.log("dev section \(spec) toast=\(toast ?? "-")")
             }
             if DevHooks.open == "order" { showOrder = true }
+            if let o = DevHooks.open, o == "trusted:hide" || o == "trusted:show" {   // capture hook: the whole-section Hide / Show
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                setTrustedHidden(o == "trusted:hide"); DevHooks.log("dev trusted \(o)")
+            }
             if DevHooks.open == "routineedit" {   // capture hook: open the first routine in the editor
                 try? await Task.sleep(nanoseconds: 3_000_000_000)
                 if let r = (store.backup.raw["jk_routines"]?.array ?? []).compactMap(\.object).first { editing = RoutineDraft(r) }
