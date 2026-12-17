@@ -1,6 +1,6 @@
 {
- "_doc": "Where the native iPhone rewrite stands, stage by stage. Read live by JatBot OS > Status > Jacked (agent repo scripts/project-pages.json, sources iosLocal/iosRemote; parser frontend/src/jatbot/projectPages.ts iosRewrite()). Any job that moves a stage updates THIS file in the same commit: set status, edit summary/detail, add commits, bump updated (ISO time with offset; the page shows whichever of the working-tree and origin/main copies has the later updated). status: done | gate (blocked on Mr. Roni, his turn) | active (being built now) | todo. Order = build order (IOS_REWRITE_PLAN.md 'Build order'). Plain words only: this text is shown to Mr. Roni as is.",
- "updated": "2026-11-17T18:05:00-07:00",
+ "_doc": "Where the native iPhone rewrite stands, stage by stage. Read live by JatBot OS > Status > Jacked (agent repo scripts/project-pages.json, sources iosLocal/iosRemote; parser frontend/src/jatbot/projectPages.ts iosRewrite()). Any job that moves a stage updates THIS file in the same commit: set status, edit summary/detail, add commits, bump updated (ISO time with offset; the page shows whichever of the working-tree and origin/main copies has the later updated). status: done | gate (blocked on Mr. Roni, his turn) | active (being built now) | todo. Order = build order (IOS_REWRITE_PLAN.md 'Build order'). Plain words only: this text is shown to Mr. Roni as is. Stages with \"auto\": \"parity-all\" or \"parity-gaps\" get their status, summary and first detail line rebuilt from ios/PARITY.md every time the Status page loads (agent repo scripts/project-pages.py derive_parity), and the page's updated time is the later of this file's updated and PARITY.md's last change, so those numbers can never go stale. Flip PARITY.md rows; never hand-type counts here.",
+ "updated": "2026-12-16T17:30:00-07:00",
  "stages": [
   {
    "id": "kickoff",
@@ -206,56 +206,57 @@
   {
    "id": "pwa-catch-up",
    "title": "Catch up with the PWA",
-   "status": "todo",
-   "summary": "The web app has 33 things the iPhone app is missing and 31 it only half does. The full list is in ios/PARITY.md, biggest gaps first.",
+   "status": "active",
+   "summary": "Filled in by the Status page from the parity list.",
    "detail": [
-    "Checked 2026-11-15: every change ever made to the web app, row by row against the iPhone code. 220 things match, 33 are missing, 31 are partly there, 19 only matter in a browser.",
-    "Biggest missing pieces: the live workout shared with the watch, refreshing when you come back to the app, tap a set box to clear it, the add-exercise picker (recent and favourites first, muscle chips, switch pre-filtered), auto-finishing a forgotten workout, the gold look while you hold Jacked, and the live tier chip during a workout.",
-    "From now on, any web app change you can see adds or updates a row in ios/PARITY.md in the same commit."
-   ]
+    "Counted live from ios/PARITY.md.",
+    "Every change ever made to the web app is a row there, checked against the iPhone code. Any web app change you can see adds or updates a row in the same commit."
+   ],
+   "auto": "parity-all"
   },
   {
    "id": "native-extras",
    "title": "iPhone-only extras and the watch",
-   "status": "todo",
-   "summary": "Rest timer on the Lock Screen, Apple Health, Face ID, live workout with the Apple Watch.",
+   "status": "active",
+   "summary": "Mostly built: Lock Screen rest timer and set logger, Apple Health, Face ID lock and the Apple Watch app are in. Left: test the live workout on a real phone and watch together.",
    "detail": [
-    "At least one real native feature helps with Apple's review and is the reason to have an app at all.",
+    "Built: rest timer and set logger on the Lock Screen (Live Activity, changed as late as 12/16), workouts saved to Apple Health, Face ID app lock, and the Apple Watch app with its complication (changed 12/15).",
+    "Not checked yet: the live workout shared between the phone and the watch has never been run on two real devices, so it stays partly done in the parity list until that test.",
     "Apple Health is also the smart-scale path you asked about."
    ]
   },
   {
    "id": "app-store-items",
    "title": "App Store paperwork",
-   "status": "todo",
-   "summary": "Privacy policy, privacy labels, screenshots, age rating, trademark check on the name Jacked.",
+   "status": "active",
+   "summary": "Partly done: privacy policy page is online and the privacy labels are drafted. Left: its effective date, screenshots, age rating, and settling the App Store name.",
    "detail": [
-    "The trademark check is better done early: renaming after launch is expensive.",
-    "Privacy labels must match what the app really collects: username, optional email, workouts, body weight, birthday, sex, photo."
+    "Done: privacy policy page is live on the web app, privacy label answers drafted from what the app really stores, export compliance set, account deletion built.",
+    "Left: the policy still has a blank effective date, App Store screenshots (6.9 and 6.5 inch), the age rating questions, and you entering the labels in App Store Connect.",
+    "Name: a bare \"Jacked\" cannot be owned as a trademark (a sound-alike JACKD is registered), so the listing needs a more distinctive name. Better settled before launch."
    ]
   },
   {
    "id": "submit",
    "title": "Submit to the App Store",
-   "status": "todo",
+   "status": "active",
    "owner": "you",
-   "summary": "Signing, TestFlight upload, Apple review.",
+   "summary": "TestFlight works: version 0.3.0 build 39 went up on 12/12. Left: signing for release and sending it to Apple for review.",
    "detail": [
-    "Needs everything above.",
-    "The signing team and final bundle id, the upload and the review are steps only you can do on the Mac and in App Store Connect."
+    "TestFlight builds upload on their own from the ios-testflight branch. The newest one is shown on the Jacked status chip.",
+    "Left: the App Store paperwork above, then the release upload and Apple review in App Store Connect, which are your steps."
    ]
   },
   {
    "id": "parity-backlog",
    "title": "Catch up with the web app",
    "status": "active",
-   "summary": "31 of the 64 gaps between the web app and the iPhone app closed on 2026-11-17; 33 left.",
+   "summary": "Filled in by the Status page from the parity list.",
    "detail": [
-    "Built: pull on return to the app, tap a set box to clear it, a better Add/Switch Exercise picker (Used before, muscle chips, no duplicates, create new), auto-finish of a forgotten workout and the Resume question, today lights up after one set, tap an exercise name for its info, a fuller workout detail page, friends ready at launch, delete your own exercise, the routine-update question at Finish, and smaller fixes.",
-    "Builds on the Mac (BUILD SUCCEEDED); checked in the simulator on the throwaway test account only.",
-    "Left: the live workout shared with the watch (rows 1-3 and 60), the gold Jacked look, the live tier chip, the routine editor picker, and smaller items. Two rows wait on your decision (recap share, Unsorted routines). See ios/PARITY.md."
+    "Counted live from the gap list (section 1) of ios/PARITY.md, biggest gaps first."
    ],
-   "commits": []
+   "commits": [],
+   "auto": "parity-gaps"
   }
  ]
 }
