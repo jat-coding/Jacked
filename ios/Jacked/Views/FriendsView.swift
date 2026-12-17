@@ -401,8 +401,6 @@ struct AddFriendSheet: View {
             HStack {
                 Text("Add Friend").font(Theme.heading(26, .extraBold)).foregroundStyle(Theme.text)
                 Spacer()
-                Button { dismiss() } label: { JIcon("close", 14).foregroundStyle(Theme.text2)
-                    .frame(width: 32, height: 32).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 32, height: 32) }.buttonStyle(.hapticPlain)
             }
             VStack(spacing: 6) {
                 Text("Invite a friend \u{2014} send your link").font(Theme.body(11)).foregroundStyle(Theme.muted)

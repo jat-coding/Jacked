@@ -567,7 +567,6 @@ struct CreateExerciseSheet: View {
             }
             .sheetList()
             .sheetScreen(editing == nil ? "Create Exercise" : "Edit Exercise") {
-                SheetCloseX { dismiss() }
                 SheetButton(title: editing == nil ? "Add" : "Save", primary: true, disabled: name.trimmingCharacters(in: .whitespaces).isEmpty || saving) {
                     Task { saving = true; await save(); onSaved(); dismiss() }
                 }

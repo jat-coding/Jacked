@@ -35,8 +35,6 @@ struct FriendProfileSheet: View {
                         Text(p.username).font(Theme.body(12)).foregroundStyle(Theme.muted)
                     }
                     Spacer()
-                    Button { dismiss() } label: { JIcon("close", 14).foregroundStyle(Theme.text2)
-                        .frame(width: 32, height: 32).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 32, height: 32) }.buttonStyle(.hapticPlain)
                 }
                 .padding(.bottom, 16)
                 if let i = workout, i < Self.shown, p.wd.indices.contains(i) { workoutDetail(p.wd[i]) } else { overview }
@@ -271,8 +269,6 @@ struct FriendBadgesSheet: View {
                         Text(p.name + (p.isYou ? " (You)" : "")).font(Theme.body(12)).foregroundStyle(Theme.muted)
                     }
                     Spacer()
-                    Button { dismiss() } label: { JIcon("close", 14).foregroundStyle(Theme.text2)
-                        .frame(width: 32, height: 32).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 32, height: 32) }.buttonStyle(.hapticPlain)
                 }
                 .padding(.bottom, 10)
                 if list.isEmpty {

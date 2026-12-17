@@ -369,13 +369,6 @@ struct GymYearsView: View {
         }
         .scrollIndicators(.hidden)
         .background(Theme.bg.ignoresSafeArea())
-        .overlay(alignment: .topTrailing) {
-            Button { dismiss() } label: {
-                JIcon("close", 14).foregroundStyle(Theme.text2)
-                    .frame(width: 34, height: 34).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 34, height: 34)
-            }
-            .buttonStyle(.hapticPlain).accessibilityLabel("Close").padding(.trailing, 16).padding(.top, 8)
-        }
     }
 
     /// Jan 1 .. Dec 31 of year y as YYYY-MM-DD keys (366 in a leap year).

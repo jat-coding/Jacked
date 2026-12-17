@@ -113,8 +113,6 @@ struct AchievementsSheet: View {
                 HStack {
                     Text("Achievements").font(Theme.heading(30, .extraBold)).foregroundStyle(Theme.text)
                     Spacer()
-                    Button { dismiss() } label: { JIcon("close", 14).foregroundStyle(Theme.text2)
-                        .frame(width: 32, height: 32).background(Theme.bg3, in: Circle()).tapTarget(Circle(), width: 32, height: 32) }.buttonStyle(.hapticPlain)
                 }
                 .padding(.bottom, 14)
                 if let jk {

@@ -526,6 +526,9 @@ struct RoutineEditorSheet: View {
     @EnvironmentObject private var catalog: ExerciseCatalog
     @State var draft: RoutineDraft
     @State private var picking: Int? = nil   // -1 = add, else replace that index
+    @State private var dragIdx: Int? = nil
+    @State private var dragDY: CGFloat = 0
+    @State private var rowH: CGFloat = 110
     @State private var saving = false
     @State private var initial: RoutineDraft? = nil
     @State private var newSectionAsk = false
@@ -579,23 +582,35 @@ struct RoutineEditorSheet: View {
                     }
                     BlockTitle(text: "Exercises").padding(.top, 6).padding(.bottom, -6)
                     if draft.exercises.isEmpty { Text("No exercises yet. Tap Add Exercises.").font(Theme.body(12)).foregroundStyle(Theme.muted) }
+                    VStack(spacing: 10) {
                     ForEach(Array(draft.exercises.enumerated()), id: \.offset) { i, id in
-                        let ex = catalog.byId(id, raw: raw)
-                        VStack(spacing: 10) {
+                        let ex = catalog.byId(id, raw: raw), isDrag = dragIdx == i
+                        VStack(spacing: 8) {
                             HStack(spacing: 10) {
                                 LogThumb(url: (ex.custom ? ExPhotoStore.url(ex.id) : nil) ?? ex.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: ex.muscle)
                                 Text(ex.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text).lineLimit(2)
                                     .frame(maxWidth: .infinity, alignment: .leading)
+                                // Flag 12/16: press and hold the grip, then drag to reorder (replaces Up / Down).
+                                SFIcon("line.3.horizontal", 16).foregroundStyle(Theme.muted)
+                                    .frame(width: 44, height: 44).contentShape(Rectangle())
+                                    .highPriorityGesture(reorder(i))
+                                    .accessibilityLabel("Reorder").accessibilityHint("Press and hold, then drag to move")
                             }
                             HStack(spacing: 6) {
-                                Button("Up") { move(i, -1) }.disabled(i == 0)
-                                Button("Down") { move(i, 1) }.disabled(i == draft.exercises.count - 1)
                                 Button("Replace") { picking = i }
                                 Button("Delete") { draft.exercises.remove(at: i) }.buttonStyle(OutlinedButtonStyle(text: Theme.red, border: Theme.red.opacity(0.6), pressedFill: Theme.red.opacity(0.1), fontSize: 12, vertical: 7))
                             }
                             .buttonStyle(OutlinedButtonStyle(fontSize: 12, vertical: 7))
                         }
-                        .padding(12).card(fill: Theme.bg3, radius: Theme.radius)
+                        .padding(.leading, 12).padding(.trailing, 4).padding(.vertical, 10).card(fill: Theme.bg3, radius: Theme.radius)
+                        .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.accent, lineWidth: 1).opacity(isDrag ? 1 : 0))
+                        .background(GeometryReader { g in Color.clear.onAppear { if i == 0 { rowH = g.size.height } } })
+                        .scaleEffect(isDrag ? 1.02 : 1)
+                        .shadow(color: .black.opacity(isDrag ? 0.5 : 0), radius: 14, y: 8)
+                        .offset(y: isDrag ? dragDY : shift(i))
+                        .zIndex(isDrag ? 1 : 0)
+                        .animation(isDrag ? nil : .spring(response: 0.28, dampingFraction: 0.82), value: shift(i))
+                    }
                     }
                     Button { picking = -1 } label: { Text("+ Add Exercises") }.buttonStyle(OutlinedButtonStyle(text: Theme.accent, border: Theme.accent.opacity(0.5)))
                 }
@@ -603,7 +618,6 @@ struct RoutineEditorSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .sheetScreen(draft.isDuplicate ? "Duplicate Routine" : draft.id == nil ? "New Routine" : "Edit Routine") {
-                SheetCloseX { dismiss() }
                 SheetButton(title: "Save", primary: true, disabled: draft.name.trimmingCharacters(in: .whitespaces).isEmpty || saving) {
                     Task { saving = true; _ = await RoutineMath.save(draft, store: store, auth: auth, catalog: catalog); dismiss() }
                 }
@@ -626,9 +640,35 @@ struct RoutineEditorSheet: View {
     }
 
     private struct PickSlot: Identifiable { let i: Int; var id: Int { i } }
-    private func move(_ i: Int, _ d: Int) {
-        let j = i + d; guard draft.exercises.indices.contains(j) else { return }
-        draft.exercises.swapAt(i, j)
+    private var dragTarget: Int {
+        guard let f = dragIdx else { return 0 }
+        return max(0, min(draft.exercises.count - 1, f + Int((dragDY / (rowH + 10)).rounded())))
+    }
+    private func shift(_ i: Int) -> CGFloat {
+        guard let f = dragIdx else { return 0 }
+        let t = dragTarget, step = rowH + 10
+        if f < i && i <= t { return -step }
+        if t <= i && i < f { return step }
+        return 0
+    }
+    /// Long-press the grip (0.2 s) then drag; drop moves the exercise to where it lands.
+    private func reorder(_ i: Int) -> some Gesture {
+        LongPressGesture(minimumDuration: 0.2)
+            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
+            .onChanged { v in
+                if case .second(true, let d) = v {
+                    if dragIdx == nil { dragIdx = i; Haptics.light() }
+                    dragDY = d?.translation.height ?? 0
+                }
+            }
+            .onEnded { _ in
+                guard let from = dragIdx else { return }
+                let to = dragTarget
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                    if to != from { let e = draft.exercises.remove(at: from); draft.exercises.insert(e, at: to) }
+                    dragIdx = nil; dragDY = 0
+                }
+            }
     }
 }
 
@@ -718,7 +758,7 @@ struct ExercisePickerSheet: View {
                 }
             }
             .sheetScreen(multi ? "Add Exercises" : "Replace Exercise") {
-                SheetCloseX { if selected.isEmpty { dismiss() } else { askClose = true } }
+                if !selected.isEmpty { SheetCloseX { askClose = true } }   // swipe is blocked while picks are pending, so the X stays only then
             }
             .choiceConfirm("You checked \(selected.count) exercise\(selected.count == 1 ? "" : "s") but haven't added \(selected.count == 1 ? "it" : "them") yet.", cancel: "Keep choosing",
                            isPresented: $askClose, choices: [

@@ -593,8 +593,8 @@ extension View {
 
 struct SheetScaffold<Content: View>: View {
     let title: String
-    /// Standing rule (11/30): detail pages close by swiping down, no X. `false` drops it.
-    var showClose = true
+    /// Standing rule (11/30, again 12/16): sheets close by swiping down, no X. Only pass `true` for one that cannot be dragged away.
+    var showClose = false
     /// Compact actions in the title row (the 3-dot menu), left of the X when there is one.
     var trailing: AnyView? = nil
     @ViewBuilder var content: () -> Content
