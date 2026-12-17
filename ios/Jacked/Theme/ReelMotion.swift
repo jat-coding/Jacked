@@ -207,30 +207,27 @@ extension View {
 // MARK: - 3. Finish button: bar, then tick
 
 /// 0 idle, 1 bar filling, 2 shrunk to a tick. The save commits when it reaches 2.
+/// Looks exactly like the web's `.btn.ba.sm#finBtn` (flag f1797526285: Finish is the WEB size/look on
+/// iOS too): 13pt semibold "check Finish" in on-accent text on the teal gradient, 7 x 14 padding,
+/// 12pt radius (--r), 33pt tall, with the accent glow. Saving keeps the width; the tick is the web's
+/// 44 wide green pill.
 struct FinishPillLabel: View {
     let phase: Int
-    @State private var natural: CGFloat = 96
+    private let shape = RoundedRectangle(cornerRadius: Theme.radius, style: .continuous)
     var body: some View {
         ZStack {
-            HStack(spacing: 5) {
-                SFIcon("checkmark", 13)
-                Text(phase == 0 ? "Finish" : "Saving").font(Theme.body(Theme.fs16, .semibold)).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+            HStack(spacing: 6) {
+                Text(phase == 0 ? "\u{2713} Finish" : "Saving").font(Theme.body(Theme.fs13, .semibold)).lineLimit(1).fixedSize(horizontal: true, vertical: false)
             }
-            .foregroundStyle(Theme.text).padding(.horizontal, 14).fixedSize()
+            .foregroundStyle(Theme.onAccent).padding(.horizontal, 14).fixedSize()
             .opacity(phase == 2 ? 0 : 1)
-            .background(GeometryReader { g in Color.clear.onAppear { if phase == 0 { natural = g.size.width } } })
             if phase == 2 { SFIcon("checkmark", 16).foregroundStyle(Theme.onAccent).transition(.scale(scale: 0.3).combined(with: .opacity)) }
         }
-        .frame(width: phase == 2 ? 36 : nil, height: 36)
+        .frame(width: phase == 2 ? 44 : nil, height: 33)
         .background {
-            ZStack(alignment: .leading) {
-                Capsule().fill(Theme.glassFill)
-                GeometryReader { g in Capsule().fill(phase == 2 ? Theme.green : Theme.accent.opacity(0.85)).frame(width: phase == 0 ? 0 : g.size.width) }
-            }
+            if phase == 2 { Capsule().fill(Theme.green) }
+            else { Color.clear.accentFill(shape) }
         }
-        .clipShape(Capsule())
-        .overlay(Capsule().stroke(Theme.glassBorder, lineWidth: 1))
-        .animation(.easeInOut(duration: 0.5), value: phase == 1)
         .animation(.spring(response: 0.3, dampingFraction: 0.65), value: phase == 2)
     }
 }
