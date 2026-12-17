@@ -39,7 +39,7 @@ struct RoutinesView: View {
                     let isCollapsed = collapsed.contains(b.id)
                     Button { toggleCollapsed(b.id) } label: {
                         HStack {
-                            Text(b.name.uppercased()).font(Theme.heading(16, .bold)).tracking(0.6).foregroundStyle(Theme.text)
+                            Text(b.name.uppercased()).font(Theme.heading(Theme.fs16, .bold)).tracking(0.6).foregroundStyle(Theme.text)
                             Spacer()
                             JIcon("chevron", 13).foregroundStyle(Theme.muted.opacity(0.7))
                                 .rotationEffect(.degrees(isCollapsed ? -90 : 0))
@@ -56,7 +56,7 @@ struct RoutinesView: View {
                                    items: [OriginMenuItem(title: "Rename section", image: "ic-pencil") { renameDraft = b.name; renaming = b }], leading: true)
                     if isCollapsed { EmptyView() } else {
                     if b.routines.isEmpty {
-                        Text("No routines yet — edit a routine to move it here.").font(Theme.body(12)).foregroundStyle(Theme.muted)
+                        Text("No routines yet — edit a routine to move it here.").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     ForEach(Array(b.routines.enumerated()), id: \.offset) { i, r in
@@ -73,7 +73,7 @@ struct RoutinesView: View {
                     Button("Restore removed programs (\(nRemovedPrograms))") {
                         Task { _ = await store.edit(auth: authStore) { r in r["jk_hiddenCurated"] = .array([]) } }
                     }
-                    .font(Theme.body(12)).foregroundStyle(Theme.muted).underline().padding(.vertical, 6)
+                    .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).underline().padding(.vertical, 6)
                 }
             }
             .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 30)
@@ -177,8 +177,8 @@ struct TrustedPrograms: View {
         if !allGone {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                SFIcon("star.fill").foregroundStyle(Color(hex: 0xFFD700))
-                Text("TRUSTED PROGRAMS").font(Theme.heading(24, .extraBold)).foregroundStyle(Theme.text)
+                SFIcon("star.fill").foregroundStyle(Theme.gold)
+                Text("TRUSTED PROGRAMS").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 10) {
@@ -190,8 +190,8 @@ struct TrustedPrograms: View {
                             // with a high-priority tap, so the scroller can never take it. Every card has one.
                             HStack(alignment: .top, spacing: 6) {
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(p.name).font(Theme.heading(18, .extraBold)).foregroundStyle(Theme.text)
-                                    Text(p.desc).font(Theme.body(11)).foregroundStyle(Theme.muted)
+                                    Text(p.name).font(Theme.heading(Theme.fs16, .extraBold)).foregroundStyle(Theme.text)
+                                    Text(p.desc).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
                                 }
                                 Spacer(minLength: 0)
                                 SFIcon("xmark", 10).foregroundStyle(Theme.muted)
@@ -208,10 +208,10 @@ struct TrustedPrograms: View {
                                 // The Suggested today card's trusted pick, marked here too (renderCurated isPick).
                                 let isPick = pick?.pi == i && pick?.ri == ri
                                 Text((isPick ? "Today's pick \u{00B7} " : "") + r.name)
-                                    .font(Theme.body(12, isPick ? .bold : .regular)).foregroundStyle(isPick ? Theme.blue : Theme.text2).padding(.top, 2)
+                                    .font(Theme.body(Theme.fs13, isPick ? .semibold : .regular)).foregroundStyle(isPick ? Theme.blue : Theme.text2).padding(.top, 2)
                             }
                             Text("\(p.routines.count) workout\(p.routines.count == 1 ? "" : "s") · \(p.source)")
-                                .font(Theme.body(10)).foregroundStyle(Theme.muted).padding(.top, 4)
+                                .font(Theme.body(Theme.fs10)).foregroundStyle(Theme.muted).padding(.top, 4)
                             Spacer(minLength: 6)
                             Button(added == p.name ? "Added ✓" : "+ Add to Routines") { Task { await add(i) } }
                                 .buttonStyle(SmallAccentButtonStyle())
@@ -285,8 +285,8 @@ struct RoutineRow: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(r["name"]?.string ?? "Routine").font(Theme.heading(20, .extraBold)).foregroundStyle(Theme.text)
-                    Text("\(r["desc"]?.string ?? "") · \(ids.count) exercises").font(Theme.body(12)).foregroundStyle(Theme.muted)
+                    Text(r["name"]?.string ?? "Routine").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
+                    Text("\(r["desc"]?.string ?? "") · \(ids.count) exercises").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
                 }
                 Spacer()
                 OriginMenu(items: [
@@ -298,7 +298,7 @@ struct RoutineRow: View {
             }
             FlowChips(items: Array(names.prefix(5)) + (names.count > 5 ? ["+\(names.count - 5) more"] : []))
             Button { session.start(routine: r, catalog: catalog, raw: store.backup.raw) } label: {
-                Text("Start Workout").font(Theme.body(14, .semibold)).padding(.horizontal, 24)
+                Text("Start Workout").font(Theme.body(Theme.fs13, .semibold)).padding(.horizontal, 24)
             }
             .buttonStyle(AccentButtonStyle(vertical: 9)).fixedSize()
         }
@@ -321,7 +321,7 @@ struct FlowChips: View {
     var body: some View {
         FlowLayout(spacing: 5) {
             ForEach(Array(items.enumerated()), id: \.offset) { _, t in
-                Text(t).font(Theme.body(11, .semibold)).foregroundStyle(Theme.text2)
+                Text(t).font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.text2)
                     .padding(.horizontal, 8).padding(.vertical, 4)
                     .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusXS))
             }
@@ -582,7 +582,7 @@ struct RoutineEditorSheet: View {
                         }
                     }
                     BlockTitle(text: "Exercises").padding(.top, 6).padding(.bottom, -6)
-                    if draft.exercises.isEmpty { Text("No exercises yet. Tap Add Exercises.").font(Theme.body(12)).foregroundStyle(Theme.muted) }
+                    if draft.exercises.isEmpty { Text("No exercises yet. Tap Add Exercises.").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted) }
                     VStack(spacing: 10) {
                     ForEach(Array(draft.exercises.enumerated()), id: \.offset) { i, id in
                         let ex = catalog.byId(id, raw: raw), isDrag = dragIdx == i
@@ -591,7 +591,7 @@ struct RoutineEditorSheet: View {
                                 Button { infoEx = ex } label: {
                                     HStack(spacing: 10) {
                                         LogThumb(url: (ex.custom ? ExPhotoStore.url(ex.id) : nil) ?? ex.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: ex.muscle)
-                                        Text(ex.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text).lineLimit(2)
+                                        Text(ex.name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(2)
                                             .multilineTextAlignment(.leading)
                                             .frame(maxWidth: .infinity, alignment: .leading)
                                     }
@@ -606,9 +606,9 @@ struct RoutineEditorSheet: View {
                             }
                             HStack(spacing: 6) {
                                 Button("Replace") { picking = i }
-                                Button("Delete") { draft.exercises.remove(at: i) }.buttonStyle(OutlinedButtonStyle(text: Theme.red, border: Theme.red.opacity(0.6), pressedFill: Theme.red.opacity(0.1), fontSize: 12, vertical: 7))
+                                Button("Delete") { draft.exercises.remove(at: i) }.buttonStyle(OutlinedButtonStyle(text: Theme.red, border: Theme.red.opacity(0.6), pressedFill: Theme.red.opacity(0.1), fontSize: Theme.fsButton, vertical: 7))
                             }
-                            .buttonStyle(OutlinedButtonStyle(fontSize: 12, vertical: 7))
+                            .buttonStyle(OutlinedButtonStyle(fontSize: Theme.fsButton, vertical: 7))
                         }
                         .padding(.leading, 12).padding(.trailing, 4).padding(.vertical, 10).card(fill: Theme.bg3, radius: Theme.radius)
                         .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.accent, lineWidth: 1).opacity(isDrag ? 1 : 0))
@@ -710,7 +710,7 @@ struct ExercisePickerSheet: View {
                         Button { showCreate = true } label: {
                             HStack(spacing: 8) {
                                 SFIcon("plus", 14).foregroundStyle(Theme.accent)
-                                Text("Create new exercise").font(Theme.body(13, .semibold)).foregroundStyle(Theme.accent)
+                                Text("Create new exercise").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.accent)
                                 Spacer(minLength: 0)
                             }
                             .contentShape(Rectangle())
@@ -728,8 +728,8 @@ struct ExercisePickerSheet: View {
                             HStack(spacing: 10) {
                                 LogThumb(url: (e.custom ? ExPhotoStore.url(e.id) : nil) ?? e.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: e.muscle)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(e.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
-                                    Text(LibraryMath.capW(e.muscle)).font(Theme.body(11)).foregroundStyle(Theme.muted)
+                                    Text(e.name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text)
+                                    Text(LibraryMath.capW(e.muscle)).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
                                 }
                                 Spacer(minLength: 0)
                                 if multi {
@@ -762,9 +762,9 @@ struct ExercisePickerSheet: View {
                 // #msBar: count of newly ticked exercises + Add Selected.
                 if multi && !selected.isEmpty {
                     HStack {
-                        Text("\(selected.count) selected").font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
+                        Text("\(selected.count) selected").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text)
                         Spacer()
-                        Button { pickMany(selected); dismiss() } label: { Text("Add Selected").font(Theme.body(14, .bold)) }
+                        Button { pickMany(selected); dismiss() } label: { Text("Add Selected").font(Theme.body(Theme.fs13, .semibold)) }
                             .buttonStyle(.borderedProminent).tint(Theme.accent).foregroundStyle(Theme.onAccent)
                     }
                     .padding(.horizontal, 18).padding(.vertical, 12)
@@ -845,8 +845,8 @@ struct StartWorkoutSheet: View {
         let f = avail.contains { $0.0 == flt } ? flt : nil
         ScrollView {
             VStack(spacing: 12) {
-                Text("START WORKOUT").font(Theme.heading(24, .extraBold)).foregroundStyle(Theme.text).padding(.top, 22)
-                Button { dismiss(); session.startEmpty() } label: { Label("Empty Workout", systemImage: "plus").font(Theme.body(15, .semibold)) }
+                Text("START WORKOUT").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text).padding(.top, 22)
+                Button { dismiss(); session.startEmpty() } label: { Label("Empty Workout", systemImage: "plus").font(Theme.body(Theme.fs16, .semibold)) }
                     .buttonStyle(AccentButtonStyle())
                 if !rs.isEmpty || !avail.isEmpty { BlockTitle(text: "From a routine").padding(.top, 8) }
                 if !avail.isEmpty {
@@ -869,7 +869,7 @@ struct StartWorkoutSheet: View {
                     let m = rs.indices.filter { tags[$0][f] != nil }
                         .sorted { tags[$0][f]! != tags[$1][f]! ? tags[$0][f]! > tags[$1][f]! : $0 < $1 }
                     if m.isEmpty {
-                        Text("No \(lab.lowercased()) routines yet.").font(Theme.body(13)).foregroundStyle(Theme.muted)
+                        Text("No \(lab.lowercased()) routines yet.").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
                             .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
                     }
                     ForEach(m, id: \.self) { i in routineButton(rs[i], raw: raw) }
@@ -903,8 +903,8 @@ struct StartWorkoutSheet: View {
         let names = ids.map { catalog.byId($0, raw: raw).name }
         return HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(Theme.body(17, .semibold)).foregroundStyle(Theme.text)
-                if !desc.isEmpty { Text(desc).font(Theme.body(11)).foregroundStyle(Theme.muted).multilineTextAlignment(.leading) }
+                Text(title).font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.text)
+                if !desc.isEmpty { Text(desc).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).multilineTextAlignment(.leading) }
                 // The first 4 exercises as tags, then "+N".
                 if !names.isEmpty {
                     FlowTags(tags: Array(names.prefix(4)) + (names.count > 4 ? ["+\(names.count - 4)"] : [])).padding(.top, 6)
@@ -934,16 +934,16 @@ struct RoutineOrderSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Drag a section's grip to reorder sections. Drag a routine's grip to reorder it within its section.")
-                        .font(Theme.body(12)).foregroundStyle(Theme.muted)
+                        .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
                     TiltReorderList(items: blocks.map { ReelID(id: $0.id, label: $0.name) }, onMove: { f, t in Task { await RoutineMath.moveSection(from: IndexSet(integer: f), to: t, store: store, auth: auth) } }) { it in
-                        Text(it.label.uppercased()).font(Theme.body(13, .bold)).tracking(0.4).foregroundStyle(Theme.text).lineLimit(1)
+                        Text(it.label.uppercased()).font(Theme.body(Theme.fs13, .semibold)).tracking(0.4).foregroundStyle(Theme.text).lineLimit(1)
                     }
                     ForEach(blocks, id: \.id) { b in
                         SheetSectionTitle(text: b.name)
-                        if b.routines.isEmpty { Text("No routines yet").font(Theme.body(13)).foregroundStyle(Theme.muted) }
+                        if b.routines.isEmpty { Text("No routines yet").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted) }
                         TiltReorderList(items: b.routines.enumerated().map { ReelID(id: String($0.offset), label: $0.element["name"]?.string ?? "") },
                                         onMove: { f, t in Task { await RoutineMath.moveRoutine(in: b, from: IndexSet(integer: f), to: t, store: store, auth: auth) } }) { it in
-                            Text(it.label).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                            Text(it.label).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
                         }
                     }
                 }.padding(16)
@@ -970,7 +970,7 @@ struct FlowTags: View {
     var body: some View {
         WrapLayout(spacing: 4) {
             ForEach(Array(tags.enumerated()), id: \.offset) { _, t in
-                Text(t).font(Theme.body(11, .semibold)).foregroundStyle(Theme.text2).lineLimit(1)
+                Text(t).font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.text2).lineLimit(1)
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(Theme.bg4, in: Capsule())
             }
