@@ -1,4 +1,6 @@
+import AudioToolbox
 import Foundation
+import UIKit
 
 /// Lets the Live Activity's buttons reach the workout. In the running app they go through the live
 /// WorkoutSession (so the open screen, the watch handoff and the save all see the change); in a background
@@ -50,7 +52,23 @@ enum LiveActivityControls {
         UserDefaults.standard.data(forKey: ctxKey).flatMap { try? JSONDecoder().decode(Ctx.self, from: $0) }
     }
 
+    /// A tick for every Lock Screen / Dynamic Island button press (Mr. Roni 12/16: haptics for the lock screen
+    /// live workout buttons). The widget itself cannot buzz: its buttons are archived views with no code running at
+    /// tap time, so .sensoryFeedback and feedback generators there do nothing. The press reaches the app here, so the
+    /// buzz comes from here, first thing, before any await. With the app in front a feedback generator ticks; in the
+    /// background (the usual case: phone locked, or another app open) UIKit generators are silent, so the Taptic
+    /// "peek" system sound (1519, a short tick, no audio) is played instead. Both follow the System Haptics setting.
+    private static let tick = UIImpactFeedbackGenerator(style: .light)
+    private static func pressFeedback() {
+        if UIApplication.shared.applicationState == .active { tick.impactOccurred(); tick.prepare() }
+        else { AudioServicesPlaySystemSound(1519) }
+        #if DEBUG
+        DevHooks.log("[haptic] t=\(Date().timeIntervalSince1970) liveActivityPress state=\(UIApplication.shared.applicationState.rawValue)")
+        #endif
+    }
+
     static func handle(_ action: String) async {
+        pressFeedback()
         // Finish opens the app. From a cold launch the intent can run before the workout screen has registered,
         // so wait (up to ~10 s) for it instead of dropping the tap and leaving the card stuck on Finish.
         if action == "finish" {
