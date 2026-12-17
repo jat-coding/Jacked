@@ -7613,6 +7613,22 @@ function muscleUsage(credit){
 // blue strong, gold elite. TIER_CUT is the single source for label AND color cutoffs.
 const TIER_CUT=[0.34,0.67,0.9];
 const TIER_COL={none:'#6b6b7a',need:'#ff5d6c',build:'#3ddc97',strong:'#4da3ff',elite:'#ffd24d'};
+// Per-user tier colours (Mr. Roni flag 12/16): picked in the Muscle Map (i) page, saved in jk_settings.tierColors
+// keyed by tier label (same key the iOS app reads), applied to body map, legend, bars and rating pills.
+const TIER_DEF={...TIER_COL}, TIER_KEYS=[['elite','Elite'],['strong','Strong'],['build','Building'],['need','Needs Work']];
+const TIER_SWATCH=['#ffd24d','#4da3ff','#3ddc97','#ff5d6c','#5ee7d0','#ff9f43','#b18cff','#ff7ac6'];
+function applyTierCols(){ const c=gSet().tierColors||{}; TIER_KEYS.forEach(([k,l])=>{ TIER_COL[k]=/^#[0-9a-f]{6}$/i.test(c[l]||'')?c[l]:TIER_DEF[k]; }); }
+function setTierCol(k,hex){
+  const s=gSet(), c={...(s.tierColors||{})}, l=(TIER_KEYS.find(t=>t[0]===k)||[])[1]; if(!l) return;
+  if(hex) c[l]=hex; else TIER_KEYS.forEach(([,n])=>delete c[n]);
+  S.s('settings',{...s,tierColors:c}); applyTierCols();
+  const bf=document.getElementById('badgeFull'); if(document.getElementById('tierColPick')&&bf){ const y=bf.scrollTop; muscleMapInfo(); bf.scrollTop=y; }
+  requestAnimationFrame(()=>{ try{ renderMetricsPage(); }catch(_){} });
+}
+function tierColPickHTML(){
+  applyTierCols();
+  return `<div id="tierColPick" class="bf-tiers" style="margin-bottom:10px">`+TIER_KEYS.map(([k,l])=>`<div class="bf-tier" style="flex-direction:column;align-items:stretch;gap:10px"><span style="color:${TIER_COL[k]};font-weight:800;letter-spacing:.5px">${l}</span><div style="display:flex;gap:10px;flex-wrap:wrap">`+TIER_SWATCH.map(h=>`<button aria-label="${l} color" onclick="setTierCol('${k}','${h}')" style="width:28px;height:28px;border-radius:50%;background:${h};border:none;padding:0;cursor:pointer;box-shadow:${TIER_COL[k].toLowerCase()===h?'0 0 0 2px var(--bg2),0 0 0 4px #fff':'none'}"></button>`).join('')+`</div></div>`).join('')+`<button class="btn bg xs" style="align-self:flex-start" onclick="setTierCol('need',null)">Reset to default</button></div>`;
+}
 function heatColor(p){
   p=p||0;
   return p<=0?TIER_COL.none:p<TIER_CUT[0]?TIER_COL.need:p<TIER_CUT[1]?TIER_COL.build:p<TIER_CUT[2]?TIER_COL.strong:TIER_COL.elite;
@@ -7930,6 +7946,7 @@ function musclePerf(){
 // One card: body map + tier key + per-muscle-group ranking (was two cards, Body Simulation and Muscle Group Usage,
 // with a duplicate per-group colour legend and an Excelling/Needs-work summary the ranking already shows).
 function cardBody(){
+  applyTierCols();
   const {mode,score}=musclePerf();
   const sorted=[...MGROUPS].sort((a,b)=>score[b]-score[a]);
   const has=gH().length>0;
@@ -7940,7 +7957,7 @@ function cardBody(){
       <div style="width:24px;font-family:var(--fh);font-size:14px;font-weight:700;color:${i<3?'var(--accent)':'var(--muted)'}">#${i+1}</div>
       <div style="flex:1;font-weight:600;font-size:13px">${MGNAME[g]}</div>
       <div class="mr-bar"><div class="mr-fill" style="width:${Math.round(p*100)}%;background:${heatColor(p)}"></div></div>
-      <span class="badge ${r.b}" style="min-width:74px;justify-content:center">${r.l}</span>
+      <span class="badge ${p>0?'':r.b}" style="min-width:74px;justify-content:center${p>0?`;background:${heatColor(p)}1f;color:${heatColor(p)};border:1px solid ${heatColor(p)}4d`:''}">${r.l}</span>
     </div>`;}).join('');
   const info=mode==='strength'?`<button class="btn bg ic xs" style="flex-shrink:0;display:inline-flex" onclick="muscleMapInfo()" aria-label="How the muscle rankings are scored">${uic('info','var(--text2)',16)}</button>`:'';
   return {id:'body',title:'Muscle Map',html:body+(has?tier:'')+'<div style="display:flex;align-items:center;gap:10px;margin:14px 0 10px"><div style="flex:1;font-size:12px;color:var(--muted)">'+sub+'</div>'+info+'</div>'+rows};
@@ -7950,6 +7967,7 @@ function cardBody(){
 // "Strong at" column reads the live STRENGTH_STD row for the user's sex, so the copy can't drift from the math.
 const MM_LIFT={chest:'Bench press',shoulders:'Overhead press',legs:'Squat',back:'Barbell row',glutes:'Hip thrust',biceps:'Barbell curl',triceps:'Close-grip bench',core:'Cable crunch'};
 function muscleMapInfo(){
+  applyTierCols();
   const sex=(gProf()||{}).sex==='female'?'female':'male', x=v=>+(+v).toFixed(2)+'\u00d7';
   const tiers=[['Needs Work',TIER_COL.need,'Below Novice'],['Building',TIER_COL.build,'Novice'],['Strong',TIER_COL.strong,'Intermediate'],['Elite',TIER_COL.elite,'Advanced']]
     .map(([n,c,sl])=>`<div class="bf-tier"><span style="color:${c};font-weight:800;letter-spacing:.5px">${n}</span><span style="margin-left:auto;font-weight:600;color:var(--text2)">${sl}</span></div>`).join('');
@@ -7960,6 +7978,8 @@ function muscleMapInfo(){
     <div class="bf-title">How it's scored</div>
     <div class="bf-stat">How strong each muscle group is for your size, measured against real lifters.</div>
     <div class="bf-sep"></div>
+    <div class="bf-h">Your colors</div><div class="bf-body">Pick the color for each rating. It changes the body map, the key, the bars and the rating pills.</div>
+    ${tierColPickHTML()}
     <div class="bf-h">What it measures</div><div class="bf-body">Your heaviest lift for each muscle group, divided by your body weight. Benching 1.25 times your body weight scores the same whether you weigh 150 lb or 220 lb. You never have to test a true max: it's estimated from the weight and reps you logged.</div>
     <div class="bf-h">Your best, not your average</div><div class="bf-body">Each group looks at your best few exercises for that muscle (your top 3, using the best set of each), not every set you've done. Warm-ups and light days never drag it down. Triceps and core use your single strongest exercise, and a big compound lift also gives credit to the other muscles it works.</div>
     <div class="bf-h">Last 90 days only</div><div class="bf-body">Only workouts from the last 90 days count. Stop training a group and its rank slides back down; train it again and it comes back.</div>

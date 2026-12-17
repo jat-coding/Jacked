@@ -317,10 +317,30 @@ private struct WeightCard: View {
 struct MuscleMapCard: View {
     let m: MetricsMath
     let info: () -> Void
-    static let TIER_COL: [String: Color] = ["Untrained": Color(hex: 0x6B6B7A), "Needs Work": Color(hex: 0xFF5D6C), "Building": Color(hex: 0x3DDC97),
+    static let TIER_DEF: [String: Color] = ["Untrained": Color(hex: 0x6B6B7A), "Needs Work": Color(hex: 0xFF5D6C), "Building": Color(hex: 0x3DDC97),
                                             "Strong": Color(hex: 0x4DA3FF), "Elite": Color(hex: 0xFFD24D)]
+    /// PWA applyTierCols(): per-user tier colours from jk_settings.tierColors (label -> "#rrggbb"), Mr. Roni flag 12/16.
+    static var custom: [String: String] = [:]
+    static let SWATCH: [String] = ["#ffd24d", "#4da3ff", "#3ddc97", "#ff5d6c", "#5ee7d0", "#ff9f43", "#b18cff", "#ff7ac6"]
+    static let TIER_DEF_HEX: [String: String] = ["Needs Work": "#ff5d6c", "Building": "#3ddc97", "Strong": "#4da3ff", "Elite": "#ffd24d"]
+    static func hexColor(_ h: String) -> Color? {
+        guard h.count == 7, h.hasPrefix("#"), let v = UInt32(h.dropFirst(), radix: 16) else { return nil }
+        return Color(hex: v)
+    }
+    static func load(_ raw: [String: JSONValue]) {
+        var c: [String: String] = [:]
+        for (k, v) in raw["jk_settings"]?.object?["tierColors"]?.object ?? [:] { if let h = v.string, hexColor(h) != nil { c[k] = h.lowercased() } }
+        custom = c
+    }
+    static func hex(_ label: String) -> String { custom[label] ?? TIER_DEF_HEX[label] ?? "#6b6b7a" }
+    static var TIER_COL: [String: Color] {
+        var d = TIER_DEF
+        for (k, v) in custom { if let c = hexColor(v) { d[k] = c } }
+        return d
+    }
 
     var body: some View {
+        let _ = Self.load(m.raw)
         let r = m.ranking(), has = !m.hist.isEmpty
         VStack(alignment: .leading, spacing: 0) {
             if !has {
@@ -373,6 +393,9 @@ struct MuscleMapCard: View {
 /// muscleMapInfo(): how the rankings are scored.
 private struct MuscleScoringSheet: View {
     let sex: String
+    @EnvironmentObject private var auth: AuthStore
+    @EnvironmentObject private var store: BackupStore
+    @State private var picks: [String: String] = [:]
     static let LIFT = ["chest": "Bench press", "shoulders": "Overhead press", "legs": "Squat", "back": "Barbell row", "glutes": "Hip thrust",
                        "biceps": "Barbell curl", "triceps": "Close-grip bench", "core": "Cable crunch"]
     /// Our tier -> Strength Level's tier.
@@ -383,6 +406,28 @@ private struct MuscleScoringSheet: View {
                 Text("MUSCLE MAP").font(Theme.body(11, .bold)).tracking(2.5).foregroundStyle(Color(hex: 0x4DA3FF))
                 Text("How it's scored").font(Theme.heading(30, .extraBold)).foregroundStyle(Theme.text)
                 Text("How strong each muscle group is for your size, measured against real lifters.").font(Theme.body(14)).foregroundStyle(Theme.text2)
+                section("Your colors", "Pick the color for each rating. It changes the body map, the key, the bars and the rating pills.")
+                ForEach(["Elite", "Strong", "Building", "Needs Work"], id: \.self) { t in
+                    let cur = picks[t] ?? MuscleMapCard.hex(t)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(t).font(Theme.body(14, .heavy)).tracking(0.5).foregroundStyle(MuscleMapCard.hexColor(cur) ?? Theme.text)
+                        HStack(spacing: 10) {
+                            ForEach(MuscleMapCard.SWATCH, id: \.self) { h in
+                                Button { pick(t, h) } label: {
+                                    Circle().fill(MuscleMapCard.hexColor(h)!).frame(width: 28, height: 28)
+                                        .overlay(Circle().stroke(Color.white, lineWidth: 2).padding(-4).opacity(cur == h ? 1 : 0))
+                                        .frame(width: 34, height: 34).contentShape(Rectangle())
+                                }.buttonStyle(.plain).accessibilityLabel("\(t) color")
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.vertical, 12)
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.border, lineWidth: 1))
+                }
+                Button { pick(nil, nil) } label: {
+                    Text("Reset to default").font(Theme.body(13, .semibold)).foregroundStyle(Theme.text2)
+                        .padding(.horizontal, 12).frame(height: 32).overlay(Capsule().stroke(Theme.border, lineWidth: 1))
+                }.buttonStyle(.plain)
                 section("What it measures", "Your heaviest lift for each muscle group, divided by your body weight. Benching 1.25 times your body weight scores the same whether you weigh 150 lb or 220 lb. You never have to test a true max: it's estimated from the weight and reps you logged.")
                 section("Your best, not your average", "Each group looks at your best few exercises for that muscle (your top 3, using the best set of each), not every set you've done. Warm-ups and light days never drag it down. Triceps and core use your single strongest exercise, and a big compound lift also gives credit to the other muscles it works.")
                 section("Last 90 days only", "Only workouts from the last 90 days count. Stop training a group and its rank slides back down; train it again and it comes back.")
@@ -390,7 +435,7 @@ private struct MuscleScoringSheet: View {
                 section("Where the numbers come from", "The cutoffs are the published strength standards from Strength Level (strengthlevel.com), built from millions of lifts logged by real lifters. Their tiers map onto ours like this:")
                 ForEach(Self.TIERS, id: \.0) { t in
                     HStack {
-                        Text(t.0).font(Theme.body(14, .heavy)).tracking(0.5).foregroundStyle(MuscleMapCard.TIER_COL[t.0] ?? Theme.text)
+                        Text(t.0).font(Theme.body(14, .heavy)).tracking(0.5).foregroundStyle(MuscleMapCard.hexColor(picks[t.0] ?? MuscleMapCard.hex(t.0)) ?? Theme.text)
                         Spacer()
                         Text(t.1).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text2)
                     }
@@ -413,6 +458,19 @@ private struct MuscleScoringSheet: View {
         }
         .background(Theme.bg2.ignoresSafeArea())
         .sheetChrome()
+    }
+    /// setTierCol(k, hex): flip the colour on screen first, then save to jk_settings.tierColors (nil, nil = reset all).
+    private func pick(_ tier: String?, _ h: String?) {
+        if let tier, let h { picks[tier] = h } else { picks = MuscleMapCard.TIER_DEF_HEX }
+        var c = MuscleMapCard.custom
+        if let tier, let h { c[tier] = h } else { c = [:] }
+        MuscleMapCard.custom = c
+        Task {
+            _ = await store.edit(auth: auth) { raw in
+                var s = raw["jk_settings"]?.object ?? [:]
+                s["tierColors"] = .object(c.mapValues(JSONValue.string)); raw["jk_settings"] = .object(s)
+            }
+        }
     }
     private func section(_ h: String, _ b: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
