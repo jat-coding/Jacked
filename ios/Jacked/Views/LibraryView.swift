@@ -142,10 +142,10 @@ struct LibraryRow: View {
             LogThumb(url: (e.custom ? ExPhotoStore.url(e.id) : nil) ?? e.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: e.muscle, size: 52)
             VStack(alignment: .leading, spacing: 2) {
                 (Text(fav ? "★ " : "").foregroundColor(Theme.gold) + Text(e.name))
-                    .font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(2)
+                    .font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text).lineLimit(2)
                 Text(meta).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 if let sug = suggestedText {   // D071: the suggested weight sits on its own line, so the meta line is never cut
-                    Text(sug).font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.goldSoft).lineLimit(1)
+                    Text(sug).font(Theme.body(Theme.fs11, .bold)).foregroundStyle(Theme.goldSoft).lineLimit(1)
                 }
             }
             Spacer(minLength: 6)
@@ -253,7 +253,7 @@ struct ExerciseInfoSheet: View {
                         BlockTitle(text: "How to perform").padding(.top, 6)
                         ForEach(Array(ex.instructions.enumerated()), id: \.offset) { i, s in
                             HStack(alignment: .top, spacing: 8) {
-                                Text("\(i + 1).").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2)
+                                Text("\(i + 1).").font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text2)
                                 Text(s).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
                             }
                         }
@@ -344,7 +344,7 @@ struct ExerciseInfoSheet: View {
             let w = { (kg: Double) in "\(WorkoutMath.n((settings.display(kg) * 10).rounded() / 10))\(settings.unitLabel)" }
             let s = w(WorkoutMath.prE1rm(g))
             VStack(alignment: .leading, spacing: 3) {
-                HStack { Text("Suggested PR").font(Theme.body(Theme.fs13, .semibold)); Spacer(); Text(s).font(Theme.heading(Theme.fs16, .bold)).foregroundStyle(Theme.goldSoft) }
+                HStack { Text("Suggested PR").font(Theme.body(Theme.fs13, .bold)); Spacer(); Text(s).font(Theme.heading(Theme.fs16, .bold)).foregroundStyle(Theme.goldSoft) }
                 Text("Estimated from \(w(jsNum(g["weight"]))) × \(WorkoutMath.n(jsNum(g["reps"])))"
                      + (p.map { ". Your PR is \(w(jsNum($0["weight"]))) × \(WorkoutMath.n(jsNum($0["reps"])))" } ?? "")
                      + ". Lift \(s) and it becomes your PR.")
