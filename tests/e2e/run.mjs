@@ -5139,10 +5139,11 @@ async function pickerAddBar() {
       check(`${tag}: X then "Add" confirm adds the checked exercise`, await page.evaluate(b => !document.getElementById('aeModal').classList.contains('open') && rExs.length === b + 1, before));
       await page.evaluate(() => { cm('crModal'); });
     }
-    // X with nothing new checked closes straight away (no nag).
+    // X with nothing new checked closes straight away (no nag). Flag 12/16: the X is hidden then and swipe-down
+    // runs the same close button, so call it directly.
     await page.evaluate(() => { openCR(); openAEModal('routine'); });
     await page.waitForTimeout(300);
-    await page.locator('#aeModal .cb').tap(); await page.waitForTimeout(150);
+    await page.evaluate(() => document.querySelector('#aeModal .cb').click()); await page.waitForTimeout(150);
     check(`picker bar [${name}]: X with nothing checked closes with no prompt`, await page.evaluate(() => !document.getElementById('aeModal').classList.contains('open') && !document.getElementById('confirmModal').classList.contains('open')));
     // Live workout add / switch: single-tap pick, no bar needed, tapping a row adds + closes.
     await page.evaluate(() => { startEmpty(); openAEModal('workout'); });

@@ -156,6 +156,7 @@ label{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;displa
 /* Flag 12/16: sheets with a drag handle close by swiping down, so their X goes (iOS matches). The hidden .cb stays in
    the DOM: the swipe calls its onclick, so each sheet keeps its own close logic (unsaved-picks confirm etc.). */
 .mo:not(.pop) .md .drag-handle~.mh .cb{display:none}
+.mo:not(.pop) .md.ae-md.has-bar .drag-handle~.mh .cb{display:flex}  /* picks pending: keep the X, like iOS (its swipe is blocked then) */
 .mo .md.sw-drag{transition:none!important}
 .rep-btns.two{grid-template-columns:repeat(2,1fr)}
 .rep-grip{margin-left:auto;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--muted);flex-shrink:0;touch-action:none;cursor:grab;margin:-8px -6px -8px 0;-webkit-user-select:none;user-select:none}

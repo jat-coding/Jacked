@@ -56,11 +56,11 @@ try {
     return document.querySelector(sel).classList.contains('open');
   }, sel);
   check('swipe: Edit Routine closes on swipe down', (await swipe('#crModal')) === false);
-  await page.evaluate(() => openAEModal('routine')); await page.waitForTimeout(400);
+  await page.evaluate(() => { rExs = []; openAEModal('routine'); }); await page.waitForTimeout(400);
   check('add exercises: X hidden', !(await page.locator('#aeModal .mh .cb').isVisible()));
   check('swipe: Add Exercises closes on swipe down', (await swipe('#aeModal')) === false);
   const xs = await page.evaluate(() => [...document.querySelectorAll('.mo:not(.pop) .md .drag-handle')].map(h => h.closest('.mo').id));
-  check('every non-popover handle sheet has its X hidden', await page.evaluate(() => [...document.querySelectorAll('.mo:not(.pop) .md .drag-handle~.mh .cb')].every(b => getComputedStyle(b).display === 'none')), xs.join(','));
+  check('every non-popover handle sheet has its X hidden', await page.evaluate(() => [...document.querySelectorAll('.mo:not(.pop) .md .drag-handle~.mh .cb')].every(b => b.closest('.has-bar') || getComputedStyle(b).display === 'none')), xs.join(','));
   check('no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 } finally { await close(); stopServer(); }
