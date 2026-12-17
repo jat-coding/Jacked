@@ -29,7 +29,7 @@ struct SuggestCard: View {
                     .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2).padding(.bottom, 2)
                 ForEach(sug ?? []) { s in
                     row(divider: true) {
-                        (Text(s.label.capitalized).font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.text)
+                        (Text(s.label.capitalized).font(Theme.body(Theme.fs16, .bold)).foregroundStyle(Theme.text)
                          + Text(" \u{00B7} " + s.sub).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted))
                     } button: {
                         let rs = m.routinesFor(s.label)
@@ -47,9 +47,9 @@ struct SuggestCard: View {
                 }
                 if let p = pick.pick {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("TRUSTED PICK OF THE DAY").font(Theme.body(Theme.fs11, .semibold)).tracking(0.5).foregroundStyle(Theme.muted)
+                        Text("TRUSTED PICK OF THE DAY").font(Theme.body(Theme.fs11, .bold)).tracking(0.5).foregroundStyle(Theme.muted)
                         row(divider: false) {
-                            (Text(p.name).font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.text)
+                            (Text(p.name).font(Theme.body(Theme.fs16, .bold)).foregroundStyle(Theme.text)
                              + Text(" \u{00B7} \(p.program) (\(p.source))").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted))
                         } button: { startButton("Start") { startCurated(p, raw: raw) } }
                     }

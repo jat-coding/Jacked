@@ -139,8 +139,8 @@ struct MetricsView: View {
                 HStack(spacing: 10) {
                     JIcon("trophy", 22).foregroundStyle(Theme.gold)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("TOP PR").font(Theme.body(Theme.fs11, .semibold)).tracking(0.5).foregroundStyle(Theme.muted)
-                        Text(t.name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text)
+                        Text("TOP PR").font(Theme.body(Theme.fs11, .bold)).tracking(0.5).foregroundStyle(Theme.muted)
+                        Text(t.name).font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text)
                         Text("\(Self.dW(t.weight, s))\(s.unitLabel) \u{00D7} \(WorkoutMath.n(t.reps)) reps").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.accent)
                     }
                     Spacer()
@@ -162,7 +162,7 @@ struct MetricsView: View {
                         JIcon("calendarCheck", 20).foregroundStyle(Theme.accent)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 5) {
-                                Text("\(r.label) \(String(r.y))").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text)
+                                Text("\(r.label) \(String(r.y))").font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text)
                                 if crowned && r.y * 12 + (r.m + 1) == now.year! * 12 + now.month! - 1 {
                                     JIcon("crown", 12).foregroundStyle(Theme.gold)
                                 }
@@ -237,7 +237,7 @@ struct StatTile: View {
     var body: some View {
         VStack(alignment: centered ? .center : .leading, spacing: 1) {
             Text(v).font(Theme.heading(size, .extraBold)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
-            Text(l.uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(0.5).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.7)
+            Text(l.uppercased()).font(Theme.body(Theme.fs11, .bold)).tracking(0.5).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: centered ? .center : .leading).padding(12)
         .background(Theme.navBar, in: RoundedRectangle(cornerRadius: Theme.radiusTile))
@@ -266,7 +266,7 @@ private struct WeightCard: View {
     var body: some View {
         let s = store.backup.settings, pts = m.weightLog()
         VStack(alignment: .leading, spacing: 8) {
-            Text("TODAY'S WEIGHT (\(s.unitLabel.uppercased()))").font(Theme.body(Theme.fs11, .semibold)).tracking(0.5).foregroundStyle(Theme.muted)
+            Text("TODAY'S WEIGHT (\(s.unitLabel.uppercased()))").font(Theme.body(Theme.fs11, .bold)).tracking(0.5).foregroundStyle(Theme.muted)
             HStack(spacing: 8) {
                 TextField(m.bw > 0 ? MetricsView.dW(m.bw, s) : "175", text: $text).keyboardType(.decimalPad)
                     .padding(12).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius)).foregroundStyle(Theme.text)
@@ -278,7 +278,7 @@ private struct WeightCard: View {
                         msg = ok ? "Weight logged" : "Saved on this phone, will sync"; text = ""
                     }
                 }
-                .font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.onAccent).padding(.horizontal, 20).padding(.vertical, 12)
+                .font(Theme.body(Theme.fs16, .bold)).foregroundStyle(Theme.onAccent).padding(.horizontal, 20).padding(.vertical, 12)
                 .accentFill(RoundedRectangle(cornerRadius: Theme.radius))
             }
             if let msg { Text(msg).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.accent) }
@@ -370,7 +370,7 @@ struct MuscleMapCard: View {
                 let label = MetricsMath.strengthLabel(row.score), col = Self.TIER_COL[label]!
                 HStack(spacing: 10) {
                     Text("#\(i + 1)").font(Theme.heading(Theme.fs13, .bold)).foregroundStyle(i < 3 ? Theme.accent : Theme.muted).frame(width: 26, alignment: .leading)
-                    Text(MetricsMath.MGNAME[row.group]!).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(MetricsMath.MGNAME[row.group]!).font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text).frame(maxWidth: .infinity, alignment: .leading)
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
                             Capsule().fill(Theme.bg4)
@@ -378,7 +378,7 @@ struct MuscleMapCard: View {
                         }
                     }
                     .frame(width: 70, height: 6)
-                    Text(label).font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(col).frame(width: 78)
+                    Text(label).font(Theme.body(Theme.fs11, .bold)).foregroundStyle(col).frame(width: 78)
                         .padding(.vertical, 4).background(col.opacity(0.14), in: Capsule())
                 }
                 .padding(.vertical, 7)
@@ -403,14 +403,14 @@ private struct MuscleScoringSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                Text("MUSCLE MAP").font(Theme.body(Theme.fs11, .semibold)).tracking(2.5).foregroundStyle(Theme.blue)
+                Text("MUSCLE MAP").font(Theme.body(Theme.fs11, .bold)).tracking(2.5).foregroundStyle(Theme.blue)
                 Text("How it's scored").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
                 Text("How strong each muscle group is for your size, measured against real lifters.").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2)
                 section("Your colors", "Pick the color for each rating. It changes the body map, the key, the bars and the rating pills.")
                 ForEach(["Elite", "Strong", "Building", "Needs Work"], id: \.self) { t in
                     let cur = picks[t] ?? MuscleMapCard.hex(t)
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(t).font(Theme.body(Theme.fs13, .semibold)).tracking(0.5).foregroundStyle(MuscleMapCard.hexColor(cur) ?? Theme.text)
+                        Text(t).font(Theme.body(Theme.fs13, .bold)).tracking(0.5).foregroundStyle(MuscleMapCard.hexColor(cur) ?? Theme.text)
                         HStack(spacing: 10) {
                             ForEach(MuscleMapCard.SWATCH, id: \.self) { h in
                                 Button { pick(t, h) } label: {
@@ -425,7 +425,7 @@ private struct MuscleScoringSheet: View {
                     .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.border, lineWidth: 1))
                 }
                 Button { pick(nil, nil) } label: {
-                    Text("Reset to default").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2)
+                    Text("Reset to default").font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text2)
                         .padding(.horizontal, 12).frame(height: 32).overlay(Capsule().stroke(Theme.border, lineWidth: 1))
                 }.buttonStyle(.hapticPlain)
                 section("What it measures", "Your heaviest lift for each muscle group, divided by your body weight. Benching 1.25 times your body weight scores the same whether you weigh 150 lb or 220 lb. You never have to test a true max: it's estimated from the weight and reps you logged.")
@@ -435,9 +435,9 @@ private struct MuscleScoringSheet: View {
                 section("Where the numbers come from", "The cutoffs are the published strength standards from Strength Level (strengthlevel.com), built from millions of lifts logged by real lifters. Their tiers map onto ours like this:")
                 ForEach(Self.TIERS, id: \.0) { t in
                     HStack {
-                        Text(t.0).font(Theme.body(Theme.fs13, .semibold)).tracking(0.5).foregroundStyle(MuscleMapCard.hexColor(picks[t.0] ?? MuscleMapCard.hex(t.0)) ?? Theme.text)
+                        Text(t.0).font(Theme.body(Theme.fs13, .bold)).tracking(0.5).foregroundStyle(MuscleMapCard.hexColor(picks[t.0] ?? MuscleMapCard.hex(t.0)) ?? Theme.text)
                         Spacer()
-                        Text(t.1).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2)
+                        Text(t.1).font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text2)
                     }
                     .padding(.vertical, 6)
                     Divider().overlay(Theme.border)
@@ -445,10 +445,10 @@ private struct MuscleScoringSheet: View {
                 section("Strong starts at", "Your one-rep max on each group's benchmark lift, as a multiple of body weight (\(sex == "female" ? "women" : "men")'s standard, before any age adjustment):")
                 ForEach(MetricsMath.MGROUPS, id: \.self) { g in
                     HStack {
-                        Text(MetricsMath.MGNAME[g]!).font(Theme.body(Theme.fs13, .semibold))
+                        Text(MetricsMath.MGNAME[g]!).font(Theme.body(Theme.fs13, .bold))
                         Text(Self.LIFT[g] ?? "").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
                         Spacer()
-                        Text(WorkoutMath.n(MetricsMath.STRENGTH_STD[g]![sex]![2]) + "\u{00D7}").font(Theme.body(Theme.fs13, .semibold))
+                        Text(WorkoutMath.n(MetricsMath.STRENGTH_STD[g]![sex]![2]) + "\u{00D7}").font(Theme.body(Theme.fs13, .bold))
                     }
                     .foregroundStyle(Theme.text).padding(.vertical, 6)
                     Divider().overlay(Theme.border)
@@ -474,7 +474,7 @@ private struct MuscleScoringSheet: View {
     }
     private func section(_ h: String, _ b: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(h).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text)
+            Text(h).font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text)
             Text(b).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, 6)
@@ -495,14 +495,14 @@ private struct CardOrderSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     TiltReorderList(items: ids.map(ReelID.init), onMove: { f, t in ids.move(fromOffsets: IndexSet(integer: f), toOffset: t); save() }) { it in
-                        Text(MetricsMath.cardTitles[it.id] ?? it.id).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text)
+                        Text(MetricsMath.cardTitles[it.id] ?? it.id).font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text)
                     }
                     if !hidden.isEmpty {
                         SheetSectionTitle(text: "Hidden sections")
                         VStack(spacing: 8) {
                             ForEach(hidden, id: \.self) { id in
                                 Button { Task { await MetricsView.toggleCard(id, store: store, auth: auth); reload() } } label: {
-                                    Text("+ " + (MetricsMath.cardTitles[id] ?? id)).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.accent)
+                                    Text("+ " + (MetricsMath.cardTitles[id] ?? id)).font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.accent)
                                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).frame(height: 48)
                                         .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
                                         .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
@@ -567,7 +567,7 @@ struct RecapSheet: View {
                 if let img = ImageRenderer(content: content(crown: crown, tiered: tiered).padding(24).frame(width: 400).background(Theme.bg)
                                             .environment(\.colorScheme, .dark)).uiImage.map(Image.init(uiImage:)) {
                     ShareLink(item: img, message: Text(shareText), preview: SharePreview("\(r.label) recap", image: img)) {
-                        Text("Share").font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.bg).frame(maxWidth: 220).padding(.vertical, 12)
+                        Text("Share").font(Theme.body(Theme.fs16, .bold)).foregroundStyle(Theme.bg).frame(maxWidth: 220).padding(.vertical, 12)
                             .background(Theme.text, in: RoundedRectangle(cornerRadius: Theme.radius))
                     }
                     .padding(.bottom, 24)
@@ -594,7 +594,7 @@ struct RecapSheet: View {
         let s = settings
         return VStack(alignment: .leading, spacing: 10) {
                 VStack(spacing: 2) {
-                    Text("MONTHLY RECAP").font(Theme.body(Theme.fs11, .semibold)).tracking(2.5).foregroundStyle(Theme.accent)
+                    Text("MONTHLY RECAP").font(Theme.body(Theme.fs11, .bold)).tracking(2.5).foregroundStyle(Theme.accent)
                     Text("\(r.label) \(String(r.y))").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
                 }
                 .frame(maxWidth: .infinity)
@@ -614,7 +614,7 @@ struct RecapSheet: View {
                 if !chips.isEmpty {
                     HStack(spacing: 6) {
                         ForEach(chips, id: \.1) { c in
-                            HStack(spacing: 5) { SFIcon(c.0, 12); Text(c.1.uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(0.5) }
+                            HStack(spacing: 5) { SFIcon(c.0, 12); Text(c.1.uppercased()).font(Theme.body(Theme.fs11, .bold)).tracking(0.5) }
                                 .foregroundStyle(Theme.gold).padding(.horizontal, 10).padding(.vertical, 4)
                                 .background(Theme.gold.opacity(0.08), in: Capsule())
                                 .overlay(Capsule().stroke(Theme.gold.opacity(0.4), lineWidth: 1))
@@ -631,8 +631,8 @@ struct RecapSheet: View {
                             // The recap colours every tiered badge's icon (uic(b.icon, b.color)), earned or not.
                             SFIcon(BadgeUI.symbols[b.icon] ?? "rosette", 18)
                                 .foregroundStyle(BadgeUI.color(b.color)).frame(width: 22, height: 22)
-                            Text(Self.tierShort[b.name] ?? b.name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1).padding(.top, 2)
-                            Text((b.tier ?? "\u{2014}").uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(0.8).foregroundStyle(tc ?? Theme.muted)
+                            Text(Self.tierShort[b.name] ?? b.name).font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text).lineLimit(1).padding(.top, 2)
+                            Text((b.tier ?? "\u{2014}").uppercased()).font(Theme.body(Theme.fs11, .bold)).tracking(0.8).foregroundStyle(tc ?? Theme.muted)
                             Text(b.curV ?? " ").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).lineLimit(1)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 8).padding(.horizontal, 4)
@@ -646,7 +646,7 @@ struct RecapSheet: View {
         HStack(spacing: 12) {
             SFIcon(icon, 20).foregroundStyle(c)
             VStack(alignment: .leading, spacing: 1) {
-                Text(t).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text)
+                Text(t).font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text)
                 Text(sub).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).lineLimit(1)
             }
             Spacer()
@@ -676,7 +676,7 @@ struct HomeRecapCard: View {
                 JIcon("calendarCheck", 24).foregroundStyle(Theme.accent)
                 VStack(alignment: .leading, spacing: 5) {
                     Text("\(d.label) recap".uppercased()).font(Theme.heading(Theme.fs24, .extraBold)).tracking(0.6).foregroundStyle(Theme.text)
-                    Text(MetricsView.recapLine(d, s).uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(0.5).foregroundStyle(Theme.muted)
+                    Text(MetricsView.recapLine(d, s).uppercased()).font(Theme.body(Theme.fs11, .bold)).tracking(0.5).foregroundStyle(Theme.muted)
                 }
                 Spacer()
                 SFIcon("chevron.right").foregroundStyle(Theme.muted)

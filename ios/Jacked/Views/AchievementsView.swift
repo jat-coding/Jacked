@@ -40,7 +40,7 @@ enum BadgeUI {
             guard let rg = text.range(of: r.label, range: from..<text.endIndex),
                   let lo = AttributedString.Index(rg.lowerBound, within: a), let hi = AttributedString.Index(rg.upperBound, within: a) else { return a }
             a[lo..<hi].foregroundColor = rungColor(i + 1, rank: rank)
-            a[lo..<hi].font = Theme.body(Theme.fs13, .semibold)
+            a[lo..<hi].font = Theme.body(Theme.fs13, .bold)
             from = rg.upperBound
         }
         return a
@@ -53,7 +53,7 @@ enum BadgeUI {
             guard let rg = Range(m.range, in: text), let lo = AttributedString.Index(rg.lowerBound, within: a), let hi = AttributedString.Index(rg.upperBound, within: a) else { continue }
             let w = String(text[rg].prefix(while: { $0 != " " }))
             let i = ["Bronze": 1, "Silver": 2, "Gold": 3][w] ?? 0
-            if i <= rank { a[lo..<hi].foregroundColor = rungColor(i, rank: rank); a[lo..<hi].font = Theme.body(Theme.fs13, .semibold) }
+            if i <= rank { a[lo..<hi].foregroundColor = rungColor(i, rank: rank); a[lo..<hi].font = Theme.body(Theme.fs13, .bold) }
         }
         return a
     }
@@ -83,7 +83,7 @@ struct BadgesCardRow: View {
         Button(action: open) {
             HStack(spacing: 10) {
                 SFIcon("medal.fill").foregroundStyle(Theme.gold)
-                Text("Badges earned").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text)
+                Text("Badges earned").font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text)
                 Spacer()
                 Text("\(list.filter(\.earned).count) / \(list.count)").font(Theme.heading(Theme.fs16, .extraBold)).foregroundStyle(Theme.accent)
                 SFIcon("chevron.right").foregroundStyle(Theme.muted)
@@ -135,7 +135,7 @@ struct AchievementsSheet: View {
                 ForEach(0..<BadgeUI.groups.count, id: \.self) { gi in
                     let rows = rest.filter { BadgeUI.group($0) == gi }
                     if !rows.isEmpty {
-                        Text(BadgeUI.groups[gi].uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(1.5).foregroundStyle(Theme.muted)
+                        Text(BadgeUI.groups[gi].uppercased()).font(Theme.body(Theme.fs11, .bold)).tracking(1.5).foregroundStyle(Theme.muted)
                             .padding(.top, 18).padding(.bottom, 4)
                         ForEach(rows) { b in
                             Button { openBadge = b } label: { row(b).contentShape(Rectangle()) }.buttonStyle(.hapticPlain)
@@ -155,7 +155,7 @@ struct AchievementsSheet: View {
             HStack(spacing: 12) {
                 BadgeUI.icon(b, size: 26)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(b.name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                    Text(b.name).font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text).lineLimit(1)
                     Text(BadgeUI.ladderText(b.desc, ladder: b.ladder, base: Theme.muted)).font(Theme.body(Theme.fs13)).lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
@@ -179,7 +179,7 @@ struct AchievementsSheet: View {
         }
     }
     private func pill(_ t: String, _ fg: Color, _ bg: Color, _ stroke: Color) -> some View {
-        Text(t).font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(fg).padding(.horizontal, 8).padding(.vertical, 4)
+        Text(t).font(Theme.body(Theme.fs11, .bold)).foregroundStyle(fg).padding(.horizontal, 8).padding(.vertical, 4)
             .background(bg, in: Capsule()).overlay(Capsule().stroke(stroke, lineWidth: 1))
     }
 }
@@ -216,7 +216,7 @@ struct BadgeDetailSheet: View {
                         .shadow(color: col.opacity(0.4), radius: 30)
                     Spacer() }
                     .padding(.top, 10)
-                Text(status.uppercased()).font(Theme.body(Theme.fs13, .semibold)).tracking(2).foregroundStyle(col).frame(maxWidth: .infinity)
+                Text(status.uppercased()).font(Theme.body(Theme.fs13, .bold)).tracking(2).foregroundStyle(col).frame(maxWidth: .infinity)
                 Text(b.name).font(Theme.heading(Theme.fs34, .extraBold)).foregroundStyle(Theme.text).frame(maxWidth: .infinity)
                 Text(BadgeUI.ladderText(b.detail ?? b.desc, ladder: b.ladder, base: Theme.text2)).font(Theme.body(Theme.fs13)).multilineTextAlignment(.center).frame(maxWidth: .infinity)
                 Rectangle().fill(Theme.border).frame(height: 1).padding(.vertical, 8)
@@ -229,10 +229,10 @@ struct BadgeDetailSheet: View {
                         let reached = xKey != nil && (MetricsMath.TIER_RANK[k] ?? 0) <= (MetricsMath.TIER_RANK[b.tier ?? ""] ?? 0)
                         VStack(alignment: .leading, spacing: 4) {
                             HStack {
-                                Text(t).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(c)
-                                if on { Text("You").font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.bg).padding(.horizontal, 6).padding(.vertical, 2).background(c, in: Capsule()) }
+                                Text(t).font(Theme.body(Theme.fs13, .bold)).foregroundStyle(c)
+                                if on { Text("You").font(Theme.body(Theme.fs11, .bold)).foregroundStyle(Theme.bg).padding(.horizontal, 6).padding(.vertical, 2).background(c, in: Capsule()) }
                                 Spacer()
-                                Text(v).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(BadgeUI.rungColor(MetricsMath.TIER_RANK[k] ?? 0, rank: rank))
+                                Text(v).font(Theme.body(Theme.fs13, .bold)).foregroundStyle(BadgeUI.rungColor(MetricsMath.TIER_RANK[k] ?? 0, rank: rank))
                                 if reached { SFIcon("chevron.right", 12).foregroundStyle(Theme.muted)
                                     .rotationEffect(.degrees(open.contains(k) ? 90 : 0)) }
                             }
@@ -250,16 +250,16 @@ struct BadgeDetailSheet: View {
                     let below = b.lifts.filter { $0.tier == nil }
                     if !below.isEmpty {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Below Bronze").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.muted)
+                            Text("Below Bronze").font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.muted)
                             ForEach(below, id: \.key) { l in liftRow(l) }
                         }
                         .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius)).opacity(0.7)
                     }
                 }
                 ForEach(b.sections, id: \.t) { s in
-                    HStack(spacing: 8) { h(s.t); if s.met { Text("\u{2713} met").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.green).padding(.top, 10) } }
+                    HStack(spacing: 8) { h(s.t); if s.met { Text("\u{2713} met").font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.green).padding(.top, 10) } }
                     ForEach(s.rows, id: \.0) { l, v in
-                        HStack { Text(l).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2); Spacer(); Text(v).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text) }
+                        HStack { Text(l).font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text2); Spacer(); Text(v).font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text) }
                             .padding(12).background(s.met ? Theme.green.opacity(0.07) : Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
                             .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(s.met ? Theme.green.opacity(0.45) : .clear, lineWidth: 1))
                     }
@@ -267,9 +267,9 @@ struct BadgeDetailSheet: View {
                 if let a = b.all {
                     h("Highest ever")
                     HStack {
-                        Text(a.v).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text)
+                        Text(a.v).font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text)
                         Spacer()
-                        if a.hasTier { Text(a.tier?.capitalized ?? "No tier").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.muted) }
+                        if a.hasTier { Text(a.tier?.capitalized ?? "No tier").font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.muted) }
                     }
                     .overlay(alignment: .trailing) { if xKey != nil { SFIcon("chevron.right", 12).foregroundStyle(Theme.muted).padding(.trailing, -18)
                         .rotationEffect(.degrees(open.contains("all") ? 90 : 0)) } }
@@ -321,13 +321,13 @@ struct BadgeDetailSheet: View {
         .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2).padding(.horizontal, 12).padding(.bottom, 4).frame(maxWidth: .infinity, alignment: .leading)
     }
     private func h(_ t: String) -> some View {
-        Text(t.uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(1.5).foregroundStyle(Theme.muted).padding(.top, 10)
+        Text(t.uppercased()).font(Theme.body(Theme.fs11, .bold)).tracking(1.5).foregroundStyle(Theme.muted).padding(.top, 10)
     }
     private func para(_ t: String) -> some View {
         Text(t).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
     }
     private func liftRow(_ l: BadgeLift) -> some View {
-        HStack { Text(l.label).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2); Spacer(); Text(l.disp).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2) }
+        HStack { Text(l.label).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2); Spacer(); Text(l.disp).font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text2) }
     }
 }
 

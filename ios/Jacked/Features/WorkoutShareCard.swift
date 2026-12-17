@@ -20,11 +20,11 @@ struct WorkoutShareCard: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text("JACKED.").font(Theme.heading(60, .black)).tracking(1).foregroundStyle(Theme.accent)
                     Spacer()
-                    Text("WORKOUT COMPLETE").font(Theme.body(26, .semibold)).tracking(1).foregroundStyle(sub)
+                    Text("WORKOUT COMPLETE").font(Theme.body(26, .bold)).tracking(1).foregroundStyle(sub)
                 }
                 Text(name).font(Theme.heading(112, .black)).foregroundStyle(Theme.text).lineLimit(2).minimumScaleFactor(0.5)
                     .padding(.top, 38)
-                Text(dateLabel.uppercased()).font(Theme.body(30, .semibold)).tracking(2).foregroundStyle(sub).padding(.top, 6)
+                Text(dateLabel.uppercased()).font(Theme.body(30, .bold)).tracking(2).foregroundStyle(sub).padding(.top, 6)
                 HStack(spacing: 24) {
                     statTile(duration, "TIME"); statTile("\(sets)", "SETS")
                 }.padding(.top, 48)
@@ -32,10 +32,10 @@ struct WorkoutShareCard: View {
                     statTile(volume, "\(unit.uppercased()) LIFTED"); statTile("\(prs.count)", "PERSONAL RECORDS", gold: !prs.isEmpty)
                 }.padding(.top, 24)
                 if !prs.isEmpty {
-                    Text("NEW PRS").font(Theme.body(26, .semibold)).tracking(2).foregroundStyle(sub).padding(.top, 48).padding(.bottom, 14)
+                    Text("NEW PRS").font(Theme.body(26, .bold)).tracking(2).foregroundStyle(sub).padding(.top, 48).padding(.bottom, 14)
                     ForEach(Array(prs.prefix(4).enumerated()), id: \.offset) { _, p in
                         HStack {
-                            Text(p.name).font(Theme.body(34, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                            Text(p.name).font(Theme.body(34, .bold)).foregroundStyle(Theme.text).lineLimit(1)
                             Spacer(minLength: 16)
                             Text(p.detail).font(Theme.heading(46, .bold)).foregroundStyle(gold)
                         }
@@ -47,7 +47,7 @@ struct WorkoutShareCard: View {
                     if prs.count > 4 { Text("+ \(prs.count - 4) more").font(Theme.body(26)).foregroundStyle(sub) }
                 }
                 Spacer(minLength: 0)
-                Text("Tracked with Jacked").font(Theme.body(26, .semibold)).foregroundStyle(Theme.muted)
+                Text("Tracked with Jacked").font(Theme.body(26, .bold)).foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity)
             }
             .padding(.horizontal, 72).padding(.top, 74).padding(.bottom, 64)
@@ -58,7 +58,7 @@ struct WorkoutShareCard: View {
     private func statTile(_ v: String, _ l: String, gold g: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(v).font(Theme.heading(92, .black)).foregroundStyle(g ? gold : Theme.text).lineLimit(1).minimumScaleFactor(0.5)
-            Text(l).font(Theme.body(24, .semibold)).tracking(1).foregroundStyle(sub)
+            Text(l).font(Theme.body(24, .bold)).tracking(1).foregroundStyle(sub)
         }
         .padding(.horizontal, 30).padding(.vertical, 26).frame(maxWidth: .infinity, alignment: .leading)
         .background(tile, in: RoundedRectangle(cornerRadius: 26))

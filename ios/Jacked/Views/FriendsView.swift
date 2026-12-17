@@ -86,7 +86,7 @@ struct FriendsView: View {
                     HStack(spacing: 4) {
                         Text("+ Friend")
                         if !pending.isEmpty {
-                            Text("\(pending.count)").font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.text)
+                            Text("\(pending.count)").font(Theme.body(Theme.fs11, .bold)).foregroundStyle(Theme.text)
                                 .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16).background(Theme.red, in: Capsule())
                         }
                     }
@@ -141,14 +141,14 @@ struct FriendsView: View {
                 BlockTitle(text: "Leaderboards")
                 Button { crownInfo = true } label: {
                     HStack(spacing: 4) { JIcon("crown", 11).foregroundStyle(Theme.gold); Text("Last month's winner") }
-                        .font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2)
+                        .font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text2)
                         .padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
                 }.buttonStyle(.hapticPlain).padding(.top, 6)
             }
             HStack(spacing: 3) {
                 ForEach([("month", "This Month"), ("all", "All Time")], id: \.0) { k, l in
                     Button { range = k } label: {
-                        Text(l).font(Theme.body(Theme.fs13, .semibold)).frame(maxWidth: .infinity).padding(.vertical, 7)
+                        Text(l).font(Theme.body(Theme.fs13, .bold)).frame(maxWidth: .infinity).padding(.vertical, 7)
                             .foregroundStyle(range == k ? Theme.onAccent : Theme.muted)
                             .background(range == k ? Theme.accent : .clear, in: RoundedRectangle(cornerRadius: Theme.radiusXS))
                             .contentShape(RoundedRectangle(cornerRadius: Theme.radiusXS))
@@ -253,8 +253,8 @@ struct FriendsView: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 5) {
                 if crown { JIcon("crown", 12).foregroundStyle(Theme.gold) }
-                Text(p.name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
-                if p.isYou { Text("(You)").font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.accent) }
+                Text(p.name).font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text).lineLimit(1)
+                if p.isYou { Text("(You)").font(Theme.body(Theme.fs11, .bold)).foregroundStyle(Theme.accent) }
             }
             HStack(spacing: 3) {
                 Text(sub).lineLimit(1)
@@ -270,7 +270,7 @@ struct FriendsView: View {
             if star { JIcon("starfill", 11).foregroundStyle(Theme.gold) }
             Text(t.uppercased())
         }
-        .font(Theme.body(Theme.fs11, .semibold)).tracking(0.8).foregroundStyle(Theme.muted).padding(.bottom, 6)
+        .font(Theme.body(Theme.fs11, .bold)).tracking(0.8).foregroundStyle(Theme.muted).padding(.bottom, 6)
     }
 
     private func muted(_ t: String) -> some View { Text(t).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).padding(.vertical, 6) }
@@ -360,7 +360,7 @@ struct Avatar: View {
     var body: some View {
         ZStack {
             Circle().fill(Color(hex: FriendsMath.avc(p.name)))
-            Text(FriendsMath.avi(p.name)).font(Theme.body(size * 0.4, .semibold)).foregroundStyle(Theme.onAccent)
+            Text(FriendsMath.avi(p.name)).font(Theme.body(size * 0.4, .bold)).foregroundStyle(Theme.onAccent)
             if let u = URL(string: p.avatarUrl), !p.avatarUrl.isEmpty {
                 CachedImage(url: u) { Color.clear }.clipShape(Circle())
             }
@@ -373,7 +373,7 @@ struct ToastView: View {
     @Binding var text: String?
     var body: some View {
         if let t = text {
-            Text(t).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).padding(.horizontal, 16).padding(.vertical, 10)
+            Text(t).font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text).padding(.horizontal, 16).padding(.vertical, 10)
                 .background(Theme.bg4, in: Capsule()).overlay(Capsule().stroke(Theme.border2, lineWidth: 1)).padding(.top, 8)
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .task(id: t) { try? await Task.sleep(nanoseconds: 2_600_000_000); if text == t { withAnimation { text = nil } } }
@@ -416,7 +416,7 @@ struct AddFriendSheet: View {
                 }
             }
             .padding(14).frame(maxWidth: .infinity).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
-            Text("Or add by username").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2)
+            Text("Or add by username").font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text2)
             TextField("@username", text: $prefill)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .font(Theme.heading(Theme.fs16, .bold)).tracking(1).foregroundStyle(Theme.text)

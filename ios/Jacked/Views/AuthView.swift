@@ -408,7 +408,7 @@ private struct SwitchLine: View {
             Text(prompt).foregroundStyle(Theme.muted)
             Button(action, action: tap)
                 .foregroundStyle(Theme.accent)
-                .fontWeight(.semibold)
+                .fontWeight(.bold)
                 .underline()
                 .buttonStyle(.hapticPlain).padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
         }

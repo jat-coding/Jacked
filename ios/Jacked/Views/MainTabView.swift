@@ -78,7 +78,7 @@ struct MainTabView: View {
                                 // updateResumeBar: the bar carries the running time.
                                 ElapsedClock(start: session.active?.startedAt ?? 0, color: Theme.onAccent.opacity(0.8))
                             }
-                                .font(Theme.body(Theme.fs13, .semibold))
+                                .font(Theme.body(Theme.fs13, .bold))
                                 .foregroundStyle(Theme.onAccent).padding(.horizontal, 18).padding(.vertical, 10)
                                 .background(Theme.accent, in: Capsule())
                         }
@@ -130,7 +130,7 @@ struct MainTabView: View {
         }
         .overlay(alignment: .top) {
             if let s = deviceBench.status {
-                Text(s + " \u{2014} please don't touch the screen").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.onAccent)
+                Text(s + " \u{2014} please don't touch the screen").font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.onAccent)
                     .padding(.horizontal, 12).padding(.vertical, 6).background(Theme.accent, in: Capsule()).padding(.top, 4).allowsHitTesting(false)
             }
         }
@@ -438,7 +438,7 @@ extension View {
 }
 
 /// The PWA's floating bottom nav: a frosted capsule (nav, index.html:99/535), five buttons, and a teal pill
-/// (#navInd) that glides to the selected one. Icons 20pt, labels 9pt semibold uppercase.
+/// (#navInd) that glides to the selected one. Icons 20pt, labels 9pt bold uppercase.
 struct NavCapsule: View {
     @ObservedObject private var gold = GoldState.shared
     @Binding var tab: MainTabView.Tab
@@ -456,7 +456,7 @@ struct NavCapsule: View {
                 Button { Haptics.light(); withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) { tab = it.0 } } label: {
                     VStack(spacing: 3) {
                         JIcon(it.1, 20).shadow(color: on ? hue.opacity(0.7) : .clear, radius: gold.held ? 9 : 5)
-                        Text(it.2.uppercased()).font(Theme.body(Theme.fs9, .semibold)).tracking(0.3).lineLimit(1)
+                        Text(it.2.uppercased()).font(Theme.body(Theme.fs9, .bold)).tracking(0.3).lineLimit(1)
                     }
                     .foregroundStyle(on ? hue : Theme.muted)
                     .padding(.top, 8).padding(.bottom, 7).frame(maxWidth: .infinity)
@@ -472,7 +472,7 @@ struct NavCapsule: View {
                     .overlay(alignment: .top) {
                         if it.0 == .friends && requests > 0 {
                             Text(requests > 99 ? "99+" : "\(requests)")
-                                .font(.system(size: Theme.fs10, weight: .semibold)).foregroundStyle(Theme.text)
+                                .font(.system(size: Theme.fs10, weight: .bold)).foregroundStyle(Theme.text)
                                 .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16)
                                 .background(Theme.red, in: Capsule())
                                 .overlay(Capsule().stroke(Theme.bg, lineWidth: 2))
