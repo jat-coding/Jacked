@@ -14,12 +14,12 @@ struct AuthView: View {
             VStack(spacing: 0) {
                 // .ob-logo: 64pt Barlow Condensed Black, teal, 2pt tracking.
                 Text("JACKED.")
-                    .font(Theme.heading(64, .black))
+                    .font(Theme.heading(Theme.fsX64, .extraBold))
                     .tracking(2)
                     .foregroundStyle(Theme.accent)
                     .padding(.bottom, 8)
                 Text("Your personal lifting companion")
-                    .font(Theme.body(16))
+                    .font(Theme.body(Theme.fs16))
                     .foregroundStyle(Theme.text2)
                     .padding(.bottom, 40)
 
@@ -255,10 +255,10 @@ private struct StepTitle: View {
     var body: some View {
         VStack(spacing: 8) {
             Text(title)
-                .font(Theme.heading(22, .bold))
+                .font(Theme.heading(Theme.fs24, .bold))
                 .foregroundStyle(Theme.text)
             Text(sub)
-                .font(Theme.body(13))
+                .font(Theme.body(Theme.fs13))
                 .foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
         }
@@ -312,7 +312,7 @@ private struct FormMessage: View {
     var body: some View {
         if let m = auth.message {
             Text(m)
-                .font(Theme.body(12))
+                .font(Theme.body(Theme.fs13))
                 .foregroundStyle(Theme.orange)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .transition(.opacity)
@@ -347,10 +347,10 @@ private struct RestoreLink: View {
     var body: some View {
         VStack(spacing: 6) {
             Button("Restore from a backup file") { picking = true }
-                .font(Theme.body(12)).foregroundStyle(Theme.muted).underline()
+                .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).underline()
                 .buttonStyle(.hapticPlain).padding(.vertical, 8).contentShape(Rectangle())
             if let note {
-                Text(note).font(Theme.body(12)).foregroundStyle(good ? Theme.accent : Theme.orange).multilineTextAlignment(.center)
+                Text(note).font(Theme.body(Theme.fs13)).foregroundStyle(good ? Theme.accent : Theme.orange).multilineTextAlignment(.center)
             }
         }
         .frame(maxWidth: .infinity)
@@ -379,11 +379,11 @@ struct WelcomeStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             JIcon("checkcircle", 32).foregroundStyle(Theme.green).padding(.bottom, 10)
-            Text("You're all set").font(Theme.heading(22, .bold)).foregroundStyle(Theme.text).padding(.bottom, 8)
-            Text("Share your username so friends can add you").font(Theme.body(13)).foregroundStyle(Theme.muted).padding(.bottom, 16)
+            Text("You're all set").font(Theme.heading(Theme.fs24, .bold)).foregroundStyle(Theme.text).padding(.bottom, 8)
+            Text("Share your username so friends can add you").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).padding(.bottom, 16)
             VStack(spacing: 6) {
-                Text("YOUR USERNAME").font(Theme.body(11)).foregroundStyle(Theme.muted)
-                Text(code).font(Theme.heading(26, .bold)).tracking(1).foregroundStyle(Theme.accent)
+                Text("YOUR USERNAME").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
+                Text(code).font(Theme.heading(Theme.fs24, .bold)).tracking(1).foregroundStyle(Theme.accent)
             }
             .frame(maxWidth: .infinity).padding(.vertical, 18)
             .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
@@ -412,7 +412,7 @@ private struct SwitchLine: View {
                 .underline()
                 .buttonStyle(.hapticPlain).padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
         }
-        .font(Theme.body(13))
+        .font(Theme.body(Theme.fs13))
         .frame(maxWidth: .infinity)
         .padding(.top, 10)
     }
