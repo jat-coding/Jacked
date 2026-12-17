@@ -8,17 +8,18 @@ struct RoutinesView: View {
     @EnvironmentObject private var session: WorkoutSession
     @EnvironmentObject private var authStore: AuthStore
     @State private var editing: RoutineDraft?
-    @AppStorage("jk_hideTrusted") private var trustedHidden = false
 
     var body: some View {
         let _ = Perf.hit("Routines")
         let raw = store.backup.raw
         let nRemovedPrograms = Curated.programs.filter { p in (raw["jk_hiddenCurated"]?.array ?? []).compactMap(\.string).contains(p.name) }.count
+        // Mr. Roni 12/16: the whole Trusted Programs section can be hidden (jk_hideTrusted, synced like the web app's key).
+        // Only a real true counts, so the section shows by default.
+        let trustedHidden = raw["jk_hideTrusted"]?.bool == true
         let blocks = RoutineMath.sections(raw, catalog: catalog)
         ScrollView {
             ScrollViewReader { proxy in
             VStack(spacing: 12) {
-                TrustedPrograms().id("trustedTop")
                 VStack(spacing: 12) {
                 HStack {
                     BlockTitle(text: "My Routines")
@@ -68,7 +69,21 @@ struct RoutinesView: View {
                 }
                 }
                 .padding(18).background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))
-                // Mr. Roni 12/4: the restore link for removed trusted programs lives at the very bottom of Routines.
+                // Mr. Roni 12/16: Trusted Programs sits BELOW My Routines, with a Hide pill on its title row.
+                if !trustedHidden {
+                    TrustedPrograms(onHide: { setTrustedHidden(true) }).id("trusted")
+                        .transition(.opacity)
+                }
+                // The way back sits at the very bottom of Routines, like the restore link (12/4).
+                if trustedHidden && nRemovedPrograms < Curated.programs.count {
+                    Button("Show Trusted Programs") {
+                        setTrustedHidden(false)
+                        // Next run loop: the section has to exist before it can be scrolled to.
+                        DispatchQueue.main.async { withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo("trusted", anchor: .top) } }
+                    }
+                    .buttonStyle(HeaderPillStyle())
+                    .padding(.top, 4)
+                }
                 if nRemovedPrograms > 0 {
                     Button("Restore removed programs (\(nRemovedPrograms))") {
                         Task { _ = await store.edit(auth: authStore) { r in r["jk_hiddenCurated"] = .array([]) } }
@@ -136,6 +151,16 @@ struct RoutinesView: View {
     @State private var showOrder = false
     @State private var toast: String?
 
+    /// hideTrusted: jk_hideTrusted true/false, saved through merge + CAS. The local edit lands at once, so the
+    /// section goes or comes back on the tap; the cloud write follows behind it.
+    private func setTrustedHidden(_ on: Bool) {
+        var result: BackupStore.LocalEdit = .unchanged
+        withAnimation(.easeOut(duration: 0.2)) {
+            result = store.editLocal { r in r["jk_hideTrusted"] = .bool(on) }
+        }
+        if case .saved = result { Task { _ = await store.push(auth: authStore) } }
+    }
+
     /// toggleSectionCollapsed: jk_collapsedSections, saved through merge + CAS.
     private func toggleCollapsed(_ id: String) {
         Task { await store.edit(auth: authStore) { r in
@@ -167,6 +192,7 @@ struct TrustedPrograms: View {
     @EnvironmentObject private var store: BackupStore
     @EnvironmentObject private var catalog: ExerciseCatalog
     @State private var added: String?
+    var onHide: () -> Void = {}
 
     var body: some View {
         let raw = store.backup.raw
@@ -179,6 +205,9 @@ struct TrustedPrograms: View {
             HStack(spacing: 8) {
                 SFIcon("star.fill").foregroundStyle(Theme.gold)
                 Text("TRUSTED PROGRAMS").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
+                Spacer(minLength: 0)
+                Button("Hide") { onHide() }.buttonStyle(HeaderPillStyle())
+                    .accessibilityLabel("Hide Trusted Programs")
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 10) {
