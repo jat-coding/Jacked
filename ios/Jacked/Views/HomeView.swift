@@ -275,7 +275,7 @@ struct WorkoutRow: View {
             VStack(alignment: .trailing, spacing: 0) {
                 Text(isRun ? HomeMath.miles(w.distance) : HomeMath.fmtV(settings.display(w.totalVolume)))
                     .font(Theme.heading(Theme.fs16, .bold)).foregroundStyle(Theme.text2)
-                Text(isRun ? "mi" : settings.unitLabel).font(Theme.body(Theme.fs9)).foregroundStyle(Theme.muted)
+                Text(isRun ? "mi" : settings.unitLabel).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
             }
         }
         .padding(12)
