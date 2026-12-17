@@ -84,11 +84,11 @@
     DeviceMotionEvent.requestPermission().then(function (r) { LS.setItem(K + 'perm', r === 'granted' ? 'granted' : 'denied'); if (r === 'granted') listen(); cb && cb(r); },
       function () { LS.setItem(K + 'perm', 'denied'); cb && cb('denied'); });
   }
-  var CSS = '.fs-card{position:fixed;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));z-index:2147483000;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;border-radius:16px;background:#191d23;color:#f3f5f7;border:1px solid rgba(148,163,184,.14);box-shadow:0 10px 32px rgba(0,0,0,.55);font:500 13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;opacity:0;transform:translateY(12px);transition:opacity .25s,transform .25s cubic-bezier(.2,.8,.2,1)}'
-    + '.fs-card.in{opacity:1;transform:none}.fs-card b{display:block;font-weight:600}.fs-card span{color:#99a1ad;font-size:12px}.fs-card .t{flex:1}'
+  var CSS = '.fs-card{position:fixed;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));z-index:2147483000;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;border-radius:16px;background:#16161c;color:#f3f3f8;border:1px solid rgba(148,163,184,.14);box-shadow:0 10px 32px rgba(0,0,0,.55);font:500 13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;opacity:0;transform:translateY(12px);transition:opacity .25s,transform .25s cubic-bezier(.2,.8,.2,1)}'
+    + '.fs-card.in{opacity:1;transform:none}.fs-card b{display:block;font-weight:600}.fs-card span{color:#a4a4b4;font-size:13px}.fs-card .t{flex:1}'
     + '.fs-card button{min-height:40px;min-width:40px;padding:0 16px;border-radius:9999px;border:1px solid transparent;font:600 13px system-ui;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}.fs-card button:active{transform:scale(.96)}'
-    + '.fs-card .go{background:#22d3ee;color:#070b11}.fs-card .no{background:transparent;color:#99a1ad;font-weight:500}'
-    + '.fs-frame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483600;background:#0b0d11}.fs-flash{position:fixed;inset:0;z-index:2147483500;background:#fff;opacity:.55;pointer-events:none;transition:opacity .25s}'
+    + '.fs-card .go{background:#20d3c2;color:#0a0a0b}.fs-card .no{background:transparent;color:#a4a4b4;font-weight:400}'
+    + '.fs-frame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483600;background:#0a0a0b}.fs-flash{position:fixed;inset:0;z-index:2147483500;background:#f3f3f8;opacity:.55;pointer-events:none;transition:opacity .25s}'
     + '@media (prefers-reduced-motion:reduce){.fs-card,.fs-card button{transition:none}}';
   function style() { if (document.getElementById('fs-css')) return; var s = document.createElement('style'); s.id = 'fs-css'; s.textContent = CSS; document.head.appendChild(s); }
   function prompt() {
@@ -172,7 +172,7 @@
       for (k = 0; k < sk.length && k < dd2.length; k++) walk(sk[k], dd2[k]);
     })(live, bc);
     var bg = getComputedStyle(document.body).backgroundColor, hbg = getComputedStyle(document.documentElement).backgroundColor;
-    var fill = (hbg && hbg !== 'rgba(0, 0, 0, 0)') ? hbg : (bg && bg !== 'rgba(0, 0, 0, 0)' ? bg : '#fff');
+    var fill = (hbg && hbg !== 'rgba(0, 0, 0, 0)') ? hbg : (bg && bg !== 'rgba(0, 0, 0, 0)' ? bg : '#f3f3f8');
     if (sandbox) { sandbox.remove(); sandbox = null; defs = {}; }
     jobs.push(fontCss().then(function (css) { fontStyle = css; }));
     return Promise.all(jobs).then(function () {
@@ -241,7 +241,7 @@
   /* small on/off row for an app's settings screen: FlagShake.mountToggle(containerEl) */
   function mountToggle(el) {
     var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'switch'); b.style.cssText = 'display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;padding:0 4px;background:none;border:0;color:inherit;font:inherit;cursor:pointer';
-    function r() { var on = enabled(); b.setAttribute('aria-checked', on); b.innerHTML = '<span>Shake to flag</span><span style="width:42px;height:24px;border-radius:12px;background:' + (on ? '#22d3ee' : '#3a4250') + ';position:relative;transition:background .2s"><i style="position:absolute;top:3px;left:' + (on ? 21 : 3) + 'px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s"></i></span>'; }
+    function r() { var on = enabled(); b.setAttribute('aria-checked', on); b.innerHTML = '<span>Shake to flag</span><span style="width:42px;height:24px;border-radius:12px;background:' + (on ? '#20d3c2' : '#363642') + ';position:relative;transition:background .2s"><i style="position:absolute;top:3px;left:' + (on ? 21 : 3) + 'px;width:18px;height:18px;border-radius:50%;background:#f3f3f8;transition:left .2s"></i></span>'; }
     b.onclick = function () { setEnabled(!enabled()); r(); }; r(); el.appendChild(b); return b;
   }
 
