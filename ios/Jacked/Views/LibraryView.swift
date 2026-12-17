@@ -29,7 +29,7 @@ struct LibraryView: View {
                         BlockTitle(text: "Exercises")
                         Spacer()
                         if loading { EmptyView() }
-                        else { Text("\(all.count) loaded \u{2713}").font(Theme.body(11)).foregroundStyle(Theme.muted) }   // D070: small muted caption
+                        else { Text("\(all.count) loaded \u{2713}").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted) }   // D070: small muted caption
                     }
                     if loading {
                         SkeletonRows().padding(.top, -9)
@@ -115,7 +115,7 @@ struct SearchBox: View {
     var body: some View {
         HStack(spacing: 8) {
             SFIcon("magnifyingglass").foregroundStyle(Theme.muted)
-            TextField(prompt, text: $text).font(Theme.body(15)).foregroundStyle(Theme.text)
+            TextField(prompt, text: $text).font(Theme.body(Theme.fs16)).foregroundStyle(Theme.text)
                 .autocorrectionDisabled().textInputAutocapitalization(.never)
                 .focused($focused)
                 #if DEBUG
@@ -142,10 +142,10 @@ struct LibraryRow: View {
             LogThumb(url: (e.custom ? ExPhotoStore.url(e.id) : nil) ?? e.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: e.muscle, size: 52)
             VStack(alignment: .leading, spacing: 2) {
                 (Text(fav ? "★ " : "").foregroundColor(Theme.gold) + Text(e.name))
-                    .font(Theme.body(13, .semibold)).foregroundStyle(Theme.text).lineLimit(2)
-                Text(meta).font(Theme.body(11)).foregroundStyle(Theme.muted).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    .font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(2)
+                Text(meta).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 if let sug = suggestedText {   // D071: the suggested weight sits on its own line, so the meta line is never cut
-                    Text(sug).font(Theme.body(10, .semibold)).foregroundStyle(Theme.goldSoft).lineLimit(1)
+                    Text(sug).font(Theme.body(Theme.fs10, .semibold)).foregroundStyle(Theme.goldSoft).lineLimit(1)
                 }
             }
             Spacer(minLength: 6)
@@ -181,16 +181,16 @@ struct LibraryRow: View {
         } else if let p = raw["jk_prs"]?[e.id]?.object {
             VStack(alignment: .trailing, spacing: 0) {
                 Text("\(WorkoutMath.n((settings.display(jsNum(p["weight"])) * 10).rounded() / 10))\(settings.unitLabel)")
-                    .font(Theme.heading(15, .bold)).foregroundStyle(Theme.accent)
-                Text("\(WorkoutMath.n(jsNum(p["reps"])))r PR").font(Theme.body(9)).foregroundStyle(Theme.muted)
+                    .font(Theme.heading(Theme.fs16, .bold)).foregroundStyle(Theme.accent)
+                Text("\(WorkoutMath.n(jsNum(p["reps"])))r PR").font(Theme.body(Theme.fs9)).foregroundStyle(Theme.muted)
             }
         }
     }
 
     private func prBox(_ v: String, _ l: String) -> some View {
         VStack(alignment: .trailing, spacing: 0) {
-            Text(v).font(Theme.heading(15, .bold)).foregroundStyle(Theme.accent)
-            Text(l).font(Theme.body(9)).foregroundStyle(Theme.muted)
+            Text(v).font(Theme.heading(Theme.fs16, .bold)).foregroundStyle(Theme.accent)
+            Text(l).font(Theme.body(Theme.fs9)).foregroundStyle(Theme.muted)
         }
     }
 }
@@ -226,7 +226,7 @@ struct ExerciseInfoSheet: View {
                 VStack(alignment: .leading, spacing: 12) {
                     photos
                     Text([ex.muscle, ex.equip, ex.category].filter { !$0.isEmpty }.map(LibraryMath.capW).joined(separator: " · "))
-                        .font(Theme.body(12)).foregroundStyle(Theme.muted)
+                        .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
                     HStack(spacing: 8) {   // D073: Favorite and Edit side by side
                         Button { Task { await toggleFav() } } label: {
                             Text(fav ? "★ Favorited" : "☆ Favorite")
@@ -243,18 +243,18 @@ struct ExerciseInfoSheet: View {
                     chart(raw: raw, settings: settings)
                     if !savedNote.isEmpty {
                         BlockTitle(text: "Notes").padding(.top, 6)
-                        Text(savedNote).font(Theme.body(13)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
+                        Text(savedNote).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
                     }
                     if ex.instructions.isEmpty {
                         if savedNote.isEmpty {
-                            Text("No instructions available.").font(Theme.body(13)).foregroundStyle(Theme.muted).padding(.top, 6)
+                            Text("No instructions available.").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).padding(.top, 6)
                         }
                     } else {
                         BlockTitle(text: "How to perform").padding(.top, 6)
                         ForEach(Array(ex.instructions.enumerated()), id: \.offset) { i, s in
                             HStack(alignment: .top, spacing: 8) {
-                                Text("\(i + 1).").font(Theme.body(13, .semibold)).foregroundStyle(Theme.text2)
-                                Text(s).font(Theme.body(13)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
+                                Text("\(i + 1).").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2)
+                                Text(s).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }
@@ -344,11 +344,11 @@ struct ExerciseInfoSheet: View {
             let w = { (kg: Double) in "\(WorkoutMath.n((settings.display(kg) * 10).rounded() / 10))\(settings.unitLabel)" }
             let s = w(WorkoutMath.prE1rm(g))
             VStack(alignment: .leading, spacing: 3) {
-                HStack { Text("Suggested PR").font(Theme.body(13, .semibold)); Spacer(); Text(s).font(Theme.heading(16, .bold)).foregroundStyle(Theme.goldSoft) }
+                HStack { Text("Suggested PR").font(Theme.body(Theme.fs13, .semibold)); Spacer(); Text(s).font(Theme.heading(Theme.fs16, .bold)).foregroundStyle(Theme.goldSoft) }
                 Text("Estimated from \(w(jsNum(g["weight"]))) × \(WorkoutMath.n(jsNum(g["reps"])))"
                      + (p.map { ". Your PR is \(w(jsNum($0["weight"]))) × \(WorkoutMath.n(jsNum($0["reps"])))" } ?? "")
                      + ". Lift \(s) and it becomes your PR.")
-                    .font(Theme.body(11)).foregroundStyle(Theme.muted)
+                    .font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
             }
             .padding(12).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
         }
@@ -365,7 +365,7 @@ struct ExerciseInfoSheet: View {
             }
         }.suffix(8)
         if pts.isEmpty {
-            Text("No logged sets for this exercise yet.").font(Theme.body(13)).foregroundStyle(Theme.muted).padding(.vertical, 6)
+            Text("No logged sets for this exercise yet.").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).padding(.vertical, 6)
         } else {
             let mx = pts.map(\.v).max() ?? 1
             BlockTitle(text: hold ? "Recent longest hold" : "Recent top weight (\(settings.unitLabel))").padding(.top, 6)
@@ -373,10 +373,10 @@ struct ExerciseInfoSheet: View {
                 ForEach(Array(pts.enumerated()), id: \.offset) { _, p in
                     VStack(spacing: 3) {
                         Text(hold ? WorkoutMath.fmtHold(p.v) : WorkoutMath.n((settings.display(p.v) * 10).rounded() / 10))
-                            .font(Theme.body(9)).foregroundStyle(Theme.muted)
+                            .font(Theme.body(Theme.fs9)).foregroundStyle(Theme.muted)
                         UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4).fill(Theme.accent)
                             .frame(maxWidth: 26).frame(height: max(6, 90 * p.v / mx))
-                        Text(JackedDate.shortMD(p.d)).font(Theme.body(8)).foregroundStyle(Theme.muted)
+                        Text(JackedDate.shortMD(p.d)).font(Theme.body(Theme.fs9)).foregroundStyle(Theme.muted)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -535,7 +535,7 @@ struct CreateExerciseSheet: View {
                                 Button("Remove", role: .destructive) { photo = nil; photoRemoved = true }.buttonStyle(.borderless)
                             }
                         }
-                    } footer: { Text("Kept on this phone only.").font(Theme.body(11)).foregroundStyle(Theme.muted) }
+                    } footer: { Text("Kept on this phone only.").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted) }
                     .sheetRowCard()
                     .onChange(of: photoItem) { _, item in
                         Task { if let d = try? await item?.loadTransferable(type: Data.self), let img = UIImage(data: d) { photo = img; photoRemoved = false } }

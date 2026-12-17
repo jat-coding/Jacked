@@ -20,7 +20,7 @@ import SwiftUI
 enum GoldLook {
     /// Seconds per cycle for the title glint (ptSweep 3.6s) and the edge glow (jGlow 4.5s alternate).
     static let sweepSeconds = 3.6, glowSeconds = 4.5
-    static let gold = Color(hex: 0xFFD700), deep = Color(hex: 0xC99700), pale = Color(hex: 0xFFF6C2)
+    static let gold = Theme.gold, deep = Color(hex: 0xC99700), pale = Color(hex: 0xFFF6C2)
 
     /// ptSweep: 0-45% rests, then 45-100% the glint travels right to left; ease-in-out. Returns the 0...2 shift of a 300%-wide gradient.
     static func sweepShift(_ t: TimeInterval) -> Double {
@@ -68,7 +68,7 @@ struct GoldEdgeGlow: View {
         if gold.held {
             TimelineView(.animation(paused: still)) { ctx in
                 ZStack {
-                    Rectangle().strokeBorder(Color(hex: 0xFFB400).opacity(0.09), lineWidth: 10).blur(radius: 32)
+                    Rectangle().strokeBorder(Theme.gold.opacity(0.09), lineWidth: 10).blur(radius: 32)
                     Rectangle().strokeBorder(GoldLook.gold.opacity(0.26), lineWidth: 4).blur(radius: 13)
                 }
                 .opacity(still ? 0.8 : GoldLook.glowOpacity(ctx.date.timeIntervalSinceReferenceDate))

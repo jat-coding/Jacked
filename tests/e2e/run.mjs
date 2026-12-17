@@ -425,7 +425,7 @@ async function monthly() {
     check('teal: earned non-tiered badge shows a teal Earned pill', /^Earned\|rgb\(32, 211, 194\)/.test(pill.a) && pill.b === 'Earned', JSON.stringify(pill));
     await page.evaluate(() => badgeInfo('PR-Maxing'));
     const pop = await page.evaluate(() => ({ st: document.querySelector('#badgeFullBody .bf-status').innerText, bg: getComputedStyle(document.querySelector('#badgeFullBody .bf-icon')).backgroundColor, ring: getComputedStyle(document.querySelector('#badgeFullBody .bf-status')).color }));
-    check('teal: popup status says earned, icon backdrop and status teal', /earned/i.test(pop.st) && pop.bg === 'rgba(32, 211, 194, 0.14)' && pop.ring === 'rgb(32, 211, 194)', JSON.stringify(pop));
+    check('teal: popup status says earned, icon backdrop and status teal', /earned/i.test(pop.st) && pop.bg === 'rgba(32, 211, 194, 0.2)' && pop.ring === 'rgb(32, 211, 194)', JSON.stringify(pop));
     await ctx.close();
   }
   {
@@ -564,7 +564,7 @@ async function achievementsPage() {
     check('badge button: Variety opens the library', /library/i.test(v), v);
     const none = await page.evaluate(() => ['PR-Maxing', 'Consistency-Maxing', 'Coward-Maxing', 'Jacked', 'Comeback-Maxing'].map(n => { badgeInfo(n); return [n, document.getElementById('badgeStartBtn').style.display]; }));
     check('badge button: hidden on badges with no specific workout', none.every(x => x[1] === 'none'), JSON.stringify(none));
-    const jr = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = achRow(computeBadges().find(b => b.name === 'Jacked')); document.body.appendChild(d); const t = d.innerText; const n = d.querySelector('div[style*="font-size:22px"]'); d.remove(); return { t, big: !!n }; });
+    const jr = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = achRow(computeBadges().find(b => b.name === 'Jacked')); document.body.appendChild(d); const t = d.innerText; const n = d.querySelector('div[style*="font-size:var(--fs-24)"]'); d.remove(); return { t, big: !!n }; });
     check('Jacked row: just the word, larger, no message under it', /Jacked/.test(jr.t) && !/something special/i.test(jr.t) && jr.big, JSON.stringify(jr));
     const jk = await page.evaluate(() => { badgeInfo('Jacked'); return document.getElementById('badgeFullBody').innerText; });
     check('Jacked popup: generic wording, no lift/cardio list', /any tier counts on the tiered ones/.test(jk) && !/six lift/.test(jk), jk);
