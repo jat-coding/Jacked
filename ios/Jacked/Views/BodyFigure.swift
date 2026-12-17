@@ -35,7 +35,7 @@ struct BodyFigure: View {
                 ctx.stroke(BodyFigurePaths.outline(ol), with: .color(Theme.muted), lineWidth: 2)
             }
             .frame(maxWidth: 140).frame(height: 220)
-            Text(front ? "FRONT" : "BACK").font(Theme.body(Theme.fs10)).foregroundStyle(Theme.muted)
+            Text(front ? "FRONT" : "BACK").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
         }
         .frame(maxWidth: .infinity)
     }

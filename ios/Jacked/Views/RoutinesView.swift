@@ -211,7 +211,7 @@ struct TrustedPrograms: View {
                                     .font(Theme.body(Theme.fs13, isPick ? .semibold : .regular)).foregroundStyle(isPick ? Theme.blue : Theme.text2).padding(.top, 2)
                             }
                             Text("\(p.routines.count) workout\(p.routines.count == 1 ? "" : "s") · \(p.source)")
-                                .font(Theme.body(Theme.fs10)).foregroundStyle(Theme.muted).padding(.top, 4)
+                                .font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).padding(.top, 4)
                             Spacer(minLength: 6)
                             Button(added == p.name ? "Added ✓" : "+ Add to Routines") { Task { await add(i) } }
                                 .buttonStyle(SmallAccentButtonStyle())
