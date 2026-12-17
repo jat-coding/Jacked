@@ -13,13 +13,17 @@ struct RoutinesView: View {
         let _ = Perf.hit("Routines")
         let raw = store.backup.raw
         let nRemovedPrograms = Curated.programs.filter { p in (raw["jk_hiddenCurated"]?.array ?? []).compactMap(\.string).contains(p.name) }.count
-        // Mr. Roni 12/16: the whole Trusted Programs section can be hidden (jk_hideTrusted, synced like the web app's key).
-        // Only a real true counts, so the section shows by default.
+        // Mr. Roni 12/17: Trusted Programs sits at the TOP while open; Close folds it into a small row at the very bottom
+        // (jk_hideTrusted, synced like the web app's key). Only a real true counts, so it is open by default.
         let trustedHidden = raw["jk_hideTrusted"]?.bool == true
         let blocks = RoutineMath.sections(raw, catalog: catalog)
         ScrollView {
             ScrollViewReader { proxy in
             VStack(spacing: 12) {
+                if !trustedHidden {
+                    TrustedPrograms(onHide: { setTrustedHidden(true) }).id("trusted")
+                        .transition(.opacity)
+                }
                 VStack(spacing: 12) {
                 HStack {
                     BlockTitle(text: "My Routines")
@@ -69,20 +73,28 @@ struct RoutinesView: View {
                 }
                 }
                 .padding(18).background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))
-                // Mr. Roni 12/16: Trusted Programs sits BELOW My Routines, with a Hide pill on its title row.
-                if !trustedHidden {
-                    TrustedPrograms(onHide: { setTrustedHidden(true) }).id("trusted")
-                        .transition(.opacity)
-                }
-                // The way back sits at the very bottom of Routines, like the restore link (12/4).
+                // Closed: one small "Trusted Programs" row under My Routines (the PWA's .cur-closed). Tapping it opens the
+                // section back at the top and scrolls up to it.
                 if trustedHidden && nRemovedPrograms < Curated.programs.count {
-                    Button("Show Trusted Programs") {
+                    Button {
                         setTrustedHidden(false)
                         // Next run loop: the section has to exist before it can be scrolled to.
                         DispatchQueue.main.async { withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo("trusted", anchor: .top) } }
+                    } label: {
+                        HStack(spacing: 8) {
+                            SFIcon("star.fill").foregroundStyle(Theme.gold)
+                            Text("TRUSTED PROGRAMS").font(Theme.heading(Theme.fs16, .extraBold)).tracking(0.6).foregroundStyle(Theme.text)
+                            Spacer(minLength: 0)
+                            SFIcon("chevron.down").foregroundStyle(Theme.muted)
+                        }
+                        .padding(.horizontal, Theme.cardPad).padding(.vertical, 14)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .card()
+                        .contentShape(RoundedRectangle(cornerRadius: Theme.radiusCard))
                     }
-                    .buttonStyle(HeaderPillStyle())
-                    .padding(.top, 4)
+                    .buttonStyle(HapticPlainButtonStyle())
+                    .accessibilityLabel("Open Trusted Programs")
+                    .transition(.opacity)
                 }
                 if nRemovedPrograms > 0 {
                     Button("Restore removed programs (\(nRemovedPrograms))") {
@@ -210,8 +222,8 @@ struct TrustedPrograms: View {
                 SFIcon("star.fill").foregroundStyle(Theme.gold)
                 Text("TRUSTED PROGRAMS").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
                 Spacer(minLength: 0)
-                Button("Hide") { onHide() }.buttonStyle(HeaderPillStyle())
-                    .accessibilityLabel("Hide Trusted Programs")
+                Button("Close") { onHide() }.buttonStyle(HeaderPillStyle())
+                    .accessibilityLabel("Close Trusted Programs")
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 10) {
