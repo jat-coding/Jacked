@@ -32,9 +32,9 @@ struct HoldToConfirmButton: View {
             }
             if done {
                 Theme.red
-                SFIcon("checkmark", 16).foregroundStyle(Color(hex: 0x1A0306)).frame(maxWidth: .infinity).transition(.scale(scale: 0.4).combined(with: .opacity))
+                SFIcon("checkmark", 16).foregroundStyle(Theme.onAccent).frame(maxWidth: .infinity).transition(.scale(scale: 0.4).combined(with: .opacity))
             } else {
-                Text(title).font(Theme.body(15, .semibold)).foregroundStyle(Theme.red).frame(maxWidth: .infinity)
+                Text(title).font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.red).frame(maxWidth: .infinity)
             }
         }
         .frame(height: 46)
@@ -214,7 +214,7 @@ struct FinishPillLabel: View {
         ZStack {
             HStack(spacing: 5) {
                 SFIcon("checkmark", 13)
-                Text(phase == 0 ? "Finish" : "Saving").font(Theme.body(15, .bold)).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                Text(phase == 0 ? "Finish" : "Saving").font(Theme.body(Theme.fs16, .semibold)).lineLimit(1).fixedSize(horizontal: true, vertical: false)
             }
             .foregroundStyle(Theme.text).padding(.horizontal, 14).fixedSize()
             .opacity(phase == 2 ? 0 : 1)
@@ -254,9 +254,9 @@ private struct OriginMenuRow: View {
             HStack(spacing: 12) {
                 Group {
                     if let i = item.image { Image(i).renderingMode(.template).resizable().scaledToFit().frame(width: 18, height: 18) }
-                    else if let s = item.system { Image(systemName: s).font(.system(size: 15)).frame(width: 18, height: 18) }
+                    else if let s = item.system { Image(systemName: s).font(.system(size: Theme.fs16)).frame(width: 18, height: 18) }
                 }
-                Text(item.title).font(Theme.body(14, .semibold))
+                Text(item.title).font(Theme.body(Theme.fs13, .semibold))
                 Spacer(minLength: 0)
             }
             .foregroundStyle(item.destructive ? Theme.red : Theme.text)
@@ -353,7 +353,7 @@ struct ExpandingSearchHeader: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(title).font(Theme.heading(36, .black)).tracking(1).foregroundStyle(Theme.text)
+            Text(title).font(Theme.heading(Theme.fs34, .extraBold)).tracking(1).foregroundStyle(Theme.text)
                 .lineLimit(1).fixedSize()
                 .offset(x: open ? -30 : 0).opacity(open ? 0 : 1)
                 .frame(maxWidth: open ? 0 : nil, alignment: .leading)
@@ -361,7 +361,7 @@ struct ExpandingSearchHeader: View {
             HStack(spacing: 8) {
                 SFIcon("magnifyingglass", 15).foregroundStyle(open ? Theme.muted : Theme.text2).frame(width: 18)
                 if open {
-                    TextField("Search exercises\u{2026}", text: $text).font(Theme.body(15)).foregroundStyle(Theme.text)
+                    TextField("Search exercises\u{2026}", text: $text).font(Theme.body(Theme.fs16)).foregroundStyle(Theme.text)
                         .autocorrectionDisabled().textInputAutocapitalization(.never).focused($focused).submitLabel(.search)
                         .transition(.opacity)
                     if !text.isEmpty { Button { text = "" } label: { SFIcon("xmark.circle.fill").foregroundStyle(Theme.muted) } }
