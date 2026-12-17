@@ -12,6 +12,12 @@ private enum C {
     static let bg3 = Color(red: 0x1E / 255, green: 0x1E / 255, blue: 0x26 / 255)
     static let text = Color(red: 0xF3 / 255, green: 0xF3 / 255, blue: 0xF8 / 255)
     static let muted = Color(red: 0x70 / 255, green: 0x70 / 255, blue: 0x7F / 255)
+    static let onAccent = Color(red: 0x04 / 255, green: 0x14 / 255, blue: 0x0A / 255)
+}
+
+/// Type tokens, same scale as Theme.swift (the widget target does not link the app's Theme).
+private enum FS {
+    static let fs11: CGFloat = 11, fs13: CGFloat = 13, fs16: CGFloat = 16, fs24: CGFloat = 24
 }
 
 private typealias S = RestActivityAttributes.ContentState
@@ -19,7 +25,7 @@ private typealias S = RestActivityAttributes.ContentState
 private func countdown(_ end: Date, size: CGFloat) -> some View {
     // timerInterval needs lower <= upper; an already-finished rest shows 0:00.
     Text(timerInterval: Date.now...max(end, Date.now), countsDown: true)
-        .font(.system(size: size, weight: .black).monospacedDigit())
+        .font(.system(size: size, weight: .heavy).monospacedDigit())
         .foregroundStyle(C.accent)
         .multilineTextAlignment(.trailing)
         .lineLimit(1)
@@ -27,7 +33,7 @@ private func countdown(_ end: Date, size: CGFloat) -> some View {
 
 private func bigStep(_ symbol: String, action: String) -> some View {
     Button(intent: AdjustSetIntent(action: action)) {
-        Image(systemName: symbol).font(.system(size: 20, weight: .black)).foregroundStyle(C.accent)
+        Image(systemName: symbol).font(.system(size: FS.fs24, weight: .heavy)).foregroundStyle(C.accent)
             .frame(width: 48, height: 34).background(C.bg3, in: RoundedRectangle(cornerRadius: 11))
     }.buttonStyle(.plain)
 }
@@ -53,15 +59,15 @@ private struct StepGrid: View {
                     // Reacts on the tap itself: invalidatableContent makes iOS dim/shimmer the number the moment a
                     // button is pressed, before the app has even woken up, and numericText rolls the digits to the
                     // new value when it lands. The wake-up + redraw wait is iOS's; this is what the card can show meanwhile.
-                    Text(r.value).font(.system(size: 22, weight: .black).monospacedDigit()).foregroundColor(C.text)
+                    Text(r.value).font(.system(size: FS.fs24, weight: .heavy).monospacedDigit()).foregroundColor(C.text)
                         .contentTransition(.numericText())
                         .invalidatableContent()
                         .lineLimit(1).minimumScaleFactor(0.6)
                         .gridColumnAlignment(.trailing)
                     // The invisible 22 pt zero-width space gives the unit cell the number's line height, so the
                     // grid's vertical centring puts "lb" / "reps" on the number's baseline, as before.
-                    (Text("\u{200B}").font(.system(size: 22, weight: .black))
-                     + Text(r.unit).font(.system(size: 12, weight: .bold)).foregroundColor(C.muted))
+                    (Text("\u{200B}").font(.system(size: FS.fs24, weight: .heavy))
+                     + Text(r.unit).font(.system(size: FS.fs13, weight: .semibold)).foregroundColor(C.muted))
                         .lineLimit(1).fixedSize()
                         .padding(.leading, r.unit.isEmpty ? 0 : 4)
                         .gridColumnAlignment(.leading)
@@ -82,7 +88,7 @@ private struct Controls: View {
     var body: some View {
         if s.allDone {
             Button(intent: FinishWorkoutIntent()) {
-                Text("Finish workout").font(.system(size: 16, weight: .black)).foregroundStyle(Color.black)
+                Text("Finish workout").font(.system(size: FS.fs16, weight: .semibold)).foregroundStyle(C.onAccent)
                     .frame(maxWidth: .infinity).frame(height: 40).background(C.accent, in: RoundedRectangle(cornerRadius: 11))
             }.buttonStyle(.plain)
         } else {
@@ -94,12 +100,12 @@ private struct Controls: View {
                 if !rows.isEmpty { StepGrid(rows: rows) }
                 if !s.canWeight && !s.canReps {
                     Text([s.weightText, s.repsText].filter { !$0.isEmpty }.joined(separator: " \u{00D7} "))
-                        .font(.system(size: 20, weight: .black).monospacedDigit()).foregroundStyle(C.text)
+                        .font(.system(size: FS.fs24, weight: .heavy).monospacedDigit()).foregroundStyle(C.text)
                 }
                 Button(intent: CompleteSetIntent()) {
                     // Lock-in C, step 1: the check pops. A new id per logged set re-inserts the mark, so it springs in
                     // from 1.4x when the card gets the next set (setsDone went up).
-                    Image(systemName: "checkmark").font(.system(size: 18, weight: .black)).foregroundStyle(Color.black)
+                    Image(systemName: "checkmark").font(.system(size: FS.fs16, weight: .bold)).foregroundStyle(C.onAccent)
                         .id(s.setsDone)
                         .transition(.asymmetric(insertion: .scale(scale: 1.4).combined(with: .opacity), removal: .opacity))
                         .frame(maxWidth: .infinity).frame(height: 28).background(C.accent, in: RoundedRectangle(cornerRadius: 11))
@@ -113,7 +119,7 @@ private struct Controls: View {
 private func headerSub(_ s: S) -> some View {
     // Lock-in C, step 3: "Set N of M" rolls up to the next number (value-aware, so it rolls upward as N grows).
     Text(s.allDone ? "Workout complete" : "Set \(s.setNo) of \(s.setCount)")
-        .font(.system(size: 12, weight: .semibold)).foregroundStyle(C.muted).lineLimit(1)
+        .font(.system(size: FS.fs13, weight: .semibold)).foregroundStyle(C.muted).lineLimit(1)
         .contentTransition(.numericText(value: Double(s.setNo)))
         .invalidatableContent()
         .animation(.easeOut(duration: 0.35).delay(0.3), value: s.setNo)
@@ -129,7 +135,7 @@ private func headerSub(_ s: S) -> some View {
 /// real header row width (measured), so it is the check's centre on every iPhone, and the scale is applied
 /// under the offset so the 1.6x pop no longer stretches the travel distance.
 private enum Lock {
-    static let restW: CGFloat = 22 * 3.3, rowGap: CGFloat = 8, headerH: CGFloat = 22, vGap: CGFloat = 6
+    static let restW: CGFloat = FS.fs24 * 3.3, rowGap: CGFloat = 8, headerH: CGFloat = 22, vGap: CGFloat = 6
     static let stepH: CGFloat = 34, stepGap: CGFloat = 4, plainLineH: CGFloat = 24, checkH: CGFloat = 28
 }
 
@@ -190,7 +196,7 @@ private struct ProgressDots: View {
 
 /// Lock Screen: one line, exercise name (truncates first on narrow phones) then "Set N of M" (never truncates).
 /// Dynamic Island leading region is narrow, so there the two parts stack.
-@ViewBuilder private func header(_ s: S, size: CGFloat = 15, stacked: Bool = false) -> some View {
+@ViewBuilder private func header(_ s: S, size: CGFloat = FS.fs16, stacked: Bool = false) -> some View {
     if stacked {
         VStack(alignment: .leading, spacing: 1) {
             Text(s.exercise).font(.system(size: size, weight: .bold)).foregroundStyle(C.text).lineLimit(1)
@@ -227,7 +233,7 @@ struct RestLiveActivityWidget: Widget {
                         header(ctx.state)
                         Spacer(minLength: 0)
                         progressDots(ctx.state, rowWidth: g.size.width)
-                        if let end = restEnd(ctx) { restBlock(end, size: 22) }
+                        if let end = restEnd(ctx) { restBlock(end, size: FS.fs24) }
                     }
                     .frame(width: g.size.width, height: Lock.headerH)
                 }
@@ -239,19 +245,19 @@ struct RestLiveActivityWidget: Widget {
             .activitySystemActionForegroundColor(C.accent)
         } dynamicIsland: { ctx in
             DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) { header(ctx.state, size: 14, stacked: true).padding(.leading, 4) }
+                DynamicIslandExpandedRegion(.leading) { header(ctx.state, size: FS.fs13, stacked: true).padding(.leading, 4) }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if let end = restEnd(ctx) { restBlock(end, size: 20).padding(.trailing, 4) }
+                    if let end = restEnd(ctx) { restBlock(end, size: FS.fs24).padding(.trailing, 4) }
                 }
                 DynamicIslandExpandedRegion(.bottom) { Controls(s: ctx.state) }
             } compactLeading: {
                 Text(ctx.state.allDone ? "DONE" : "\(ctx.state.setNo)/\(ctx.state.setCount)")
-                    .font(.system(size: 12, weight: .bold).monospacedDigit()).foregroundStyle(C.accent)
+                    .font(.system(size: FS.fs13, weight: .semibold).monospacedDigit()).foregroundStyle(C.accent)
             } compactTrailing: {
-                if let end = restEnd(ctx) { countdown(end, size: 13).frame(width: 44) }
+                if let end = restEnd(ctx) { countdown(end, size: FS.fs13).frame(width: 44) }
                 else { Image(systemName: "checkmark").foregroundStyle(C.accent) }
             } minimal: {
-                if let end = restEnd(ctx) { countdown(end, size: 11).frame(width: 36) }
+                if let end = restEnd(ctx) { countdown(end, size: FS.fs11).frame(width: 36) }
                 else { Image(systemName: "dumbbell.fill").foregroundStyle(C.accent) }
             }
             .keylineTint(C.accent)

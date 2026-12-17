@@ -19,12 +19,12 @@ struct FriendsView: View {
 
     struct Cat { let k, icon: String; let col: Color; let label, how: String }
     static let cats = [
-        Cat(k: "volume", icon: "dumbbell.fill", col: Color(hex: 0x5AA9FF), label: "Weight", how: "Total weight lifted since the 1st"),
+        Cat(k: "volume", icon: "dumbbell.fill", col: Theme.blue, label: "Weight", how: "Total weight lifted since the 1st"),
         Cat(k: "prs", icon: "trophy.fill", col: Theme.gold, label: "PRs", how: "PRs set since the 1st"),
         Cat(k: "workouts", icon: "calendar", col: Color(hex: 0x4B3FD6), label: "Sessions", how: "Workouts since the 1st"),
         Cat(k: "streak", icon: "flame.fill", col: Theme.orange, label: "Streak", how: "Longest run of training days this month"),
-        Cat(k: "consistency", icon: "chart.bar.fill", col: Color(hex: 0xB07CFF), label: "Consistency", how: "Share of this month's days so far with a workout"),
-        Cat(k: "badges", icon: "medal.fill", col: Theme.amber, label: "Badges", how: "Monthly badges earned this month"),
+        Cat(k: "consistency", icon: "chart.bar.fill", col: Theme.purple, label: "Consistency", how: "Share of this month's days so far with a workout"),
+        Cat(k: "badges", icon: "medal.fill", col: Theme.gold, label: "Badges", how: "Monthly badges earned this month"),
     ]
 
     var body: some View {
@@ -86,8 +86,8 @@ struct FriendsView: View {
                     HStack(spacing: 4) {
                         Text("+ Friend")
                         if !pending.isEmpty {
-                            Text("\(pending.count)").font(Theme.body(10, .semibold)).foregroundStyle(.white)
-                                .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16).background(Theme.alert, in: Capsule())
+                            Text("\(pending.count)").font(Theme.body(Theme.fs10, .semibold)).foregroundStyle(Theme.text)
+                                .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16).background(Theme.red, in: Capsule())
                         }
                     }
                 }
@@ -141,14 +141,14 @@ struct FriendsView: View {
                 BlockTitle(text: "Leaderboards")
                 Button { crownInfo = true } label: {
                     HStack(spacing: 4) { JIcon("crown", 11).foregroundStyle(Theme.gold); Text("Last month's winner") }
-                        .font(Theme.body(12, .semibold)).foregroundStyle(Theme.text2)
+                        .font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2)
                         .padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
                 }.buttonStyle(.hapticPlain).padding(.top, 6)
             }
             HStack(spacing: 3) {
                 ForEach([("month", "This Month"), ("all", "All Time")], id: \.0) { k, l in
                     Button { range = k } label: {
-                        Text(l).font(Theme.body(13, .semibold)).frame(maxWidth: .infinity).padding(.vertical, 7)
+                        Text(l).font(Theme.body(Theme.fs13, .semibold)).frame(maxWidth: .infinity).padding(.vertical, 7)
                             .foregroundStyle(range == k ? Theme.onAccent : Theme.muted)
                             .background(range == k ? Theme.accent : .clear, in: RoundedRectangle(cornerRadius: Theme.radiusXS))
                             .contentShape(RoundedRectangle(cornerRadius: Theme.radiusXS))
@@ -157,10 +157,10 @@ struct FriendsView: View {
             }
             .padding(3).background(Theme.bg4, in: RoundedRectangle(cornerRadius: Theme.radiusSM)).padding(.bottom, 10)
             CmpChips(cats: Self.cats, on: $cmp)
-            if range == "month" { Text(def.how).font(Theme.body(11)).foregroundStyle(Theme.muted).padding(.bottom, 8) }
+            if range == "month" { Text(def.how).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).padding(.bottom, 8) }
             if buddies.isEmpty {
                 (Text("Mark friends as ") + Text("\u{2605}").foregroundColor(Theme.gold) + Text(" close buddies below to compare them here."))
-                    .font(Theme.body(13)).foregroundStyle(Theme.muted).padding(.vertical, 6)
+                    .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).padding(.vertical, 6)
             } else {
                 let people = [you] + buddies
                 let val = Dictionary(people.map { ($0.code, value(def.k, $0, m)) }, uniquingKeysWith: { a, _ in a })
@@ -183,14 +183,14 @@ struct FriendsView: View {
                                 else if i < 3 { SFIcon("medal.fill").foregroundStyle([Theme.gold, Color(hex: 0xB8B8C8), Color(hex: 0xCD7F32)][i]) }
                                 else { Text("#\(i + 1)").foregroundStyle(Theme.muted) }
                             }
-                            .font(Theme.heading(20, .extraBold)).frame(width: 32)
+                            .font(Theme.heading(Theme.fs24, .extraBold)).frame(width: 32)
                             Avatar(p: p, size: 42)
                             nameBlock(p, sub: p.username, crown: crowned.contains(p.code))
                             HStack(spacing: 3) {
                                 Text(fmt(def.k, v, s))
                                 if def.k == "badges" { JIcon("medal", 14) }
                             }
-                            .font(Theme.heading(20, .extraBold)).foregroundStyle(i == 0 && !z ? Theme.accent : Theme.text2)
+                            .font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(i == 0 && !z ? Theme.accent : Theme.text2)
                         }
                         .padding(12).modifier(RowBox(gilded: hasJacked(p, m: m, badges: nil), you: p.isYou))
                         .contentShape(Rectangle())
@@ -230,7 +230,7 @@ struct FriendsView: View {
                 nameBlock(p, sub: "\(p.username) \u{00B7} \(WorkoutMath.n(p.workouts)) workouts \u{00B7} \(WorkoutMath.n(p.badges))", medal: true, crown: crown.contains(p.code))
                 // D077: outlined square star (shared SquareIconButtonStyle), gold outline when they are a close buddy
                 let isCB = cb.contains(p.code)
-                Button { Task { await toggleCB(p.code) } } label: { Text("\u{2605}").font(.system(size: 15)) }
+                Button { Task { await toggleCB(p.code) } } label: { Text("\u{2605}").font(.system(size: Theme.fs16)) }
                     .buttonStyle(SquareIconButtonStyle(tint: isCB ? Theme.gold : Theme.muted, border: isCB ? Theme.gold.opacity(0.6) : Theme.border2, size: 32))
                     .accessibilityLabel("Close buddy")
             }
@@ -253,14 +253,14 @@ struct FriendsView: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 5) {
                 if crown { JIcon("crown", 12).foregroundStyle(Theme.gold) }
-                Text(p.name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
-                if p.isYou { Text("(You)").font(Theme.body(10, .bold)).foregroundStyle(Theme.accent) }
+                Text(p.name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                if p.isYou { Text("(You)").font(Theme.body(Theme.fs10, .semibold)).foregroundStyle(Theme.accent) }
             }
             HStack(spacing: 3) {
                 Text(sub).lineLimit(1)
                 if medal { JIcon("medal", 10) }
             }
-            .font(Theme.body(11)).foregroundStyle(Theme.muted)
+            .font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -270,10 +270,10 @@ struct FriendsView: View {
             if star { JIcon("starfill", 11).foregroundStyle(Theme.gold) }
             Text(t.uppercased())
         }
-        .font(Theme.body(11, .bold)).tracking(0.8).foregroundStyle(Theme.muted).padding(.bottom, 6)
+        .font(Theme.body(Theme.fs11, .semibold)).tracking(0.8).foregroundStyle(Theme.muted).padding(.bottom, 6)
     }
 
-    private func muted(_ t: String) -> some View { Text(t).font(Theme.body(13)).foregroundStyle(Theme.muted).padding(.vertical, 6) }
+    private func muted(_ t: String) -> some View { Text(t).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).padding(.vertical, 6) }
 
     /// toggleCB(): the star. jk_closeBuddies rides the blob, so it goes through merge + compare-and-swap.
     @discardableResult
@@ -373,7 +373,7 @@ struct ToastView: View {
     @Binding var text: String?
     var body: some View {
         if let t = text {
-            Text(t).font(Theme.body(13, .semibold)).foregroundStyle(Theme.text).padding(.horizontal, 16).padding(.vertical, 10)
+            Text(t).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).padding(.horizontal, 16).padding(.vertical, 10)
                 .background(Theme.bg4, in: Capsule()).overlay(Capsule().stroke(Theme.border2, lineWidth: 1)).padding(.top, 8)
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .task(id: t) { try? await Task.sleep(nanoseconds: 2_600_000_000); if text == t { withAnimation { text = nil } } }
@@ -399,13 +399,13 @@ struct AddFriendSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("Add Friend").font(Theme.heading(26, .extraBold)).foregroundStyle(Theme.text)
+                Text("Add Friend").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
                 Spacer()
             }
             VStack(spacing: 6) {
-                Text("Invite a friend \u{2014} send your link").font(Theme.body(11)).foregroundStyle(Theme.muted)
-                Text(code.isEmpty ? "\u{2014}" : code).font(Theme.heading(24, .extraBold)).tracking(1).foregroundStyle(Theme.accent)
-                Text(link).font(Theme.body(11)).foregroundStyle(Theme.muted).multilineTextAlignment(.center).padding(.bottom, 4)
+                Text("Invite a friend \u{2014} send your link").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
+                Text(code.isEmpty ? "\u{2014}" : code).font(Theme.heading(Theme.fs24, .extraBold)).tracking(1).foregroundStyle(Theme.accent)
+                Text(link).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).multilineTextAlignment(.center).padding(.bottom, 4)
                 HStack(spacing: 8) {
                     if let u = URL(string: link) {
                         ShareLink(item: u, message: Text("Add me on Jacked: \(link)")) { Text("Text / Share").frame(maxWidth: .infinity) }
@@ -416,10 +416,10 @@ struct AddFriendSheet: View {
                 }
             }
             .padding(14).frame(maxWidth: .infinity).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
-            Text("Or add by username").font(Theme.body(12, .semibold)).foregroundStyle(Theme.text2)
+            Text("Or add by username").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2)
             TextField("@username", text: $prefill)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
-                .font(Theme.heading(18, .bold)).tracking(1).foregroundStyle(Theme.text)
+                .font(Theme.heading(Theme.fs16, .bold)).tracking(1).foregroundStyle(Theme.text)
                 .padding(12).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
                 .onChange(of: prefill) { _, v in if v.count > 21 { prefill = String(v.prefix(21)) } }
             Button {

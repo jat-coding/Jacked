@@ -31,8 +31,8 @@ struct FriendProfileSheet: View {
                     Avatar(p: p, size: 48)
                         .onTapGesture { if URL(string: p.avatarUrl) != nil, !p.avatarUrl.isEmpty { Haptics.light(); lightbox = true } }
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(p.name + (p.isYou ? " (You)" : "")).font(Theme.heading(24, .extraBold)).foregroundStyle(Theme.text).lineLimit(1)
-                        Text(p.username).font(Theme.body(12)).foregroundStyle(Theme.muted)
+                        Text(p.name + (p.isYou ? " (You)" : "")).font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text).lineLimit(1)
+                        Text(p.username).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
                     }
                     Spacer()
                 }
@@ -69,8 +69,8 @@ struct FriendProfileSheet: View {
             HStack(spacing: 12) {
                 JIcon("crown", 26).foregroundStyle(Theme.gold).shadow(color: Theme.gold.opacity(0.6), radius: 6)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("JACKED").font(Theme.heading(17, .extraBold)).tracking(1).foregroundStyle(Theme.gold)
-                    Text("\(p.isYou ? "You hold" : "Holds") every monthly and 3-month badge, with every tiered badge earned.").font(Theme.body(12)).foregroundStyle(Theme.muted)
+                    Text("JACKED").font(Theme.heading(Theme.fs16, .extraBold)).tracking(1).foregroundStyle(Theme.gold)
+                    Text("\(p.isYou ? "You hold" : "Holds") every monthly and 3-month badge, with every tiered badge earned.").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
                 }
             }
             .padding(.horizontal, 14).padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading)
@@ -85,11 +85,11 @@ struct FriendProfileSheet: View {
         }
         .padding(.bottom, 10)
         HStack(spacing: 8) {
-            StatTile(v: WorkoutMath.n(p.streak), l: "Day Streak", size: 20, color: Theme.orange)
+            StatTile(v: WorkoutMath.n(p.streak), l: "Day Streak", size: Theme.fs24, color: Theme.orange)
                 .overlay(alignment: .topTrailing) { SFIcon("flame.fill").foregroundStyle(Theme.orange).padding(12) }
             Button { showBadges = true } label: {
-                StatTile(v: WorkoutMath.n(p.badges), l: "Badges \u{203A}", size: 20, color: Theme.amber)
-                    .overlay(alignment: .topTrailing) { SFIcon("medal.fill").foregroundStyle(Theme.amber).padding(12) }
+                StatTile(v: WorkoutMath.n(p.badges), l: "Badges \u{203A}", size: Theme.fs24, color: Theme.gold)
+                    .overlay(alignment: .topTrailing) { SFIcon("medal.fill").foregroundStyle(Theme.gold).padding(12) }
                     .contentShape(Rectangle())
             }.buttonStyle(.hapticPlain)
         }
@@ -104,7 +104,7 @@ struct FriendProfileSheet: View {
         Button { showGymYears = true } label: {
             HStack(spacing: 6) {
                 JIcon("calendar", 15).foregroundStyle(Theme.accent)
-                Text("Gym years \u{203A}").font(Theme.body(14, .semibold)).foregroundStyle(Theme.text)
+                Text("Gym years \u{203A}").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text)
             }
             .frame(maxWidth: .infinity).padding(.vertical, 12)
             .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
@@ -118,14 +118,14 @@ struct FriendProfileSheet: View {
             }
         } else {
             BlockTitle(text: "Recent Workouts")
-            if p.recent.isEmpty { Text("No recent workouts shared yet.").font(Theme.body(13)).foregroundStyle(Theme.muted) }
+            if p.recent.isEmpty { Text("No recent workouts shared yet.").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted) }
             ForEach(Array(p.recent.prefix(Self.shown).enumerated()), id: \.offset) { _, w in wRow(name: w.name, date: w.date, vol: w.vol, sets: w.sets, dist: w.dist, pace: w.pace, chevron: false) }
         }
         if !p.isYou {
             Divider().overlay(Theme.border).padding(.vertical, 18)
             Button { confirmRemove = true } label: {
                 Text("Remove Friend")
-                    .font(Theme.body(15, .semibold)).foregroundStyle(Theme.red).frame(maxWidth: .infinity).padding(.vertical, 13)
+                    .font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.red).frame(maxWidth: .infinity).padding(.vertical, 13)
                     .background(Theme.red.opacity(0.12), in: RoundedRectangle(cornerRadius: Theme.radius))
                     .contentShape(RoundedRectangle(cornerRadius: Theme.radius))
             }.buttonStyle(.hapticPlain)
@@ -142,11 +142,11 @@ struct FriendProfileSheet: View {
         let meta = run && (pace ?? 0) > 0 ? "\(dateText(date)) \u{00B7} \(HomeMath.fmtPace(pace ?? 0))" : "\(dateText(date)) \u{00B7} \(WorkoutMath.n(sets)) sets"
         return HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(name).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
-                Text(meta).font(Theme.body(11)).foregroundStyle(Theme.muted)
+                Text(name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                Text(meta).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
             }
             Spacer()
-            Text(metric + (chevron ? " \u{203A}" : "")).font(Theme.heading(16, .bold)).foregroundStyle(Theme.text2)
+            Text(metric + (chevron ? " \u{203A}" : "")).font(Theme.heading(Theme.fs16, .bold)).foregroundStyle(Theme.text2)
         }
         .padding(.vertical, 12).overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1) }.contentShape(Rectangle())
     }
@@ -172,8 +172,8 @@ struct FriendProfileSheet: View {
     @ViewBuilder private func workoutDetail(_ w: SharedWorkout) -> some View {
         let run = isRun(w.vol, w.dist)
         Button("\u{2039} Back") { workout = nil }.buttonStyle(HeaderPillStyle())
-        Text(w.name).font(Theme.heading(22, .extraBold)).foregroundStyle(Theme.text).padding(.top, 14)
-        Text(dateText(w.date) + (run && (w.pace ?? 0) > 0 ? " \u{00B7} " + HomeMath.fmtPace(w.pace ?? 0) : "")).font(Theme.body(12)).foregroundStyle(Theme.muted).padding(.bottom, 12)
+        Text(w.name).font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text).padding(.top, 14)
+        Text(dateText(w.date) + (run && (w.pace ?? 0) > 0 ? " \u{00B7} " + HomeMath.fmtPace(w.pace ?? 0) : "")).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).padding(.bottom, 12)
         HStack(spacing: 8) {
             StatTile(v: run ? WorkoutMath.n(w.dist ?? 0) : HomeMath.fmtV(settings.display(w.vol)), l: run ? "Miles" : "\(settings.unitLabel) Vol")
             StatTile(v: WorkoutMath.n(w.sets), l: "Sets")
@@ -183,18 +183,18 @@ struct FriendProfileSheet: View {
         Button { copy(w) } label: { HStack(spacing: 6) { JIcon("clipboard", 16); Text("Save to my routines") }.frame(maxWidth: .infinity) }
             .buttonStyle(AccentButtonStyle()).padding(.bottom, 14)
         BlockTitle(text: "Exercises & sets")
-        if w.ex.isEmpty { Text("No exercise detail shared.").font(Theme.body(13)).foregroundStyle(Theme.muted) }
+        if w.ex.isEmpty { Text("No exercise detail shared.").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted) }
         ForEach(Array(w.ex.enumerated()), id: \.offset) { _, e in
             VStack(alignment: .leading, spacing: 0) {
-                Text(e.n).font(Theme.body(14, .semibold)).foregroundStyle(Theme.text).padding(.bottom, 4)
-                if e.sets.isEmpty { Text("No sets logged").font(Theme.body(12)).foregroundStyle(Theme.muted) }
+                Text(e.n).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).padding(.bottom, 4)
+                if e.sets.isEmpty { Text("No sets logged").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted) }
                 ForEach(Array(e.sets.enumerated()), id: \.offset) { i, s in
                     HStack {
                         Text("Set \(i + 1)").foregroundStyle(Theme.muted)
                         Spacer()
-                        Text(setLabel(s)).font(Theme.heading(14, .bold)).foregroundStyle(Theme.text)
+                        Text(setLabel(s)).font(Theme.heading(Theme.fs13, .bold)).foregroundStyle(Theme.text)
                     }
-                    .font(Theme.body(12)).padding(.vertical, 3)
+                    .font(Theme.body(Theme.fs13)).padding(.vertical, 3)
                 }
             }
             .padding(.horizontal, 12).padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading)
@@ -224,7 +224,7 @@ struct MiniCalendar: View {
         let today = JackedDate.dayKey(now)
         let f: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = "MMMM yyyy"; return f }()
         VStack(alignment: .leading, spacing: 8) {
-            Text(f.string(from: first)).font(Theme.heading(16, .bold)).foregroundStyle(Theme.text)
+            Text(f.string(from: first)).font(Theme.heading(Theme.fs16, .bold)).foregroundStyle(Theme.text)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 4) {
                 // One ForEach with unique ids: separate ForEach blocks keyed by bare Ints collided
                 // (blank cells 0..5 vs days 1..6) and SwiftUI dropped the first days of the month.
@@ -232,12 +232,12 @@ struct MiniCalendar: View {
                     + (0..<lead).map { ("b\($0)", 0) } + (1...dim).map { ("d\($0)", $0) }
                 ForEach(cells, id: \.id) { cell in
                     if cell.day < 0 {
-                        Text(["S", "M", "T", "W", "T", "F", "S"][-1 - cell.day]).font(Theme.body(10, .bold)).foregroundStyle(Theme.muted)
+                        Text(["S", "M", "T", "W", "T", "F", "S"][-1 - cell.day]).font(Theme.body(Theme.fs10, .semibold)).foregroundStyle(Theme.muted)
                     } else if cell.day == 0 {
                         Color.clear.frame(height: 30)
                     } else {
                         let d = cell.day, ds = String(format: "%04d-%02d-%02d", c.year!, c.month!, d), worked = days.contains(ds)
-                        Text("\(d)").font(Theme.body(12, worked ? .bold : .regular))
+                        Text("\(d)").font(Theme.body(Theme.fs13, worked ? .semibold : .regular))
                             .foregroundStyle(worked ? Theme.onAccent : Theme.text2)
                             .frame(maxWidth: .infinity, minHeight: 30)
                             .background(worked ? Theme.accent : Color.clear, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
@@ -265,15 +265,15 @@ struct FriendBadgesSheet: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Badges").font(Theme.heading(26, .extraBold)).foregroundStyle(Theme.text)
-                        Text(p.name + (p.isYou ? " (You)" : "")).font(Theme.body(12)).foregroundStyle(Theme.muted)
+                        Text("Badges").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
+                        Text(p.name + (p.isYou ? " (You)" : "")).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
                     }
                     Spacer()
                 }
                 .padding(.bottom, 10)
                 if list.isEmpty {
                     Text("No badges earned yet" + (p.isYou ? "." : " \u{2014} or they haven't synced on this version of the app."))
-                        .font(Theme.body(13)).foregroundStyle(Theme.muted).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 18)
+                        .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 18)
                 }
                 ForEach(Array(list.enumerated()), id: \.offset) { _, b in
                     let shown = b.n == "1000lb Club-Maxing" ? "1000lb Club" : b.n
@@ -283,12 +283,12 @@ struct FriendBadgesSheet: View {
                         SFIcon(BadgeUI.symbols[icon] ?? "medal.fill", 22).foregroundStyle(BadgeUI.color(col.hasPrefix("var(--") ? String(col.dropFirst(6).dropLast()) : col))
                             .frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(shown).font(Theme.body(14, .bold)).foregroundStyle(Theme.text)
-                            Text(BadgeUI.tierWordsText(m.badgeShortHow(shown, ladders), rank: BadgeUI.rank(b.t), base: Theme.muted)).font(Theme.body(12))
+                            Text(shown).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text)
+                            Text(BadgeUI.tierWordsText(m.badgeShortHow(shown, ladders), rank: BadgeUI.rank(b.t), base: Theme.muted)).font(Theme.body(Theme.fs13))
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         let tc = BadgeUI.tierColor[b.t] ?? (b.n == "Jacked" ? Theme.gold : Theme.green)
-                        Text(b.t.isEmpty ? "Earned" : b.t.capitalized).font(Theme.body(11, .bold)).foregroundStyle(tc)
+                        Text(b.t.isEmpty ? "Earned" : b.t.capitalized).font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(tc)
                             .padding(.horizontal, 8).padding(.vertical, 3).background(tc.opacity(0.13), in: Capsule()).overlay(Capsule().stroke(tc.opacity(0.4), lineWidth: 1))
                     }
                     .padding(.vertical, 10).overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 1) }
@@ -312,7 +312,7 @@ struct AvatarLightbox: View {
                 .clipShape(RoundedRectangle(cornerRadius: Theme.radiusCard)).padding(.horizontal, 16).frame(maxWidth: .infinity, maxHeight: .infinity)
                 .allowsHitTesting(false)
             Button { dismiss() } label: {
-                JIcon("close", 16).foregroundStyle(.white).frame(width: 36, height: 36).background(Color.black.opacity(0.55), in: Circle())
+                JIcon("close", 16).foregroundStyle(Theme.text).frame(width: 36, height: 36).background(Color.black.opacity(0.55), in: Circle())
             }.padding(.top, 12).padding(.trailing, 18)
         }
         .presentationBackground(.clear)
