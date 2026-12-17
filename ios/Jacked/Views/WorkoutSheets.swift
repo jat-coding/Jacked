@@ -57,7 +57,7 @@ struct DaySheet: View {
                 VStack(spacing: 8) {
                     JIcon("bed", 36).foregroundStyle(Theme.muted)
                     Text(RestDayMessages.message(for: dayKey))
-                        .font(Theme.body(Theme.fs16, .bold)).foregroundStyle(Theme.text2).multilineTextAlignment(.center)
+                        .font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.text2).multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 14)
             } else {
@@ -68,7 +68,7 @@ struct DaySheet: View {
                                 Text(w.name).font(Theme.heading(Theme.fs16, .extraBold)).foregroundStyle(Theme.accent)
                                 if w.prCount > 0 {
                                     Text("\u{2605} \(w.prCount) PR\(w.prCount > 1 ? "s" : "")")
-                                        .font(Theme.body(Theme.fs11, .bold)).foregroundStyle(Theme.gold).padding(.bottom, 4)
+                                        .font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.gold).padding(.bottom, 4)
                                 }
                             }
                             Spacer()
@@ -80,15 +80,15 @@ struct DaySheet: View {
                             let p = pr.list.first { $0.ei == ei }
                             let g = p == nil ? pr.sug.first { $0.ei == ei } : nil
                             HStack(spacing: 8) {
-                                Text((p != nil ? "\u{2605} " : "") + e.name).font(Theme.body(Theme.fs13, .bold))
+                                Text((p != nil ? "\u{2605} " : "") + e.name).font(Theme.body(Theme.fs13, .semibold))
                                     .foregroundStyle(p != nil ? Self.gold : Theme.text2)
                                 Spacer(minLength: 4)
                                 if let p {
-                                    Text(Workout.prSetText(p, settings: settings)).font(Theme.body(Theme.fs11, .bold)).foregroundStyle(Self.gold)
+                                    Text(Workout.prSetText(p, settings: settings)).font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Self.gold)
                                 } else if let g {
                                     Text(Workout.prSetText(g, settings: settings)).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
                                     Button { sugInfo = true } label: {
-                                        Text("SUGGESTED").font(Theme.body(Theme.fs11, .bold)).tracking(0.4).foregroundStyle(Theme.goldSoft)
+                                        Text("SUGGESTED").font(Theme.body(Theme.fs11, .semibold)).tracking(0.4).foregroundStyle(Theme.goldSoft)
                                             .padding(.horizontal, 6).padding(.vertical, 1)
                                             .overlay(Capsule().stroke(Theme.goldSoft.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
                                     }
@@ -201,12 +201,12 @@ struct WorkoutDetailSheet: View {
                         let si = e.sets.firstIndex { $0.id == s.id } ?? i
                         let isPR = prAt.contains("\(ei):\(si)"), isSug = !isPR && sugAt.contains("\(ei):\(si)")
                         HStack(spacing: 6) {
-                            Text("Set \(i + 1)" + (isPR ? " \u{2605}" : "")).font(Theme.body(Theme.fs13, .bold))
+                            Text("Set \(i + 1)" + (isPR ? " \u{2605}" : "")).font(Theme.body(Theme.fs13, .semibold))
                                 .foregroundStyle(isPR ? Self.gold : Theme.muted)
                             if isSug {
                                 // SUG_EXPLAIN: tap the tag to see what a suggested PR is.
                                 Button { sugInfo = true } label: {
-                                    Text("SUGGESTED").font(Theme.body(Theme.fs11, .bold)).tracking(0.4).foregroundStyle(Theme.goldSoft)
+                                    Text("SUGGESTED").font(Theme.body(Theme.fs11, .semibold)).tracking(0.4).foregroundStyle(Theme.goldSoft)
                                         .padding(.horizontal, 6).padding(.vertical, 1)
                                         .overlay(Capsule().stroke(Theme.goldSoft.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
                                         .contentShape(Capsule())
@@ -215,7 +215,7 @@ struct WorkoutDetailSheet: View {
                             }
                             Spacer()
                             Text(SetText.describe(s, exercise: e, settings: settings))
-                                .font(Theme.body(Theme.fs13, .bold)).foregroundStyle(isPR ? Self.gold : Theme.text2)
+                                .font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(isPR ? Self.gold : Theme.text2)
                         }
                     }
                     if shown.isEmpty { Text("No sets logged").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted) }
@@ -337,12 +337,12 @@ struct EditWorkoutSheet: View {
     var body: some View {
         SheetScaffold(title: "Edit Workout") {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Name").font(Theme.body(Theme.fs11, .bold)).foregroundStyle(Theme.muted)
+                Text("Name").font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.muted)
                 TextField("Workout", text: $name)
-                    .font(Theme.body(Theme.fs16, .bold)).foregroundStyle(Theme.text)
+                    .font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.text)
                     .padding(10).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
                 DatePicker("Date", selection: $day, displayedComponents: .date)
-                    .font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text2).tint(Theme.accent)
+                    .font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2).tint(Theme.accent)
             }
             if exercises.isEmpty {
                 Text("No exercises left \u{2014} saving will keep an empty workout, or delete it instead.")
@@ -352,7 +352,7 @@ struct EditWorkoutSheet: View {
                 exerciseCard(ei, LogExercise(json: exv.object ?? [:]))
             }
             Button("+ Add Exercise") { adding = true }.buttonStyle(GhostButtonStyle())
-            if already { Text("Already in workout").font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.red) }
+            if already { Text("Already in workout").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.red) }
             Button(saving ? "Saving\u{2026}" : "Save Changes") { Task { await save() } }
                 .buttonStyle(AccentButtonStyle()).disabled(saving).padding(.top, 6)
         }
@@ -395,7 +395,7 @@ struct EditWorkoutSheet: View {
             .font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
             ForEach(Array(ex.sets.enumerated()), id: \.offset) { si, st in
                 HStack {
-                    Text("\(si + 1)").font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text2).frame(width: 30, alignment: .leading)
+                    Text("\(si + 1)").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2).frame(width: 30, alignment: .leading)
                     if tr == "reps_only" { Text("\u{2014}").frame(maxWidth: .infinity).foregroundStyle(Theme.muted) }
                     else if isDur {
                         NumberField(value: st.weight, placeholder: 0, format: { WorkoutMath.toDispDur($0, u) }, parse: { WorkoutMath.fromDispDur($0, u) }) { setField(ei, si, "weight", $0) }
@@ -705,6 +705,6 @@ extension View {
 struct SheetSectionTitle: View {
     let text: String
     var body: some View {
-        Text(text.uppercased()).font(Theme.body(Theme.fs11, .bold)).tracking(0.4).foregroundStyle(Theme.muted).textCase(nil)
+        Text(text.uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(0.4).foregroundStyle(Theme.muted).textCase(nil)
     }
 }
