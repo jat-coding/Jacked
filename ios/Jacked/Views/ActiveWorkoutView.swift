@@ -124,6 +124,7 @@ struct ActiveWorkoutView: View {
         .onAppear { Haptics.warm() }
         #if DEBUG
         .task { if ReelDev.mode.hasPrefix("finish") { try? await Task.sleep(nanoseconds: 3_000_000_000); finishPhase = ReelDev.mode == "finish2" ? 2 : 1 } }
+        .task { if ReelDev.mode == "choice" { try? await Task.sleep(nanoseconds: 3_000_000_000); confirmFinish = true } }
         #endif
         #if DEBUG
         .task { if DevHooks.picker == "add" { try? await Task.sleep(nanoseconds: 1_200_000_000); showAdd = true } }
@@ -352,7 +353,7 @@ struct ExerciseCard: View, Equatable {
                     if let pr = prLine { Text(pr).font(Theme.body(11)).foregroundStyle(Theme.muted) }
                 }
                 Spacer()
-                OriginMenu(items: exerciseMenuItems) { SFIcon("ellipsis").foregroundStyle(Theme.text2).frame(width: 32, height: 32).contentShape(Rectangle()) }
+                OriginMenu(items: exerciseMenuItems, devKey: "ex\(ei)") { SFIcon("ellipsis").foregroundStyle(Theme.text2).frame(width: 32, height: 32).contentShape(Rectangle()) }
             }
             let chips = makeChips(prIdx: prIdx)
             if !chips.isEmpty {
@@ -613,6 +614,9 @@ struct SetRow: View, Equatable {
         }
         .frame(maxWidth: .infinity)
         .onLongPressGesture(minimumDuration: 0.45) { Haptics.medium(); withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { setMenu = true } }
+        #if DEBUG
+        .task { if ReelDev.mode == "setmenu", ei == 0, si == 0 { try? await Task.sleep(nanoseconds: 3_000_000_000); withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { setMenu = true } } }
+        #endif
         .originPopover(isPresented: $setMenu, items: [OriginMenuItem(title: "Delete set", image: "ic-trash", destructive: true) { SetCountMotion.perform { session.removeSet(ei, si) } }])
     }
 

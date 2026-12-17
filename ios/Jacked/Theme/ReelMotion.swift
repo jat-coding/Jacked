@@ -325,7 +325,7 @@ struct OriginMenu<Label: View>: View {
             .buttonStyle(.plain)
             .originPopover(isPresented: $open, items: items)
             #if DEBUG
-            .task { if ReelDev.mode == "menu", !devKey.isEmpty, devKey == "routine" { try? await Task.sleep(nanoseconds: 2_500_000_000); withAnimation(reelSpring) { open = true } } }
+            .task { if !devKey.isEmpty, (ReelDev.mode == "menu" && devKey == "routine") || ReelDev.mode == "menu:" + devKey { try? await Task.sleep(nanoseconds: 2_500_000_000); withAnimation(reelSpring) { open = true } } }
             #endif
     }
 }
