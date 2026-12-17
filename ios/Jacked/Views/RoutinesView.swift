@@ -257,12 +257,13 @@ struct TrustedPrograms: View {
                             }
                             Text("\(p.routines.count) workout\(p.routines.count == 1 ? "" : "s") · \(p.source)")
                                 .font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).padding(.top, 4)
-                            Spacer(minLength: 6)
-                            // Same size and style as each routine's Start Workout button (flag f1797489075).
+                            Spacer(minLength: 10)
+                            // The WEB .rsb size and look on iOS too (flag f1797526285): 13pt semibold, 9 x 18 padding,
+                            // 9pt radius, teal gradient with the accent glow, 10pt above it.
                             Button { Task { await add(i) } } label: {
-                                Text(added == p.name ? "Added ✓" : "+ Add to Routines").font(Theme.body(Theme.fs13, .semibold)).padding(.horizontal, 24)
+                                Text(added == p.name ? "Added ✓" : "+ Add to Routines")
                             }
-                            .buttonStyle(AccentButtonStyle(vertical: 9)).fixedSize()
+                            .buttonStyle(WebRsbButtonStyle()).fixedSize()
                             .disabled(added == p.name)
                         }
                         .frame(width: 210, alignment: .leading).frame(minHeight: 150)
