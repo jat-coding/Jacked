@@ -80,8 +80,8 @@ private struct StepGrid: View {
 }
 
 /// Weight line stacked above the reps line, then the check as a full-width bar under them.
-/// Height budget (Lock Screen, same on every iPhone): 12 pad + 22 header + 6 + 34 + 4 + 34 + 4 + 28 check
-/// + 12 pad = 156 pt, under Apple's 160 pt cap. Width: everything flexes, the smallest card (iPhone SE,
+/// Height budget (Lock Screen, same on every iPhone): 12 pad + 26 header (fits the 24 pt rest timer) + 4 + 34 + 4 + 34 + 4 + 28 check
+/// + 12 pad = 158 pt, under Apple's 160 pt cap. Width: everything flexes, the smallest card (iPhone SE,
 /// 375 pt screen) still leaves ~200 pt between the buttons. Keep it under 160 when changing anything here.
 private struct Controls: View {
     let s: S
@@ -135,7 +135,7 @@ private func headerSub(_ s: S) -> some View {
 /// real header row width (measured), so it is the check's centre on every iPhone, and the scale is applied
 /// under the offset so the 1.6x pop no longer stretches the travel distance.
 private enum Lock {
-    static let restW: CGFloat = FS.fs24 * 3.3, rowGap: CGFloat = 8, headerH: CGFloat = 22, vGap: CGFloat = 6
+    static let restW: CGFloat = FS.fs24 * 3.3, rowGap: CGFloat = 8, headerH: CGFloat = 26, vGap: CGFloat = 4
     static let stepH: CGFloat = 34, stepGap: CGFloat = 4, plainLineH: CGFloat = 24, checkH: CGFloat = 28
 }
 
