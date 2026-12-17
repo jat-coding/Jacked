@@ -18,7 +18,7 @@ struct SuggestCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
                     Text((sug == nil ? "Let's get started" : "Suggested today").uppercased())
-                        .font(Theme.heading(24, .extraBold)).tracking(0.6).foregroundStyle(Theme.text)
+                        .font(Theme.heading(Theme.fs24, .extraBold)).tracking(0.6).foregroundStyle(Theme.text)
                     Spacer()
                     // D065: outlined rounded-square dismiss (a card dismiss, not a sheet close)
                     Button { dismiss(today) } label: { JIcon("close", 11) }
@@ -26,11 +26,11 @@ struct SuggestCard: View {
                 }
                 .padding(.bottom, Theme.cardTitleGap)
                 Text(sug == nil ? "Pick a routine, or start an empty workout." : "A few good options \u{2014} mix it up.")
-                    .font(Theme.body(12)).foregroundStyle(Theme.text2).padding(.bottom, 2)
+                    .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2).padding(.bottom, 2)
                 ForEach(sug ?? []) { s in
                     row(divider: true) {
-                        (Text(s.label.capitalized).font(Theme.body(16, .bold)).foregroundStyle(Theme.text)
-                         + Text(" \u{00B7} " + s.sub).font(Theme.body(12)).foregroundStyle(Theme.muted))
+                        (Text(s.label.capitalized).font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.text)
+                         + Text(" \u{00B7} " + s.sub).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted))
                     } button: {
                         let rs = m.routinesFor(s.label)
                         startButton(s.routine.map { "Start " + ($0["name"]?.string ?? "") } ?? "Start") {
@@ -47,10 +47,10 @@ struct SuggestCard: View {
                 }
                 if let p = pick.pick {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("TRUSTED PICK OF THE DAY").font(Theme.body(10, .bold)).tracking(0.5).foregroundStyle(Theme.muted)
+                        Text("TRUSTED PICK OF THE DAY").font(Theme.body(Theme.fs10, .semibold)).tracking(0.5).foregroundStyle(Theme.muted)
                         row(divider: false) {
-                            (Text(p.name).font(Theme.body(16, .bold)).foregroundStyle(Theme.text)
-                             + Text(" \u{00B7} \(p.program) (\(p.source))").font(Theme.body(12)).foregroundStyle(Theme.muted))
+                            (Text(p.name).font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.text)
+                             + Text(" \u{00B7} \(p.program) (\(p.source))").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted))
                         } button: { startButton("Start") { startCurated(p, raw: raw) } }
                     }
                     .padding(.top, 8).padding(.top, 2)
@@ -100,7 +100,7 @@ struct SuggestCard: View {
         Button(action: action) {
             Text(title).lineLimit(1)
         }
-        .buttonStyle(SmallAccentButtonStyle(fontSize: 13, vertical: 8))
+        .buttonStyle(SmallAccentButtonStyle(fontSize: Theme.fsButton, vertical: 8))
     }
 
     /// dismissSuggest(): hidden until tomorrow, saved through the careful save layer.

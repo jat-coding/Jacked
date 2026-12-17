@@ -10,11 +10,11 @@ struct WorkoutShareCard: View {
 
     static let width: CGFloat = 1080
     static var height: CGFloat { 1350 }
-    private let gold = Theme.gold, line = Color(hex: 0x2C2C38), tile = Theme.well, sub = Color(hex: 0x8A8A98)
+    private let gold = Theme.gold, line = Theme.bg4, tile = Theme.well, sub = Theme.muted
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            LinearGradient(colors: [Color(hex: 0x17171E), Color(hex: 0x0A0A0D)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [Theme.bg2, Theme.navBar], startPoint: .top, endPoint: .bottom)
             RoundedRectangle(cornerRadius: 44).strokeBorder(Theme.accent, lineWidth: 4).padding(26)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
@@ -47,7 +47,7 @@ struct WorkoutShareCard: View {
                     if prs.count > 4 { Text("+ \(prs.count - 4) more").font(Theme.body(26)).foregroundStyle(sub) }
                 }
                 Spacer(minLength: 0)
-                Text("Tracked with Jacked").font(Theme.body(26, .semibold)).foregroundStyle(Color(hex: 0x6A6A78))
+                Text("Tracked with Jacked").font(Theme.body(26, .semibold)).foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity)
             }
             .padding(.horizontal, 72).padding(.top, 74).padding(.bottom, 64)

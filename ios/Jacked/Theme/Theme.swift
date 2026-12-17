@@ -19,7 +19,7 @@ enum Theme {
     static let border2 = Color(hex: 0x363642)     // --border2
     static let accent = Color(hex: 0x20D3C2)      // --accent (teal)
     static let accent2 = Color(hex: 0x14A99B)     // --accent2 (pressed)
-    static let accentBright = Color(hex: 0x5CE9DA) // --accent-bright
+    static let accentBright = accent              // merged into accent (type and color standard 12/16)
     static let onAccent = Color(hex: 0x04140A)    // --on-accent
     static let red = Color(hex: 0xFF5D6C)         // --red
     static let green = Color(hex: 0x3DDC97)       // --green
@@ -32,11 +32,21 @@ enum Theme {
     // Extra colours the PWA hard-codes in its CSS (one name each, so screens stop retyping hex).
     static let gold = Color(hex: 0xFFD700)        // PR stars, crown, Jacked badge, gold tier
     static let goldSoft = Color(hex: 0xD9B84A)    // "suggested" PR tag and suggested-weight text
-    static let amber = Color(hex: 0xFFCA4D)       // badge medal
-    static let missed = Color(hex: 0xFF4D4D)      // calendar days without a workout
-    static let alert = Color(hex: 0xFF453A)       // unread dot / count badge
+    static let purple = Color(hex: 0xB07CFF)      // --purple (muscle and avatar data color)
+
+    // Type scale (12/16 standard, mirrors the PWA --fs-* tokens). Text 11/13/16/24, one big size 34
+    // (page titles, workout timer, big stats), all buttons 16, tiny 9/10 only for tab bar, calendar and chart labels.
+    // Weights: body .regular / .semibold, headings .bold / .extraBold.
+    static let fs9: CGFloat = 9, fs10: CGFloat = 10
+    static let fs11: CGFloat = 11, fs13: CGFloat = 13, fs16: CGFloat = 16, fs24: CGFloat = 24, fs34: CGFloat = 34
+    static let fsButton: CGFloat = 16
+    /// Outside the scale on purpose: sign-in logo mark and app-lock title.
+    static let fsX44: CGFloat = 44, fsX64: CGFloat = 64
+    static let amber = gold                       // merged into gold 12/16 (two golds only: gold, goldSoft)
+    static let missed = red                       // merged into red 12/16
+    static let alert = red                        // merged into red 12/16
     static let hairline = Color(hex: 0x23232B)    // .sec row dividers
-    static let well = Color(hex: 0x0D0D11)        // .sc stat tile / dark well inside a card
+    static let well = navBar                      // merged into sunk (--wk) 12/16
 
     // Corner radii. One scale; screens use these names, not bare numbers.
     static let radiusXS: CGFloat = 6              // calendar day cell, segmented-control inner pill
@@ -74,8 +84,6 @@ enum Theme {
     static func body(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
         let name: String
         switch weight {
-        case .ultraLight, .thin, .light: name = "DMSans-Light"
-        case .medium: name = "DMSans-Medium"
         case .semibold, .bold, .heavy, .black: name = "DMSans-SemiBold"
         default: name = "DMSans-Regular"
         }
@@ -98,7 +106,7 @@ struct AccentButtonStyle: ButtonStyle {
     var vertical: CGFloat = 13
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Theme.body(15, .semibold))
+            .font(Theme.body(Theme.fsButton, .semibold))
             .foregroundStyle(Theme.onAccent)
             .frame(maxWidth: .infinity)
             .padding(.vertical, vertical)
@@ -116,7 +124,7 @@ struct OutlinedButtonStyle: ButtonStyle {
     var text: Color = Theme.text2
     var border: Color = Theme.border2
     var pressedFill: Color = Theme.bg3
-    var fontSize: CGFloat = 14
+    var fontSize: CGFloat = Theme.fsButton
     var vertical: CGFloat = 11
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -152,8 +160,8 @@ struct DestructiveFilledButtonStyle: ButtonStyle {
     var armed: Bool = true
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Theme.body(15, .semibold))
-            .foregroundStyle(.white)
+            .font(Theme.body(Theme.fs16, .semibold))
+            .foregroundStyle(Theme.text)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 13)
             .background(Theme.red.opacity(armed ? (configuration.isPressed ? 0.8 : 1) : 0.35),
@@ -168,7 +176,7 @@ struct DestructiveFilledButtonStyle: ButtonStyle {
 struct HeaderPillStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Theme.body(12, .semibold))
+            .font(Theme.body(Theme.fs13, .semibold))
             .foregroundStyle(Theme.text2)
             .padding(.horizontal, 14).padding(.vertical, 7)
             .frame(minHeight: 32)
@@ -184,7 +192,7 @@ struct ChipButtonStyle: ButtonStyle {
     var on: Bool
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Theme.body(11, .semibold))
+            .font(Theme.body(Theme.fs11, .semibold))
             .foregroundStyle(on ? Theme.onAccent : Theme.muted)
             .padding(.horizontal, 13).padding(.vertical, 6)
             .background(on ? Theme.accent : Color.clear, in: Capsule())
@@ -199,7 +207,7 @@ struct ChipButtonStyle: ButtonStyle {
 struct SmallPill: ButtonStyle {
     let fill: Color; let fg: Color
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(Theme.body(12, .bold)).foregroundStyle(fg).padding(.horizontal, 10).padding(.vertical, 6)
+        configuration.label.font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(fg).padding(.horizontal, 10).padding(.vertical, 6)
             .background(fill, in: RoundedRectangle(cornerRadius: 8)).contentShape(RoundedRectangle(cornerRadius: 8)).opacity(configuration.isPressed ? 0.7 : 1)
             .pressHaptic(configuration.isPressed)
     }
@@ -207,10 +215,10 @@ struct SmallPill: ButtonStyle {
 
 /// Small primary (+ Add to Routines, Start): the gradient fill at pill size.
 struct SmallAccentButtonStyle: ButtonStyle {
-    var fontSize: CGFloat = 12
+    var fontSize: CGFloat = Theme.fsButton
     var vertical: CGFloat = 6
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(Theme.body(fontSize, .bold)).foregroundStyle(Theme.onAccent)
+        configuration.label.font(Theme.body(fontSize, .semibold)).foregroundStyle(Theme.onAccent)
             .padding(.horizontal, 12).padding(.vertical, vertical)
             .accentFill(RoundedRectangle(cornerRadius: 8), pressed: configuration.isPressed)
             .contentShape(RoundedRectangle(cornerRadius: 8))
@@ -223,7 +231,7 @@ struct JackedFieldStyle: ViewModifier {
     var focused: Bool
     func body(content: Content) -> some View {
         content
-            .font(Theme.body(15))
+            .font(Theme.body(Theme.fs16))
             .foregroundStyle(Theme.text)
             .tint(Theme.accent)
             .padding(.horizontal, 13)
@@ -283,7 +291,7 @@ struct FieldLabel: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text.uppercased()).font(Theme.body(12, .semibold)).tracking(0.4).foregroundStyle(Theme.text2)
+        Text(text.uppercased()).font(Theme.body(Theme.fs13, .semibold)).tracking(0.4).foregroundStyle(Theme.text2)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -330,8 +338,8 @@ struct ConfirmCard<Buttons: View>: View {
         ZStack {
             Color.black.opacity(0.55).ignoresSafeArea()
             VStack(spacing: 14) {
-                Text(title).font(Theme.heading(24, .extraBold)).foregroundStyle(Theme.text).multilineTextAlignment(.center)
-                if let message { Text(message).font(Theme.body(13)).foregroundStyle(Theme.text2).multilineTextAlignment(.center) }
+                Text(title).font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text).multilineTextAlignment(.center)
+                if let message { Text(message).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2).multilineTextAlignment(.center) }
                 VStack(spacing: 8) { buttons() }.padding(.top, 2)
             }
             .padding(22).frame(maxWidth: 320)
