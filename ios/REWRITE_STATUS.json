@@ -1,6 +1,6 @@
 {
- "_doc": "Where the native iPhone rewrite stands, stage by stage. Read live by JatBot OS > Status > Jacked (agent repo scripts/project-pages.json, sources iosLocal/iosRemote; parser frontend/src/jatbot/projectPages.ts iosRewrite()). Any job that moves a stage updates THIS file in the same commit: set status, edit summary/detail, add commits, bump updated (ISO time with offset; the page shows whichever of the working-tree and origin/main copies has the later updated). status: done | gate (blocked on Mr. Roni, his turn) | active (being built now) | todo. Order = build order (IOS_REWRITE_PLAN.md 'Build order'). Plain words only: this text is shown to Mr. Roni as is. Stages with \"auto\": \"parity-all\" or \"parity-gaps\" get their status, summary and first detail line rebuilt from ios/PARITY.md every time the Status page loads (agent repo scripts/project-pages.py derive_parity), and the page's updated time is the later of this file's updated and PARITY.md's last change, so those numbers can never go stale. Flip PARITY.md rows; never hand-type counts here.",
- "updated": "2026-12-16T17:12:00-07:00",
+ "_doc": "Where the native iPhone rewrite stands, stage by stage. Read live by JatBot OS > Status > Jacked (agent repo scripts/project-pages.json, sources iosLocal/iosRemote; parser frontend/src/jatbot/projectPages.ts iosRewrite()). Any job that moves a stage updates THIS file in the same commit: set status, edit summary/detail, add commits, bump updated (ISO time with offset; the page shows whichever of the working-tree and origin/main copies has the later updated). status: done | gate (blocked on Mr. Roni, his turn) | active (being built now) | todo. Order = build order (IOS_REWRITE_PLAN.md 'Build order'). Plain words only: this text is shown to Mr. Roni as is. Stages with \"auto\": \"parity-all\" or \"parity-gaps\" get their status, summary and first detail line rebuilt from ios/PARITY.md every time the Status page loads (agent repo scripts/project-pages.py derive_parity), and the page's updated time is the later of this file's updated and PARITY.md's last change, so those numbers can never go stale. Flip PARITY.md rows; never hand-type counts here. Stages app-store-items and submit stay gate (Waiting on you) until Mr. Roni gives an explicit go: no job may set them active or work on them (policy date, App Store name, screenshots, age rating, release signing, Apple submission) without it (his flag 12/16). TestFlight builds are not affected.",
+ "updated": "2026-12-16T18:46:01-07:00",
  "stages": [
   {
    "id": "kickoff",
@@ -228,23 +228,24 @@
   {
    "id": "app-store-items",
    "title": "App Store paperwork",
-   "status": "active",
-   "summary": "Partly done: privacy policy page is online and the privacy labels are drafted. Left: its effective date, screenshots, age rating, and settling the App Store name.",
+   "status": "gate",
+   "summary": "On hold until you say go. Done so far: privacy policy page is online and the privacy labels are drafted. Nothing more happens here without your go.",
    "detail": [
     "Done: privacy policy page is live on the web app, privacy label answers drafted from what the app really stores, export compliance set, account deletion built.",
-    "Left: the policy still has a blank effective date, App Store screenshots (6.9 and 6.5 inch), the age rating questions, and you entering the labels in App Store Connect.",
-    "Name: a bare \"Jacked\" cannot be owned as a trademark (a sound-alike JACKD is registered), so the listing needs a more distinctive name. Better settled before launch."
-   ]
+    "Waiting on your go before any of this starts: the policy's effective date, App Store screenshots (6.9 and 6.5 inch), the age rating questions, entering the labels in App Store Connect, and settling the App Store name.",
+    "Name: a bare \"Jacked\" cannot be owned as a trademark (a sound-alike JACKD is registered), so the listing needs a more distinctive name when you decide to start this."
+   ],
+   "owner": "you"
   },
   {
    "id": "submit",
    "title": "Submit to the App Store",
-   "status": "active",
+   "status": "gate",
    "owner": "you",
-   "summary": "TestFlight works: version 0.3.0 build 39 went up on 12/12. Left: signing for release and sending it to Apple for review.",
+   "summary": "On hold until you say go. TestFlight keeps working as before: version 0.3.0 build 39 went up on 12/12. Release signing and sending it to Apple wait for you.",
    "detail": [
-    "TestFlight builds upload on their own from the ios-testflight branch. The newest one is shown on the Jacked status chip.",
-    "Left: the App Store paperwork above, then the release upload and Apple review in App Store Connect, which are your steps."
+    "TestFlight builds upload on their own from the ios-testflight branch, not affected by this hold. The newest one is shown on the Jacked status chip.",
+    "Waiting on your go: the App Store paperwork above, release signing, the release upload and Apple review in App Store Connect."
    ]
   },
   {
