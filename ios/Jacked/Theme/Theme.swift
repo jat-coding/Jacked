@@ -231,6 +231,20 @@ struct SmallAccentButtonStyle: ButtonStyle {
     }
 }
 
+/// The web's .rsb exactly (+ Add to Routines, flag f1797526285): 13pt semibold, 9 x 18 padding, 9pt radius,
+/// gradient fill with the accent glow. Stays the web size on iOS, outside the 3-size standard.
+struct WebRsbButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.onAccent).lineLimit(1)
+            .padding(.horizontal, 18).padding(.vertical, 9)
+            .accentFill(RoundedRectangle(cornerRadius: 9), pressed: configuration.isPressed)
+            .contentShape(RoundedRectangle(cornerRadius: 9))
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.18), value: configuration.isPressed)
+            .pressHaptic(configuration.isPressed)
+    }
+}
+
 /// The PWA's input: bg3 fill, 1px border that turns teal on focus.
 struct JackedFieldStyle: ViewModifier {
     var focused: Bool
