@@ -179,6 +179,8 @@ struct ProfileSheet: View {
                         }
                 }
                 .id("bottom")
+
+                versionNotes
             }
         }
         .presentationDetents([.large])
@@ -687,6 +689,66 @@ struct ProfileSheet: View {
     // MARK: Layout helpers: one card per section, rows with the label left and the control right.
 
     /// A section: small muted header, one bordered card, optional helper text under it.
+    // Version notes: collapsed by default, newest version open when expanded, older ones as collapsed rows.
+    // Data is ReleaseNotes.all, generated from release-notes.json (ios/Tools/release-notes.mjs sync).
+    @State private var vnOpen = false
+    @State private var vnOpenVersions: Set<String> = []
+    private var versionNotes: some View {
+        let list = ReleaseNotes.all.filter { $0.ios != nil }
+        let cur = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        return VStack(alignment: .leading, spacing: 0) {
+            Button { withAnimation(.easeOut(duration: 0.16)) { vnOpen.toggle() } } label: {
+                HStack(spacing: 8) {
+                    Text("VERSION NOTES").font(Theme.body(12, .bold)).tracking(0.8).foregroundStyle(Theme.text2)
+                    Spacer(minLength: 0)
+                    Text(cur).font(Theme.body(12, .semibold)).foregroundStyle(Theme.muted)
+                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted)
+                        .rotationEffect(.degrees(vnOpen ? 0 : -90))
+                }
+                .padding(.horizontal, 14).frame(minHeight: 48).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Version notes").accessibilityValue(vnOpen ? "expanded" : "collapsed")
+            if vnOpen {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(list.enumerated()), id: \.offset) { i, e in
+                        let v = e.ios ?? ""
+                        let open = (i == 0) != vnOpenVersions.contains(v)
+                        Rectangle().fill(Theme.border).frame(height: 1)
+                        Button { withAnimation(.easeOut(duration: 0.16)) { if vnOpenVersions.contains(v) { vnOpenVersions.remove(v) } else { vnOpenVersions.insert(v) } } } label: {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text(v + (i == 0 ? " (current)" : "")).font(Theme.body(14, .bold)).foregroundStyle(Theme.text)
+                                Spacer(minLength: 0)
+                                Text(Self.vnDate(e.date)).font(Theme.body(11)).foregroundStyle(Theme.muted)
+                            }
+                            .padding(.vertical, 12).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        if open {
+                            VStack(alignment: .leading, spacing: 6) {
+                                ForEach(Array(e.notes.enumerated()), id: \.offset) { _, n in
+                                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                        Text("\u{2022}").font(Theme.body(13)).foregroundStyle(Theme.muted)
+                                        Text(n).font(Theme.body(13)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
+                                    }
+                                }
+                            }
+                            .padding(.bottom, 12)
+                        }
+                    }
+                }
+                .padding(.horizontal, 14)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+        .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
+        .id("versionNotes")
+    }
+    private static func vnDate(_ d: String) -> String {
+        let p = d.split(separator: "-"); guard p.count == 3, let m = Int(p[1]), let day = Int(p[2]) else { return d }
+        return "\(day)/\(m)"
+    }
     private func section<C: View>(_ title: String, footer: String? = nil, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title.uppercased()).font(Theme.body(12, .bold)).tracking(0.8).foregroundStyle(Theme.text2).padding(.horizontal, 4)

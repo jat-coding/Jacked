@@ -518,6 +518,17 @@ body.wmini-on .ab{border-bottom-color:transparent}
 
 /* MISC */
 .sep{height:1px;background:var(--border);margin:14px 0}
+.vn{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.vn-head{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:0 14px;background:none;border:0;color:var(--text2);font-family:var(--fb);font-size:12px;font-weight:700;letter-spacing:.8px;text-align:left;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.vn-head:active{background:var(--bg4)}
+.vn-title{flex:1}.vn-cur{font-size:12px;font-weight:600;letter-spacing:0;color:var(--muted)}
+.vn-chev{transform:rotate(-90deg)}.vn-head[aria-expanded=true] .vn-chev{transform:rotate(0)}
+.vn-body{padding:0 14px 6px;border-top:1px solid var(--border)}
+.vn-ver{padding:10px 0;border-bottom:1px solid var(--border)}.vn-ver:last-child{border-bottom:0}
+.vn-vh{display:flex;align-items:baseline;gap:8px;width:100%;background:none;border:0;padding:4px 0;color:var(--text);font-family:var(--fb);font-size:14px;font-weight:700;text-align:left;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.vn-vd{margin-left:auto;font-size:11px;font-weight:500;color:var(--muted)}
+.vn-ul{margin:6px 0 2px;padding-left:18px;font-size:13px;line-height:1.45;color:var(--text2)}.vn-ul li{margin:3px 0}
+
 .es{text-align:center;padding:44px 20px;color:var(--muted)}
 .es h3{font-family:var(--fh);font-size:22px;font-weight:700;color:var(--text2);margin-bottom:6px}
 .fg{margin-bottom:14px}
@@ -1323,7 +1334,13 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
     </div>
 
     <div class="sep"></div>
-    <div id="profVersion" style="text-align:center;font-size:11px;color:var(--muted);padding:4px 0 2px"></div>
+    <div id="vnotes" class="vn">
+      <button type="button" class="vn-head" id="vnHead" aria-expanded="false" aria-controls="vnBody" onclick="toggleVN()">
+        <span class="vn-title">VERSION NOTES</span><span class="vn-cur" id="vnCur"></span><span class="blk-chev vn-chev" aria-hidden="true"></span>
+      </button>
+      <div class="vn-body" id="vnBody" hidden></div>
+    </div>
+    <div id="profVersion" style="text-align:center;font-size:11px;color:var(--muted);padding:10px 0 2px"></div>
   </div>
 </div>
 
@@ -9894,7 +9911,7 @@ function openProf() {
   document.getElementById('setRest').value=st.restDefault;
   document.getElementById('setRepMin').value=st.repMin; document.getElementById('setRepMax').value=st.repMax;
   document.getElementById('setAutoRest').classList.toggle('on', st.autoRest!==false);
-  document.getElementById('profVersion').textContent='Jacked '+BUILD;
+  document.getElementById('profVersion').textContent='Jacked '+BUILD; renderVN();
   document.getElementById('profBirthday').value=p.birthday||'';
   renderProfAge();
   segSet('profTabTog','main');
@@ -10786,7 +10803,24 @@ window.addEventListener('appinstalled',()=>{document.getElementById('installBann
 // BOOT
 // ============================================================
 // Display/build version shown at the bottom of the app. Bump on every release.
-const BUILD = 'v1.11.3';
+const BUILD = 'v1.12.0';
+// Version notes data. GENERATED: edit release-notes.json then run node ios/Tools/release-notes.mjs sync.
+/*RN:BEGIN*/const RELEASE_NOTES=[{"date":"2026-12-16","pwa":"v1.12.0","ios":"0.3.0","notes":["Version notes: this section on Profile now tells you what changed in each new version.","Menus and confirmations got smoother. Deleting something now asks you to press and hold, and menus open from the button you tapped.","Lists show soft placeholders while they load, the finish bar animates, and the search box expands when you tap it.","Toggles squash a little when you flip them, and routines tilt as you drag them to reorder.","The exercise card three dot menu is now a small popover instead of a full screen sheet."]},{"date":"2026-12-12","pwa":"v1.11.3","ios":null,"notes":["The finish summary shows a slim Achievement card, and tapping +N more opens the rest in place.","Duplicate a routine from its three dot menu. The copy opens in the editor named with copy at the end.","Cycling counts toward Cardio Maxing, three bike miles equal one run mile.","Every finished workout now records when it started and ended, and shows the start time."]},{"date":"2026-12-10","pwa":"v1.11.2","ios":null,"notes":["Start Workout has muscle group chips that filter your routines, plus a quick workout for each group.","Push-ups now count half of your body weight toward max, PR and volume numbers. The listed weight stays your full body weight.","Copying a friend's workout saves it to Routines and recreates any exercises you were missing. Only a friend's last 5 workouts can be opened."]}];/*RN:END*/
+// ---- Version notes (bottom of Profile). Data: RELEASE_NOTES, generated from release-notes.json. ----
+function vnList(){return RELEASE_NOTES.filter(e=>e.pwa)}
+function renderVN(){
+  const l=vnList(), body=document.getElementById('vnBody'); if(!body) return;
+  document.getElementById('vnCur').textContent=BUILD;
+  const chev=document.querySelector('#vnHead .vn-chev'); if(chev&&!chev.firstChild) chev.innerHTML=uic('chevron','currentColor',18);
+  body.innerHTML=l.map((e,i)=>{
+    const open=i===0, id='vnv'+i;
+    return `<div class="vn-ver"><button type="button" class="vn-vh" aria-expanded="${open}" aria-controls="${id}" onclick="toggleVNVer(this)"><span>${e.pwa}${i===0?' (current)':''}</span><span class="vn-vd">${vnDate(e.date)}</span></button><ul class="vn-ul" id="${id}"${open?'':' hidden'}>${e.notes.map(n=>`<li>${n.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</li>`).join('')}</ul></div>`;
+  }).join('');
+}
+function vnDate(d){const [y,m,dd]=d.split('-');return +dd+'/'+ +m}
+function toggleVN(){const h=document.getElementById('vnHead'),b=document.getElementById('vnBody'),o=h.getAttribute('aria-expanded')!=='true';h.setAttribute('aria-expanded',o);b.hidden=!o}
+function toggleVNVer(btn){const o=btn.getAttribute('aria-expanded')!=='true';btn.setAttribute('aria-expanded',o);document.getElementById(btn.getAttribute('aria-controls')).hidden=!o}
+
 // Data-reset stamp — bump ONLY to wipe all user data / force re-onboard. Kept at
 // v1.0.0 so the V2 update (additive schema) preserves existing user data.
 const APP_VERSION = 'v1.0.0';
