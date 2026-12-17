@@ -29,7 +29,7 @@ struct HomeView: View {
                 CalendarCard(history: h, liveToday: liveToday, month: $month, onTitle: { showGymYears = true }) { dayKey = DayKey(id: $0) }
                     .padding(.bottom, Theme.blockGap)
                 Button { if session.active != nil { session.presented = true } else { showStartNote = true } } label: {
-                    HStack(spacing: 6) { JIcon("play", 15); Text("Start Workout") }.font(Theme.body(Theme.fs16, .semibold))
+                    HStack(spacing: 6) { JIcon("play", 15); Text("Start Workout") }.font(Theme.body(Theme.fs16, .bold))
                 }
                 .buttonStyle(AccentButtonStyle())
                 .zoomSource("start", in: zoomNS)
@@ -128,11 +128,11 @@ struct StreakBanner: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("\(streak) day\(streak == 1 ? "" : "s")")
                             .font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
-                        Text("CURRENT \u{2014} KEEP IT ALIVE").font(Theme.body(Theme.fs11, .semibold)).tracking(0.8).foregroundStyle(Theme.muted)
+                        Text("CURRENT \u{2014} KEEP IT ALIVE").font(Theme.body(Theme.fs11, .bold)).tracking(0.8).foregroundStyle(Theme.muted)
                     }
                     Spacer(minLength: 0)
                     Text("Best \(best)d")
-                        .font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.muted)
+                        .font(Theme.body(Theme.fs11, .bold)).foregroundStyle(Theme.muted)
                         .padding(.horizontal, 9).padding(.vertical, 3)
                         .overlay(Capsule().stroke(Theme.border2, lineWidth: 1))
                         .frame(maxHeight: .infinity, alignment: .top)
@@ -180,7 +180,7 @@ struct CalendarCard: View {
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 7), spacing: 3) {
                 ForEach(Array(["S", "M", "T", "W", "T", "F", "S"].enumerated()), id: \.offset) { i, d in
-                    Text(d).font(Theme.body(Theme.fs9, .semibold)).foregroundStyle(Theme.muted).padding(.vertical, 3)
+                    Text(d).font(Theme.body(Theme.fs9, .bold)).foregroundStyle(Theme.muted).padding(.vertical, 3)
                         .id("h\(i)")
                 }
                 // One ForEach with unique ids: separate ForEach blocks keyed by overlapping
@@ -208,7 +208,7 @@ struct CalendarCard: View {
             RoundedRectangle(cornerRadius: Theme.radiusXS).fill(bg)
             if isToday { RoundedRectangle(cornerRadius: Theme.radiusXS).stroke(Theme.accent, lineWidth: 1.5) }
             Text("\(d)")
-                .font(Theme.body(Theme.fs11, worked && !isFuture ? .semibold : .regular))
+                .font(Theme.body(Theme.fs11, worked && !isFuture ? .bold : .regular))
                 .foregroundStyle(fg)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             if worked && !isFuture { Circle().fill(Theme.accent).frame(width: 3, height: 3).padding(.bottom, 2) }
@@ -268,7 +268,7 @@ struct WorkoutRow: View {
         HStack(spacing: 12) {
             ExerciseThumb(exercise: w.exercises.first, size: 46)
             VStack(alignment: .leading, spacing: 2) {
-                Text(w.name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                Text(w.name).font(Theme.body(Theme.fs13, .bold)).foregroundStyle(Theme.text).lineLimit(1)
                 Text(meta).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).lineLimit(1)
             }
             Spacer(minLength: 4)
@@ -333,11 +333,11 @@ struct GymYearsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(spacing: 0) {
-                Text(who.uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(2.5).foregroundStyle(Theme.accent).padding(.bottom, 2)
+                Text(who.uppercased()).font(Theme.body(Theme.fs11, .bold)).tracking(2.5).foregroundStyle(Theme.accent).padding(.bottom, 2)
                 Text("Gym years").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text).padding(.bottom, 4)
                 if let f = first, let mo = Int(f.dropFirst(5).prefix(2)) {
                     Text("\(days.count) day\(days.count == 1 ? "" : "s") trained since \(Self.months[mo - 1]) \(String(f.prefix(4)))")
-                        .font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.text2).padding(.bottom, 16)
+                        .font(Theme.body(Theme.fs16, .bold)).foregroundStyle(Theme.text2).padding(.bottom, 16)
                 }
                 }
                 .frame(maxWidth: .infinity).multilineTextAlignment(.center)
@@ -350,7 +350,7 @@ struct GymYearsView: View {
                         HStack(alignment: .firstTextBaseline) {
                             Text(String(y)).font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
                             Spacer()
-                            Text("\(n) day\(n == 1 ? "" : "s")".uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(0.8).foregroundStyle(Theme.muted)
+                            Text("\(n) day\(n == 1 ? "" : "s")".uppercased()).font(Theme.body(Theme.fs11, .bold)).tracking(0.8).foregroundStyle(Theme.muted)
                         }
                         .padding(.top, 12)
                         .overlay(alignment: .top) { Rectangle().fill(Theme.border).frame(height: 1) }
