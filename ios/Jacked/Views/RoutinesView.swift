@@ -743,7 +743,12 @@ struct ExercisePickerSheet: View {
             }
             .sheetList()
             .listSectionSpacing(.compact)
-            .safeAreaInset(edge: .top, spacing: 0) { SearchBox(text: $q, prompt: "Search exercises").padding(.horizontal, 18).padding(.bottom, 8) }
+            .contentMargins(.top, 0, for: .scrollContent)   // flag 12/16: the empty band between search and the muscle chips
+            .safeAreaInset(edge: .top, spacing: 0) {
+                // Flag 12/16: an opaque strip of the sheet colour around and under the pinned search, so rows vanish under it.
+                SearchBox(text: $q, prompt: "Search exercises").padding(.horizontal, 18).padding(.top, 2).padding(.bottom, 10)
+                    .frame(maxWidth: .infinity).background(Theme.bg2)
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 // #msBar: count of newly ticked exercises + Add Selected.
                 if multi && !selected.isEmpty {

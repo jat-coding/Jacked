@@ -155,7 +155,7 @@ label{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:5px;displa
 .mo.pop .mh{margin-bottom:2px}
 /* Flag 12/16: sheets with a drag handle close by swiping down, so their X goes (iOS matches). The hidden .cb stays in
    the DOM: the swipe calls its onclick, so each sheet keeps its own close logic (unsaved-picks confirm etc.). */
-.mo .md>.drag-handle~.mh .cb{display:none}
+.mo:not(.pop) .md .drag-handle~.mh .cb{display:none}
 .mo .md.sw-drag{transition:none!important}
 .rep-btns.two{grid-template-columns:repeat(2,1fr)}
 .rep-grip{margin-left:auto;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--muted);flex-shrink:0;touch-action:none;cursor:grab;margin:-8px -6px -8px 0;-webkit-user-select:none;user-select:none}
@@ -10555,7 +10555,7 @@ function cm(id) { const el=document.getElementById(id); if(el) el.classList.remo
   let md=null,y0=0,t0=0,dy=0,on=false;
   document.addEventListener('touchstart',e=>{
     md=null; if(e.touches.length!==1) return;
-    const m=e.target.closest&&e.target.closest('.mo.open:not(.pop) .md'); if(!m||!m.querySelector(':scope>.drag-handle')) return;
+    const m=e.target.closest&&e.target.closest('.mo.open:not(.pop) .md'); if(!m||!m.querySelector('.drag-handle')) return;
     if(e.target.closest('.rep-grip,input[type=range],.chips')) return;
     md=m; y0=e.touches[0].clientY; t0=performance.now(); dy=0; on=false;
   },{passive:true,capture:true});
@@ -10567,7 +10567,7 @@ function cm(id) { const el=document.getElementById(id); if(el) el.classList.remo
   const end=()=>{
     if(!md) return; const m=md; md=null; if(!on) return;
     m.classList.remove('sw-drag'); const fast=dy>40&&dy/(performance.now()-t0)>0.6;
-    if(dy>90||fast){ const mo=m.closest('.mo'), cb=m.querySelector(':scope>.mh .cb');
+    if(dy>90||fast){ const mo=m.closest('.mo'), cb=m.querySelector('.drag-handle~.mh .cb');
       m.style.transition='transform .18s ease-in'; m.style.transform='translateY(100%)';
       setTimeout(()=>{ m.style.transition=''; m.style.transform=''; if(cb) cb.click(); else mo.classList.remove('open'); },170);
     } else { m.style.transition='transform .2s ease-out'; m.style.transform=''; setTimeout(()=>{ m.style.transition=''; },210); }

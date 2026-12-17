@@ -901,7 +901,11 @@ struct AddExerciseSheet: View {
             .sheetList()
             .listSectionSpacing(.compact)
             .contentMargins(.top, 0, for: .scrollContent)
-            .safeAreaInset(edge: .top, spacing: 0) { SearchBox(text: $q, prompt: "Search exercises").padding(.horizontal, 18).padding(.bottom, 8) }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                // Flag 12/16: an opaque strip of the sheet colour around and under the pinned search, so rows vanish under it.
+                SearchBox(text: $q, prompt: "Search exercises").padding(.horizontal, 18).padding(.top, 2).padding(.bottom, 10)
+                    .frame(maxWidth: .infinity).background(Theme.bg2)
+            }
             .sheetScreen(replacing == nil ? "Add Exercise" : "Switch Exercise") { EmptyView() }   // no Close, no X: swipe down (standing rule 11/30)
             .alert("Already in workout", isPresented: $already) { Button("OK", role: .cancel) {} }
             .overlay { if all.count <= PWATables.builtIns.count { ProgressView().tint(Theme.accent) } }
