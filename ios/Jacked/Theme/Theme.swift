@@ -36,7 +36,7 @@ enum Theme {
 
     // Type scale (12/16 standard, mirrors the PWA --fs-* tokens). Text 11/13/16/24, one big size 34
     // (page titles, workout timer, big stats), all buttons 16, tiny 9/10 only for tab bar, calendar and chart labels.
-    // Weights: body .regular / .semibold, headings .bold / .extraBold.
+    // Weights: body .regular / .bold (the original bold, restored 12/16), headings .bold / .extraBold.
     static let fs9: CGFloat = 9, fs10: CGFloat = 10
     static let fs11: CGFloat = 11, fs13: CGFloat = 13, fs16: CGFloat = 16, fs24: CGFloat = 24, fs34: CGFloat = 34
     static let fsButton: CGFloat = 16
@@ -106,7 +106,7 @@ struct AccentButtonStyle: ButtonStyle {
     var vertical: CGFloat = 13
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Theme.body(Theme.fsButton, .semibold))
+            .font(Theme.body(Theme.fsButton, .bold))
             .foregroundStyle(Theme.onAccent)
             .frame(maxWidth: .infinity)
             .padding(.vertical, vertical)
@@ -128,7 +128,7 @@ struct OutlinedButtonStyle: ButtonStyle {
     var vertical: CGFloat = 11
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Theme.body(fontSize, .semibold))
+            .font(Theme.body(fontSize, .bold))
             .foregroundStyle(text)
             .frame(maxWidth: .infinity)
             .padding(.vertical, vertical)
@@ -160,7 +160,7 @@ struct DestructiveFilledButtonStyle: ButtonStyle {
     var armed: Bool = true
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Theme.body(Theme.fs16, .semibold))
+            .font(Theme.body(Theme.fs16, .bold))
             .foregroundStyle(Theme.text)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 13)
@@ -172,11 +172,11 @@ struct DestructiveFilledButtonStyle: ButtonStyle {
 }
 
 /// Page-header action (+ Custom, Reorder, + New, + Friend, Back): the PWA's `.btn.bg.sm`, an outlined
-/// 12pt-radius button (not a capsule), 12pt semibold text, 7x14 padding.
+/// 12pt-radius button (not a capsule), 13pt bold text, 7x14 padding.
 struct HeaderPillStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Theme.body(Theme.fs13, .semibold))
+            .font(Theme.body(Theme.fs13, .bold))
             .foregroundStyle(Theme.text2)
             .padding(.horizontal, 14).padding(.vertical, 7)
             .frame(minHeight: 32)
@@ -192,7 +192,7 @@ struct ChipButtonStyle: ButtonStyle {
     var on: Bool
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Theme.body(Theme.fs11, .semibold))
+            .font(Theme.body(Theme.fs11, .bold))
             .foregroundStyle(on ? Theme.onAccent : Theme.muted)
             .padding(.horizontal, 13).padding(.vertical, 6)
             .background(on ? Theme.accent : Color.clear, in: Capsule())
@@ -207,7 +207,7 @@ struct ChipButtonStyle: ButtonStyle {
 struct SmallPill: ButtonStyle {
     let fill: Color; let fg: Color
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(fg).padding(.horizontal, 10).padding(.vertical, 6)
+        configuration.label.font(Theme.body(Theme.fs13, .bold)).foregroundStyle(fg).padding(.horizontal, 10).padding(.vertical, 6)
             .background(fill, in: RoundedRectangle(cornerRadius: 8)).contentShape(RoundedRectangle(cornerRadius: 8)).opacity(configuration.isPressed ? 0.7 : 1)
             .pressHaptic(configuration.isPressed)
     }
@@ -218,7 +218,7 @@ struct SmallAccentButtonStyle: ButtonStyle {
     var fontSize: CGFloat = Theme.fsButton
     var vertical: CGFloat = 6
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(Theme.body(fontSize, .semibold)).foregroundStyle(Theme.onAccent)
+        configuration.label.font(Theme.body(fontSize, .bold)).foregroundStyle(Theme.onAccent)
             .padding(.horizontal, 12).padding(.vertical, vertical)
             .accentFill(RoundedRectangle(cornerRadius: 8), pressed: configuration.isPressed)
             .contentShape(RoundedRectangle(cornerRadius: 8))
@@ -286,12 +286,12 @@ struct SquareIconButtonStyle: ButtonStyle {
     }
 }
 
-/// Form label above a field: 12pt semibold, secondary text, caps (the PWA's global `label`).
+/// Form label above a field: 13pt bold, secondary text, caps (the PWA's global `label`).
 struct FieldLabel: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text.uppercased()).font(Theme.body(Theme.fs13, .semibold)).tracking(0.4).foregroundStyle(Theme.text2)
+        Text(text.uppercased()).font(Theme.body(Theme.fs13, .bold)).tracking(0.4).foregroundStyle(Theme.text2)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
