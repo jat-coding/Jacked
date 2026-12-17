@@ -91,13 +91,18 @@ struct ActiveWorkoutView: View {
                         .buttonStyle(.hapticPlain).accessibilityLabel("Cancel workout")
                 }
                 .noSystemGlass()
+                // Title + timer pinned LEFT, right beside the X, so they never move (Mr. Roni flag 12/16: a centred
+                // .principal title drifted to the middle or right with title length and button widths). The item
+                // fills the whole gap between the X and Finish (maxWidth .infinity) and left-aligns inside it.
+                // Same as the PWA .ab: title on the left.
                 ToolbarItem(placement: .principal) {
-                    VStack(spacing: 0) {   // title yields first: it shrinks/truncates before any button does
+                    VStack(alignment: .leading, spacing: 0) {   // title yields first: it shrinks/truncates before any button does
                         Text(session.active?.name ?? "Workout").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
                             .lineLimit(1).minimumScaleFactor(0.6)
                         ElapsedClock(start: session.active?.startedAt ?? 0, big: true)
                         LiveStatsLine(live: session.share)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 // No plate calculator button up here any more: each lift's PR / Suggested line opens it
                 // (Mr. Roni flag 12/16, same as the PWA). Finish keeps its own pill.
