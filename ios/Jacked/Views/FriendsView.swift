@@ -11,6 +11,7 @@ struct FriendsView: View {
     @EnvironmentObject private var friends: FriendsStore
     @State private var cmp = "volume"
     @State private var range = "month"
+    @Namespace private var rangeInd
     @State private var showAdd = false
     @State private var invitePrefill = ""
     @ObservedObject private var invite = InviteLink.shared
@@ -147,10 +148,16 @@ struct FriendsView: View {
             }
             HStack(spacing: 3) {
                 ForEach([("month", "This Month"), ("all", "All Time")], id: \.0) { k, l in
-                    Button { range = k } label: {
+                    // The teal fill slides between the two options (flag f1797488826); the press tick is the buzz.
+                    Button { withAnimation(.snappy(duration: 0.28)) { range = k } } label: {
                         Text(l).font(Theme.body(Theme.fs13, .semibold)).frame(maxWidth: .infinity).padding(.vertical, 7)
                             .foregroundStyle(range == k ? Theme.onAccent : Theme.muted)
-                            .background(range == k ? Theme.accent : .clear, in: RoundedRectangle(cornerRadius: Theme.radiusXS))
+                            .background {
+                                if range == k {
+                                    RoundedRectangle(cornerRadius: Theme.radiusXS).fill(Theme.accent)
+                                        .matchedGeometryEffect(id: "rangeInd", in: rangeInd)
+                                }
+                            }
                             .contentShape(RoundedRectangle(cornerRadius: Theme.radiusXS))
                     }.buttonStyle(.hapticPlain)
                 }
