@@ -1,6 +1,6 @@
 {
  "_doc": "Where the native iPhone rewrite stands, stage by stage. Read live by JatBot OS > Status > Jacked (agent repo scripts/project-pages.json, sources iosLocal/iosRemote; parser frontend/src/jatbot/projectPages.ts iosRewrite()). Any job that moves a stage updates THIS file in the same commit: set status, edit summary/detail, add commits, bump updated (ISO time with offset; the page shows whichever of the working-tree and origin/main copies has the later updated). status: done | gate (blocked on Mr. Roni, his turn) | active (being built now) | todo. Order = build order (IOS_REWRITE_PLAN.md 'Build order'). Plain words only: this text is shown to Mr. Roni as is. Stages with \"auto\": \"parity-all\" or \"parity-gaps\" get their status, summary and first detail line rebuilt from ios/PARITY.md every time the Status page loads (agent repo scripts/project-pages.py derive_parity), and the page's updated time is the later of this file's updated and PARITY.md's last change, so those numbers can never go stale. Flip PARITY.md rows; never hand-type counts here.",
- "updated": "2026-12-16T17:30:00-07:00",
+ "updated": "2026-12-16T17:12:00-07:00",
  "stages": [
   {
    "id": "kickoff",
