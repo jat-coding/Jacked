@@ -408,7 +408,10 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 /* iPhone SmallPill (Friends Accept / Decline / Cancel): 13pt, 6x10, radius 8, 28 tall */
 .btn.pill13{font-size:var(--fs-13);padding:6px 10px;border-radius:8px;min-height:var(--btn-sm);box-sizing:border-box}
 /* iPhone Suggest card Start: 16pt, 8x12, radius 8 */
-.btn.sgst{font-size:var(--fs-16);padding:8px 12px;border-radius:8px}
+/* flag f1797586067: Library, about half the gap under the muscle chips removed (14 -> 4) */
+#page-exercises #muscleChips{margin-bottom:4px}
+/* flag f1797585944: Suggested today Start buttons are one size (Medium text, fixed width) */
+.btn.sgst{font-size:var(--fs-13);padding:0;width:72px;min-height:var(--btn-md);box-sizing:border-box;border-radius:8px;flex-shrink:0}
 
 /* ROUTINE EDITOR exercise card (name+photo bar, labeled action buttons) */
 .rep-card{background:var(--bg3);border:1px solid var(--border);border-radius:11px;padding:10px 11px;margin-bottom:10px}
@@ -527,7 +530,7 @@ body.wmini-on .ab{border-bottom-color:transparent}
 .lbtn{padding:7px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:var(--fs-11);font-weight:var(--fw-semi);cursor:pointer;white-space:nowrap;transition:all .2s;font-family:var(--fb);-webkit-appearance:none}
 .lbtn.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .lbi{display:flex;align-items:center;gap:12px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px;margin-bottom:8px}
-.lbr{font-family:var(--fh);font-size:var(--fs-24);font-weight:var(--fw-xbold);width:32px;text-align:center;flex-shrink:0}
+.lbr{font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-xbold);width:32px;text-align:center;flex-shrink:0}
 .gold{color:var(--gold)}.silver{color:#b8b8c8}.bronze{color:#cd7f32}.other{color:var(--muted)}
 .av{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-xbold);flex-shrink:0}
 .lbyou{border-color:var(--accent)!important;background:var(--accent-10)!important}
@@ -2744,7 +2747,7 @@ function renderSuggest(){
     const sub = d>=900?'not trained yet':d===0?'trained today':`${d}d since last`;
     return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--border)">
         <div style="min-width:0"><span style="font-weight:var(--fw-semi);text-transform:capitalize">${l}</span> <span style="font-size:var(--fs-11);color:var(--muted)">· ${sub}</span></div>
-        ${r?`<button class="btn ba sm sgst" onclick="sugStart('${l}')">Start ${esc(r.name)}</button>`:`<button class="btn ba sm sgst" onclick="startGroupWorkout('${l}')">Start</button>`}
+        ${r?`<button class="btn ba sm sgst" onclick="sugStart('${l}')" aria-label="Start ${esc(r.name)}">Start</button>`:`<button class="btn ba sm sgst" onclick="startGroupWorkout('${l}')">Start</button>`}
       </div>`;
   };
   el.innerHTML=`<div class="blk-head"><div class="blk-t">Suggested today</div><button class="btn bg ic xs" onclick="dismissSuggest()" aria-label="Dismiss">✕</button></div>
@@ -9110,7 +9113,7 @@ function renderLB() {
       <div class="lbr ${z?'other':i===0?'gold':i===1?'silver':i===2?'bronze':'other'}">${z?'–':medal(i)}</div>
       ${avHTML(p)}
       <div style="flex:1;min-width:0"><div style="font-weight:var(--fw-semi);font-size:var(--fs-13)">${crowned.has(p.code)?crownMark():''}${esc(p.name)}${p.isYou?' <span style="font-size:var(--fs-11);color:var(--accent);font-weight:var(--fw-semi)">(You)</span>':''}</div><div style="font-size:var(--fs-11);color:var(--muted)">${esc(p.username)}</div></div>
-      <div style="font-family:var(--fh);font-size:var(--fs-24);font-weight:var(--fw-xbold);color:${i===0&&!z?'var(--accent)':'var(--text2)'}">${def.fmt(val.get(p.code))}</div>
+      <div style="font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-xbold);white-space:nowrap;flex-shrink:0;color:${i===0&&!z?'var(--accent)':'var(--text2)'}">${def.fmt(val.get(p.code))}</div>
     </div>`; }).join('');
   }
   document.getElementById('compareBoard').innerHTML=`

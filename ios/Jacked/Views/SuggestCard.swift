@@ -33,7 +33,7 @@ struct SuggestCard: View {
                          + Text(" \u{00B7} " + s.sub).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted))
                     } button: {
                         let rs = m.routinesFor(s.label)
-                        startButton(s.routine.map { "Start " + ($0["name"]?.string ?? "") } ?? "Start") {
+                        startButton("Start") {
                             if rs.count > 1 { withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { pickFor = s.label } } else { start(s, m, raw: raw) }
                         }
                         // Flag 12/16: several routines for this group -> pick one from a small popover; one starts directly.
@@ -98,9 +98,11 @@ struct SuggestCard: View {
 
     private func startButton(_ title: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).lineLimit(1)
+            // Flag f1797585944: every row's Start is one size (Medium 13pt text, 72 x 36), so a long
+            // routine name never widens the button into the row text. Same as the web .btn.sgst.
+            Text(title).lineLimit(1).frame(width: 48, height: Theme.btnMedium)
         }
-        .buttonStyle(SmallAccentButtonStyle(fontSize: Theme.fsButton, vertical: 8))
+        .buttonStyle(SmallAccentButtonStyle(fontSize: Theme.fs13, vertical: 0))
     }
 
     /// dismissSuggest(): hidden until tomorrow, saved through the careful save layer.

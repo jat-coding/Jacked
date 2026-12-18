@@ -56,7 +56,9 @@ struct LibraryView: View {
             // PWA .sticky-sub (row 32): the search box and muscle chips stay pinned under the title while the list scrolls.
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
-                    MuscleChipRow(chip: $chip).padding(.bottom, 12)
+                    // Flag f1797586067: about half the black band under the chips removed (12 -> 4 below, row held to
+                    // its own height so it never grows into the band).
+                    MuscleChipRow(chip: $chip).fixedSize(horizontal: false, vertical: true).padding(.bottom, 4)
                 }
                 .padding(.horizontal, 16)
                 .frame(maxWidth: .infinity)

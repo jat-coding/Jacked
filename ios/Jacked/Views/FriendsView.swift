@@ -190,14 +190,16 @@ struct FriendsView: View {
                                 else if i < 3 { SFIcon("medal.fill").foregroundStyle([Theme.gold, Color(hex: 0xB8B8C8), Color(hex: 0xCD7F32)][i]) }
                                 else { Text("#\(i + 1)").foregroundStyle(Theme.muted) }
                             }
-                            .font(Theme.heading(Theme.fs24, .extraBold)).frame(width: 32)
+                            // Flag f1797585991: rank and value numbers at 16pt (were 24), like the web .lbr.
+                            .font(Theme.heading(Theme.fs16, .extraBold)).frame(width: 32)
                             Avatar(p: p, size: 42)
                             nameBlock(p, sub: p.username, crown: crowned.contains(p.code))
                             HStack(spacing: 3) {
                                 Text(fmt(def.k, v, s))
                                 if def.k == "badges" { JIcon("medal", 14) }
                             }
-                            .font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(i == 0 && !z ? Theme.accent : Theme.text2)
+                            .font(Theme.heading(Theme.fs16, .extraBold)).foregroundStyle(i == 0 && !z ? Theme.accent : Theme.text2)
+                            .lineLimit(1).fixedSize()
                         }
                         .padding(12).modifier(RowBox(gilded: hasJacked(p, m: m, badges: nil), you: p.isYou))
                         .contentShape(Rectangle())
