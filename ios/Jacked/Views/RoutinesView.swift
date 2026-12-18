@@ -413,6 +413,10 @@ struct RoutineDraft: Identifiable, Equatable {
     var sectionId: String
     var exercises: [String]
     var isDuplicate = false
+    /// Muscle group for the Start Workout picker: nil = not loaded yet, "" = auto (by its exercises), else a group id.
+    var group: String? = nil
+    /// Duplicate: the routine it was copied from, so the copy starts in the same group (PWA mgFillSel(r.id)).
+    var srcId: String? = nil
     var identifiable: UUID { uid }
 }
 extension RoutineDraft {
@@ -420,6 +424,7 @@ extension RoutineDraft {
     /// new id; the name is prefilled "<name> copy" and editable in the sheet. The original is never touched.
     static func duplicate(of r: [String: JSONValue]) -> RoutineDraft {
         var d = RoutineDraft(r)
+        d.srcId = d.id
         d.id = nil
         d.name = (r["name"]?.string ?? "Routine") + " copy"
         d.isDuplicate = true
@@ -560,12 +565,19 @@ enum RoutineMath {
             var rs = raw["jk_routines"]?.array ?? []
             let obj: [String: JSONValue] = ["name": .string(n), "desc": .string(d.desc.trimmingCharacters(in: .whitespacesAndNewlines)),
                                             "exercises": .array(d.exercises.map(JSONValue.string)), "sectionId": .string(secId)]
+            var rid = "r\(now)"
             if let id = d.id, let i = rs.firstIndex(where: { $0["id"]?.string == id }), var o = rs[i].object {
-                for (k, v) in obj { o[k] = v }; BackupMerge.stamp(&o); rs[i] = .object(o)
+                for (k, v) in obj { o[k] = v }; BackupMerge.stamp(&o); rs[i] = .object(o); rid = id
             } else {
-                rs.append(.object(obj.merging(["id": .string("r\(now)"), "updatedAt": .number(BackupMerge.nowMs)]) { a, _ in a }))
+                rs.append(.object(obj.merging(["id": .string(rid), "updatedAt": .number(BackupMerge.nowMs)]) { a, _ in a }))
             }
             raw["jk_routines"] = .array(rs)
+            // mgSetFor: the group picked in the editor ("" = back to auto).
+            if let g = d.group {
+                var s = MGMath.data(raw)
+                s.assign[rid] = g.isEmpty ? nil : g
+                raw["jk_mgroups"] = MGMath.encode(s)
+            }
         }
     }
 }
@@ -633,6 +645,19 @@ struct RoutineEditorSheet: View {
                             if new == "__new__" { draft.sectionId = old; newSectionName = ""; newSectionAsk = true }
                         }
                     }
+                    VStack(spacing: 5) {
+                        FieldLabel("Muscle group")
+                        Picker("Muscle group", selection: Binding(get: { draft.group ?? "" }, set: { draft.group = $0 })) {
+                            Text("Auto (by its exercises)").tag("")
+                            ForEach(MGMath.groups(MGMath.data(raw))) { g in Text(g.name).tag(g.id) }
+                        }
+                        .pickerStyle(.menu).tint(Theme.text).labelsHidden()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 6).padding(.vertical, 4)
+                        .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
+                        .accessibilityLabel("Muscle group")
+                    }
                     BlockTitle(text: "Exercises").padding(.top, 6).padding(.bottom, -6)
                     if draft.exercises.isEmpty { Text("No exercises yet. Tap Add Exercises.").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted) }
                     VStack(spacing: 10) {
@@ -682,7 +707,16 @@ struct RoutineEditorSheet: View {
                     Task { saving = true; _ = await RoutineMath.save(draft, store: store, auth: auth, catalog: catalog); dismiss() }
                 }
             }
-            .onAppear { if initial == nil { initial = draft } }
+            .onAppear {
+                if initial == nil {
+                    if draft.group == nil {   // the routine's (or its source's) saved group; a removed group reads as auto
+                        let s = MGMath.data(store.backup.raw), valid = Set(MGMath.groups(s).map(\.id))
+                        let a = (draft.id ?? draft.srcId).flatMap { s.assign[$0] } ?? ""
+                        draft.group = valid.contains(a) ? a : ""
+                    }
+                    initial = draft
+                }
+            }
             .alert("New section name:", isPresented: $newSectionAsk) {
                 TextField("Name", text: $newSectionName)
                 Button("Cancel", role: .cancel) {}
@@ -994,6 +1028,7 @@ struct StartWorkoutSheet: View {
                     VStack(alignment: .leading, spacing: 0) {
                         if let e = edit { editor(e) }
                         else if sel == nil { grid(rs: rs, of: of, groups: groups) }
+                        else if sel == "pick" { pickView(of: of, groups: groups) }
                         else if sel == "all" {
                             back
                             BlockTitle(text: "All routines").padding(.bottom, 12)
@@ -1033,13 +1068,14 @@ struct StartWorkoutSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             BlockTitle(text: "Pick a muscle group").padding(.bottom, 12)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                ForEach(groups) { g in
+                // Only groups that hold at least one routine (Mr. Roni 12/17 10:23 PM); the rest wait behind Add group.
+                ForEach(groups.filter { g in of.contains(g.id) }) { g in
                     Button { open(g.id) } label: {
                         tile(MGIcon(icon: g.icon, img: g.img), g.name, MGMath.count(of.filter { $0 == g.id }.count))
                     }.buttonStyle(MGTileStyle())
                 }
-                Button { sel = nil; openEditor("new", groups: groups) } label: {
-                    tile(SFIcon("plus", 22).foregroundStyle(Theme.accent).frame(width: 30, height: 30), "New group", "Your own title and picture", dashed: true)
+                Button { open("pick") } label: {
+                    tile(SFIcon("plus", 22).foregroundStyle(Theme.accent).frame(width: 30, height: 30), "Add group", "Cardio, more, or your own", dashed: true)
                 }.buttonStyle(MGTileStyle(dashed: true))
             }
             Button { open("all") } label: {
@@ -1054,6 +1090,23 @@ struct StartWorkoutSheet: View {
                 .padding(.vertical, 16).padding(.horizontal, 14)
             }.buttonStyle(MGTileStyle()).padding(.top, 10)
         }
+    }
+
+    /// Add group (PWA mgSel 'pick'): every group with no routines yet, then Create your own group.
+    @ViewBuilder
+    private func pickView(of: [String?], groups: [MGMath.Group]) -> some View {
+        let empty = groups.filter { g in !of.contains(g.id) }
+        back
+        BlockTitle(text: "Add a group").padding(.bottom, 12)
+        if empty.isEmpty { emptyLine("Every group already has routines.").padding(.bottom, 4) }
+        else {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                ForEach(empty) { g in
+                    Button { open(g.id) } label: { tile(MGIcon(icon: g.icon, img: g.img), g.name, "Tap to add routines") }.buttonStyle(MGTileStyle())
+                }
+            }
+        }
+        Button("Create your own group") { openEditor("new", groups: groups) }.buttonStyle(AccentButtonStyle()).padding(.top, 10)
     }
 
     private func tile<I: View>(_ icon: I, _ name: String, _ sub: String, dashed: Bool = false) -> some View {
