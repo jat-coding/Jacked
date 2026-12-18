@@ -1042,6 +1042,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
     <div class="fg"><label>Routine Name</label><input type="text" id="rName" placeholder="e.g. Push Day"></div>
     <div class="fg"><label>Description</label><input type="text" id="rDesc" placeholder="e.g. Chest · Shoulders · Triceps"></div>
     <div class="fg"><label>Section</label><select id="rSection" onchange="handleRSectionChange()"></select></div>
+    <div class="fg"><label>Muscle group</label><select id="rGroup" aria-label="Muscle group"></select></div>
     <div class="blk-t">Exercises</div>
     <div id="rExPicker"></div>
     <button class="btn bg wf" onclick="openAEModal('routine')" style="margin-top:6px">+ Add Exercises</button>
@@ -3531,7 +3532,7 @@ function openCR() {
   document.getElementById('crTitle').textContent='New Routine';
   document.getElementById('rName').value='';
   document.getElementById('rDesc').value='';
-  renderRSectionOptions(null);
+  renderRSectionOptions(null); mgFillSel(null);
   renderREP(); om('crModal');
 }
 function editR(id) {
@@ -3540,7 +3541,7 @@ function editR(id) {
   document.getElementById('crTitle').textContent='Edit Routine';
   document.getElementById('rName').value=r.name;
   document.getElementById('rDesc').value=r.desc||'';
-  renderRSectionOptions(r.sectionId||null);
+  renderRSectionOptions(r.sectionId||null); mgFillSel(r.id);
   renderREP(); om('crModal');
 }
 // Edit/Delete sit behind the card's 3-dot button (Mr. Roni, 2026-10-16: no destructive action visible at first
@@ -3605,7 +3606,7 @@ function dupR(id) {
   document.getElementById('crTitle').textContent='Duplicate Routine';
   document.getElementById('rName').value=_dupSrc.name;
   document.getElementById('rDesc').value=_dupSrc.desc||'';
-  renderRSectionOptions(_dupSrc.sectionId||null);
+  renderRSectionOptions(_dupSrc.sectionId||null); mgFillSel(id);
   renderREP(); om('crModal');
   const n=document.getElementById('rName'); n.focus(); n.select();
 }
@@ -3658,10 +3659,11 @@ function saveR() {
   const picked=document.getElementById('rSection').value;
   const obj={name:n,desc:document.getElementById('rDesc').value.trim(),exercises:[...rExs],updatedAt:Date.now()};
   obj.sectionId=picked||suggestSectionId(obj);
+  let rid=eRid;
   if (eRid) { const idx=rs.findIndex(r=>r.id===eRid); rs[idx]={...rs[idx],...obj}; }
-  else rs.push(dupRoutine({..._dupSrc,...obj},n,'r'+Date.now()));
+  else { const nr=dupRoutine({..._dupSrc,...obj},n,'r'+Date.now()); rs.push(nr); rid=nr.id; }
   _dupSrc=null;
-  S.s('routines',rs); cm('crModal'); renderRoutines(); toast('Routine saved ✓','ok');
+  S.s('routines',rs); mgSetFor(rid,document.getElementById('rGroup').value); cm('crModal'); renderRoutines(); toast('Routine saved ✓','ok');
 }
 
 // ============================================================
@@ -4577,6 +4579,10 @@ function mgCard(r,groups,cur){
   const opts=groups.map(g=>`<option value="${g.id}" ${g.id===cur?'selected':''}>${esc(g.name)}</option>`).join('');
   return `<div class="mg-wrap">${qsCard(r)}<select class="mg-mv" aria-label="Move ${esc(r.name)} to a group" onclick="event.stopPropagation()" onchange="mgMove('${esc(r.id)}',this.value)">${cur?'':'<option selected disabled>Move to</option>'}${opts}</select></div>`;
 }
+// New / Edit / Duplicate Routine: pick the routine's muscle group ("Auto" = by its exercises, mgDefault).
+function mgFillSel(rid){ const d=mgData(), a=rid?d.assign[rid]:null, el=document.getElementById('rGroup'); if(!el) return;
+  el.innerHTML='<option value="">Auto (by its exercises)</option>'+mgGroups().map(g=>`<option value="${g.id}" ${g.id===a?'selected':''}>${esc(g.name)}</option>`).join(''); }
+function mgSetFor(rid,gid){ if(!rid) return; const d=mgData(); if(gid) d.assign[rid]=gid; else delete d.assign[rid]; mgSave(d); }
 function mgOpen(id){ mgSel=id; mgEdit=null; mgAdd=false; renderQS(); const md=document.querySelector('#qsModal .md'); if(md) md.scrollTop=0; }
 function mgEditOpen(id){ const d=mgData(); const g=id==='new'?null:mgGroups().find(x=>x.id===id);
   mgEdit=id; mgDraft={name:g?g.name:'', icon:g?((g.m&&g.m.icon)||(g.pre?g.id:'chest')):'chest', img:g&&g.m?g.m.img||null:null}; renderQS(); }
@@ -4610,10 +4616,18 @@ function renderQS(){
     <button class="btn ba wf" onclick="mgEditSave()">${isNew?'Add group':'Save'}</button>
     ${isNew?'':`<button class="btn bg wf" style="margin-top:8px" onclick="mgEditDrop()">${pre?'Reset name and picture':'Delete group'}</button>`}`;
   } else if(!mgSel){
-    html=`<div class="blk-t">Pick a muscle group</div><div class="mgg">`+groups.map(g=>{ const n=rs.filter(r=>of.get(r)===g.id).length;
-      return `<button class="mgt" onclick="mgOpen('${g.id}')">${mgIcon(g)}<div class="gn">${esc(g.name)}</div><div class="gc">${mgCnt(n)}</div></button>`; }).join('')
-      +`<button class="mgt add" onclick="mgSel=null;mgEditOpen('new')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><div class="gn">New group</div><div class="gc">Your own title and picture</div></button>`
+    // Only groups that hold at least one routine show (Mr. Roni 12/17 10:23 PM); the rest wait behind Add group.
+    html=`<div class="blk-t">Pick a muscle group</div><div class="mgg">`+groups.map(g=>({g,n:rs.filter(r=>of.get(r)===g.id).length})).filter(x=>x.n>0).map(({g,n})=>
+      `<button class="mgt" onclick="mgOpen('${g.id}')">${mgIcon(g)}<div class="gn">${esc(g.name)}</div><div class="gc">${mgCnt(n)}</div></button>`).join('')
+      +`<button class="mgt add" onclick="mgOpen('pick')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><div class="gn">Add group</div><div class="gc">Cardio, more, or your own</div></button>`
       +`<button class="mgt all" onclick="mgOpen('all')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><div><div class="gn">All routines</div><div class="gc">${mgCnt(rs.length)}</div></div></button></div>`;
+  } else if(mgSel==='pick'){
+    // Add group: every group with no routines yet (unused presets like Cardio, empty custom groups), then make your own.
+    const empty=groups.filter(g=>!rs.some(r=>of.get(r)===g.id));
+    html=back+`<div class="blk-t">Add a group</div>`+(empty.length?`<div class="mgg">`+empty.map(g=>
+      `<button class="mgt" onclick="mgOpen('${g.id}')">${mgIcon(g)}<div class="gn">${esc(g.name)}</div><div class="gc">Tap to add routines</div></button>`).join('')+`</div>`
+      :'<div style="color:var(--muted);font-size:var(--fs-13);padding:8px 0 12px">Every group already has routines.</div>')
+      +`<button class="btn ba wf" style="margin-top:6px" onclick="mgEditOpen('new')">Create your own group</button>`;
   } else if(mgSel==='all'){
     html=back+`<div class="blk-t">All routines</div>`+(rs.map(r=>mgCard(r,groups,of.get(r))).join('')||'<div style="color:var(--muted);font-size:var(--fs-13);padding:8px 0">No routines yet. Create one first.</div>');
   } else {
