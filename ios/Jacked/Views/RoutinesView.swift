@@ -17,7 +17,7 @@ struct RoutinesView: View {
         // Mr. Roni 12/17: Trusted Programs sits at the TOP while open; Close folds it into a small row at the very bottom
         // (jk_hideTrusted, synced like the web app's key). Only a real true counts, so it is open by default.
         let trustedHidden = raw["jk_hideTrusted"]?.bool == true
-        let blocks = RoutineMath.sections(raw, catalog: catalog)
+        let hasRoutines = !(raw["jk_routines"]?.array ?? []).isEmpty
         ScrollView {
             ScrollViewReader { proxy in
             VStack(spacing: 12) {
@@ -29,48 +29,16 @@ struct RoutinesView: View {
                 HStack {
                     BlockTitle(text: "My Routines")
                     Spacer()
-                    if !blocks.isEmpty {
-                        Button("Reorder") { showOrder = true }.buttonStyle(HeaderPillStyle())
-                    }
                 }
                 .padding(.bottom, -12)   // the 12pt stack spacing must not add to the shared title gap
-                if blocks.isEmpty {
+                if !hasRoutines {
                     EmptyState(title: "No routines", subtitle: "Create your first routine.")
-                }
-                let collapsed = Set((raw["jk_collapsedSections"]?.array ?? []).compactMap(\.string))
-                ForEach(blocks, id: \.id) { b in
-                    VStack(spacing: 0) {
-                    // sectionBlockHtml: the whole header toggles collapse (saved, like the web app); the name is
-                    // renamed from a long press here instead of the web app's inline edit. Auto-filed groups are read-only.
-                    let isCollapsed = collapsed.contains(b.id)
-                    Button { toggleCollapsed(b.id) } label: {
-                        HStack {
-                            Text(b.name.uppercased()).font(Theme.heading(Theme.fs16, .bold)).tracking(0.6).foregroundStyle(Theme.text)
-                            Spacer()
-                            JIcon("chevron", 13).foregroundStyle(Theme.muted.opacity(0.7))
-                                .rotationEffect(.degrees(isCollapsed ? -90 : 0))
-                        }
-                        .padding(.bottom, 8)
-                        .overlay(alignment: .bottom) { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) }   // D068: thin hairline
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.hapticPlain)
-                    .onLongPressGesture(minimumDuration: 0.45) {
-                        if !b.id.isEmpty && !b.id.hasPrefix("auto:") { Haptics.medium(); withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { sectionMenu = b.id } }
-                    }
-                    .originPopover(isPresented: Binding(get: { sectionMenu == b.id }, set: { if !$0 { sectionMenu = nil } }),
-                                   items: [OriginMenuItem(title: "Rename section", image: "ic-pencil") { renameDraft = b.name; renaming = b }], leading: true)
-                    if isCollapsed { EmptyView() } else {
-                    if b.routines.isEmpty {
-                        Text("No routines yet — edit a routine to move it here.").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    ForEach(Array(b.routines.enumerated()), id: \.offset) { i, r in
-                        RoutineRow(r: r, first: i == 0, onEdit: { editing = RoutineDraft(r) }, onDuplicate: { editing = RoutineDraft.duplicate(of: r) })
-                    }
-                    }
-                    }
-                    .padding(.top, 4)
+                } else {
+                    // Mr. Roni flag 12/18: the same muscle-group tiles as Start Workout instead of the long list with
+                    // collapsed section headers and exercise chips (PWA renderRoutines, same jk_mgroups data).
+                    MyRoutinesTiles(onEdit: { editing = RoutineDraft($0) }, onDuplicate: { editing = RoutineDraft.duplicate(of: $0) },
+                                    onGroupEdit: { groupEdit = MGEditTarget(id: $0) })
+                        .padding(.top, 4)
                 }
                 }
                 .padding(18).background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))
@@ -113,6 +81,7 @@ struct RoutinesView: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         .sheet(item: $editing) { RoutineEditorSheet(draft: $0) }
+        .sheet(item: $groupEdit) { StartWorkoutSheet(initialEdit: $0.id).presentationDetents([.large]).popup() }
         .alert("Rename section", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Section name", text: $renameDraft)
             Button("Save") { if let b = renaming { rename(b.id, renameDraft) }; renaming = nil }
@@ -166,6 +135,7 @@ struct RoutinesView: View {
     @State private var sectionMenu: String?
     @State private var renameDraft = ""
     @State private var showOrder = false
+    @State private var groupEdit: MGEditTarget?
     @State private var toast: String?
 
     /// hideTrusted: jk_hideTrusted true/false, saved through merge + CAS. The local edit lands at once, so the
@@ -1012,6 +982,9 @@ struct StartWorkoutSheet: View {
     @State private var adding = false
     @State private var photoItem: PhotosPickerItem?
     @State private var confirmDelete = false
+    /// Opened from the Routines page's Edit / Create your own group: start in that group's editor ("new" = a new group).
+    private let initialEdit: String?
+    init(initialEdit: String? = nil) { self.initialEdit = initialEdit }
 
     var body: some View {
         let raw = store.backup.raw
@@ -1046,6 +1019,11 @@ struct StartWorkoutSheet: View {
         }
         .background(Theme.bg2.ignoresSafeArea())
         .onAppear {   // capture hook: start:<group id|all|new>
+            if let e = initialEdit {
+                let gs = MGMath.groups(MGMath.data(store.backup.raw))
+                sel = e == "new" ? "pick" : e
+                openEditor(e, groups: gs)
+            }
             if let o = DevHooks.open, o.hasPrefix("start:") {
                 let g = String(o.dropFirst(6))
                 if g == "new" { openEditor("new", groups: MGMath.groups(MGMath.data(store.backup.raw))) } else { sel = g }
@@ -1313,6 +1291,150 @@ struct StartWorkoutSheet: View {
         }
         .padding(14).card(fill: Theme.bg3)
         .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).stroke(accent ? Theme.accent : Color.clear, lineWidth: 1))
+    }
+}
+
+/// Which group the Start Workout sheet's editor opens on, from the Routines page ("new" = Create your own group).
+struct MGEditTarget: Identifiable { let id: String }
+
+/// My Routines on the Routines page (Mr. Roni flag 12/18): the Start Workout muscle-group tiles (only groups that hold
+/// a routine, Add group, All routines), same groups and counts from jk_mgroups. A tile opens that group's full routine
+/// cards (3-dot menu, Start Workout) with a back link; Add group lists empty presets; Edit and Create your own group
+/// open the Start Workout sheet's group editor so there is one editor. The PWA's renderRoutines does the same.
+struct MyRoutinesTiles: View {
+    @EnvironmentObject private var store: BackupStore
+    @EnvironmentObject private var auth: AuthStore
+    @EnvironmentObject private var catalog: ExerciseCatalog
+    var onEdit: ([String: JSONValue]) -> Void
+    var onDuplicate: ([String: JSONValue]) -> Void
+    var onGroupEdit: (String) -> Void
+    /// rgSel: nil = the tiles, "pick" = Add group, "all" = every routine, else a group id.
+    @State private var sel: String?
+    @State private var adding = false
+
+    var body: some View {
+        let raw = store.backup.raw
+        let rs = (raw["jk_routines"]?.array ?? []).compactMap(\.object)
+        let d = MGMath.data(raw), groups = MGMath.groups(d), valid = Set(groups.map(\.id))
+        let of = rs.map { MGMath.of($0, d, valid: valid, catalog: catalog, raw: raw) }
+        let cols = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+        VStack(alignment: .leading, spacing: 0) {
+            if sel == nil {
+                LazyVGrid(columns: cols, spacing: 10) {
+                    ForEach(groups.filter { g in of.contains(g.id) }) { g in
+                        Button { open(g.id) } label: { MGTileLabel(icon: MGIcon(icon: g.icon, img: g.img), name: g.name, sub: MGMath.count(of.filter { $0 == g.id }.count)) }
+                            .buttonStyle(MGTileStyle())
+                    }
+                    Button { open("pick") } label: {
+                        MGTileLabel(icon: SFIcon("plus", 22).foregroundStyle(Theme.accent).frame(width: 30, height: 30), name: "Add group", sub: "Cardio, more, or your own")
+                    }.buttonStyle(MGTileStyle(dashed: true))
+                }
+                Button { open("all") } label: {
+                    HStack(spacing: 12) {
+                        SFIcon("line.3.horizontal", 18).foregroundStyle(Theme.accent).frame(width: 24, height: 24)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("All routines").font(Theme.heading(22, .extraBold)).foregroundStyle(Theme.text).lineLimit(1)
+                            Text(MGMath.count(rs.count)).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.vertical, 16).padding(.horizontal, 14)
+                }.buttonStyle(MGTileStyle()).padding(.top, 10)
+            } else if sel == "pick" {
+                let empty = groups.filter { g in !of.contains(g.id) }
+                back
+                BlockTitle(text: "Add a group").padding(.bottom, 12)
+                if empty.isEmpty { line("Every group already has routines.") }
+                else {
+                    LazyVGrid(columns: cols, spacing: 10) {
+                        ForEach(empty) { g in
+                            Button { open(g.id) } label: { MGTileLabel(icon: MGIcon(icon: g.icon, img: g.img), name: g.name, sub: "Tap to add routines") }
+                                .buttonStyle(MGTileStyle())
+                        }
+                    }
+                }
+                Button("Create your own group") { onGroupEdit("new") }.buttonStyle(AccentButtonStyle()).padding(.top, 10)
+            } else if sel == "all" {
+                back
+                BlockTitle(text: "All routines").padding(.bottom, 4)
+                ForEach(Array(rs.enumerated()), id: \.offset) { i, r in
+                    RoutineRow(r: r, first: i == 0, onEdit: { onEdit(r) }, onDuplicate: { onDuplicate(r) })
+                }
+            } else if let g = groups.first(where: { $0.id == sel }) {
+                back
+                HStack(spacing: 10) {
+                    BlockTitle(text: g.name).lineLimit(1)
+                    Spacer(minLength: 0)
+                    Button("Edit") { onGroupEdit(g.id) }.buttonStyle(HeaderPillStyle())
+                }.padding(.bottom, 4)
+                let mine = rs.indices.filter { of[$0] == g.id }
+                if mine.isEmpty { line("No routines in \(g.name) yet.") }
+                ForEach(Array(mine.enumerated()), id: \.element) { n, i in
+                    let r = rs[i]
+                    RoutineRow(r: r, first: n == 0, onEdit: { onEdit(r) }, onDuplicate: { onDuplicate(r) })
+                }
+                let others = rs.indices.filter { of[$0] != g.id }
+                if !others.isEmpty {
+                    Button(adding ? "Done adding" : "+ Add routines to \(g.name)") { withAnimation(.easeOut(duration: 0.2)) { adding.toggle() } }
+                        .buttonStyle(GhostButtonStyle()).padding(.top, 6)
+                    if adding {
+                        VStack(spacing: 8) {
+                            ForEach(others, id: \.self) { i in
+                                let r = rs[i], cg = groups.first { $0.id == of[i] }
+                                HStack(spacing: 10) {
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(r["name"]?.string ?? "Routine").font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                                        Text(cg.map { "In \($0.name)" } ?? "No group yet").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
+                                    }
+                                    Spacer(minLength: 0)
+                                    Button("Add") { move(r, to: g.id) }.buttonStyle(HeaderPillStyle())
+                                }
+                                .padding(.vertical, 10).padding(.horizontal, 14).card(fill: Theme.bg3)
+                            }
+                        }.padding(.top, 10)
+                    }
+                }
+            }
+        }
+        .onAppear {
+            #if DEBUG
+            if let o = DevHooks.open, o.hasPrefix("mygroups:") { sel = String(o.dropFirst(9)) }   // capture hook: mygroups:<group id|all|pick>
+            #endif
+        }
+    }
+
+    private var back: some View {
+        Button { withAnimation(.easeOut(duration: 0.2)) { open(nil) } } label: {
+            HStack(spacing: 4) { SFIcon("chevron.left", 13); Text("Muscle groups") }
+                .font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.accent)
+        }
+        .buttonStyle(.plain).padding(.vertical, 4).padding(.bottom, 10)
+    }
+
+    private func line(_ t: String) -> some View {
+        Text(t).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+    }
+
+    private func open(_ id: String?) { sel = id; adding = false }
+
+    private func move(_ r: [String: JSONValue], to gid: String) {
+        guard let rid = r["id"]?.string, !rid.isEmpty else { return }
+        Task { _ = await store.edit(auth: auth) { raw in var s = MGMath.data(raw); s.assign[rid] = gid; raw["jk_mgroups"] = MGMath.encode(s) } }
+        Haptics.success()
+    }
+}
+
+/// .mgt tile content: icon, 22pt name, 11pt muted line (same as the Start Workout sheet's tile).
+struct MGTileLabel<I: View>: View {
+    let icon: I; let name: String; let sub: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            icon.padding(.bottom, 10)
+            Text(name).font(Theme.heading(22, .extraBold)).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.tail)
+            Text(sub).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).lineLimit(1).padding(.top, 3)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 16).padding(.horizontal, 14)
     }
 }
 

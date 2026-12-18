@@ -779,6 +779,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 .mgt.all .mgi{margin:0;width:24px;height:24px}
 .mgt.add{border-style:dashed;background:transparent}
 .mg-back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--accent);font-family:var(--fb);font-size:var(--fs-13);font-weight:600;padding:4px 0;margin-bottom:10px;cursor:pointer}
+.rg-t{margin-bottom:12px}
 .mg-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.mg-hd .blk-t{margin:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mg-mv{position:absolute;top:12px;right:12px;max-width:44%;background:var(--bg3);color:var(--text2);border:1px solid var(--border2);border-radius:9px;font-family:var(--fb);font-size:var(--fs-11);padding:5px 8px}
 .mg-wrap{position:relative}.mg-wrap .rn{padding-right:46%}
@@ -966,7 +967,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
     <div class="blk-head"><div class="blk-t" id="curatedHead"><svg viewBox='0 0 24 24' width='18' height='18' fill='#ffd700' stroke='#ffd700' stroke-width='1' style='vertical-align:-2px'><path d='M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245'/></svg> Trusted Programs</div><button class="btn bg sm" onclick="hideTrusted(true)" aria-label="Close Trusted Programs">Close</button></div>
     <div class="chips" id="curatedList" style="gap:10px"></div>
   </div>
-  <div class="sec"><div class="blk-head"><div class="blk-t">My routines</div><div style="display:flex;gap:6px"><button class="btn bg sm" onclick="openRoutineOrder()">Reorder</button></div></div><div id="routinesList"></div></div>
+  <div class="sec"><div class="blk-head"><div class="blk-t">My routines</div></div><div id="routinesList"></div></div>
   <div id="curatedRestoreSlot" class="cur-slot"><button class="cur-closed" id="curatedShow" style="display:none" onclick="hideTrusted(false)" aria-label="Open Trusted Programs"><span class="cur-closed-t"><svg viewBox='0 0 24 24' width='18' height='18' fill='#ffd700' stroke='#ffd700' stroke-width='1' style='vertical-align:-2px'><path d='M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245'/></svg> Trusted Programs</span><svg class="cur-closed-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>
 </div>
 
@@ -3494,13 +3495,49 @@ function toggleSectionCollapsed(id,ev){
   S.s('collapsedSections',cs);
   renderRoutines();
 }
+// My routines (Mr. Roni flag 12/18): the same muscle-group tiles as Start Workout instead of the long list with
+// collapsed section headers. Same groups, counts and jk_mgroups data as renderQS(); tap a tile for that group's
+// routine cards (3-dot menu + Start Workout), Add group for empty presets, All routines for every card.
+// Edit group and Create your own group open the Start Workout sheet's editor, so there is one editor.
+let rgSel=null, rgAdd=false;
+function rgOpen(id){ rgSel=id; rgAdd=false; renderRoutines(); }
+function rgMove(rid,gid){ const d=mgData(); d.assign[rid]=gid; mgSave(d); const g=mgGroups().find(x=>x.id===gid); toast('Moved to '+(g?g.name:'group'),'ok'); renderRoutines(); }
+function rgEdit(id){ openQS(); mgSel=id==='new'?'pick':id; mgEditOpen(id); }
 function renderRoutines() {
   renderCurated();
   const el=document.getElementById('routinesList');
-  const all=gR();
-  if (!all.length) { el.innerHTML='<div class="es"><h3>No routines</h3><p>Create your first routine.</p></div>'; return; }
-  // Routines with no (or an "Unsorted") section are grouped by muscle group -- see routineBlocks().
-  const html=routineBlocks().map(b=>sectionBlockHtml(b,b.routines,!!b.auto)).join('');
+  const rs=gR();
+  if (!rs.length) { el.innerHTML='<div class="es"><h3>No routines</h3><p>Create your first routine.</p></div>'; return; }
+  const d=mgData(), groups=mgGroups(), valid=new Set(groups.map(g=>g.id));
+  const of=new Map(rs.map(r=>[r,mgOf(r,d,valid)]));
+  const back=`<button class="mg-back" onclick="rgOpen(null)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></svg>Muscle groups</button>`;
+  let html='';
+  if(rgSel && rgSel!=='pick' && rgSel!=='all' && !groups.some(g=>g.id===rgSel)) rgSel=null;
+  if(!rgSel){
+    html=`<div class="mgg">`+groups.map(g=>({g,n:rs.filter(r=>of.get(r)===g.id).length})).filter(x=>x.n>0).map(({g,n})=>
+      `<button class="mgt" onclick="rgOpen('${g.id}')">${mgIcon(g)}<div class="gn">${esc(g.name)}</div><div class="gc">${mgCnt(n)}</div></button>`).join('')
+      +`<button class="mgt add" onclick="rgOpen('pick')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><div class="gn">Add group</div><div class="gc">Cardio, more, or your own</div></button>`
+      +`<button class="mgt all" onclick="rgOpen('all')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><div><div class="gn">All routines</div><div class="gc">${mgCnt(rs.length)}</div></div></button></div>`;
+  } else if(rgSel==='pick'){
+    const empty=groups.filter(g=>!rs.some(r=>of.get(r)===g.id));
+    html=back+`<div class="blk-t rg-t">Add a group</div>`+(empty.length?`<div class="mgg">`+empty.map(g=>
+      `<button class="mgt" onclick="rgOpen('${g.id}')">${mgIcon(g)}<div class="gn">${esc(g.name)}</div><div class="gc">Tap to add routines</div></button>`).join('')+`</div>`
+      :'<div style="color:var(--muted);font-size:var(--fs-13);padding:8px 0 12px">Every group already has routines.</div>')
+      +`<button class="btn ba wf" style="margin-top:6px" onclick="rgEdit('new')">Create your own group</button>`;
+  } else if(rgSel==='all'){
+    html=back+`<div class="blk-t rg-t">All routines</div>`+rs.map(routineCardHtml).join('');
+  } else {
+    const g=groups.find(x=>x.id===rgSel);
+    html=back+`<div class="mg-hd"><div class="blk-t">${esc(g.name)}</div><button class="btn bg sm" onclick="rgEdit('${g.id}')">Edit</button></div>`;
+    const mine=rs.filter(r=>of.get(r)===g.id);
+    html+=mine.map(routineCardHtml).join('')||`<div style="color:var(--muted);font-size:var(--fs-13);padding:8px 0">No routines in ${esc(g.name)} yet.</div>`;
+    const others=rs.filter(r=>of.get(r)!==g.id);
+    if(others.length){
+      html+=`<button class="btn bg wf" style="margin-top:6px" onclick="rgAdd=!rgAdd;renderRoutines()">${rgAdd?'Done adding':'+ Add routines to '+esc(g.name)}</button>`;
+      if(rgAdd) html+=`<div style="margin-top:10px">`+others.map(r=>{ const cg=groups.find(x=>x.id===of.get(r));
+        return `<div class="rc" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;padding:10px 14px"><div style="min-width:0"><div class="rn" style="font-size:var(--fs-16);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.name)}</div><div style="font-size:var(--fs-11);color:var(--muted)">${cg?'In '+esc(cg.name):'No group yet'}</div></div><button class="btn ba sm" onclick="rgMove('${esc(r.id)}','${g.id}')">Add</button></div>`; }).join('')+`</div>`;
+    }
+  }
   el.innerHTML=html;
 }
 
@@ -4574,7 +4611,7 @@ function mgIcon(g,cls){ const m=g.m||{};
   const ic=MG_ICONS.includes(m.icon)?m.icon:(MG_ICONS.includes(g.id)?g.id:'chest');
   return `<img class="${cls||'mgi'}" src="img/mg/${ic}.png" alt="">`; }
 const mgCnt=n=>n+(n===1?' routine':' routines');
-function mgMove(rid,gid){ const d=mgData(); d.assign[rid]=gid; mgSave(d); const g=mgGroups().find(x=>x.id===gid); toast('Moved to '+(g?g.name:'group'),'ok'); renderQS(); }
+function mgMove(rid,gid){ const d=mgData(); d.assign[rid]=gid; mgSave(d); const g=mgGroups().find(x=>x.id===gid); toast('Moved to '+(g?g.name:'group'),'ok'); renderQS(); renderRoutines(); }
 function mgCard(r,groups,cur){
   const opts=groups.map(g=>`<option value="${g.id}" ${g.id===cur?'selected':''}>${esc(g.name)}</option>`).join('');
   return `<div class="mg-wrap">${qsCard(r)}<select class="mg-mv" aria-label="Move ${esc(r.name)} to a group" onclick="event.stopPropagation()" onchange="mgMove('${esc(r.id)}',this.value)">${cur?'':'<option selected disabled>Move to</option>'}${opts}</select></div>`;
@@ -4595,11 +4632,11 @@ function mgEditSave(){ const name=document.getElementById('mgName').value.trim()
   const d=mgData(); let id=mgEdit;
   if(id==='new'){ id='c'+Date.now().toString(36); d.custom.push(id); }
   d.meta[id]={name:name.slice(0,30), icon:mgDraft.icon, img:mgDraft.img||null}; mgSave(d);
-  mgEdit=null; mgSel=id; renderQS(); }
+  mgEdit=null; mgSel=id; renderQS(); renderRoutines(); }
 function mgEditDrop(){ const id=mgEdit, d=mgData(), pre=MG_ICONS.includes(id);
   if(!pre&&!confirm('Delete this group? Its routines go back to their usual groups.')) return;
   delete d.meta[id]; if(!pre){ d.custom=d.custom.filter(x=>x!==id); Object.keys(d.assign).forEach(k=>{ if(d.assign[k]===id) delete d.assign[k]; }); mgSel=null; }
-  mgSave(d); mgEdit=null; renderQS(); }
+  mgSave(d); mgEdit=null; renderQS(); renderRoutines(); }
 function renderQS(){
   const rs=gR().slice().reverse();   // newest-created routine first
   const d=mgData(), groups=mgGroups(), valid=new Set(groups.map(g=>g.id));
