@@ -96,7 +96,8 @@ struct ActiveWorkoutView: View {
                 // fills the whole gap between the X and Finish (maxWidth .infinity) and left-aligns inside it.
                 // Same as the PWA .ab: title on the left.
                 ToolbarItem(placement: .principal) {
-                    VStack(alignment: .leading, spacing: 0) {   // title yields first: it shrinks/truncates before any button does
+                    // Timer sits centred and small under the title (Mr. Roni flag 12/18: was the big 34pt teal clock, left-aligned).
+                    VStack(alignment: .center, spacing: 2) {   // title yields first: it shrinks/truncates before any button does
                         Text(session.active?.name ?? "Workout").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
                             .lineLimit(1).minimumScaleFactor(0.6)
                         ElapsedClock(start: session.active?.startedAt ?? 0, big: true)
@@ -261,13 +262,13 @@ struct LiveStatsLine: View {
 struct ElapsedClock: View {
     let start: Double
     var color: Color = Theme.accent
-    /// Big = the active workout header timer (the one big size, 34, like the PWA .td); small = the mini bar.
+    /// Big = the active workout header timer under the title (16, flag 12/18: was 34, "a lot smaller"); small = the mini bar.
     var big = false
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
             let s = max(0, Int(ctx.date.timeIntervalSince1970 - start / 1000))
             Text(s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String(format: "%02d:%02d", s / 60, s % 60))
-                .font(big ? Theme.heading(Theme.fs34, .extraBold) : Theme.body(Theme.fs13, .semibold)).monospacedDigit().foregroundStyle(color)
+                .font(big ? Theme.heading(Theme.fs16, .bold) : Theme.body(Theme.fs13, .semibold)).monospacedDigit().foregroundStyle(color)
                 .lineLimit(1).minimumScaleFactor(0.6)
         }
     }
