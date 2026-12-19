@@ -4562,15 +4562,11 @@ window.addEventListener('storage', e=>{
 // train"; Demo A, 12/8). The chips are the Suggested-today labels (arms = biceps + triceps). A routine files
 // under a label when at least two of its exercises, or a third of them, train it (same exGroups as the
 // Suggested card), so Push shows under Chest and Shoulders. Picking a chip filters the list, best match
-// first, and adds a quick workout of his 5 most-logged lifts for that group. Both go by each lift's MAIN
+// first (no auto quick workout per group, flag 12/19). Both go by each lift's MAIN
 // muscle only, so a squat is Legs, not Core or Glutes (the Suggested card's wider credit would put squats
 // in a Core list).
 const QS_LBLS=[['chest','Chest'],['back','Back'],['shoulders','Shoulders'],['arms','Arms'],['legs','Legs'],['glutes','Glutes'],['core','Core']];
 function primLbl(id){ const g=muscleGroup(byId(id).muscle); return MGROUPS.includes(g)?(SUGNAME[g]||g):null; }
-function qsQuickIds(l){
-  const n={}; gH().forEach(w=>(w.exercises||[]).forEach(ex=>{ if(ex.exId&&(ex.sets||[]).length&&primLbl(ex.exId)===l) n[ex.exId]=(n[ex.exId]||0)+1; }));
-  return Object.keys(n).sort((x,y)=>n[y]-n[x]).slice(0,5);
-}
 function routineLabels(r){
   const ids=r.exercises||[], n={}, out={}; if(!ids.length) return out;
   ids.forEach(id=>{ const l=primLbl(id); if(l) n[l]=(n[l]||0)+1; });
@@ -4690,12 +4686,7 @@ function mgRender(c){
   } else {
     const g=groups.find(x=>x.id===m.sel);
     html=back+`<div class="mg-hd"><div class="blk-t">${esc(g.name)}</div><button class="btn bg sm" onclick="mgEditOpen('${c}','${g.id}')">Edit</button></div>`;
-    const lbl=SUGNAME[g.id]===g.id?g.id:null, ids=lbl?qsQuickIds(lbl):[];
-    if(ids.length){ const exs=ids.map(id=>byId(id));
-      html+=`<div class="rc mgq" style="cursor:pointer;margin-bottom:8px;border-color:var(--accent)" onclick="startGroupWorkout('${lbl}',${esc(JSON.stringify(ids))})">
-      <div class="rn" style="font-size:var(--fs-16)">Quick ${esc(g.name)} Workout</div>
-      <div style="font-size:var(--fs-11);color:var(--muted);margin-top:2px">Your ${ids.length} most-logged ${esc(g.name.toLowerCase())} lifts</div>
-      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px">${exs.slice(0,4).map(e=>`<span class="badge bm">${esc(e.name)}</span>`).join('')}${exs.length>4?`<span class="badge bm">+${exs.length-4}</span>`:''}</div></div>`; }
+    // No auto Quick <group> Workout card here (Mr. Roni flag 12/19: no pre-set quick workouts per muscle group).
     const mine=rs.filter(r=>of.get(r)===g.id);
     html+=mine.map(mgCard).join('')||muted(`No routines in ${esc(g.name)} yet.`);
     const others=rs.filter(r=>of.get(r)!==g.id);

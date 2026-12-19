@@ -1,5 +1,5 @@
 // Start Workout muscle-group chips (Mr. Roni flag 12/7, Demo A 12/8): chips above the routine list filter it,
-// best match first, and a chosen group offers a quick workout of his most-logged lifts for it.
+// best match first (quick workout card removed 12/19; this test predates the group tiles).
 // Run: PW=<node_modules/playwright> node tests/e2e/qs-muscle-chips.mjs
 import { startServer, stopServer, launch, close, phone, check, results } from './harness.mjs';
 import fs from 'fs';

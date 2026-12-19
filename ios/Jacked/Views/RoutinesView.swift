@@ -845,7 +845,7 @@ struct ExercisePickerSheet: View {
 }
 
 /// openQS muscle chips (Mr. Roni flag 12/7: "prompt for what category / muscle group I want to train"; Demo A 12/8).
-/// index.html QS_LBLS / primLbl / routineLabels / qsQuickIds. Both go by each lift's MAIN muscle only, so a squat
+/// index.html QS_LBLS / primLbl / routineLabels. Both go by each lift's MAIN muscle only, so a squat
 /// is Legs, not Core or Glutes.
 @MainActor
 enum QSMath {
@@ -865,19 +865,6 @@ enum QSMath {
         var out: [String: Double] = [:]
         for (l, c) in n where c >= 2 || Double(c) / Double(ids.count) >= 1.0 / 3.0 { out[l] = Double(c) / Double(ids.count) }
         return out
-    }
-    /// qsQuickIds: his 5 most-logged lifts with this main label, most first (ties keep history order).
-    static func quickIds(_ l: String, catalog: ExerciseCatalog, raw: [String: JSONValue]) -> [String] {
-        var n: [String: Int] = [:], order: [String] = []
-        for o in (raw["jk_hist"]?.array ?? []).compactMap(\.object) {
-            for ex in (o["exercises"]?.array ?? []).compactMap({ $0.object.map(HEx.init) })
-            where !ex.exId.isEmpty && !ex.log.sets.isEmpty && primLbl(ex.exId, catalog: catalog, raw: raw) == l {
-                if n[ex.exId] == nil { order.append(ex.exId) }
-                n[ex.exId, default: 0] += 1
-            }
-        }
-        return Array(order.enumerated().sorted { n[$0.element]! != n[$1.element]! ? n[$0.element]! > n[$1.element]! : $0.offset < $1.offset }
-            .map(\.element).prefix(5))
     }
 }
 
@@ -1112,13 +1099,7 @@ struct StartWorkoutSheet: View {
             Spacer(minLength: 0)
             Button("Edit") { openEditor(g.id, groups: groups) }.buttonStyle(HeaderPillStyle())
         }.padding(.bottom, 14)
-        let lbl: String? = (MetricsMath.SUGNAME[g.id] == g.id) ? g.id : nil
-        let ids = lbl.map { QSMath.quickIds($0, catalog: catalog, raw: raw) } ?? []
-        if let lbl, !ids.isEmpty {
-            Button { dismiss(); session.start(name: QSMath.lbls.first { $0.0 == lbl }?.1 ?? g.name, ids: ids, catalog: catalog, raw: raw) } label: {
-                card("Quick \(g.name) Workout", "Your \(ids.count) most-logged \(g.name.lowercased()) lifts", ids: ids, raw: raw, accent: true)
-            }.padding(.bottom, 8)
-        }
+        // No auto Quick <group> Workout card (Mr. Roni flag 12/19: no pre-set quick workouts per muscle group).
         let mine = rs.indices.filter { of[$0] == g.id }
         if mine.isEmpty { emptyLine("No routines in \(g.name) yet.") }
         ForEach(mine, id: \.self) { i in moveCard(rs[i], raw: raw, groups: groups, cur: g.id) }

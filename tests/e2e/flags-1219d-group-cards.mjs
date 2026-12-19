@@ -18,11 +18,11 @@ for (const width of [375, 393, 402, 420, 440]) {
   ];
   const hist = legs.slice(0, 5).map((id, i) => ({ id: 'h' + i, date: day(i + 1), name: 'Legs', exercises: [{ exId: id, name: 'x', sets: [set] }] }));
   await page.evaluate(({ routines, hist }) => { localStorage.setItem('jk_routines', JSON.stringify(routines)); localStorage.setItem('jk_hist', JSON.stringify(hist)); }, { routines, hist });
-  await page.evaluate(() => { openQS(); mgOpen('legs'); });
+  await page.evaluate(() => { openQS(); mgOpen('qs','legs'); });
   await page.waitForTimeout(400);
   const look = () => page.evaluate(() => {
     const md = document.querySelector('#qsModal .md');
-    const cards = [...md.querySelectorAll('.rc')].filter(c => c.querySelector('.rn') && !c.querySelector('button'));
+    const cards = [...md.querySelectorAll('.rc')].filter(c => c.querySelector('.rn') && !c.classList.contains('mga'));
     return {
       top: md.scrollTop,
       selects: md.querySelectorAll('select').length,
@@ -35,9 +35,9 @@ for (const width of [375, 393, 402, 420, 440]) {
   });
   const before = await look();
   await page.screenshot({ path: `${OUT}/legs-before-${width}.png` });
-  check(`${width}: Legs group lists Quick + 3 saved routines`, before.names[0] === 'Quick Legs Workout' && before.names.length === 4, JSON.stringify(before.names));
+  check(`${width}: Legs group lists only the 3 saved routines (no auto Quick card, flag 12/19)`, before.names.length === 3 && !before.names.some(n => /^Quick /.test(n)), JSON.stringify(before.names));
   check(`${width}: no Move to picker on any card`, before.selects === 0, String(before.selects));
-  check(`${width}: every card has the same title padding as the Quick card`, before.shapes.every(s => s[0] === before.shapes[0][0] && s[1] && s[2]), JSON.stringify(before.shapes));
+  check(`${width}: every card has the same title padding`, before.shapes.every(s => s[0] === before.shapes[0][0] && s[1] && s[2]), JSON.stringify(before.shapes));
   // His steps: scroll a little, Edit, scroll down in the editor, Back.
   await page.evaluate(() => { document.querySelector('#qsModal .md').scrollTop = 120; });
   await page.locator('#qsModal button', { hasText: /^Edit$/ }).click(); await page.waitForTimeout(250);
@@ -54,7 +54,7 @@ for (const width of [375, 393, 402, 420, 440]) {
   await page.evaluate(() => { const md = document.querySelector('#qsModal .md'); md.scrollTop = md.scrollHeight; });
   await page.locator('#qsModal button', { hasText: /^Save$/ }).click(); await page.waitForTimeout(250);
   check(`${width}: Save returns to the group at the top`, (await look()).top === 0);
-  await page.evaluate(() => mgOpen('all')); await page.waitForTimeout(200);
+  await page.evaluate(() => mgOpen('qs','all')); await page.waitForTimeout(200);
   check(`${width}: All routines has no Move to picker either`, (await look()).selects === 0);
   check(`${width}: no page errors`, errors.length === 0, errors.join(' | '));
   await ctx.close();
