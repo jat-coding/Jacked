@@ -996,8 +996,11 @@ struct StartWorkoutSheet: View {
             ScrollView {
                 VStack(spacing: 12) {
                     Text("START WORKOUT").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text).padding(.top, 22).id("top")
-                    Button { dismiss(); session.startEmpty() } label: { Label("Empty Workout", systemImage: "plus").font(Theme.body(Theme.fs16, .semibold)) }
-                        .buttonStyle(AccentButtonStyle())
+                    // Editing a group is not starting a workout: no Empty Workout button (flag f1797667868, 12/19).
+                    if edit == nil {
+                        Button { dismiss(); session.startEmpty() } label: { Label("Empty Workout", systemImage: "plus").font(Theme.body(Theme.fs16, .semibold)) }
+                            .buttonStyle(AccentButtonStyle())
+                    }
                     VStack(alignment: .leading, spacing: 0) {
                         if let e = edit { editor(e) }
                         else if sel == nil { grid(rs: rs, of: of, groups: groups) }

@@ -841,6 +841,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 .sec .wli,.sec .eli,.sec .rc,.sec .fc{background:none;border:0;border-top:1px solid #23232b;border-radius:0;padding:12px 0;margin:0;box-shadow:none}
 .sec .wli:first-child,.sec .eli:first-child,.sec .rc:first-child,.sec .fc:first-child{border-top:0}
 #exLoadState{font-size:var(--fs-11);font-weight:var(--fw-semi);color:var(--muted);white-space:nowrap}
+#qsModal.qs-editing #qsEmpty,#qsModal.qs-editing #qsEmptySep{display:none}
 </style>
 </head>
 <body>
@@ -1055,8 +1056,8 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
   <div class="md">
     <div class="drag-handle"></div>
     <div class="mh"><div class="mt">Start Workout</div><button class="cb" onclick="cm('qsModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <button class="btn bg wf" onclick="startEmpty()"><svg viewBox='0 0 24 24' width='14' height='14' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px'><path d='M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11'/></svg> Empty Workout</button>
-    <div class="sep"></div>
+    <button class="btn bg wf" id="qsEmpty" onclick="startEmpty()"><svg viewBox='0 0 24 24' width='14' height='14' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px'><path d='M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11'/></svg> Empty Workout</button>
+    <div class="sep" id="qsEmptySep"></div>
     <div id="qsRoutines"></div>
   </div>
 </div>
@@ -4677,6 +4678,8 @@ function renderQS(){
   const d=mgData(), groups=mgGroups(), valid=new Set(groups.map(g=>g.id));
   const of=new Map(rs.map(r=>[r,mgOf(r,d,valid)]));
   const el=document.getElementById('qsRoutines'); let html='';
+  // Editing a group is not starting a workout: hide Empty Workout + its separator (flag f1797667868, 12/19).
+  document.getElementById('qsModal').classList.toggle('qs-editing',!!mgEdit);
   const back=`<button class="mg-back" onclick="${mgEdit&&mgSel?'mgEdit=null;renderQS();mgTop()':'mgOpen(null)'}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></svg>${mgEdit&&mgSel?'Back':'Muscle groups'}</button>`;
   if(mgEdit){
     const isNew=mgEdit==='new', pre=MG_ICONS.includes(mgEdit);
