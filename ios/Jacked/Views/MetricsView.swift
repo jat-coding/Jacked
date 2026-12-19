@@ -36,7 +36,7 @@ struct MetricsView: View {
                                 }
                                 .buttonStyle(.hapticPlain).accessibilityLabel("Hide card")
                             }
-                            cardBody(id, m)
+                            cardBody(id, m).environment(\.statTileRaised, true)
                         }
                         .cwCard().id(id)
                     }
@@ -233,6 +233,7 @@ struct MetricsView: View {
 /// `.sc` / `.sv` / `.sl`: dark tile, teal condensed number, small uppercase label, left-aligned.
 /// `centered` is the workout detail / finish summary variant (Mr. Roni: PWA look, but centred).
 struct StatTile: View {
+    @Environment(\.statTileRaised) private var raised
     let v: String; let l: String; var size: CGFloat = Theme.fs24; var color: Color = Theme.accent; var centered = false
     var body: some View {
         VStack(alignment: centered ? .center : .leading, spacing: 1) {
@@ -240,7 +241,30 @@ struct StatTile: View {
             Text(l.uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(0.5).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: centered ? .center : .leading).padding(12)
-        .background(Theme.navBar, in: RoundedRectangle(cornerRadius: Theme.radiusTile))
+        .background { tileBackground }
+    }
+
+    /// Metrics cards (flag 12/19): a raised tile one step lighter than its card (bg4 -> bg3), a 1px top
+    /// highlight and a soft shadow, instead of the black well that read as a hole in the grey card.
+    /// PWA twin: .metric-card[data-id] .sc. Every other screen keeps the sunk (navBar) tile.
+    @ViewBuilder private var tileBackground: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.radiusTile)
+        if raised {
+            shape.fill(LinearGradient(colors: [Theme.bg4, Theme.bg3], startPoint: .top, endPoint: .bottom))
+                .overlay(shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(0.08), Color.white.opacity(0.02)], startPoint: .top, endPoint: .bottom), lineWidth: 1))
+                .shadow(color: .black.opacity(0.45), radius: 5, x: 0, y: 3)
+        } else {
+            shape.fill(Theme.navBar)
+        }
+    }
+}
+
+private struct StatTileRaisedKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    /// Set on the Metrics card bodies so their StatTiles draw raised (see StatTile.tileBackground).
+    var statTileRaised: Bool {
+        get { self[StatTileRaisedKey.self] }
+        set { self[StatTileRaisedKey.self] = newValue }
     }
 }
 

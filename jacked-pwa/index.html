@@ -827,6 +827,8 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 .blk-act{display:inline-flex;align-items:center;gap:4px;font-family:var(--fb);font-size:var(--fs-11);font-weight:var(--fw-semi);letter-spacing:0;text-transform:none;color:var(--muted);cursor:pointer;padding:4px 0 4px 8px}
 .sec .stats-g,.sec .stats-g2{margin-bottom:0}
 .sc{background:var(--wk);border:0;border-radius:14px;text-align:left;padding:12px 12px}
+/* Metrics cards (flag 12/19): raised tile one step lighter than the card, top highlight + soft shadow (iOS StatTile raised) */
+.metric-card[data-id] .sc{padding:11px;background:linear-gradient(180deg,var(--bg4),var(--bg3));border:1px solid rgba(255,255,255,.05);border-top-color:rgba(255,255,255,.08);box-shadow:0 3px 10px -2px rgba(0,0,0,.45)}
 .sec .wli,.sec .eli,.sec .rc,.sec .fc{background:none;border:0;border-top:1px solid #23232b;border-radius:0;padding:12px 0;margin:0;box-shadow:none}
 .sec .wli:first-child,.sec .eli:first-child,.sec .rc:first-child,.sec .fc:first-child{border-top:0}
 #exLoadState{font-size:var(--fs-11);font-weight:var(--fw-semi);color:var(--muted);white-space:nowrap}
