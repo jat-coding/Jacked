@@ -1146,6 +1146,14 @@ struct FinishSummarySheet: View {
     @State private var done: String?
     @State private var unlocks: [(tier: LiveTier, title: String, detail: String)] = []
     @EnvironmentObject private var catalog: ExerciseCatalog
+    @State private var contentH: CGFloat = 520
+    /// Sheet height = content + the bottom safe area, never taller than the screen below the status bar.
+    private var fitHeight: CGFloat {
+        let win = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+        let screen = win?.bounds.height ?? UIScreen.main.bounds.height
+        let top = win?.safeAreaInsets.top ?? 59, bottom = win?.safeAreaInsets.bottom ?? 34
+        return min(max(contentH + bottom + 8, 320), screen - top - 12)
+    }
 
     /// The changes against the saved routine: switches (A \u{2192} B), adds, removes, and a new order.
     private func routineChanges(_ rid: String) -> [String] {
@@ -1229,11 +1237,16 @@ struct FinishSummarySheet: View {
                 }
                 Button("Done") { dismiss() }.buttonStyle(AccentButtonStyle()).padding(.top, 4)
             }
-            .padding(.horizontal, 18).padding(.bottom, 30)
+            .padding(.horizontal, 18).padding(.bottom, 20)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentH = $0 }
         }
-        .background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusCard + 6))
-        .overlay(RoundedRectangle(cornerRadius: Theme.radiusCard + 6).stroke(Theme.border2, lineWidth: 1))
-        .padding(.horizontal, 10).padding(.bottom, 10)   // floating: the card clears the screen edges (D062)
+        .scrollBounceBehavior(.basedOnSize)
+        // Flag 12/18: the sheet itself is the one card (it already floats clear of the screen edges on
+        // iOS 26). No second card drawn inside it, and the height fits the content, capped below the
+        // status bar, so the Done button never sits low or under the screen edge on any iPhone size.
+        .presentationDetents([.height(fitHeight)])
+        .presentationBackground(Theme.bg2)
+        .presentationDragIndicator(.hidden).presentationCornerRadius(Theme.radiusCard + 6)
         .task {
             if unlocks.isEmpty, let id = s.recId {
                 unlocks = MetricsMath.summaryUnlocks(raw: store.backup.raw, excluding: id, db: catalog.db)

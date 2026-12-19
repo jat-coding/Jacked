@@ -275,8 +275,16 @@ private struct OriginPopover: ViewModifier {
     @Binding var isPresented: Bool
     let items: [OriginMenuItem]
     var leading = false
+    /// Always open downward (a sheet's title-row menu: the sheet's top edge would clip a menu opening up).
+    var forceBelow = false
     @State private var frame: CGRect = .zero
-    private var above: Bool { UIScreen.main.bounds.height - frame.maxY < CGFloat(items.count) * 46 + 90 }
+    /// Up only when there is no room below AND there is room above (flag 12/18: a menu opened up from a
+    /// sheet header got clipped by the sheet top and covered the date line).
+    private var above: Bool {
+        if forceBelow { return false }
+        let need = CGFloat(items.count) * 46 + 90
+        return UIScreen.main.bounds.height - frame.maxY < need && frame.minY > need
+    }
     private func close() { withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) { isPresented = false } }
     func body(content: Content) -> some View {
         let up = above
@@ -306,8 +314,8 @@ private struct OriginPopover: ViewModifier {
 
 extension View {
     /// A popover that springs out of this view (anchored under it, or over it near the screen bottom).
-    func originPopover(isPresented: Binding<Bool>, items: [OriginMenuItem], leading: Bool = false) -> some View {
-        modifier(OriginPopover(isPresented: isPresented, items: items, leading: leading))
+    func originPopover(isPresented: Binding<Bool>, items: [OriginMenuItem], leading: Bool = false, forceBelow: Bool = false) -> some View {
+        modifier(OriginPopover(isPresented: isPresented, items: items, leading: leading, forceBelow: forceBelow))
     }
 }
 
@@ -315,12 +323,13 @@ extension View {
 struct OriginMenu<Label: View>: View {
     let items: [OriginMenuItem]
     var devKey = ""
+    var forceBelow = false
     @ViewBuilder var label: () -> Label
     @State private var open = false
     var body: some View {
         Button { withAnimation(reelSpring) { open.toggle() } } label: { label() }
             .buttonStyle(.hapticPlain)
-            .originPopover(isPresented: $open, items: items)
+            .originPopover(isPresented: $open, items: items, forceBelow: forceBelow)
             #if DEBUG
             .task { if !devKey.isEmpty, (ReelDev.mode == "menu" && devKey == "routine") || ReelDev.mode == "menu:" + devKey { try? await Task.sleep(nanoseconds: 2_500_000_000); withAnimation(reelSpring) { open = true } } }
             #endif

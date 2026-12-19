@@ -158,7 +158,7 @@ struct WorkoutDetailSheet: View {
     private var workout: Workout { store.backup.history.first { $0.rawId == opened.rawId && $0.id == opened.id } ?? opened }
 
     var body: some View {
-        SheetScaffold(title: workout.name, showClose: false, trailing: AnyView(optionsMenu)) {
+        SheetScaffold(title: workout.name, showClose: false, trailing: AnyView(optionsMenu), detents: [.large]) {
             if let saveNote {
                 Text(saveNote).font(Theme.body(Theme.fs13)).foregroundStyle(store.dirty ? Theme.orange : Theme.muted)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -294,7 +294,7 @@ struct WorkoutDetailSheet: View {
             OriginMenuItem(title: "Edit Workout", image: "ic-pencil") { editing = true },
             OriginMenuItem(title: "Save as Routine", image: "ic-clipboard") { routineName = workout.name; savingRoutine = true },
             OriginMenuItem(title: "Delete Workout", image: "ic-trash", destructive: true) { confirmDelete = true },
-        ]) {
+        ], forceBelow: true) {
             JIcon("dots", 14).foregroundStyle(Theme.text2)
                 .frame(width: 30, height: 30).background(Theme.bg4, in: Circle()).tapTarget(Circle(), width: 30, height: 30)
         }
@@ -597,6 +597,8 @@ struct SheetScaffold<Content: View>: View {
     var showClose = false
     /// Compact actions in the title row (the 3-dot menu), left of the X when there is one.
     var trailing: AnyView? = nil
+    /// Sheet heights. Long read-only lists (a workout's sets) pass [.large] so nothing runs off the bottom.
+    var detents: Set<PresentationDetent> = [.medium, .large]
     @ViewBuilder var content: () -> Content
     @Environment(\.dismiss) private var dismiss
 
@@ -615,12 +617,13 @@ struct SheetScaffold<Content: View>: View {
                 }
             }
             .padding(.horizontal, 18).padding(.top, 30).padding(.bottom, 12)   // clears the custom grabber
+            .zIndex(1)   // a title-row menu opens down over the list, never under it
             ScrollView {
                 VStack(spacing: 10) { content() }.padding(.horizontal, 18).padding(.bottom, 24)
             }
         }
         .background(Theme.bg2.ignoresSafeArea())
-        .presentationDetents([.medium, .large])
+        .presentationDetents(detents)
         .sheetChrome()
     }
 }

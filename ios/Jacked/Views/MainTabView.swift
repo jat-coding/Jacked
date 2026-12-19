@@ -138,7 +138,6 @@ struct MainTabView: View {
         .sheet(item: $session.summary) { s in
             FinishSummarySheet(s: s)
                 .environmentObject(auth).environmentObject(store).environmentObject(session).environmentObject(catalog)
-                .floatingCardSheet()
         }
         .modifier(LivePromptModifier(live: session.share))
         .environmentObject(store)
