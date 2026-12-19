@@ -807,8 +807,6 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 .mg-back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--accent);font-family:var(--fb);font-size:var(--fs-13);font-weight:600;padding:4px 0;margin-bottom:10px;cursor:pointer}
 .rg-t{margin-bottom:12px}
 .mg-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.mg-hd .blk-t{margin:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mg-mv{position:absolute;top:12px;right:12px;max-width:44%;background:var(--bg3);color:var(--text2);border:1px solid var(--border2);border-radius:9px;font-family:var(--fb);font-size:var(--fs-11);padding:5px 8px}
-.mg-wrap{position:relative}.mg-wrap .rn{padding-right:46%}
 .mg-pics{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 10px}
 .mg-pic{aspect-ratio:1;border:2px solid transparent;border-radius:10px;background:var(--bg3);padding:0;overflow:hidden;cursor:pointer}
 .mg-pic img{width:100%;height:100%;object-fit:cover;display:block}.mg-pic.on{border-color:var(--accent)}
@@ -4648,17 +4646,18 @@ function mgIcon(g,cls){ const m=g.m||{};
   return `<img class="${cls||'mgi'}" src="img/mg/${ic}.png" alt="">`; }
 const mgCnt=n=>n+(n===1?' routine':' routines');
 function mgMove(rid,gid){ const d=mgData(); d.assign[rid]=gid; mgSave(d); const g=mgGroups().find(x=>x.id===gid); toast('Moved to '+(g?g.name:'group'),'ok'); renderQS(); renderRoutines(); }
-function mgCard(r,groups,cur){
-  const opts=groups.map(g=>`<option value="${g.id}" ${g.id===cur?'selected':''}>${esc(g.name)}</option>`).join('');
-  return `<div class="mg-wrap">${qsCard(r)}<select class="mg-mv" aria-label="Move ${esc(r.name)} to a group" onclick="event.stopPropagation()" onchange="mgMove('${esc(r.id)}',this.value)">${cur?'':'<option selected disabled>Move to</option>'}${opts}</select></div>`;
-}
+// mgCard: the plain routine card, same look as the Quick workout card (Mr. Roni flags 12/19: the Move to picker made saved
+// routines look different). Moving a routine into a group is that group's "+ Add routines to" list.
+function mgCard(r,groups,cur){ return qsCard(r); }
+// Back to the top of the Start Workout sheet (open a group, open / leave the group editor), like a fresh open.
+function mgTop(){ const md=document.querySelector('#qsModal .md'); if(md) md.scrollTop=0; }
 // New / Edit / Duplicate Routine: pick the routine's muscle group ("Auto" = by its exercises, mgDefault).
 function mgFillSel(rid){ const d=mgData(), a=rid?d.assign[rid]:null, el=document.getElementById('rGroup'); if(!el) return;
   el.innerHTML='<option value="">Auto (by its exercises)</option>'+mgGroups().map(g=>`<option value="${g.id}" ${g.id===a?'selected':''}>${esc(g.name)}</option>`).join(''); }
 function mgSetFor(rid,gid){ if(!rid) return; const d=mgData(); if(gid) d.assign[rid]=gid; else delete d.assign[rid]; mgSave(d); }
-function mgOpen(id){ mgSel=id; mgEdit=null; mgAdd=false; renderQS(); const md=document.querySelector('#qsModal .md'); if(md) md.scrollTop=0; }
+function mgOpen(id){ mgSel=id; mgEdit=null; mgAdd=false; renderQS(); mgTop(); }
 function mgEditOpen(id){ const d=mgData(); const g=id==='new'?null:mgGroups().find(x=>x.id===id);
-  mgEdit=id; mgDraft={name:g?g.name:'', icon:g?((g.m&&g.m.icon)||(g.pre?g.id:'chest')):'chest', img:g&&g.m?g.m.img||null:null}; renderQS(); }
+  mgEdit=id; mgDraft={name:g?g.name:'', icon:g?((g.m&&g.m.icon)||(g.pre?g.id:'chest')):'chest', img:g&&g.m?g.m.img||null:null}; renderQS(); mgTop(); }
 function mgPickIcon(ic){ mgDraft.name=document.getElementById('mgName').value; mgDraft.icon=ic; mgDraft.img=null; renderQS(); }
 function mgPhoto(inp){ const f=inp.files&&inp.files[0]; if(!f) return; mgDraft.name=document.getElementById('mgName').value;
   const fr=new FileReader(); fr.onload=()=>{ const im=new Image(); im.onload=()=>{ const c=document.createElement('canvas'); c.width=c.height=96;
@@ -4668,17 +4667,17 @@ function mgEditSave(){ const name=document.getElementById('mgName').value.trim()
   const d=mgData(); let id=mgEdit;
   if(id==='new'){ id='c'+Date.now().toString(36); d.custom.push(id); }
   d.meta[id]={name:name.slice(0,30), icon:mgDraft.icon, img:mgDraft.img||null}; mgSave(d);
-  mgEdit=null; mgSel=id; renderQS(); renderRoutines(); }
+  mgEdit=null; mgSel=id; renderQS(); renderRoutines(); mgTop(); }
 function mgEditDrop(){ const id=mgEdit, d=mgData(), pre=MG_ICONS.includes(id);
   if(!pre&&!confirm('Delete this group? Its routines go back to their usual groups.')) return;
   delete d.meta[id]; if(!pre){ d.custom=d.custom.filter(x=>x!==id); Object.keys(d.assign).forEach(k=>{ if(d.assign[k]===id) delete d.assign[k]; }); mgSel=null; }
-  mgSave(d); mgEdit=null; renderQS(); renderRoutines(); }
+  mgSave(d); mgEdit=null; renderQS(); renderRoutines(); mgTop(); }
 function renderQS(){
   const rs=gR().slice().reverse();   // newest-created routine first
   const d=mgData(), groups=mgGroups(), valid=new Set(groups.map(g=>g.id));
   const of=new Map(rs.map(r=>[r,mgOf(r,d,valid)]));
   const el=document.getElementById('qsRoutines'); let html='';
-  const back=`<button class="mg-back" onclick="${mgEdit&&mgSel?'mgEdit=null;renderQS()':'mgOpen(null)'}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></svg>${mgEdit&&mgSel?'Back':'Muscle groups'}</button>`;
+  const back=`<button class="mg-back" onclick="${mgEdit&&mgSel?'mgEdit=null;renderQS();mgTop()':'mgOpen(null)'}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></svg>${mgEdit&&mgSel?'Back':'Muscle groups'}</button>`;
   if(mgEdit){
     const isNew=mgEdit==='new', pre=MG_ICONS.includes(mgEdit);
     html=back+`<div class="blk-t">${isNew?'New group':'Edit group'}</div>

@@ -1016,6 +1016,8 @@ struct StartWorkoutSheet: View {
                 .padding(.horizontal, 16).padding(.bottom, 24)
             }
             .onChange(of: sel) { _, _ in proxy.scrollTo("top", anchor: .top) }
+            // Edit group -> Back / Save lands at the top of the sheet like a fresh open (flag 12/19: title was cut off).
+            .onChange(of: edit) { _, _ in proxy.scrollTo("top", anchor: .top) }
         }
         .background(Theme.bg2.ignoresSafeArea())
         .onAppear {   // capture hook: start:<group id|all|new>
@@ -1154,29 +1156,11 @@ struct StartWorkoutSheet: View {
         Text(t).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
     }
 
-    /// mgCard: the routine card with a Move to picker in its top-right corner.
+    /// mgCard: the plain routine card, the same look as the Quick workout card (Mr. Roni flags 12/19: the Move to
+    /// picker in the corner made saved routines look different). Moving a routine into a group is the group's
+    /// "+ Add routines to" list, which shows the group each routine is in now.
     private func moveCard(_ r: [String: JSONValue], raw: [String: JSONValue], groups: [MGMath.Group], cur: String?) -> some View {
-        ZStack(alignment: .topTrailing) {
-            routineButton(r, raw: raw, reserve: true)
-            Menu {
-                ForEach(groups) { g in
-                    Button { move(r, to: g.id, groups: groups) } label: { if g.id == cur { Label(g.name, systemImage: "checkmark") } else { Text(g.name) } }
-                }
-            } label: {
-                HStack(spacing: 3) {
-                    Text(groups.first { $0.id == cur }?.name ?? "Move to").lineLimit(1)
-                    SFIcon("chevron.up.chevron.down", 9)
-                }
-                .font(Theme.body(Theme.fs11)).foregroundStyle(Theme.text2)
-                .padding(.horizontal, 8).padding(.vertical, 5)
-                .background(Theme.bg3, in: RoundedRectangle(cornerRadius: 9))
-                .overlay(RoundedRectangle(cornerRadius: 9).stroke(Theme.border2, lineWidth: 1))
-                .frame(maxWidth: 150, alignment: .trailing)
-            }
-            .accessibilityLabel("Move \(r["name"]?.string ?? "routine") to a group")
-            .padding(12)
-        }
-        .padding(.bottom, 12)
+        routineButton(r, raw: raw).padding(.bottom, 8)
     }
 
     // MARK: editor
