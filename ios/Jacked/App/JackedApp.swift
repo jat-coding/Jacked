@@ -30,6 +30,7 @@ struct JackedApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .noTopEdgeBlur()   // flag f1797722769 12/19: no soft blur band under the status bar, every tab and sheet
                 .environmentObject(auth)
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
@@ -59,5 +60,17 @@ struct RootView: View {
             }
         }
         .animation(.easeOut(duration: 0.25), value: auth.phase)
+    }
+}
+
+/// Flag f1797722769 12/19: iOS 26 puts a soft blur/fade band at the top of every scroll view (status bar area).
+/// Mr. Roni wants the top clean on every tab and sheet, so the top edge effect is hidden app-wide.
+extension View {
+    @ViewBuilder func noTopEdgeBlur() -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) { self.scrollEdgeEffectHidden(true, for: .top) } else { self }
+        #else
+        self
+        #endif
     }
 }

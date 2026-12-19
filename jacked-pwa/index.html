@@ -125,6 +125,7 @@ nav{position:fixed;left:12px;right:12px;bottom:calc(var(--navB) - var(--standalo
 .nb{flex:1;padding:8px 2px 7px;border-radius:24px;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:var(--muted);font-family:var(--fb);font-size:var(--fs-9);font-weight:var(--fw-semi);cursor:pointer;transition:color .2s;letter-spacing:.3px;text-transform:uppercase;-webkit-appearance:none}
 .nb.active{color:var(--accent)}
 .nb svg{width:20px;height:20px;stroke-width:1.8}
+#jkTopEdge{position:fixed;top:0;left:0;right:0;height:max(var(--sat),1px);background:#000;z-index:2147483000;pointer-events:none}
 .page{display:none;min-height:var(--ah);padding:0 16px calc(114px + var(--navB) + var(--resumeX))}
 .page.active{display:block}
 /* Sticky page header — tracks scroll and clears the iPhone status-bar/notch. */
@@ -845,7 +846,9 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
    phone width, 1px border and 20px side padding, so every tile, card and button lands at the same size and place. */
 .sec.mg-sec{background:var(--bg2);border:0;box-shadow:none}
 /* Flag f1797713689 12/19: Routines tab tiles match the other tabs, no outlines (card, group tiles, routine cards). Add group keeps its dashed edge; pressed tile still lights accent. */
-#page-routines .mg-sec .mgt:not(.add):not(:active),#page-routines .mg-sec .rc.mgc{border-color:transparent}   /* inset with the page's side margins like Trusted Programs (flag 12/19: was full phone width) */
+#page-routines .mg-sec .mgt:not(.add):not(:active){border-color:transparent}
+/* Flag f1797722812 12/19 (newer than f1797713689): every routine card gets a clear visible edge so one routine ends where the next begins; the muscle-group tiles stay outline-free. Same mgCard in Start Workout. */
+.rc.mgc{border:1px solid #4a4a58}.rc.mgc:active{border-color:var(--accent)}   /* inset with the page's side margins like Trusted Programs (flag 12/19: was full phone width) */
 /* Flag 12/19: the page title is its own full-width black block, so nothing scrolling under it shows at its sides */
 .page>.ph{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
 /* Edit group on the Routines tab (flag 12/19 slim layout): no second My routines title, Trusted Programs only as the small row at the very bottom */
@@ -866,6 +869,8 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 </style>
 </head>
 <body>
+<!-- Flag f1797722769 12/19: iOS 26 draws a soft blur band at the top of a web app unless an opaque fixed element sits on the top edge; this solid strip (same black as the page) makes the top a clean hard edge on every tab and sheet. -->
+<div id="jkTopEdge" aria-hidden="true"></div>
 <!-- NAV: a true sibling of #jkRoot, outside the scroll container -- see the comment at the
      top of the stylesheet (html,body{...}) for why: nested inside #jkRoot, iOS WebKit can
      detach this position:fixed bar and let it track the scroll instead of the viewport

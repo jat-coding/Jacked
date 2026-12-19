@@ -43,7 +43,7 @@ for (const width of [375, 393, 402, 420, 440]) {
   await page.evaluate(id => mgOpen('rt', id), gid); await page.waitForTimeout(200);
   const c = await page.evaluate((bws) => { const bw = eval(bws); return [...document.querySelectorAll('#routinesList .rc.mgc')].map(bw); }, bw.toString());
   await page.screenshot({ path: `${OUT}/rt-group-${width}.png` });
-  check(`${width}: routine cards inside a group have no outline`, c.length >= 1 && c.every(v => !v), JSON.stringify(c));
+  check(`${width}: routine cards inside a group have an outline (flag f1797722812 supersedes)`, c.length >= 1 && c.every(v => v), JSON.stringify(c));
   check(`${width}: no page errors`, errors.length === 0, errors.join(' | '));
   await ctx.close();
 }

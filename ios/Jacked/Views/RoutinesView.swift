@@ -291,6 +291,8 @@ struct RoutineRow: View {
     let r: [String: JSONValue]
     /// First routine under a section header: the header's own rule already separates it, so no top line.
     var first = false
+    /// Flag f1797722812 12/19: in a muscle group / All routines, each routine is its own outlined card so one ends where the next begins.
+    var outlined = false
     var onEdit: () -> Void = {}
     var onDuplicate: () -> Void = {}
     @State private var confirmDelete = false
@@ -321,8 +323,14 @@ struct RoutineRow: View {
             .padding(.top, 4)
         }
         .padding(.vertical, 14)
+        .padding(.horizontal, outlined ? 14 : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) }
+        .background(outlined ? Theme.bg2 : Color.clear, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))
+        .overlay {
+            if outlined { RoundedRectangle(cornerRadius: Theme.radiusLarge).stroke(Color(red: 0x4a/255, green: 0x4a/255, blue: 0x58/255), lineWidth: 1) }
+        }
+        .overlay(alignment: .top) { if !outlined { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) } }
+        .padding(.bottom, outlined ? 8 : 0)
         .holdConfirm("Delete this routine?", isPresented: $confirmDelete) {
                 let id = r["id"]
                 Task { _ = await store.edit(auth: auth) { raw in
@@ -1323,7 +1331,7 @@ struct MyRoutinesTiles: View {
                 back
                 BlockTitle(text: "All routines").padding(.bottom, 4)
                 ForEach(Array(rs.enumerated()), id: \.offset) { i, r in
-                    RoutineRow(r: r, first: i == 0, onEdit: { onEdit(r) }, onDuplicate: { onDuplicate(r) })
+                    RoutineRow(r: r, first: i == 0, outlined: true, onEdit: { onEdit(r) }, onDuplicate: { onDuplicate(r) })
                 }
             } else if let g = groups.first(where: { $0.id == sel }) {
                 back
@@ -1336,7 +1344,7 @@ struct MyRoutinesTiles: View {
                 if mine.isEmpty { line("No routines in \(g.name) yet.") }
                 ForEach(Array(mine.enumerated()), id: \.element) { n, i in
                     let r = rs[i]
-                    RoutineRow(r: r, first: n == 0, onEdit: { onEdit(r) }, onDuplicate: { onDuplicate(r) })
+                    RoutineRow(r: r, first: n == 0, outlined: true, onEdit: { onEdit(r) }, onDuplicate: { onDuplicate(r) })
                 }
                 let others = rs.indices.filter { of[$0] != g.id }
                 if !others.isEmpty {
