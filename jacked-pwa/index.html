@@ -843,7 +843,9 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 .sec .wli:first-child,.sec .eli:first-child,.sec .rc:not(.mgc,.mgq,.mga):first-child,.sec .fc:first-child{border-top:0}
 /* Routines tab My routines = the Start Workout sheet's panel (Mr. Roni voice 12/19: identical look): same flat bg2, full
    phone width, 1px border and 20px side padding, so every tile, card and button lands at the same size and place. */
-.sec.mg-sec{background:var(--bg2);border:1px solid var(--border2);box-shadow:none}   /* inset with the page's side margins like Trusted Programs (flag 12/19: was full phone width) */
+.sec.mg-sec{background:var(--bg2);border:0;box-shadow:none}
+/* Flag f1797713689 12/19: Routines tab tiles match the other tabs, no outlines (card, group tiles, routine cards). Add group keeps its dashed edge; pressed tile still lights accent. */
+#page-routines .mg-sec .mgt:not(.add):not(:active),#page-routines .mg-sec .rc.mgc{border-color:transparent}   /* inset with the page's side margins like Trusted Programs (flag 12/19: was full phone width) */
 /* Flag 12/19: the page title is its own full-width black block, so nothing scrolling under it shows at its sides */
 .page>.ph{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
 /* Edit group on the Routines tab (flag 12/19 slim layout): no second My routines title, Trusted Programs only as the small row at the very bottom */
@@ -4672,7 +4674,8 @@ function mgRender(c){
   const of=new Map(rs.map(r=>[r,mgOf(r,d,valid)]));
   if(m.sel && !['pick','all'].includes(m.sel) && !groups.some(g=>g.id===m.sel)) m.sel=null;
   // Editing a group is not starting a workout: hide Empty Workout + its separator (flag f1797667868, 12/19).
-  if(c==='qs') document.getElementById('qsModal').classList.toggle('qs-editing',!!m.edit);
+  // Flag f1797713649 12/19: Empty Workout only on the first sheet; drilled into a group (or All routines / Add group) it hides too.
+  if(c==='qs') document.getElementById('qsModal').classList.toggle('qs-editing',!!(m.edit||m.sel));
   const back=`<button class="mg-back" onclick="mgBack('${c}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></svg>${m.edit&&m.sel?'Back':'Muscle groups'}</button>`;
   const muted=t=>`<div style="color:var(--muted);font-size:var(--fs-13);padding:8px 0">${t}</div>`;
   let html='';

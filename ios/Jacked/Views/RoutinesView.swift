@@ -980,7 +980,8 @@ struct StartWorkoutSheet: View {
                 VStack(spacing: 12) {
                     Text("START WORKOUT").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text).padding(.top, 22).id("top")
                     // Editing a group is not starting a workout: no Empty Workout button (flag f1797667868, 12/19).
-                    if edit == nil {
+                    // Flag f1797713649 12/19: only on the first sheet; drilled into a group (or All / Add group) it hides too.
+                    if edit == nil && sel == nil {
                         Button { dismiss(); session.startEmpty() } label: { Label("Empty Workout", systemImage: "plus").font(Theme.body(Theme.fs16, .semibold)) }
                             .buttonStyle(AccentButtonStyle())
                     }
@@ -1287,7 +1288,7 @@ struct MyRoutinesTiles: View {
                 LazyVGrid(columns: cols, spacing: 10) {
                     ForEach(groups.filter { g in of.contains(g.id) }) { g in
                         Button { open(g.id) } label: { MGTileLabel(icon: MGIcon(icon: g.icon, img: g.img), name: g.name, sub: MGMath.count(of.filter { $0 == g.id }.count)) }
-                            .buttonStyle(MGTileStyle())
+                            .buttonStyle(MGTileStyle(outlined: false))
                     }
                     Button { open("pick") } label: {
                         MGTileLabel(icon: SFIcon("plus", 22).foregroundStyle(Theme.accent).frame(width: 30, height: 30), name: "Add group", sub: "Cardio, more, or your own")
@@ -1303,7 +1304,7 @@ struct MyRoutinesTiles: View {
                         Spacer(minLength: 0)
                     }
                     .padding(.vertical, 16).padding(.horizontal, 14)
-                }.buttonStyle(MGTileStyle()).padding(.top, 10)
+                }.buttonStyle(MGTileStyle(outlined: false)).padding(.top, 10)
             } else if sel == "pick" {
                 let empty = groups.filter { g in !of.contains(g.id) }
                 back
@@ -1313,7 +1314,7 @@ struct MyRoutinesTiles: View {
                     LazyVGrid(columns: cols, spacing: 10) {
                         ForEach(empty) { g in
                             Button { open(g.id) } label: { MGTileLabel(icon: MGIcon(icon: g.icon, img: g.img), name: g.name, sub: "Tap to add routines") }
-                                .buttonStyle(MGTileStyle())
+                                .buttonStyle(MGTileStyle(outlined: false))
                         }
                     }
                 }
@@ -1405,11 +1406,13 @@ struct MGTileLabel<I: View>: View {
 /// .mgt: the muscle-group tile (bg3, 1px border, --rl radius; dashed and clear for New group; shrinks a little and lights the border while pressed).
 struct MGTileStyle: ButtonStyle {
     var dashed = false
+    /// Routines tab (flag f1797713689 12/19): no outline like the other tabs' tiles; still lights accent while pressed.
+    var outlined = true
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(dashed ? Color.clear : Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))
             .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge)
-                .stroke(configuration.isPressed ? Theme.accent : Theme.border, style: StrokeStyle(lineWidth: 1, dash: dashed ? [4, 3] : [])))
+                .stroke(configuration.isPressed ? Theme.accent : (outlined || dashed ? Theme.border : Color.clear), style: StrokeStyle(lineWidth: 1, dash: dashed ? [4, 3] : [])))
             .contentShape(RoundedRectangle(cornerRadius: Theme.radiusLarge))
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
