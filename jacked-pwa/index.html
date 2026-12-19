@@ -799,8 +799,9 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 .mgt{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rl);padding:16px 14px;cursor:pointer;text-align:left;color:var(--text);font-family:var(--fb);transition:transform .12s,border-color .2s;min-width:0;-webkit-appearance:none}
 .mgt:active{transform:scale(.96);border-color:var(--accent)}
 .mgt .mgi{width:30px;height:30px;display:block;margin-bottom:10px;border-radius:7px;object-fit:cover;color:var(--accent)}
-.mgt .gn{font-family:var(--fh);font-size:22px;font-weight:800;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mgt .gc{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap}
+/* Flag 12/19 (Add group lettering cut off, all tiles): title line tall enough for g/p descenders, subtitle wraps inside the tile, never past its edge */
+.mgt .gn{font-family:var(--fh);font-size:22px;font-weight:800;line-height:1.2;padding-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mgt .gc{font-size:11px;line-height:1.35;color:var(--muted);margin-top:2px;white-space:normal;overflow-wrap:anywhere}
 .mgt.all{grid-column:1/3;display:flex;align-items:center;gap:12px}
 .mgt.all .mgi{margin:0;width:24px;height:24px}
 .mgt.add{border-style:dashed;background:transparent}
@@ -842,7 +843,22 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 .sec .wli:first-child,.sec .eli:first-child,.sec .rc:not(.mgc,.mgq,.mga):first-child,.sec .fc:first-child{border-top:0}
 /* Routines tab My routines = the Start Workout sheet's panel (Mr. Roni voice 12/19: identical look): same flat bg2, full
    phone width, 1px border and 20px side padding, so every tile, card and button lands at the same size and place. */
-.sec.mg-sec{margin-left:-16px;margin-right:-16px;padding-left:20px;padding-right:20px;background:var(--bg2);border:1px solid var(--border2);box-shadow:none}
+.sec.mg-sec{background:var(--bg2);border:1px solid var(--border2);box-shadow:none}   /* inset with the page's side margins like Trusted Programs (flag 12/19: was full phone width) */
+/* Flag 12/19: the page title is its own full-width black block, so nothing scrolling under it shows at its sides */
+.page>.ph{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
+/* Edit group on the Routines tab (flag 12/19 slim layout): no second My routines title, Trusted Programs only as the small row at the very bottom */
+#page-routines.rt-editing .mg-sec>.blk-head,#page-routines.rt-editing #curatedWrap{display:none!important}
+#page-routines.rt-editing #curatedShow{display:flex!important}
+.mg-ed-hd{display:flex;align-items:center;gap:8px;margin-bottom:16px}.mg-ed-hd .blk-t{flex:1;min-width:0;margin:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mg-ed-hd .mg-back{margin:0;padding:8px 4px 8px 0}.mg-ed-hd .btn.sm{flex:none}
+.mg-more{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--border2);background:var(--bg3);color:var(--text);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.mg-menu{display:none;margin:-8px 0 14px auto;width:max-content;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;overflow:hidden}.mg-menu.open{display:block}
+.mg-menu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--text);font-family:var(--fb);font-size:var(--fs-13);padding:12px 16px;cursor:pointer}
+.mg-pics6{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:6px 0 0}
+.mg-strip{grid-column:1/6;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 32px)/5);gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.mg-strip::-webkit-scrollbar{display:none}
+.mg-strip .mg-pic{scroll-snap-align:start}
+.mg-photo{aspect-ratio:1;border:1.5px dashed var(--border2);border-radius:10px;background:transparent;color:var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;cursor:pointer;font-family:var(--fb);font-size:9px;font-weight:600;line-height:1.1}
+.mg-photo.on{border:2px solid var(--accent);overflow:hidden}.mg-photo img{width:100%;height:100%;object-fit:cover;display:block}
 #exLoadState{font-size:var(--fs-11);font-weight:var(--fw-semi);color:var(--muted);white-space:nowrap}
 #qsModal.qs-editing #qsEmpty,#qsModal.qs-editing #qsEmptySep{display:none}
 </style>
@@ -4661,18 +4677,23 @@ function mgRender(c){
   let html='';
   if(m.edit){
     const isNew=m.edit==='new', pre=MG_ICONS.includes(m.edit), dr=m.draft;
-    html=back+`<div class="blk-t">${isNew?'New group':'Edit group'}</div>
-    <div class="fg"><label>Group name</label><input type="text" id="mgName-${c}" class="mg-name" maxlength="30" placeholder="e.g. Upper body" value="${esc(dr.name)}"></div>
-    <div class="fg"><label>Picture</label><div class="mg-pics">${MG_ICONS.map(ic=>`<button class="mg-pic ${!dr.img&&dr.icon===ic?'on':''}" aria-label="${ic} icon" onclick="mgPickIcon('${c}','${ic}')"><img src="img/mg/${ic}.png" alt=""></button>`).join('')}
-      ${dr.img?`<button class="mg-pic on" aria-label="Your photo"><img src="${esc(dr.img)}" alt=""></button>`:''}</div>
-      <button class="btn bg wf" onclick="document.getElementById('mgFile-${c}').click()">Choose from my photos</button><input id="mgFile-${c}" type="file" accept="image/*" style="display:none" onchange="mgPhoto('${c}',this)"></div>
-    <button class="btn ba wf" onclick="mgEditSave('${c}')">${isNew?'Add group':'Save'}</button>
-    ${isNew?'':`<button class="btn bg wf" style="margin-top:8px" onclick="mgEditDrop('${c}')">${pre?'Reset name and picture':'Delete group'}</button>`}`;
+    // Slim Edit group (Mr. Roni flag 12/19, decided): one title row with Back and Save, the name field, 5 picture tiles
+    // (more slide sideways, the chosen one first) plus a Choose-from-photos tile; Reset/Delete lives in the small ... menu.
+    const icons=dr.img?MG_ICONS:[dr.icon,...MG_ICONS.filter(x=>x!==dr.icon)];
+    const bk=`<button class="mg-back" onclick="mgBack('${c}')" aria-label="Back"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></svg>Back</button>`;
+    html=`<div class="mg-ed-hd">${bk}<div class="blk-t">${isNew?'New group':'Edit group'}</div>`
+      +(isNew?'':`<button class="mg-more" aria-label="More options" onclick="document.getElementById('mgMenu-${c}').classList.toggle('open')"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`)
+      +`<button class="btn ba sm" onclick="mgEditSave('${c}')">${isNew?'Add':'Save'}</button></div>`
+      +(isNew?'':`<div class="mg-menu" id="mgMenu-${c}"><button onclick="mgEditDrop('${c}')">${pre?'Reset name and picture':'Delete group'}</button></div>`)
+      +`<div class="fg"><label>Group name</label><input type="text" id="mgName-${c}" class="mg-name" maxlength="30" placeholder="e.g. Upper body" value="${esc(dr.name)}"></div>
+    <div class="fg"><label>Picture</label><div class="mg-pics6"><div class="mg-strip">${icons.map(ic=>`<button class="mg-pic ${!dr.img&&dr.icon===ic?'on':''}" aria-label="${ic} icon" onclick="mgPickIcon('${c}','${ic}')"><img src="img/mg/${ic}.png" alt=""></button>`).join('')}</div>`
+      +`<button class="mg-photo ${dr.img?'on':''}" aria-label="Choose from my photos" onclick="document.getElementById('mgFile-${c}').click()">${dr.img?`<img src="${esc(dr.img)}" alt="">`:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/></svg>Photos`}</button>`
+      +`</div><input id="mgFile-${c}" type="file" accept="image/*" style="display:none" onchange="mgPhoto('${c}',this)"></div>`;
   } else if(!m.sel){
     // Only groups that hold at least one routine show (Mr. Roni 12/17 10:23 PM); the rest wait behind Add group.
     html=`<div class="blk-t">Pick a muscle group</div><div class="mgg">`+groups.map(g=>({g,n:rs.filter(r=>of.get(r)===g.id).length})).filter(x=>x.n>0).map(({g,n})=>
       `<button class="mgt" onclick="mgOpen('${c}','${g.id}')">${mgIcon(g)}<div class="gn">${esc(g.name)}</div><div class="gc">${mgCnt(n)}</div></button>`).join('')
-      +`<button class="mgt add" onclick="mgOpen('${c}','pick')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><div class="gn">Add group</div><div class="gc">Cardio, more, or your own</div></button>`
+      +`<button class="mgt add" onclick="mgOpen('${c}','pick')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><div class="gn">Add group</div><div class="gc">Cardio or your own</div></button>`
       +`<button class="mgt all" onclick="mgOpen('${c}','all')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><div><div class="gn">All routines</div><div class="gc">${mgCnt(rs.length)}</div></div></button></div>`;
   } else if(m.sel==='pick'){
     // Add group: every group with no routines yet (unused presets like Cardio, empty custom groups), then make your own.
@@ -4697,6 +4718,7 @@ function mgRender(c){
     }
   }
   el.innerHTML=html;
+  if(c==='rt'){ const pg=document.getElementById('page-routines'); if(pg) pg.classList.toggle('rt-editing',!!m.edit); }
 }
 function renderQS(){ mgRender('qs'); }
 function openQS() {

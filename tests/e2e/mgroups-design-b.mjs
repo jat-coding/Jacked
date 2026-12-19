@@ -67,7 +67,7 @@ try {
       await page.fill('#mgName', 'Upper body');
       await page.setInputFiles('#mgFile', PHOTO); await page.waitForTimeout(500);
       await page.screenshot({ path: `${OUT}/new-group-${tag}.png` });
-      await page.click('button:text-is("Add group")'); await page.waitForTimeout(150);
+      await page.click('.mg-ed-hd button:text-is("Add")'); await page.waitForTimeout(150);
       const cg = await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('jk_mgroups')); const id = d.custom[0]; return { id, name: d.meta[id].name, img: (d.meta[id].img || '').slice(0, 23), sel: mgSel }; });
       check('custom group saved with title + photo, opens it', cg.name === 'Upper body' && cg.img === 'data:image/jpeg;base64,' && cg.sel === cg.id, JSON.stringify(cg));
       await page.click('text=+ Add routines to Upper body'); await page.waitForTimeout(100);

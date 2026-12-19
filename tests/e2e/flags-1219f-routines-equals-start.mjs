@@ -24,7 +24,7 @@ try {
     const snap = (c) => page.evaluate((s) => {
       const el = document.querySelector(s);
       const html = el.innerHTML.replace(/'(qs|rt)'/g, "'C'").replace(/-(qs|rt)\b/g, '-C');
-      const boxes = [...el.querySelectorAll('.mgt,.rc,.btn,.mg-back,.blk-t,.rc-more,.mg-pic')].map(e => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return [e.className, Math.round(r.height), cs.fontSize, cs.padding, cs.borderRadius, cs.backgroundColor, Math.round(r.left - el.getBoundingClientRect().left), Math.round(r.width), Math.round(el.getBoundingClientRect().right - r.right) > 0 ? 'in' : 'edge'].join(':'); });
+      const boxes = [...el.querySelectorAll('.mgt,.rc,.btn,.mg-back,.blk-t,.rc-more,.mg-more')].map(e => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return [e.className, e.classList.contains('rc') ? 'h' : Math.round(r.height),   /* routine card height follows its text wrap in the inset tab card */ cs.fontSize, cs.padding, cs.borderRadius, cs.backgroundColor].join(':')   /* width, edge and x left out: flag 12/19 insets the tab card like Trusted Programs, the sheet stays full width */; });
       return { html, boxes };
     }, SEL[c]);
     // Every step is a list of clicks inside the view; run it in the tab and in the sheet, then compare.
@@ -71,7 +71,7 @@ try {
       await page.click(`${SEL[c]} button:text-is("Create your own group")`); await page.waitForTimeout(100);
       await page.fill(`${SEL[c]} .mg-name`, 'Upper ' + c);
       await page.click(`${SEL[c]} .mg-pic[aria-label="back icon"]`); await page.waitForTimeout(80);
-      await page.click(`${SEL[c]} button:text-is("Add group")`); await page.waitForTimeout(150);
+      await page.click(`${SEL[c]} .mg-ed-hd button:text-is("Add")`); await page.waitForTimeout(150);
       const made = await page.evaluate((s) => ({ hd: document.querySelector(s + ' .mg-hd .blk-t')?.textContent, n: mgData().custom.length }), SEL[c]);
       check(`${tag} ${c}: Create your own group saves and opens it`, made.hd === 'Upper ' + c && made.n === 1, JSON.stringify(made));
       await page.click(`${SEL[c]} button:text-is("Edit")`); await page.waitForTimeout(100);
@@ -79,14 +79,14 @@ try {
       await page.click(`${SEL[c]} button:text-is("Save")`); await page.waitForTimeout(150);
       check(`${tag} ${c}: rename custom group`, await page.evaluate((s) => document.querySelector(s + ' .mg-hd .blk-t')?.textContent, SEL[c]) === 'Renamed ' + c);
       await page.click(`${SEL[c]} button:text-is("Edit")`); await page.waitForTimeout(100);
-      await page.click(`${SEL[c]} button:text-is("Delete group")`); await page.waitForTimeout(200);
+      await page.click(`${SEL[c]} .mg-more`); await page.click(`${SEL[c]} button:text-is("Delete group")`); await page.waitForTimeout(200);
       await page.evaluate(() => _cfDone(true)); await page.waitForTimeout(200);
       check(`${tag} ${c}: delete custom group returns to tiles`, await page.evaluate((s) => mgData().custom.length === 0 && !!document.querySelector(s + ' .mgg'), SEL[c]));
       // Reset a preset's name
       await reset(c);
       await page.click(`${SEL[c]} .mgt:has(.gn:text-is("Legs"))`); await page.click(`${SEL[c]} button:text-is("Edit")`); await page.waitForTimeout(100);
       await page.fill(`${SEL[c]} .mg-name`, 'Wheels'); await page.click(`${SEL[c]} button:text-is("Save")`); await page.waitForTimeout(120);
-      await page.click(`${SEL[c]} button:text-is("Edit")`); await page.click(`${SEL[c]} button:text-is("Reset name and picture")`); await page.waitForTimeout(120);
+      await page.click(`${SEL[c]} button:text-is("Edit")`); await page.click(`${SEL[c]} .mg-more`); await page.click(`${SEL[c]} button:text-is("Reset name and picture")`); await page.waitForTimeout(120);
       check(`${tag} ${c}: preset rename + Reset name and picture`, await page.evaluate(() => mgGroups().find(g => g.id === 'legs').name) === 'Legs');
       // 3-dot menu opens Edit / Duplicate / Delete over either view
       await reset(c);
