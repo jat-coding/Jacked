@@ -452,6 +452,18 @@ body.wmini-on .ab{border-bottom-color:transparent}
 .wmini.show{opacity:1;transform:translateY(0)}
 .wstats>div:not(.wstats-d){flex:1 1 0;display:flex;flex-direction:column;align-items:center}
 .wstats-d{width:1px;align-self:stretch;background:var(--border)}
+/* Plate calculator inside the stats card (Mr. Roni flag 12/18), third column, same as iOS LiveStats. */
+.wstats>button.wstats-pc{flex:1 1 0;display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
+.wstats-pc svg{width:22px;height:24px;color:var(--accent)}
+.wstats-pc:active{transform:scale(.96)}
+/* Active workout header, iPhone layout (Mr. Roni pick 12/18). */
+.aw-hd{display:grid;grid-template-columns:1fr minmax(0,max-content) 1fr;align-items:center;gap:8px}
+.aw-hd>.aw-x{justify-self:start;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border:1px solid var(--border2);color:var(--text);padding:0;cursor:pointer}
+.aw-hd>.aw-x svg{width:16px;height:16px}
+.aw-hd>.aw-x:active{transform:scale(.94)}
+.aw-hd>#finBtn{justify-self:end}
+.aw-ti{text-align:center;min-width:0}
+.aw-nm{font-family:var(--fh);font-size:var(--fs-24);font-weight:var(--fw-xbold);color:var(--text);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* PR / Suggested line doubles as the plate calculator button (flag 12/16): one compact pill, text + plate icon. */
 .eb-prpc{display:inline-flex;align-items:center;gap:6px;max-width:100%;margin-top:4px;padding:3px 8px;border-radius:10px;border:1px solid var(--border2);background:var(--bg3,rgba(255,255,255,.04));color:var(--muted);font:inherit;font-size:var(--fs-11);line-height:1.3;text-align:left;cursor:pointer}
 .eb-prpc>span{min-width:0}
@@ -1010,16 +1022,16 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 
 <!-- ACTIVE WORKOUT -->
 <div class="page" id="page-active" style="padding-top:0">
-  <div class="ab">
-    <div style="text-align:center">
-      <div style="font-size:var(--fs-11);color:var(--muted);font-weight:var(--fw-semi);text-transform:uppercase;letter-spacing:1px" id="awName">Workout</div>
+  <!-- Header = the iPhone app's (Mr. Roni picked it 12/18): round X on the left, the workout name centred with the
+       small timer centred under it, Finish on the right. The grid's equal side columns keep the title truly centred. -->
+  <div class="ab aw-hd">
+    <button class="aw-x" onclick="cancelW()" aria-label="Cancel workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="aw-ti">
+      <div class="aw-nm" id="awName">Workout</div>
       <div class="td" id="awTimer" style="font-size:var(--fs-16);letter-spacing:1px;margin-top:2px">00:00</div>
       <div id="awLive" style="display:none;font-size:var(--fs-11);color:var(--muted);font-weight:var(--fw-semi)"></div>
     </div>
-    <div style="display:flex;gap:8px">
-      <button class="btn bg sm" onclick="cancelW()">Cancel</button>
-      <button class="btn ba sm" id="finBtn" onclick="finishW()">✓ Finish</button>
-    </div>
+    <button class="btn ba sm" id="finBtn" onclick="finishW()">✓ Finish</button>
   </div>
   <div class="wmini" id="wMini"></div>
   <div class="ws" id="wSession"></div>
@@ -4786,9 +4798,9 @@ function renderWS() {
   const prs=gPR();
   const doneAll=aw.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
   const volAll=aw.exercises.reduce((a,e)=>a+(isWT(e)?e.sets.filter(s=>s.done).reduce((b,s)=>b+(volWeight(e,s,aw)*s.reps),0):0),0);
-  // Lifted and sets done. The plate calculator has no button of its own any more: each lift's PR / Suggested
-  // line opens it (Mr. Roni flag 12/16: "One combined control ... no separate plate calculator button"; same on iOS).
-  let h=`<div class="wstats"><div><div class="wstats-v">${fmtW(volAll)}</div><div class="wstats-l">${uL()} lifted</div></div><div class="wstats-d"></div><div><div class="wstats-v">${doneAll}</div><div class="wstats-l">sets done</div></div></div>`;
+  // Lifted, sets done, and the plate calculator (Mr. Roni flag 12/18: "I meant for the calculator to be somewhere in
+  // this red box"; it was the PR / Suggested line's plus/minus). Same as iOS LiveStats.
+  let h=`<div class="wstats"><div><div class="wstats-v">${fmtW(volAll)}</div><div class="wstats-l">${uL()} lifted</div></div><div class="wstats-d"></div><div><div class="wstats-v">${doneAll}</div><div class="wstats-l">sets done</div></div><div class="wstats-d"></div><button class="wstats-pc" onclick="openPlate()" aria-label="Plate calculator">${PC_ICON}<div class="wstats-l">plates</div></button></div>`;
   const wMiniEl=document.getElementById('wMini');
   if(wMiniEl) wMiniEl.innerHTML=`<span><b>${fmtW(volAll)} ${uL()}</b> lifted</span><i></i><span><b>${doneAll}</b> sets done</span>`;
   const exPh=gExPhotos();   // own-exercise photos (this device only): the card thumb uses them like the info sheet does (Mr. Roni flag 12/11)
@@ -4879,9 +4891,8 @@ function renderWS() {
           <div class="ebn"><span onclick="openExInfo('${ex.exId}')" style="cursor:pointer;text-decoration:underline;text-decoration-color:var(--border2);text-underline-offset:3px">${esc(ex.name)}</span></div>
           ${cardio?`<div style="font-size:var(--fs-11);color:var(--muted);margin-top:3px">${cprev&&cprev.time?`Best ${fmtPace(pacePerMile(cprev.dist,cprev.time))}${cprev.maxDist?` · Longest ${cprev.maxDist} mi`:''}`:'No cardio PR yet'}</div>`
             :(()=>{const t=(pr?`PR: ${dW(pr.weight)}${uL()} × ${pr.reps}`:'No PR yet')+(isW&&sugStands(psug,pr)?` · Suggested ${sugText(psug)}`:'');
-              // PR / Suggested line = the plate calculator button (Mr. Roni flag 12/16), weight lifts only.
-              return isW?`<button class="eb-prpc" onclick="openPlate()" aria-label="${esc(t)}. Opens the plate calculator"><span>${t}</span>${PC_ICON}</button>`
-                :`<div style="font-size:var(--fs-11);color:var(--muted);margin-top:3px">${t}</div>`;})()}
+              // Plain PR / Suggested line: the plate calculator moved into the stats card (Mr. Roni flag 12/18).
+              return `<div style="font-size:var(--fs-11);color:var(--muted);margin-top:3px">${t}</div>`;})()}
         </div>
         <div class="eb-actions" style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;max-width:150px">
           <div style="display:flex;gap:4px">

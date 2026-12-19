@@ -12,6 +12,7 @@ struct ActiveWorkoutView: View {
     @State private var confirmFinish = false
     @State private var confirmCancel = false
     @State private var finishing = false
+    @State private var showPlates = false   // plate calculator, opened from the stats card (Mr. Roni flag 12/18)
     @State private var finishPhase = 0   // reel: 0 idle, 1 bar filling, 2 tick, then the save commits
     @State private var tileBottom: CGFloat = 1000   // LiveStats' bottom edge in the scroll view's space
     private var miniShown: Bool { session.active != nil && tileBottom < topInset + 4 }
@@ -24,7 +25,7 @@ struct ActiveWorkoutView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     if let a = session.active {
-                        LiveStats(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
+                        LiveStats(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"])) { showPlates = true }
                             .trackBottom(in: "awScroll") { tileBottom = $0 }
                         // Superset picking: the card the button was pressed on, and the cards already in its superset.
                         let pickSrc = session.pairFrom.flatMap { u in a.exercises.firstIndex { $0.uid == u } }
@@ -105,8 +106,8 @@ struct ActiveWorkoutView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                // No plate calculator button up here any more: each lift's PR / Suggested line opens it
-                // (Mr. Roni flag 12/16, same as the PWA). Finish keeps its own pill.
+                // No plate calculator button up here: it sits in the stats card under the header
+                // (Mr. Roni flag 12/18, same as the PWA). Finish keeps its own pill.
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { confirmFinish = true } label: {   // PWA: check + Finish. Never truncates (flag 12/13, regressed from 12/3): fixedSize + layout priority, the title gives way instead.
                         FinishPillLabel(phase: finishPhase).fixedSize().layoutPriority(1)
@@ -121,6 +122,7 @@ struct ActiveWorkoutView: View {
         .padding(.top, 14)   // room between the sheet grabber and the title
         .background(Theme.navBar.ignoresSafeArea())
         .sheet(isPresented: $showAdd) { AddExerciseSheet().presentationDetents([.fraction(0.9), .large]).popup() }
+        .sheet(isPresented: $showPlates) { PlateCalcSheet(settings: settings).presentationDetents([.large]).popup() }
         .onAppear { Haptics.warm() }
         #if DEBUG
         .task { if ReelDev.mode.hasPrefix("finish") { try? await Task.sleep(nanoseconds: 3_000_000_000); finishPhase = ReelDev.mode == "finish2" ? 2 : 1 } }
@@ -211,6 +213,7 @@ struct LiveStats: View {
     let workout: ActiveWorkout
     let settings: Settings
     let bw: Double
+    var onPlates: () -> Void = {}
     var body: some View {
         let _ = Perf.hit("LiveStats")
         let (done, vol) = liveTotals(workout, bw: bw)
@@ -218,6 +221,18 @@ struct LiveStats: View {
             stat(HomeMath.fmtV(settings.display(vol)), "\(settings.unitLabel) lifted")
             Rectangle().fill(Theme.border).frame(width: 1, height: 36)
             stat("\(done)", "sets done")
+            // The plate calculator lives in this card (Mr. Roni flag 12/18: "I meant for the calculator to be somewhere
+            // in this red box"); it was the plus/minus on each lift's PR line. Same as the PWA .wstats-pc.
+            Rectangle().fill(Theme.border).frame(width: 1, height: 36)
+            Button(action: onPlates) {
+                VStack(spacing: 2) {
+                    SFIcon("plus.forwardslash.minus", 20).foregroundStyle(Theme.accent).frame(height: 24)
+                    Text("PLATES").font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.muted)
+                }
+                .frame(maxWidth: .infinity).contentShape(Rectangle())
+            }
+            .buttonStyle(.hapticPlain)
+            .accessibilityLabel("Plate calculator").accessibilityHint("Opens the plate calculator")
         }
         .padding(.vertical, 14).frame(maxWidth: .infinity).card()
     }
@@ -324,7 +339,6 @@ struct ExerciseCard: View, Equatable {
     @State private var showReorder = false
     @State private var info: String?
     @State private var liveTierInfo: LiveTier?
-    @State private var showPlates = false
 
     var body: some View {
         let _ = Perf.hit("ExerciseCard")
@@ -354,23 +368,8 @@ struct ExerciseCard: View, Equatable {
                     }
                     .buttonStyle(.hapticPlain).accessibilityHint("Opens the exercise info")
                     if let pr = prLine {
-                        if WorkoutMath.isCardio(ex) || !(ex.tracking == "weight_reps" || ex.tracking == "bodyweight_reps") {
-                            Text(pr).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
-                        } else {
-                            // PR / Suggested line = the plate calculator button (Mr. Roni flag 12/16, PWA .eb-prpc).
-                            Button { showPlates = true } label: {
-                                HStack(spacing: 6) {
-                                    Text(pr).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).multilineTextAlignment(.leading)
-                                    SFIcon("plus.forwardslash.minus", 11).foregroundStyle(Theme.text2)
-                                }
-                                .padding(.horizontal, 8).padding(.vertical, 3)
-                                .background(Theme.bg3, in: RoundedRectangle(cornerRadius: 10))
-                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border2, lineWidth: 1))
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.hapticPlain).padding(.top, 2)
-                            .accessibilityLabel(pr).accessibilityHint("Opens the plate calculator")
-                        }
+                        // Plain PR / Suggested line again: the plate calculator moved into the stats card (Mr. Roni flag 12/18).
+                        Text(pr).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).multilineTextAlignment(.leading)
                     }
                 }
                 Spacer()
@@ -467,7 +466,6 @@ struct ExerciseCard: View, Equatable {
         .task { if DevHooks.picker == "reorder" && ei == 0 { try? await Task.sleep(nanoseconds: 1_200_000_000); showReorder = true } }
         #endif
         .sheet(item: $infoEx) { ExerciseInfoSheet(ex: $0).popup() }
-        .sheet(isPresented: $showPlates) { PlateCalcSheet(settings: settings).presentationDetents([.large]).popup() }
         .sheet(item: $liveTierInfo) { t in
             LiveTierSheet(tier: t, exName: ex.name, m: MetricsMath(raw: store.backup.raw, lib: ExLib(db: catalog.db, raw: store.backup.raw)))
                 .presentationDetents([.height(330)]).popup()
@@ -978,6 +976,7 @@ struct AddExerciseSheet: View {
 /// and the row scrolls back to the start. Tap it again to clear.
 struct MuscleChipRow: View {
     @Binding var chip: String?
+    @State private var rowH: CGFloat = 0
     var body: some View {
         let cats = chip.map { c in LibraryMath.chipCats.filter { $0.0 == c } + LibraryMath.chipCats.filter { $0.0 != c } } ?? LibraryMath.chipCats
         ScrollViewReader { proxy in
@@ -995,7 +994,15 @@ struct MuscleChipRow: View {
                         .accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
+                .padding(.vertical, 1)   // room for the 1pt chip outline
+                .background(GeometryReader { g in Color.clear.onAppear { rowH = g.size.height }.onChange(of: g.size.height) { _, v in rowH = v } })
             }
+            // Library black band (Mr. Roni flags 12/18, repeat): MainTabView's .contentMargins(.bottom, stack height)
+            // reaches every ScrollView below it, this horizontal chip row too, so the row grew by the tab bar's height
+            // (more with the Return to workout bar up). Zero it here and hold the row to its chips' own height.
+            .contentMargins(.vertical, 0, for: .scrollContent)
+            .contentMargins(.vertical, 0, for: .scrollIndicators)
+            .frame(height: rowH > 0 ? rowH : nil)
             .onChange(of: chip) { _, _ in withAnimation { proxy.scrollTo(cats.first?.0, anchor: .leading) } }
         }
     }

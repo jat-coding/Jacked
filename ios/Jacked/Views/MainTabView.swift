@@ -494,7 +494,7 @@ struct NavCapsule: View {
         .environment(\.colorScheme, .dark)
         .overlay(Capsule().strokeBorder(gold.held ? Theme.gold.opacity(0.5) : Theme.glassBorder, lineWidth: 1))
         .shadow(color: .black.opacity(0.6), radius: 15, x: 0, y: 10)
-        .padding(.horizontal, 12).padding(.bottom, -2)   // 6pt lower than before; safe-area inset still keeps it clear of the home indicator
+        .padding(.horizontal, 12).padding(.bottom, -10)   // Mr. Roni flag 12/18: 8pt lower again (was -2); still clear of the home indicator
     }
 }
 
