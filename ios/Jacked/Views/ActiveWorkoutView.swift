@@ -14,8 +14,9 @@ struct ActiveWorkoutView: View {
     @State private var finishing = false
     @State private var showPlates = false   // plate calculator, opened from the stats card (Mr. Roni flag 12/18)
     @State private var finishPhase = 0   // reel: 0 idle, 1 bar filling, 2 tick, then the save commits
-    @State private var tileBottom: CGFloat = 1000   // LiveStats' bottom edge in the scroll view's space
-    private var miniShown: Bool { session.active != nil && tileBottom < topInset + 4 }
+    /// Option B (Mr. Roni pick 12/19): the stats strip is pinned on the header's bottom line the whole workout.
+    private var miniShown: Bool { session.active != nil }
+    @State private var plateTarget: PlateTarget?   // the lift in progress when the strip's plates button was tapped
     @State private var topInset: CGFloat = 0        // nav-bar height the scroll view extends under (0 if its frame starts below the bar)
 
     var body: some View {
@@ -25,8 +26,7 @@ struct ActiveWorkoutView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     if let a = session.active {
-                        LiveStats(workout: a, settings: settings, bw: jsNum(store.backup.raw["jk_bw"])) { showPlates = true }
-                            .trackBottom(in: "awScroll") { tileBottom = $0 }
+                        // No big stats card any more (option B, 12/19): the pinned strip under the header carries them.
                         // Superset picking: the card the button was pressed on, and the cards already in its superset.
                         let pickSrc = session.pairFrom.flatMap { u in a.exercises.firstIndex { $0.uid == u } }
                         let pickBlock = pickSrc.map { WorkoutSession.supersetBlock(a.exercises, $0) }
@@ -49,7 +49,7 @@ struct ActiveWorkoutView: View {
                         .buttonStyle(DestructiveGhostButtonStyle())
                         .padding(.bottom, 120)
                 }
-                .padding(.horizontal, 16).padding(.top, 8)
+                .padding(.horizontal, 16).padding(.top, 8 + LiveMiniBar.height)   // first card starts below the pinned strip
             }
             .coordinateSpace(name: "awScroll")
             .scrollDismissesKeyboard(.interactively)
@@ -67,7 +67,10 @@ struct ActiveWorkoutView: View {
             .overlay(alignment: .top) {
                 // PWA .wmini (mockup A): full-width strip attached directly under the header.
                 if miniShown {   // not mounted while hidden: no per-set recompute of the totals
-                    LiveMiniBar(workout: session.active, settings: settings, bw: jsNum(store.backup.raw["jk_bw"]))
+                    LiveMiniBar(workout: session.active, settings: settings, bw: jsNum(store.backup.raw["jk_bw"])) {
+                        plateTarget = session.active.flatMap { PlateTarget.current($0, raw: store.backup.raw, settings: settings) }
+                        showPlates = true
+                    }
                         // flush under the header: no side inset, no gap (overlay already starts at the nav bar's bottom edge)
                         .transition(.opacity.combined(with: .offset(y: -6)))
                 }
@@ -106,8 +109,8 @@ struct ActiveWorkoutView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                // No plate calculator button up here: it sits in the stats card under the header
-                // (Mr. Roni flag 12/18, same as the PWA). Finish keeps its own pill.
+                // No plate calculator button up here: it is the icon in the pinned stats strip under the header
+                // (option B, Mr. Roni 12/19, same as the PWA). Finish keeps its own pill.
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { confirmFinish = true } label: {   // PWA: check + Finish. Never truncates (flag 12/13, regressed from 12/3): fixedSize + layout priority, the title gives way instead.
                         FinishPillLabel(phase: finishPhase).fixedSize().layoutPriority(1)
@@ -122,7 +125,7 @@ struct ActiveWorkoutView: View {
         .padding(.top, 14)   // room between the sheet grabber and the title
         .background(Theme.navBar.ignoresSafeArea())
         .sheet(isPresented: $showAdd) { AddExerciseSheet().presentationDetents([.fraction(0.9), .large]).popup() }
-        .sheet(isPresented: $showPlates) { PlateCalcSheet(settings: settings).presentationDetents([.large]).popup() }
+        .sheet(isPresented: $showPlates) { PlateCalcSheet(settings: settings, target: plateTarget).presentationDetents([.large]).popup() }
         .onAppear { Haptics.warm() }
         #if DEBUG
         .task { if ReelDev.mode.hasPrefix("finish") { try? await Task.sleep(nanoseconds: 3_000_000_000); finishPhase = ReelDev.mode == "finish2" ? 2 : 1 } }
@@ -164,17 +167,6 @@ struct ActiveWorkoutView: View {
     }
 }
 
-private extension View {
-    /// Reports this view's bottom edge in a named coordinate space as it scrolls. A GeometryReader +
-    /// PreferenceKey here never delivered a value from inside the sheet's ScrollView (the mini bar's
-    /// input stayed at its default on a real scroll, measured in the simulator), so this observes the geometry with onChange instead (onGeometryChange is iOS 18; target is 17).
-    func trackBottom(in space: String, _ set: @escaping (CGFloat) -> Void) -> some View {
-        background(GeometryReader { g in
-            Color.clear.onChange(of: g.frame(in: .named(space)).maxY, initial: true) { _, v in set(v) }
-        })
-    }
-}
-
 /// The two numbers both stat views show: volume lifted so far and sets done.
 private func liveTotals(_ workout: ActiveWorkout, bw: Double) -> (done: Int, vol: Double) {
     let exs = workout.exercises
@@ -185,63 +177,52 @@ private func liveTotals(_ workout: ActiveWorkout, bw: Double) -> (done: Int, vol
     return (done, vol)
 }
 
-/// #wMini: the slim stat bar shown while the big tile is scrolled away.
+/// #wMini, option B (Mr. Roni pick 12/19): a small borderless strip pinned on the header's bottom line the whole
+/// workout. LB LIFTED and SETS DONE centred; an icon-only plate calculator button at the right (same as the PWA .wm-b).
 struct LiveMiniBar: View {
+    static let height: CGFloat = 26
     let workout: ActiveWorkout?
-    let settings: Settings
-    let bw: Double
-    var body: some View {
-        let _ = Perf.hit("MiniStatBar")
-        let t = workout.map { liveTotals($0, bw: bw) } ?? (done: 0, vol: 0)
-        // Mockup A: a flush strip attached under the header (same Theme.navBar fill = PWA .ab/.wmini 10,10,11),
-        // no card, no radius, no side inset; the header's own bottom line is hidden while this shows.
-        HStack(spacing: 14) {
-            (Text("\(HomeMath.fmtV(settings.display(t.vol))) \(settings.unitLabel)").font(Theme.body(Theme.fs13, .semibold)).foregroundColor(Theme.accent) + Text(" lifted"))
-            Rectangle().fill(Theme.border).frame(width: 1, height: 12)
-            (Text("\(t.done)").font(Theme.body(Theme.fs13, .semibold)).foregroundColor(Theme.accent) + Text(" sets done"))
-        }
-        .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
-        .frame(maxWidth: .infinity).padding(.top, 7).padding(.bottom, 8)
-        .background(Theme.navBar)
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.border2).frame(height: 1) }
-        .allowsHitTesting(false)
-    }
-}
-
-/// The .wstats card at the top of the live workout: volume lifted so far and sets done.
-struct LiveStats: View {
-    let workout: ActiveWorkout
     let settings: Settings
     let bw: Double
     var onPlates: () -> Void = {}
     var body: some View {
-        let _ = Perf.hit("LiveStats")
-        let (done, vol) = liveTotals(workout, bw: bw)
-        HStack(spacing: 0) {
-            stat(HomeMath.fmtV(settings.display(vol)), "\(settings.unitLabel) lifted")
-            Rectangle().fill(Theme.border).frame(width: 1, height: 36)
-            stat("\(done)", "sets done")
-            // The plate calculator lives in this card (Mr. Roni flag 12/18: "I meant for the calculator to be somewhere
-            // in this red box"); it was the plus/minus on each lift's PR line. Same as the PWA .wstats-pc.
-            Rectangle().fill(Theme.border).frame(width: 1, height: 36)
+        let _ = Perf.hit("MiniStatBar")
+        let t = workout.map { liveTotals($0, bw: bw) } ?? (done: 0, vol: 0)
+        HStack(spacing: 10) {
+            (Text(HomeMath.fmtV(settings.display(t.vol))).font(Theme.heading(Theme.fs13, .bold)).foregroundColor(Theme.accent)
+             + Text(" \(settings.unitLabel.uppercased()) LIFTED"))
+            Rectangle().fill(Theme.border).frame(width: 1, height: 12)
+            (Text("\(t.done)").font(Theme.heading(Theme.fs13, .bold)).foregroundColor(Theme.accent) + Text(" SETS DONE"))
+        }
+        .font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.muted)
+        .frame(maxWidth: .infinity).frame(height: Self.height)
+        .overlay(alignment: .trailing) {
             Button(action: onPlates) {
-                VStack(spacing: 2) {
-                    SFIcon("plus.forwardslash.minus", 20).foregroundStyle(Theme.accent).frame(height: 24)
-                    Text("PLATES").font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.muted)
-                }
-                .frame(maxWidth: .infinity).contentShape(Rectangle())
+                SFIcon("plus.forwardslash.minus", 15).foregroundStyle(Theme.accent)
+                    .frame(width: 34, height: Self.height).contentShape(Rectangle())
             }
-            .buttonStyle(.hapticPlain)
-            .accessibilityLabel("Plate calculator").accessibilityHint("Opens the plate calculator")
+            .buttonStyle(.hapticPlain).padding(.trailing, 6)
+            .accessibilityLabel("Plate calculator").accessibilityHint("Opens the plate calculator for the lift in progress")
         }
-        .padding(.vertical, 14).frame(maxWidth: .infinity).card()
+        .background(Theme.navBar)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.border2).frame(height: 1).allowsHitTesting(false) }
     }
-    private func stat(_ v: String, _ l: String) -> some View {
-        VStack(spacing: 2) {
-            Text(v).font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.accent)
-            Text(l.uppercased()).font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.muted)
+}
+
+/// The lift in progress for the plate calculator: the first weight lift with a set still open, at its typed weight
+/// (else the greyed suggestion), in the user's unit. Same rule as the PWA pcCurrentLift.
+struct PlateTarget: Equatable {
+    let name: String
+    let set: Int
+    let weight: Double
+    static func current(_ w: ActiveWorkout, raw: [String: JSONValue], settings: Settings) -> PlateTarget? {
+        for e in w.exercises where WorkoutMath.isWT(e) {
+            guard let si = e.sets.firstIndex(where: { !$0.done }) else { continue }
+            let kg = e.sets[si].weight > 0 ? e.sets[si].weight : WorkoutMath.suggestion(e, si, raw: raw).w
+            let d = kg > 0 ? (settings.display(kg) * 10).rounded() / 10 : 0
+            return PlateTarget(name: e.name, set: si + 1, weight: d)
         }
-        .frame(maxWidth: .infinity)
+        return nil
     }
 }
 
@@ -1011,6 +992,7 @@ struct MuscleChipRow: View {
 /// #pcModal: tap plates to load one side of the bar; the total is the bar plus both sides.
 struct PlateCalcSheet: View {
     let settings: Settings
+    var target: PlateTarget? = nil
     @AppStorage("jk_plateBar") private var bar = ""
     @AppStorage("jk_plateUnit") private var plateUnit = ""
     @State private var perSide: [Double] = []
@@ -1021,7 +1003,13 @@ struct PlateCalcSheet: View {
         let plates: [Double] = lb ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25]
         let side = perSide.reduce(0, +)
         VStack(spacing: 16) {
-            Text("PLATE CALCULATOR").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
+            VStack(spacing: 2) {
+                Text("PLATE CALCULATOR").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
+                if let t = target {
+                    Text("\(t.name) · set \(t.set)\(t.weight > 0 ? " · \(WorkoutMath.n(t.weight)) \(u)" : "")")
+                        .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).lineLimit(1)
+                }
+            }
             VStack(alignment: .leading, spacing: 4) {
                 Text("Bar (\(u))").font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.muted)
                 TextField(lb ? "45" : "20", text: $bar).keyboardType(.decimalPad).modifier(JackedFieldStyle(focused: false))
@@ -1064,7 +1052,17 @@ struct PlateCalcSheet: View {
         }
         .padding(20)
         .background(Theme.bg2.ignoresSafeArea())
-        .onAppear { if plateUnit != u { bar = ""; plateUnit = u } }
+        .onAppear {
+            if plateUnit != u { bar = ""; plateUnit = u }
+            // Load the bar for the lift in progress: heaviest plates first, per side (PWA openPlate(true)).
+            if let t = target, t.weight > 0 {
+                let plates: [Double] = settings.isLb ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25]
+                var left = ((t.weight - (Double(bar) ?? (settings.isLb ? 45 : 20))) / 2 * 100).rounded() / 100
+                var side: [Double] = []
+                for p in plates { while left >= p - 1e-9 { side.append(p); left = ((left - p) * 100).rounded() / 100 } }
+                perSide = side
+            }
+        }
     }
 }
 

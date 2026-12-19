@@ -12,7 +12,7 @@ try {
     await page.evaluate(() => startRW('r1')); await page.waitForTimeout(800);
     const g = await page.evaluate(() => {
       const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, c: (b.left + b.right) / 2 }; };
-      return { vw: innerWidth, x: r('#page-active .aw-x'), nm: r('#awName'), tm: r('#awTimer'), fin: r('#finBtn'), pc: r('#wSession .wstats .wstats-pc'),
+      return { vw: innerWidth, x: r('#page-active .aw-x'), nm: r('#awName'), tm: r('#awTimer'), fin: r('#finBtn'), pc: r('#wMini .wm-pc'),
         nmFs: getComputedStyle(document.getElementById('awName')).fontSize, tmFs: getComputedStyle(document.getElementById('awTimer')).fontSize,
         prpc: document.querySelectorAll('#wSession .eb-prpc').length, cancelTxt: [...document.querySelectorAll('#page-active .ab button')].map(b => b.textContent.trim()).join('|') };
     });
@@ -21,9 +21,9 @@ try {
     check(`${w}: name centred`, Math.abs(g.nm.c - g.vw / 2) <= 2, `${g.nm.c} vs ${g.vw / 2}`);
     check(`${w}: timer centred under name`, Math.abs(g.tm.c - g.vw / 2) <= 2 && g.tm.t >= g.nm.b - 2, `${g.tm.c}`);
     check(`${w}: name 24px, timer 16px`, g.nmFs === '24px' && g.tmFs === '16px', g.nmFs + ' ' + g.tmFs);
-    check(`${w}: calculator inside stats card`, !!g.pc);
+    check(`${w}: calculator in the pinned strip (option B 12/19)`, !!g.pc);
     check(`${w}: PR line no longer a calculator button`, g.prpc === 0);
-    await page.locator('#wSession .wstats .wstats-pc').click(); await page.waitForTimeout(400);
+    await page.locator('#wMini .wm-pc').click(); await page.waitForTimeout(400);
     check(`${w}: card calculator opens plate calculator`, await page.locator('#pcModal.open').count() === 1);
     await page.evaluate(() => cm('pcModal')); await page.waitForTimeout(300);
     await page.screenshot({ path: `${OUT}/pwa-aw-${w}.png` });

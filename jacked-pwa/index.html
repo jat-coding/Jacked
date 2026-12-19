@@ -441,7 +441,7 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 /* ACTIVE WORKOUT */
 .ab{position:fixed;top:0;left:0;right:0;background:var(--wk);border-bottom:1px solid var(--border2);padding:calc(10px + var(--sat)) 16px 10px;z-index:90;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .td{font-family:var(--fh);font-size:var(--fs-34);font-weight:var(--fw-xbold);color:var(--accent);letter-spacing:2px;line-height:1}
-.ws{padding-top:calc(76px + var(--sat))}
+.ws{padding-top:calc(76px + var(--sat) + 26px)}   /* refined live by _wMiniSync */
 .wstats{display:flex;align-items:center;justify-content:center;gap:0;background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:12px;margin-bottom:14px;text-align:center}
 /* Mini stat bar, just below the fixed .ab header -- shown only once the big .wstats tile has
    scrolled out of view (Mr. Roni, 2026-10-05 9:46pm: lost sight of weight/sets once scrolled
@@ -449,7 +449,15 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 .wmini{position:fixed;top:calc(76px + var(--sat));left:0;right:0;z-index:89;background:var(--wk);border-bottom:1px solid var(--border2);border-radius:0;padding:7px 16px 8px;display:flex;align-items:center;justify-content:center;gap:14px;font-size:var(--fs-13);color:var(--muted);opacity:0;transform:translateY(-100%);pointer-events:none;transition:opacity .15s,transform .15s;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 /* Attached strip (Mr. Roni, 2026-12-01, mockup A): flush under .ab, same fill, no card. The header's own bottom hairline drops while the strip is out so the two read as one block with a single line underneath. */
 body.wmini-on .ab{border-bottom-color:transparent}
-.wmini.show{opacity:1;transform:translateY(0)}
+.wmini.show{opacity:1;transform:translateY(0);pointer-events:auto}
+/* Option B (Mr. Roni pick 12/19): the stats live ONLY in this strip, pinned on the header's bottom line the whole
+   workout (no big card above the lifts). Small, borderless, LB LIFTED + SETS DONE centred, icon-only plates button right. */
+.wmini.wm-b{padding:4px 16px 5px;gap:10px;font-size:var(--fs-11);text-transform:uppercase;letter-spacing:.4px}
+.wmini.wm-b>span{flex:0 0 auto}
+.wmini.wm-b b{font-family:var(--fh);font-size:var(--fs-13);font-weight:var(--fw-bold);letter-spacing:0}
+.wmini.wm-b .wm-pc{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:28px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--accent);cursor:pointer}
+.wmini.wm-b .wm-pc svg{width:15px;height:15px}
+.wmini.wm-b .wm-pc:active{transform:translateY(-50%) scale(.9)}
 .wstats>div:not(.wstats-d){flex:1 1 0;display:flex;flex-direction:column;align-items:center}
 .wstats-d{width:1px;align-self:stretch;background:var(--border)}
 /* Plate calculator inside the stats card (Mr. Roni flag 12/18), third column, same as iOS LiveStats. */
@@ -1282,7 +1290,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 <!-- Plate Calculator -->
 <div class="mo ctr" id="pcModal">
   <div class="md">
-    <div class="mh"><div class="mt">Plate Calculator</div><button class="cb" onclick="cm('pcModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mh"><div><div class="mt">Plate Calculator</div><div id="pcFor" style="font-size:var(--fs-13);color:var(--muted);margin-top:2px"></div></div><button class="cb" onclick="cm('pcModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="fg" style="margin-bottom:12px"><label id="pcBarLbl">Bar Weight</label><input type="number" id="pcBar" inputmode="decimal" min="0" step="0.5" oninput="calcPlates()"></div>
     <div style="font-size:var(--fs-11);color:var(--muted);font-weight:var(--fw-semi);text-transform:uppercase;letter-spacing:.5px;text-align:center;margin-bottom:8px">Tap plates to add to each side</div>
     <div id="pcPlates" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px"></div>
@@ -4813,9 +4821,12 @@ function renderWS() {
   const volAll=aw.exercises.reduce((a,e)=>a+(isWT(e)?e.sets.filter(s=>s.done).reduce((b,s)=>b+(volWeight(e,s,aw)*s.reps),0):0),0);
   // Lifted, sets done, and the plate calculator (Mr. Roni flag 12/18: "I meant for the calculator to be somewhere in
   // this red box"; it was the PR / Suggested line's plus/minus). Same as iOS LiveStats.
-  let h=`<div class="wstats"><div><div class="wstats-v">${fmtW(volAll)}</div><div class="wstats-l">${uL()} lifted</div></div><div class="wstats-d"></div><div><div class="wstats-v">${doneAll}</div><div class="wstats-l">sets done</div></div><div class="wstats-d"></div><button class="wstats-pc" onclick="openPlate()" aria-label="Plate calculator">${PC_ICON}<div class="wstats-l">plates</div></button></div>`;
+  // Option B (Mr. Roni 12/19): no big stats card; the pinned strip under the header carries lifted, sets done and an
+  // icon-only plate calculator button that opens the calculator for the lift in progress. Same as iOS LiveMiniBar.
+  let h='';
   const wMiniEl=document.getElementById('wMini');
-  if(wMiniEl) wMiniEl.innerHTML=`<span><b>${fmtW(volAll)} ${uL()}</b> lifted</span><i></i><span><b>${doneAll}</b> sets done</span>`;
+  if(wMiniEl){ wMiniEl.classList.add('wm-b'); wMiniEl.innerHTML=`<span><b>${fmtW(volAll)}</b> ${uL()} lifted</span><i></i><span><b>${doneAll}</b> sets done</span><button class="wm-pc" onclick="openPlate(true)" aria-label="Plate calculator">${PC_ICON}</button>`; }
+  requestAnimationFrame(_wMiniSync);
   const exPh=gExPhotos();   // own-exercise photos (this device only): the card thumb uses them like the info sheet does (Mr. Roni flag 12/11)
   h+=aw.exercises.map((ex,ei)=>{
     const pr=prs[vId(ex)];
@@ -7116,12 +7127,30 @@ function skipRest() { if(aw&&aw.rest&&aw.rest.endsAt>Date.now()){ aw.rest={...aw
 // PLATE CALCULATOR (works in the user's chosen unit)
 // ============================================================
 let pcSide=[];
-function openPlate() {
+// The lift in progress: the first weight lift with a set still open; its weight (typed, else the greyed suggestion).
+function pcCurrentLift(){
+  if(typeof aw==='undefined'||!aw||!aw.exercises) return null;
+  for(const ex of aw.exercises){
+    if(!isWT(ex)) continue;
+    const si=ex.sets.findIndex(x=>!x.done); if(si<0) continue;
+    const set=ex.sets[si]; const kg=set.weight>0?set.weight:(setSuggestion(ex,si).w||0);
+    return {name:ex.name,set:si+1,w:kg>0?dW(kg):0};
+  }
+  return null;
+}
+function openPlate(fromLift) {
   const lb=wUnit()==='lb';
   document.getElementById('pcBarLbl').textContent='Bar ('+uL()+')';
   const bar=document.getElementById('pcBar');
   // The bar keeps its number between opens; a unit switch starts both the bar and the loaded plates over.
   if(!bar.value||bar.dataset.u!==uL()){ if(bar.dataset.u&&bar.dataset.u!==uL()) pcSide=[]; bar.value = lb?45:20; bar.dataset.u=uL(); }
+  const cur=fromLift?pcCurrentLift():null, forEl=document.getElementById('pcFor');
+  if(forEl) forEl.textContent=cur?`${cur.name} · set ${cur.set}${cur.w?' · '+cur.w+' '+uL():''}`:'';
+  if(cur&&cur.w){   // load the bar for that weight: heaviest plates first, per side
+    const plates=lb?[45,35,25,10,5,2.5]:[25,20,15,10,5,2.5,1.25]; const b=parseFloat(bar.value)||(lb?45:20);
+    let left=Math.round(((cur.w-b)/2)*100)/100; pcSide=[];
+    for(const p of plates){ while(left>=p-1e-9){ pcSide.push(p); left=Math.round((left-p)*100)/100; } }
+  }
   calcPlates();
   om('pcModal');
 }
@@ -10875,13 +10904,17 @@ function _wMiniSync(){
   const mini=document.getElementById('wMini');
   if(!mini) return;
   if(!page||page.id!=='page-active'){ mini.classList.remove('show'); document.body.classList.remove('wmini-on'); return; }
-  const tile=document.querySelector('#page-active .wstats');
-  const headerH=(document.querySelector('.ab')||mini).getBoundingClientRect().bottom;   // mini sits right under .ab; its own top = header height
-  const on=!!tile && tile.getBoundingClientRect().bottom<headerH;
+  const on=true;   // option B (12/19): pinned the whole workout, not only once a big tile scrolled away
+  // Sit exactly on the header's bottom line (the header's height follows the safe area and title), and start the
+  // first lift card just under the strip.
+  const ab=document.querySelector('#page-active .ab');
+  if(ab){ const hb=Math.round(ab.getBoundingClientRect().height); mini.style.top=hb+'px';
+    const ws=document.getElementById('wSession'); if(ws) ws.style.paddingTop=(hb+(mini.offsetHeight||26)+8)+'px'; }
   mini.classList.toggle('show', on); document.body.classList.toggle('wmini-on', on);
 }
 window.addEventListener('scroll',_wMiniSync,{passive:true});
 document.getElementById('jkRoot').addEventListener('scroll',_wMiniSync,{passive:true});
+window.addEventListener('resize',_wMiniSync,{passive:true});
 
 // In-app replacement for window.confirm()/window.prompt(). iOS Safari drops
 // those silently once the app is installed to the home screen — the call
