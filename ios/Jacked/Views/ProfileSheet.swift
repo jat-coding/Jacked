@@ -689,65 +689,28 @@ struct ProfileSheet: View {
     // MARK: Layout helpers: one card per section, rows with the label left and the control right.
 
     /// A section: small muted header, one bordered card, optional helper text under it.
-    // Version notes: collapsed by default, newest version open when expanded, older ones as collapsed rows.
-    // Data is ReleaseNotes.all, generated from release-notes.json (ios/Tools/release-notes.mjs sync).
-    @State private var vnOpen = false
-    @State private var vnOpenVersions: Set<String> = []
+    // Version notes (flag 12/19): the row is a button that opens the Version History page, every version as a
+    // card with its date, web + iPhone numbers and all of its notes. Data is ReleaseNotes.all, generated from
+    // release-notes.json (ios/Tools/release-notes.mjs sync).
+    @State private var showVersionHistory = false
     private var versionNotes: some View {
-        let list = ReleaseNotes.all.filter { $0.ios != nil }
         let cur = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
-        return VStack(alignment: .leading, spacing: 0) {
-            Button { withAnimation(.easeOut(duration: 0.16)) { vnOpen.toggle() } } label: {
-                HStack(spacing: 8) {
-                    Text("VERSION NOTES").font(Theme.body(Theme.fs13, .semibold)).tracking(0.8).foregroundStyle(Theme.text2)
-                    Spacer(minLength: 0)
-                    Text(cur).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.muted)
-                    Image(systemName: "chevron.down").font(.system(size: Theme.fs13, weight: .semibold)).foregroundStyle(Theme.muted)
-                        .rotationEffect(.degrees(vnOpen ? 0 : -90))
-                }
-                .padding(.horizontal, 14).frame(minHeight: 48).contentShape(Rectangle())
+        return Button { showVersionHistory = true } label: {
+            HStack(spacing: 8) {
+                Text("VERSION NOTES").font(Theme.body(Theme.fs13, .semibold)).tracking(0.8).foregroundStyle(Theme.text2)
+                Spacer(minLength: 0)
+                Text(cur).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.muted)
+                Image(systemName: "chevron.right").font(.system(size: Theme.fs13, weight: .semibold)).foregroundStyle(Theme.muted)
             }
-            .buttonStyle(.hapticPlain)
-            .accessibilityLabel("Version notes").accessibilityValue(vnOpen ? "expanded" : "collapsed")
-            if vnOpen {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(list.enumerated()), id: \.offset) { i, e in
-                        let v = e.ios ?? ""
-                        let open = (i == 0) != vnOpenVersions.contains(v)
-                        Rectangle().fill(Theme.border).frame(height: 1)
-                        Button { withAnimation(.easeOut(duration: 0.16)) { if vnOpenVersions.contains(v) { vnOpenVersions.remove(v) } else { vnOpenVersions.insert(v) } } } label: {
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text(v + (i == 0 ? " (current)" : "")).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text)
-                                Spacer(minLength: 0)
-                                Text(Self.vnDate(e.date)).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
-                            }
-                            .padding(.vertical, 12).contentShape(Rectangle())
-                        }
-                        .buttonStyle(.hapticPlain)
-                        if open {
-                            VStack(alignment: .leading, spacing: 6) {
-                                ForEach(Array(e.notes.enumerated()), id: \.offset) { _, n in
-                                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                        Text("\u{2022}").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
-                                        Text(n).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
-                                    }
-                                }
-                            }
-                            .padding(.bottom, 12)
-                        }
-                    }
-                }
-                .padding(.horizontal, 14)
-            }
+            .padding(.horizontal, 14).frame(minHeight: 48).contentShape(Rectangle())
         }
+        .buttonStyle(.hapticPlain)
+        .accessibilityLabel("Version notes").accessibilityHint("Opens the version history")
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
         .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
         .id("versionNotes")
-    }
-    private static func vnDate(_ d: String) -> String {
-        let p = d.split(separator: "-"); guard p.count == 3, let m = Int(p[1]), let day = Int(p[2]) else { return d }
-        return "\(day)/\(m)"
+        .sheet(isPresented: $showVersionHistory) { VersionHistorySheet() }
     }
     private func section<C: View>(_ title: String, footer: String? = nil, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -922,5 +885,53 @@ enum AccountDeletion {
         } catch {
             return .failed(error.localizedDescription)
         }
+    }
+}
+
+/// Version History (flag 12/19): opened from the Version notes row on Profile. Newest first, each version shows
+/// its date, the web and iPhone version numbers it shipped as, and every note. Mirrors the PWA's #vnModal.
+struct VersionHistorySheet: View {
+    @Environment(\.dismiss) private var dismiss
+    static func vnDate(_ d: String) -> String {
+        let p = d.split(separator: "-"); guard p.count == 3, let m = Int(p[1]), let day = Int(p[2]) else { return d }
+        return "\(m)/\(day)/\(p[0])"
+    }
+    var body: some View {
+        let cur = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(Array(ReleaseNotes.all.enumerated()), id: \.offset) { i, e in
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text(e.ios ?? e.pwa ?? "").font(Theme.body(Theme.fs16, .bold)).foregroundStyle(Theme.text)
+                                if i == 0 || (e.ios != nil && e.ios == cur) {
+                                    Text("CURRENT").font(Theme.body(Theme.fs11, .semibold)).tracking(0.6).foregroundStyle(Theme.accent)
+                                }
+                                Spacer(minLength: 0)
+                                Text(Self.vnDate(e.date)).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
+                            }
+                            Text([e.pwa.map { "Web " + $0 }, e.ios.map { "iPhone " + $0 }].compactMap { $0 }.joined(separator: " \u{00B7} "))
+                                .font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
+                            VStack(alignment: .leading, spacing: 6) {
+                                ForEach(Array(e.notes.enumerated()), id: \.offset) { _, n in
+                                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                        Text("\u{2022}").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
+                                        Text(n).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
+                                    }
+                                }
+                            }
+                        }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
+                    }
+                }
+                .padding(.horizontal, 16).padding(.bottom, 24)
+            }
+            .background(Theme.bg2)
+            .sheetScreen("Version History") { SheetCloseX { dismiss() } }
+        }.blackNavBar()
     }
 }

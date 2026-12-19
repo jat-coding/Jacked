@@ -265,7 +265,7 @@ struct WorkoutRow: View {
         let isRun = w.totalVolume <= 0 && w.distance > 0
         let meta = isRun && w.pace > 0
             ? "\(JackedDate.short(w.date)) \u{00B7} \(w.duration) \u{00B7} \(HomeMath.fmtPace(w.pace))"
-            : "\(JackedDate.short(w.date)) \u{00B7} \(w.duration) \u{00B7} \(w.sets) sets"
+            : "\(JackedDate.short(w.date)) \u{00B7} \(w.duration) \u{00B7} \(w.sets) \(w.sets == 1 ? "set" : "sets")"
         HStack(spacing: 12) {
             ExerciseThumb(exercise: w.exercises.first, size: 46)
             VStack(alignment: .leading, spacing: 2) {
@@ -273,11 +273,13 @@ struct WorkoutRow: View {
                 Text(meta).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).lineLimit(1)
             }
             Spacer(minLength: 4)
-            VStack(alignment: .trailing, spacing: 0) {
+            // Flag 12/19: number and unit on ONE line, unit small and muted beside it (was stacked below).
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(isRun ? HomeMath.miles(w.distance) : HomeMath.fmtV(settings.display(w.totalVolume)))
                     .font(Theme.heading(Theme.fs16, .bold)).foregroundStyle(Theme.text2)
                 Text(isRun ? "mi" : settings.unitLabel).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
             }
+            .lineLimit(1).fixedSize()
         }
         .padding(12)
         .card(fill: Theme.bg3, radius: Theme.radius)

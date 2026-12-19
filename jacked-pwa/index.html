@@ -570,11 +570,14 @@ body.wmini-on .ab{border-bottom-color:transparent}
 .vn-head{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:0 14px;background:none;border:0;color:var(--text2);font-family:var(--fb);font-size:var(--fs-13);font-weight:var(--fw-semi);letter-spacing:.8px;text-align:left;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .vn-head:active{background:var(--bg4)}
 .vn-title{flex:1}.vn-cur{font-size:var(--fs-13);font-weight:var(--fw-semi);letter-spacing:0;color:var(--muted)}
-.vn-chev{transform:rotate(-90deg)}.vn-head[aria-expanded=true] .vn-chev{transform:rotate(0)}
-.vn-body{padding:0 14px 6px;border-top:1px solid var(--border)}
-.vn-ver{padding:10px 0;border-bottom:1px solid var(--border)}.vn-ver:last-child{border-bottom:0}
-.vn-vh{display:flex;align-items:baseline;gap:8px;width:100%;background:none;border:0;padding:4px 0;color:var(--text);font-family:var(--fb);font-size:var(--fs-13);font-weight:var(--fw-semi);text-align:left;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.vn-chev{transform:rotate(-90deg)}
+/* Recent Workouts (flag 12/19): unit sits on the number's line, small and muted. */
+.wli-u{margin-left:3px;font-family:var(--fb);font-size:var(--fs-11);font-weight:var(--fw-regular);color:var(--muted)}
+.vn-ver{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:12px}.vn-ver:last-child{margin-bottom:0}
+.vn-vh{display:flex;align-items:baseline;gap:8px;color:var(--text);font-family:var(--fb);font-size:var(--fs-16);font-weight:var(--fw-bold)}
+.vn-now{font-size:var(--fs-11);font-weight:var(--fw-semi);letter-spacing:.6px;color:var(--accent)}
 .vn-vd{margin-left:auto;font-size:var(--fs-11);font-weight:var(--fw-regular);color:var(--muted)}
+.vn-plat{margin-top:4px;font-size:var(--fs-11);color:var(--muted)}
 .vn-ul{margin:6px 0 2px;padding-left:18px;font-size:var(--fs-13);line-height:1.45;color:var(--text2)}.vn-ul li{margin:3px 0}
 
 .es{text-align:center;padding:44px 20px;color:var(--muted)}
@@ -1416,12 +1419,20 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 
     <div class="sep"></div>
     <div id="vnotes" class="vn">
-      <button type="button" class="vn-head" id="vnHead" aria-expanded="false" aria-controls="vnBody" onclick="toggleVN()">
+      <button type="button" class="vn-head" id="vnHead" aria-haspopup="dialog" aria-controls="vnModal" onclick="openVN()">
         <span class="vn-title">VERSION NOTES</span><span class="vn-cur" id="vnCur"></span><span class="blk-chev vn-chev" aria-hidden="true"></span>
       </button>
-      <div class="vn-body" id="vnBody" hidden></div>
     </div>
     <div id="profVersion" style="text-align:center;font-size:var(--fs-11);color:var(--muted);padding:10px 0 2px"></div>
+  </div>
+</div>
+
+<!-- VERSION HISTORY (flag 12/19): opened by the Version notes row on Profile. Every version as a card. -->
+<div class="mo" id="vnModal" style="z-index:660" role="dialog" aria-label="Version History">
+  <div class="md">
+    <div class="drag-handle"></div>
+    <div class="mh"><div class="mt">Version History</div><button class="cb" onclick="cm('vnModal')" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="vnBody"></div>
   </div>
 </div>
 
@@ -2815,17 +2826,17 @@ function renderHome() {
     const vol=w.totalVolume||0, dist=workoutDistance(w), pace=workoutPace(w);
     const isRun=vol<=0&&dist>0;
     const metric=isRun
-      ? `${Math.round(dist*100)/100}<div style="font-size:var(--fs-11);color:var(--muted);font-weight:var(--fw-regular)">mi</div>`
-      : `${fmtW(vol)}<div style="font-size:var(--fs-11);color:var(--muted);font-weight:var(--fw-regular)">${uL()}</div>`;
+      ? `${Math.round(dist*100)/100}<span class="wli-u">mi</span>`
+      : `${fmtW(vol)}<span class="wli-u">${uL()}</span>`;
     // Sets are meaningless for a run — show pace in their place.
     const meta=(isRun&&pace>0) ? `${fmtD(w.date)} · ${w.duration} · ${fmtPace(pace)}`
-                               : `${fmtD(w.date)} · ${w.duration} · ${w.sets} sets`;
+                               : `${fmtD(w.date)} · ${w.duration} · ${w.sets} ${w.sets===1?'set':'sets'}`;
     return `<div class="wli" onclick="openWD('${w.id}')">${ic}
       <div style="flex:1;min-width:0">
         <div style="font-weight:var(--fw-semi);font-size:var(--fs-13);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(w.name)}</div>
         <div style="font-size:var(--fs-11);color:var(--muted);margin-top:2px">${meta}</div>
       </div>
-      <div style="font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-bold);color:var(--text2);text-align:right;flex-shrink:0">${metric}</div>
+      <div class="wli-v" style="font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-bold);color:var(--text2);text-align:right;flex-shrink:0;white-space:nowrap">${metric}</div>
     </div>`;
   }).join('');
 }
@@ -2875,7 +2886,7 @@ function openDay(ds){
           <div style="font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-xbold);color:var(--accent)">${esc(w.name)}</div>
           ${pr.n?`<div style="font-size:var(--fs-11);font-weight:var(--fw-semi);color:var(--gold);margin-top:1px">★ ${pr.n} PR${pr.n>1?'s':''}</div>`:''}
         </div>
-        <div style="font-size:var(--fs-11);color:var(--muted)">${w.duration||''} · ${w.sets||0} sets · ${(w.totalVolume||0)>0||workoutDistance(w)<=0?fmtW(w.totalVolume||0)+' '+uL():(Math.round(workoutDistance(w)*100)/100)+' mi'}</div>
+        <div style="font-size:var(--fs-11);color:var(--muted)">${w.duration||''} · ${w.sets||0} ${(w.sets||0)===1?"set":"sets"} · ${(w.totalVolume||0)>0||workoutDistance(w)<=0?fmtW(w.totalVolume||0)+' '+uL():(Math.round(workoutDistance(w)*100)/100)+' mi'}</div>
       </div>
       <div>${(w.exercises||[]).map((e,ei)=>{
         const p=pr.list.find(x=>x.ei===ei), g=!p&&pr.sug.find(x=>x.ei===ei), all=e.sets||[], n=all.filter(s=>s.done).length||all.length, xpId=`sugxp-day-${wi}-${ei}`;
@@ -8929,7 +8940,7 @@ function openFriend(code){
       wd.map((w,i)=>{
         const isRun=!(w.vol>0)&&w.dist>0;
         const metric=isRun?`${w.dist} mi`:`${fmtW(w.vol||0)} ${uL()}`;
-        const meta=(isRun&&w.pace>0)?`${fmtD(w.date)} · ${fmtPace(w.pace)}`:`${fmtD(w.date)} · ${w.sets||0} sets`;
+        const meta=(isRun&&w.pace>0)?`${fmtD(w.date)} · ${fmtPace(w.pace)}`:`${fmtD(w.date)} · ${w.sets||0} ${(w.sets||0)===1?"set":"sets"}`;
         return `<div class="wli" style="cursor:pointer" onclick="openFriendWorkout('${code}',${i})">
         <div style="flex:1;min-width:0"><div style="font-weight:var(--fw-semi);font-size:var(--fs-13);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(w.name)}</div>
         <div style="font-size:var(--fs-11);color:var(--muted)">${meta}</div></div>
@@ -8941,7 +8952,7 @@ function openFriend(code){
       (rec.length?rec.map(w=>{
         const isRun=!(w.totalVolume>0)&&w.dist>0;
         const metric=isRun?`${w.dist} mi`:`${fmtW(w.totalVolume||0)} ${uL()}`;
-        const meta=(isRun&&w.pace>0)?`${fmtD(w.date)} · ${fmtPace(w.pace)}`:`${fmtD(w.date)} · ${w.sets||0} sets`;
+        const meta=(isRun&&w.pace>0)?`${fmtD(w.date)} · ${fmtPace(w.pace)}`:`${fmtD(w.date)} · ${w.sets||0} ${(w.sets||0)===1?"set":"sets"}`;
         return `<div class="wli" style="cursor:default">
         <div style="flex:1;min-width:0"><div style="font-weight:var(--fw-semi);font-size:var(--fs-13);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(w.name)}</div>
         <div style="font-size:var(--fs-11);color:var(--muted)">${meta}</div></div>
@@ -11079,18 +11090,18 @@ const BUILD = 'v1.12.1';
 /*RN:BEGIN*/const RELEASE_NOTES=[{"date":"2026-12-18","pwa":"v1.12.1","ios":"0.3.1","notes":["Start Workout now opens on your muscle groups. Pick a group, then its routines, and add your own groups with a name and a picture.","Buttons now come in three standard sizes, so Start Workout, Finish and Add buttons look the same everywhere.","Trusted Programs sit at the top while open. Close them and they fold into a small row at the bottom.","The PR and Suggested line under each lift opens the plate calculator.","Muscle Map tier colours can be picked on the info page, and the bottom bar is a light frosted black."]},{"date":"2026-12-16","pwa":"v1.12.0","ios":"0.3.0","notes":["Version notes: this section on Profile now tells you what changed in each new version.","Menus and confirmations got smoother. Deleting something now asks you to press and hold, and menus open from the button you tapped.","Lists show soft placeholders while they load, the finish bar animates, and the search box expands when you tap it.","Toggles squash a little when you flip them, and routines tilt as you drag them to reorder.","The exercise card three dot menu is now a small popover instead of a full screen sheet."]},{"date":"2026-12-12","pwa":"v1.11.3","ios":null,"notes":["The finish summary shows a slim Achievement card, and tapping +N more opens the rest in place.","Duplicate a routine from its three dot menu. The copy opens in the editor named with copy at the end.","Cycling counts toward Cardio Maxing, three bike miles equal one run mile.","Every finished workout now records when it started and ended, and shows the start time."]},{"date":"2026-12-10","pwa":"v1.11.2","ios":null,"notes":["Start Workout has muscle group chips that filter your routines, plus a quick workout for each group.","Push-ups now count half of your body weight toward max, PR and volume numbers. The listed weight stays your full body weight.","Copying a friend's workout saves it to Routines and recreates any exercises you were missing. Only a friend's last 5 workouts can be opened."]}];/*RN:END*/
 // ---- Version notes (bottom of Profile). Data: RELEASE_NOTES, generated from release-notes.json. ----
 function vnList(){return RELEASE_NOTES.filter(e=>e.pwa)}
+function openVN(){renderVN();const b=document.querySelector('#vnModal .md');if(b)b.scrollTop=0;om('vnModal')}
 function renderVN(){
   const l=vnList(), body=document.getElementById('vnBody'); if(!body) return;
   document.getElementById('vnCur').textContent=BUILD;
   const chev=document.querySelector('#vnHead .vn-chev'); if(chev&&!chev.firstChild) chev.innerHTML=uic('chevron','currentColor',18);
+  const esc1=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
   body.innerHTML=l.map((e,i)=>{
-    const open=i===0, id='vnv'+i;
-    return `<div class="vn-ver"><button type="button" class="vn-vh" aria-expanded="${open}" aria-controls="${id}" onclick="toggleVNVer(this)"><span>${e.pwa}${i===0?' (current)':''}</span><span class="vn-vd">${vnDate(e.date)}</span></button><ul class="vn-ul" id="${id}"${open?'':' hidden'}>${e.notes.map(n=>`<li>${n.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</li>`).join('')}</ul></div>`;
+    const plat=['Web '+e.pwa, e.ios?'iPhone '+e.ios:''].filter(Boolean).join(' · ');
+    return `<div class="vn-ver"><div class="vn-vh"><span>${e.pwa}</span>${e.pwa===BUILD?'<span class="vn-now">CURRENT</span>':''}<span class="vn-vd">${vnDate(e.date)}</span></div><div class="vn-plat">${plat}</div><ul class="vn-ul">${e.notes.map(n=>`<li>${esc1(n)}</li>`).join('')}</ul></div>`;
   }).join('');
 }
-function vnDate(d){const [y,m,dd]=d.split('-');return +dd+'/'+ +m}
-function toggleVN(){const h=document.getElementById('vnHead'),b=document.getElementById('vnBody'),o=h.getAttribute('aria-expanded')!=='true';h.setAttribute('aria-expanded',o);b.hidden=!o}
-function toggleVNVer(btn){const o=btn.getAttribute('aria-expanded')!=='true';btn.setAttribute('aria-expanded',o);document.getElementById(btn.getAttribute('aria-controls')).hidden=!o}
+function vnDate(d){const [y,m,dd]=d.split('-');return +m+'/'+ +dd+'/'+y}
 
 // Data-reset stamp — bump ONLY to wipe all user data / force re-onboard. Kept at
 // v1.0.0 so the V2 update (additive schema) preserves existing user data.
