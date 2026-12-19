@@ -26,11 +26,7 @@ struct RoutinesView: View {
                         .transition(.opacity)
                 }
                 VStack(spacing: 12) {
-                HStack {
-                    BlockTitle(text: "My Routines")
-                    Spacer()
-                }
-                .padding(.bottom, -12)   // the 12pt stack spacing must not add to the shared title gap
+                // Flag 12/19: one title. "My Routines" is the pinned page title with + New; no second heading in the card.
                 if !hasRoutines {
                     EmptyState(title: "No routines", subtitle: "Create your first routine.")
                 } else {
@@ -75,7 +71,7 @@ struct RoutinesView: View {
             .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 30)
             }
         }
-        .pinnedPageHeader("Routines") {
+        .pinnedPageHeader("My Routines") {
             Button("+ New") { editing = RoutineDraft(id: nil, name: "", desc: "", sectionId: "", exercises: []) }
                 .buttonStyle(HeaderPillStyle())
         }

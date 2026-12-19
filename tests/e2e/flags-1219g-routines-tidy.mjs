@@ -44,8 +44,9 @@ for (const width of [375, 393, 402, 420, 440]) {
   check(`${width}: ... menu shows Reset name and picture`, menu === 'Reset name and picture', String(menu));
   await page.screenshot({ path: `${OUT}/edit-menu-${width}.png` });
   await page.evaluate(() => mgBack('rt')); await page.waitForTimeout(150);
-  const after = await page.evaluate(() => ({ ed: document.getElementById('page-routines').classList.contains('rt-editing'), hdr: document.querySelector('#page-routines .mg-sec>.blk-head').offsetParent !== null }));
-  check(`${width}: leaving edit restores My routines title`, !after.ed && after.hdr, JSON.stringify(after));
+  // Flag 12/19 (one title): the card has no heading of its own; the page title reads My Routines.
+  const after = await page.evaluate(() => ({ ed: document.getElementById('page-routines').classList.contains('rt-editing'), hdr: !!document.querySelector('#page-routines .mg-sec>.blk-head'), pt: document.querySelector('#page-routines .ph .pt').textContent }));
+  check(`${width}: leaving edit keeps one title`, !after.ed && !after.hdr && after.pt === 'My Routines', JSON.stringify(after));
   // Start Workout sheet edit uses the same slim editor
   await page.evaluate(() => { openQS(); mgOpen('qs', 'chest'); mgEditOpen('qs', 'chest'); }); await page.waitForTimeout(250);
   const q = await page.evaluate(() => ({ hd: !!document.querySelector('#qsRoutines .mg-ed-hd'), n: document.querySelectorAll('#qsRoutines .btn.wf').length }));

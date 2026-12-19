@@ -1005,7 +1005,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 
 <!-- ROUTINES -->
 <div class="page" id="page-routines">
-  <div class="ph"><div class="pt">Routines</div><button class="btn bg sm" onclick="openCR()">+ New</button></div>
+  <div class="ph"><div class="pt">My Routines</div><button class="btn bg sm" onclick="openCR()">+ New</button></div>
   <!-- Mr. Roni 12/17: Trusted Programs sits at the TOP of Routines while open. Close collapses it into a small
        "Trusted Programs" row at the very bottom (jk_hideTrusted, synced like any jk_ key); tapping that row opens it
        back up here at the top. The restore link for removed programs stays at the very bottom too. -->
@@ -1013,7 +1013,8 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
     <div class="blk-head"><div class="blk-t" id="curatedHead"><svg viewBox='0 0 24 24' width='18' height='18' fill='#ffd700' stroke='#ffd700' stroke-width='1' style='vertical-align:-2px'><path d='M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245'/></svg> Trusted Programs</div><button class="btn bg sm" onclick="hideTrusted(true)" aria-label="Close Trusted Programs">Close</button></div>
     <div class="chips" id="curatedList" style="gap:10px"></div>
   </div>
-  <div class="sec mg-sec"><div class="blk-head"><div class="blk-t">My routines</div></div><div id="routinesList"></div></div>
+  <!-- Flag 12/19: one title. "My Routines" is the page title with the + New button; no second heading inside the card. -->
+  <div class="sec mg-sec"><div id="routinesList"></div></div>
   <div id="curatedRestoreSlot" class="cur-slot"><button class="cur-closed" id="curatedShow" style="display:none" onclick="hideTrusted(false)" aria-label="Open Trusted Programs"><span class="cur-closed-t"><svg viewBox='0 0 24 24' width='18' height='18' fill='#ffd700' stroke='#ffd700' stroke-width='1' style='vertical-align:-2px'><path d='M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245'/></svg> Trusted Programs</span><svg class="cur-closed-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>
 </div>
 
