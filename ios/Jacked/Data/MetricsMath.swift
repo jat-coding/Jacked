@@ -7,10 +7,12 @@ struct ExLib {
     private var lib: [String: CatalogExercise] = [:]
     private var dbRows: [String: CatalogExercise] = [:]
     private let renames: [String: JSONValue]
+    private let raw: [String: JSONValue]
     var dbCount: Int { dbRows.count }
 
     init(db: [CatalogExercise], raw: [String: JSONValue]) {
         renames = raw["jk_exRename"]?.object ?? [:]
+        self.raw = raw
         let ov = raw["jk_exOverride"]?.object ?? [:]
         func over(_ e: CatalogExercise) -> CatalogExercise {
             var e = e
@@ -39,8 +41,9 @@ struct ExLib {
     func db(_ id: String) -> CatalogExercise? { id.isEmpty ? nil : dbRows[id] }
 
     func byId(_ id: String) -> CatalogExercise {
-        var e = lib[id] ?? CatalogExercise(id: id, name: id.isEmpty ? "Unknown" : id.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " "),
-                                           muscle: "", equip: "", tracking: "weight_reps", assist: false, image: nil, custom: false)
+        var e = lib[id] ?? (id.isEmpty ? CatalogExercise(id: id, name: "Unknown", muscle: "", equip: "", tracking: "weight_reps",
+                                                         assist: false, image: nil, custom: false)
+                                       : ExerciseCatalog.missing(id, raw: raw))
         if let n = renames[id]?.string { e.name = n }
         return e
     }

@@ -2410,8 +2410,23 @@ function byId(id) {
   const d = allDB.find(e=>e.id===id);
   if (d) return exOverride(id, { id:d.id, name:exName(d.id,prettyDB(d.name,d.equipment)), muscle:mapMuscle(d.primaryMuscles?.[0]||''), equip:EQUIP_FIX[d.id]||d.equipment||'',
     images:d.images||[], instructions:d.instructions||[], tracking:dbTracking(d.id), _d:true });
-  // fallback: humanise the slug so users see a name not an ID
-  return { id, name:exName(id, id.replace(/_/g,' ').replace(/-/g,' ')), muscle:'', equip:'', images:[], tracking:'weight_reps' };
+  // fallback: an exercise missing from the library (a custom one deleted or never synced to this device) keeps the
+  // name it was logged under in history (flag f1797717929: Chest 2 showed cex1792882781190), else a plain label for a
+  // custom id, else the humanised slug, so users see a name not an ID
+  const h = histExById(id);
+  if (h) return { id, name:exName(id, h.name), muscle:h.muscle||'', equip:h.equip||'', images:[], tracking:h.tracking||'weight_reps', assist:!!h.assist };
+  return { id, name:exName(id, /^cex\d/.test(id) ? 'Custom exercise' : id.replace(/_/g,' ').replace(/-/g,' ')), muscle:'', equip:'', images:[], tracking:'weight_reps' };
+}
+// Newest logged entry per exercise id, indexed once per stored history version (history is newest-last).
+let _histExMemo={raw:undefined,map:null};
+function histExById(id){
+  const raw=localStorage.getItem('jk_hist');
+  if(raw!==_histExMemo.raw||!_histExMemo.map){
+    const m=new Map();
+    try{ gH().forEach(w=>(Array.isArray(w.exercises)?w.exercises:[]).forEach(e=>{ if(e&&e.exId&&typeof e.name==='string'&&e.name.trim()&&e.name!==e.exId) m.set(e.exId,e); })); }catch(_){}
+    _histExMemo={raw,map:m};
+  }
+  return _histExMemo.map.get(id);
 }
 
 function allEx() {

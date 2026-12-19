@@ -77,8 +77,27 @@ final class ExerciseCatalog: ObservableObject {
     /// byId(): custom first, then built-ins, then exercise-db, else the humanised id.
     func byId(_ id: String, raw: [String: JSONValue]) -> CatalogExercise {
         let m = current(raw)
-        return m.index[id].map { m.list[$0] }
-            ?? CatalogExercise(id: id, name: id.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " "),
+        return m.index[id].map { m.list[$0] } ?? Self.missing(id, raw: raw)
+    }
+
+    /// index.html byId() fallback for an id missing from the library (a custom exercise deleted or never synced here,
+    /// flag f1797717929: Chest 2 showed cex1792882781190): the newest name it was logged under in jk_hist (renames
+    /// still win), else "Custom exercise" for a cex id, else the humanised slug.
+    nonisolated static func missing(_ id: String, raw: [String: JSONValue]) -> CatalogExercise {
+        let hist = raw["jk_hist"]?.array ?? []
+        for w in hist.reversed() {
+            for e in (w.object?["exercises"]?.array ?? []).reversed() {
+                guard let o = e.object, o["exId"]?.string == id, let n = o["name"]?.string,
+                      !n.trimmingCharacters(in: .whitespaces).isEmpty, n != id else { continue }
+                return CatalogExercise(id: id, name: raw["jk_exRename"]?.object?[id]?.string ?? n,
+                                       muscle: o["muscle"]?.string ?? "", equip: o["equip"]?.string ?? "",
+                                       tracking: o["tracking"]?.string ?? "weight_reps", assist: o["assist"]?.truthy ?? false,
+                                       image: nil, custom: false)
+            }
+        }
+        let base = id.range(of: #"^cex\d"#, options: .regularExpression) != nil ? "Custom exercise"
+            : id.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " ")
+        return CatalogExercise(id: id, name: raw["jk_exRename"]?.object?[id]?.string ?? base,
                                muscle: "", equip: "", tracking: "weight_reps", assist: false, image: nil, custom: false)
     }
 
