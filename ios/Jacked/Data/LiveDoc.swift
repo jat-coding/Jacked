@@ -68,14 +68,12 @@ enum LiveDoc {
         return out
     }
 
-    /// liveTouch(doc): the latest change time anywhere in the doc (any device).
+    /// liveTouch(doc): the latest SET change time in the doc (any device) = the last input (12/19).
+    /// Renames, reorders, deletions and the rest timer are not input.
     static func touch(_ doc: Obj) -> Double {
         var t = 0.0
         func m(_ s: JSONValue?) { let u = num(s?["u"]); if u > t { t = u } }
-        for e in doc["exercises"]?.array ?? [] { m(e); for s in e["sets"]?.array ?? [] { m(s) } }
-        for s in Array((doc["stamps"]?.object ?? [:]).values) { m(s) }
-        for s in Array((doc["tomb"]?.object ?? [:]).values) { m(s) }
-        m(doc["rest"])
+        for e in doc["exercises"]?.array ?? [] { for s in e["sets"]?.array ?? [] { m(s) } }
         return t
     }
 

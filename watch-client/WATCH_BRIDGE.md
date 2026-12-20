@@ -132,10 +132,12 @@ of the table fails and the phone finishes locally exactly as before.
   someone else's `finishedBy`: commit nothing, close, summary from `doc`; with **its own** `finishedBy` (the
   winning reply was lost): it won, save normally. Same device: a finish lock + "already in `jk_hist`" check.
   No answer in 4 s / offline: finish locally, queue the doc, CAS it to `finished` when back online.
-- **Auto-finish vs a shared session (your 2a-2e):** (a) idle = no change from ANY device (newest `u` in `doc`;
-  pulling another device's change does not count as activity on the phone itself); (b) **decided, 2026-10-07:
-  total cap raised 70 -> 90 min, still applies to a shared workout** (`STALE_TOTAL_MS` / `LIVE_STALE_MS` in
-  `jacked-pwa/index.html`); (c) "lock in typed sets" only locks sets
+- **Auto-finish vs a shared session (your 2a-2e):** (a) idle = no INPUT from ANY device: newest set `u` in `doc`
+  (a weight/reps typed or a set checked; renames, reorders, deletions and the rest timer do not count; pulling
+  another device's change does not count as activity on the phone itself); (b) **changed 2026-12-19 (Mr. Roni):
+  ONE rule, 30 min after the last input auto-completes the workout and its end time is that last input. The
+  70/90 min total cap is gone**, so a long workout with steady inputs never auto-finishes (`STALE_IDLE_MS` in
+  `jacked-pwa/index.html`; `LIVE_STALE_MS` stays 90 min, it only decides when an abandoned row may be replaced); (c) "lock in typed sets" only locks sets
   whose last change was made on THIS device (`ud`), never another device's pre-filled rows; (d) before deciding
   anything it re-reads the row (a fresh change there means not idle: no finish, no discard); (e) it finishes
   through the same CAS.
