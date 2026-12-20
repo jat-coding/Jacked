@@ -1113,7 +1113,7 @@ struct StartWorkoutSheet: View {
         let others = rs.indices.filter { of[$0] != g.id }
         if !others.isEmpty {
             Button(adding ? "Done adding" : "+ Add routines to \(g.name)") { withAnimation(.easeOut(duration: 0.2)) { adding.toggle() } }
-                .buttonStyle(GhostButtonStyle()).padding(.top, 6)
+                .buttonStyle(OutlinedButtonStyle(fontSize: Theme.fs13, vertical: 9)).padding(.top, 6)   // smaller label (Mr. Roni flag 12/19 f1797730110), = web .mg-add
             if adding {
                 VStack(spacing: 8) {
                     ForEach(others, id: \.self) { i in
@@ -1351,7 +1351,7 @@ struct MyRoutinesTiles: View {
                 let others = rs.indices.filter { of[$0] != g.id }
                 if !others.isEmpty {
                     Button(adding ? "Done adding" : "+ Add routines to \(g.name)") { withAnimation(.easeOut(duration: 0.2)) { adding.toggle() } }
-                        .buttonStyle(GhostButtonStyle()).padding(.top, 6)
+                        .buttonStyle(OutlinedButtonStyle(fontSize: Theme.fs13, vertical: 9)).padding(.top, 6)   // smaller label (Mr. Roni flag 12/19 f1797730110), = web .mg-add
                     if adding {
                         VStack(spacing: 8) {
                             ForEach(others, id: \.self) { i in

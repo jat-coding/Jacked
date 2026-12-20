@@ -75,18 +75,25 @@ struct ProfileSheet: View {
                         }
                     }
                     .frame(width: 58, height: 58)
+                    .contentShape(Circle())
+                    // Long-press the photo for the one secondary action, Remove Photo (same as the web app).
+                    .onLongPressGesture(minimumDuration: 0.5) {
+                        guard store.backup.avatarURL != nil, !photoBusy else { return }
+                        withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { photoMenu = true }
+                    }
+                    .originPopover(isPresented: $photoMenu, items: [
+                        OriginMenuItem(title: "Remove Photo", image: "ic-trash", destructive: true) { Task { await removeAvatar() } },
+                    ], leading: true)
+                    .accessibilityAction(named: "Remove Photo") { if store.backup.avatarURL != nil { Task { await removeAvatar() } } }
                     VStack(alignment: .leading, spacing: 6) {
-                        // One "Edit Photo" button with a photo (Edit / Delete behind it), the plain picker without.
+                        // Edit Photo opens the iOS photo picker straight away (Mr. Roni flag 12/19 f1797731223: no Edit / Delete
+                        // menu in between). Removing the photo is a long-press on the avatar.
                         Button(photoBusy ? "Uploading\u{2026}" : store.backup.avatarURL == nil ? "Add Photo" : "Edit Photo") {
-                            if store.backup.avatarURL == nil { pickingPhoto = true } else { withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { photoMenu.toggle() } }
+                            pickingPhoto = true
                         }
                         .font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2).padding(.horizontal, 14).padding(.vertical, 7)
                         .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border2, lineWidth: 1))
                         .disabled(photoBusy)
-                        .originPopover(isPresented: $photoMenu, items: [
-                            OriginMenuItem(title: "Edit", image: "ic-pencil") { pickingPhoto = true },
-                            OriginMenuItem(title: "Delete", image: "ic-trash", destructive: true) { Task { await removeAvatar() } },
-                        ], leading: true)
                         Text("Friends can see this.").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
                     }
                     Spacer(minLength: 0)

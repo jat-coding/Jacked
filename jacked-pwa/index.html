@@ -143,6 +143,8 @@ nav{position:fixed;left:12px;right:12px;bottom:calc(var(--navB) - var(--standalo
 .bd{background:var(--red-10);color:var(--red);border:1px solid rgba(255,93,108,.2)}
 .sm{padding:7px 14px;font-size:var(--fs-13)}.setbtns .btn{font-size:var(--fs-btn);height:44px;box-sizing:border-box;transition:none;margin:0;line-height:1}.ic{padding:8px;border-radius:8px}
 .xs{padding:4px 9px;font-size:var(--fs-11);border-radius:7px}.wf{width:100%}
+/* "+ Add routines to <group>": smaller label (Mr. Roni flag 12/19 f1797730110), = iOS OutlinedButtonStyle(fontSize 13, vertical 9) */
+.btn.mg-add{font-size:var(--fs-13);padding:9px 14px}
 
 input,select,textarea{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--fb);font-size:var(--fs-16);padding:11px 13px;width:100%;outline:none;transition:border-color .2s;-webkit-appearance:none;appearance:none}
 input:focus,select:focus{border-color:var(--accent)}
@@ -1389,10 +1391,10 @@ html:has(#page-active.active) body>nav,html:has(#page-active.active) .install-ba
   <div class="md">
     <div class="mh"><div class="mt">My Profile</div><button class="cb" onclick="cm('profModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
-      <div id="profAvPrev"></div>
+      <div id="profAvPrev" title="Press and hold to remove the photo" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none"></div>
       <div style="flex:1;min-width:0">
         <button class="btn bg xs" id="avAddBtn" onclick="document.getElementById('avFile').click()">Change Photo</button>
-        <button class="btn bg xs" id="avEditBtn" style="display:none" onclick="openAvMenu()" aria-haspopup="dialog">Edit Photo</button>
+        <button class="btn bg xs" id="avEditBtn" style="display:none" onclick="document.getElementById('avFile').click()">Edit Photo</button>
         <div style="font-size:var(--fs-11);color:var(--muted);margin-top:6px">Friends can see this.</div>
       </div>
       <input type="file" id="avFile" accept="image/*" style="display:none" onchange="uploadAvatar(this)">
@@ -4797,7 +4799,7 @@ function mgRender(c){
     html+=mine.map(mgCard).join('')||muted(`No routines in ${esc(g.name)} yet.`);
     const others=rs.filter(r=>of.get(r)!==g.id);
     if(others.length){
-      html+=`<button class="btn bg wf" style="margin-top:6px" onclick="mgToggleAdd('${c}')">${m.add?'Done adding':'+ Add routines to '+esc(g.name)}</button>`;
+      html+=`<button class="btn bg wf mg-add" style="margin-top:6px" onclick="mgToggleAdd('${c}')">${m.add?'Done adding':'+ Add routines to '+esc(g.name)}</button>`;
       if(m.add) html+=`<div style="margin-top:10px">`+others.map(r=>{ const cg=groups.find(x=>x.id===of.get(r));
         return `<div class="rc mga" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;padding:10px 14px"><div style="min-width:0"><div class="rn" style="font-size:var(--fs-16);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.name)}</div><div style="font-size:var(--fs-11);color:var(--muted)">${cg?'In '+esc(cg.name):'No group yet'}</div></div><button class="btn ba sm" onclick="mgMove('${c}','${esc(r.id)}','${g.id}')">Add</button></div>`; }).join('')+`</div>`;
     }
@@ -10251,9 +10253,19 @@ function renderAvPrev(){
   const ed=document.getElementById('avEditBtn'), add=document.getElementById('avAddBtn');
   if(ed) ed.style.display=p.avatarUrl?'':'none'; if(add) add.style.display=p.avatarUrl?'none':'';
 }
+// Edit Photo opens the file / photo picker straight away (Mr. Roni flag 12/19 f1797731223). Removing the photo is the
+// one secondary action: press and hold the avatar (same as iOS), or right-click on desktop.
 function openAvMenu(){
-  openActMenu('Profile photo',[{id:'edit',label:'Edit',icon:'pencil',fn:()=>document.getElementById('avFile').click()},{id:'del',label:'Delete',icon:'trash',del:true,fn:removeAvatar}]);
+  if(!(gProf()||{}).avatarUrl) return;
+  openActMenu('Profile photo',[{id:'del',label:'Remove Photo',icon:'trash',del:true,fn:removeAvatar}]);
 }
+(function bindAvHold(){
+  const el=document.getElementById('profAvPrev'); if(!el) return;
+  let t=null; const stop=()=>{ if(t){clearTimeout(t);t=null;} };
+  el.addEventListener('pointerdown',()=>{ stop(); t=setTimeout(()=>{ t=null; openAvMenu(); },500); });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,stop));
+  el.addEventListener('contextmenu',e=>{ e.preventDefault(); stop(); openAvMenu(); });
+})();
 
 async function uploadAvatar(input){
   const file=input.files&&input.files[0]; input.value='';   // reset so re-picking the same file fires
