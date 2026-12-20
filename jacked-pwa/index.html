@@ -269,16 +269,16 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 .bf-chev{color:var(--muted);font-size:var(--fs-16);line-height:1}
 .bf-tier-xp{padding:10px 14px;border:1px dashed var(--border);border-radius:14px;font-size:var(--fs-13);line-height:1.5;color:var(--text2);text-align:left}
 .rc-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
-.rc-tile{border:1px solid var(--border2);border-radius:12px;padding:8px 12px;text-align:left;background:var(--bg2)}
+.rc-tile{text-align:left}
 .rc-tile .v{font-family:var(--fh);font-size:var(--fs-24);font-weight:var(--fw-xbold);line-height:1.1}
 .rc-tile .l{font-size:var(--fs-11);color:var(--muted);font-weight:var(--fw-semi);text-transform:uppercase;letter-spacing:.6px;margin-top:2px}
-.rc-row{display:flex;align-items:center;gap:10px;border:1px solid var(--border2);border-radius:12px;padding:8px 11px;margin-bottom:6px;text-align:left;background:var(--bg2)}
+.rc-row{display:flex;align-items:center;gap:10px;margin-bottom:6px;text-align:left}
 .rc-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:2px 0 8px}
 .rc-chip{display:flex;align-items:center;gap:5px;font-size:var(--fs-11);font-weight:var(--fw-semi);letter-spacing:.5px;text-transform:uppercase;border:1px solid #ffd70066;color:var(--gold);background:#ffd70014;border-radius:20px;padding:4px 10px}
 .rc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.rc-b{border:1px solid var(--border2);border-radius:12px;padding:8px 4px;text-align:center;background:var(--bg2);min-width:0}
+.rc-b{text-align:center;min-width:0}
 .rc-b .n{font-weight:var(--fw-semi);font-size:var(--fs-13);margin-top:3px}.rc-b .t{font-size:var(--fs-11);font-weight:var(--fw-semi);letter-spacing:.8px;text-transform:uppercase;margin-top:1px}.rc-b .c{font-size:var(--fs-11);color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-height:700px){.rc-tile{padding:6px 12px}.rc-tile .v{font-size:var(--fs-24)}.rc-tiles{margin-bottom:4px}.rc-row{padding:4px 11px;margin-bottom:2px}.rc-b{padding:6px 4px}.rc-b .n{margin-top:1px}.rc-chips{margin:0 0 3px}.rc-grid{gap:6px}}
+@media (max-height:700px){.rc-tile .v{font-size:var(--fs-24)}.rc-tiles{margin-bottom:4px}.rc-row{margin-bottom:2px}.rc-b .n{margin-top:1px}.rc-chips{margin:0 0 3px}.rc-grid{gap:6px}}
 /* 2026-10-24: the 2026-10-23 nav-buffer fix below added 62px+navB of required bottom
    padding to #recapFull so the Share button clears the floating nav -- correct, but on the
    smallest supported screen (360x640) that reserved space alone pushes worst-case recap
@@ -286,8 +286,8 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
    the viewport, forcing a scroll the 2026-09-24 "one screen, no scroll" rule forbids
    (tests/e2e/run.mjs, "recap fits one screen"). The nav-safety padding has to stay; trim
    the recap's own internal spacing further at this one height instead. */
-@media (max-height:660px){#recapFullBody .bf-title{margin-bottom:4px!important}#recapFullBody .bf-status{margin-bottom:0!important}#recapFullBody .bf-h{margin:6px 0 3px!important}.rc-tiles{margin-bottom:2px}.rc-row{padding:2px 11px;margin-bottom:1px}.rc-b{padding:4px 4px}.rc-grid{gap:4px}.rc-chips{margin:0 0 1px}}
-@media (min-height:780px){.rc-tile{padding:14px 14px}.rc-tile .v{font-size:var(--fs-24)}.rc-row{padding:13px 12px;margin-bottom:9px}.rc-tiles,.rc-grid{gap:10px}.rc-b{padding:16px 4px}.rc-b .n{font-size:var(--fs-16);margin-top:6px}.rc-b .c{font-size:var(--fs-13)}.rc-chips{margin:6px 0 12px}}
+@media (max-height:660px){#recapFullBody .bf-title{margin-bottom:4px!important}#recapFullBody .bf-status{margin-bottom:0!important}#recapFullBody .bf-h{margin:6px 0 3px!important}.rc-tiles{margin-bottom:2px}.rc-row{margin-bottom:1px}.rc-grid{gap:4px}.rc-chips{margin:0 0 1px}}
+@media (min-height:780px){.rc-tile .v{font-size:var(--fs-24)}.rc-row{margin-bottom:9px}.rc-tiles,.rc-grid{gap:10px}.rc-b .n{font-size:var(--fs-16);margin-top:6px}.rc-b .c{font-size:var(--fs-13)}.rc-chips{margin:6px 0 12px}}
 #recapFullBody{display:flex;flex-direction:column;justify-content:center}
 /* padding-bottom made nav-aware 2026-10-23 (exhaustive nav-buffer sweep): this override reserved
    only sab+10px, same gap as #achFull's base rule had before #badgeFull's own fix -- a real
@@ -379,12 +379,12 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 /* STATS */
 .stats-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px}
 .stats-g2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
-.sc{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px 8px;text-align:center}
+.sc{text-align:center}
 .sv{font-family:var(--fh);font-size:var(--fs-24);font-weight:var(--fw-xbold);color:var(--accent)}
 .sl{font-size:var(--fs-11);color:var(--muted);margin-top:1px;font-weight:var(--fw-semi);text-transform:uppercase;letter-spacing:.5px}
 
 /* CALENDAR */
-.cw{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:14px;margin-bottom:20px}
+.cw{padding:14px;margin-bottom:20px}
 .ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .cm-label{font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-bold)}
 .cn{background:var(--bg4);border:none;color:var(--text2);width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:var(--fs-16);display:flex;align-items:center;justify-content:center}
@@ -398,7 +398,7 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 .cd.future{color:var(--muted)}
 
 /* WORKOUT LOG ITEM */
-.wli{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:12px;cursor:pointer;-webkit-user-select:none;user-select:none}
+.wli{margin-bottom:8px;display:flex;align-items:center;gap:12px;cursor:pointer;-webkit-user-select:none;user-select:none}
 .wli:active{border-color:var(--accent);background:var(--bg4)}
 
 /* ROUTINE CARD */
@@ -420,7 +420,7 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 .btn.sgst{font-size:var(--fs-13);padding:0;width:72px;min-height:var(--btn-md);box-sizing:border-box;border-radius:var(--r);flex-shrink:0}
 
 /* ROUTINE EDITOR exercise card (name+photo bar, labeled action buttons) */
-.rep-card{background:var(--bg3);border:1px solid var(--border);border-radius:11px;padding:10px 11px;margin-bottom:10px}
+.rep-card{margin-bottom:10px}
 .rep-bar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .rep-thumb{cursor:pointer;width:40px;height:40px;border-radius:8px;object-fit:cover;background:var(--bg4);flex-shrink:0}
 .rep-thumb-empty{background:var(--bg4)}
@@ -433,7 +433,7 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 .repb.del{color:var(--red);border-color:rgba(255,93,108,.3)}
 
 /* EXERCISE LIST */
-.eli{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:10px;margin-bottom:7px;display:flex;align-items:center;gap:10px}
+.eli{margin-bottom:7px;display:flex;align-items:center;gap:10px}
 .eth{width:52px;height:52px;border-radius:8px;object-fit:cover;background:var(--bg4);flex-shrink:0}
 .etp{width:52px;height:52px;border-radius:8px;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:var(--fs-24);flex-shrink:0}
 
@@ -524,7 +524,7 @@ html:has(#page-active.aw-lift) #restBar{z-index:130}
 .si.sidone{color:var(--text);border-color:rgba(61,220,151,.45);background:var(--green-10)}
 .ex-note{background:var(--bg4);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:var(--fb);font-size:var(--fs-13);padding:7px 9px;width:100%;margin:8px 0 4px;-webkit-appearance:none}
 .ex-note::placeholder{color:var(--muted)}
-.ro-row{display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:10px;margin-bottom:7px}
+.ro-row{display:flex;align-items:center;gap:10px;margin-bottom:7px}
 .sd{width:32px;height:32px;border-radius:8px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;background:var(--bg4);transition:all .2s;flex-shrink:0}
 .sd.done{background:var(--green-20)}
 .ps{font-size:var(--fs-11);color:var(--muted);text-align:center;line-height:1.2}
@@ -555,7 +555,7 @@ html:has(#page-active.aw-lift) #restBar{z-index:130}
 }
 
 /* METRICS */
-.metric-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:20px;margin-bottom:0}
+.metric-card{padding:20px;margin-bottom:0}
 #metricsCards{display:flex;flex-direction:column;padding-bottom:6px}
 .bmi-val{font-family:var(--fh);font-size:var(--fs-x56);font-weight:var(--fw-xbold);text-align:center;line-height:1}
 .bmi-cat{text-align:center;font-size:var(--fs-13);font-weight:var(--fw-semi);margin-top:6px}
@@ -568,14 +568,14 @@ html:has(#page-active.aw-lift) #restBar{z-index:130}
 .lbt::-webkit-scrollbar{display:none}
 .lbtn{padding:6px 13px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:var(--fs-11);font-weight:var(--fw-semi);cursor:pointer;white-space:nowrap;transition:all .2s;font-family:var(--fb);-webkit-appearance:none}
 .lbtn.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-.lbi{display:flex;align-items:center;gap:12px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px;margin-bottom:8px}
+.lbi{display:flex;align-items:center;gap:12px;margin-bottom:8px}
 .lbr{font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-xbold);width:32px;text-align:center;flex-shrink:0}
 .gold{color:var(--gold)}.silver{color:#b8b8c8}.bronze{color:#cd7f32}.other{color:var(--muted)}
 .av{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-xbold);flex-shrink:0}
 .lbyou{border-color:var(--accent)!important;background:var(--accent-10)!important}
 .gilded,.fc.gilded,.lbi.gilded,.sec .fc.gilded{border:1px solid rgba(255,215,0,.55)!important;border-radius:var(--r)!important;padding:12px!important;margin-bottom:8px!important;background:linear-gradient(135deg,rgba(255,215,0,.10),rgba(255,215,0,.02) 60%)!important;box-shadow:0 0 0 1px rgba(255,215,0,.25),0 0 16px -2px rgba(255,215,0,.45)!important}
-.fc{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
-.qc{background:var(--bg3);border:1px solid rgba(32,211,194,.25);border-radius:var(--r);padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.fc{margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.qc{margin-bottom:8px;display:flex;align-items:center;gap:10px}
 
 /* ONBOARDING */
 .ob-wrap{position:fixed;inset:0;bottom:var(--fixedBottom);background:var(--bg);z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;text-align:center}
@@ -600,7 +600,7 @@ html:has(#page-active.aw-lift) #restBar{z-index:130}
 .vn-chev{transform:rotate(-90deg)}
 /* Recent Workouts (flag 12/19): unit sits on the number's line, small and muted. */
 .wli-u{margin-left:3px;font-family:var(--fb);font-size:var(--fs-11);font-weight:var(--fw-regular);color:var(--muted)}
-.vn-ver{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:12px}.vn-ver:last-child{margin-bottom:0}
+.vn-ver{margin-bottom:12px}.vn-ver:last-child{margin-bottom:0}
 .vn-vh{display:flex;align-items:baseline;gap:8px;color:var(--text);font-family:var(--fb);font-size:var(--fs-16);font-weight:var(--fw-bold)}
 .vn-now{font-size:var(--fs-11);font-weight:var(--fw-semi);letter-spacing:.6px;color:var(--accent)}
 .vn-vd{margin-left:auto;font-size:var(--fs-11);font-weight:var(--fw-regular);color:var(--muted)}
@@ -625,10 +625,10 @@ html:has(#page-active.aw-lift) #restBar{z-index:130}
 .chip{padding:6px 13px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:var(--fs-11);font-weight:var(--fw-semi);cursor:pointer;font-family:var(--fb);transition:all .2s;white-space:nowrap;flex-shrink:0;-webkit-appearance:none}
 .chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .chip .cnt{opacity:.6;margin-left:4px;font-weight:var(--fw-semi)}
-.cur-card{position:relative;flex:0 0 auto;width:200px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);padding:14px;white-space:normal}
+.cur-card{position:relative;flex:0 0 auto;width:200px;white-space:normal}
 .spin{display:inline-block;width:20px;height:20px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-.invite-code{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:16px;text-align:center;margin-bottom:14px}
+.invite-code{text-align:center;margin-bottom:14px}
 .code-display{font-family:var(--fh);font-size:var(--fs-34);font-weight:var(--fw-xbold);color:var(--accent);letter-spacing:6px;margin:8px 0}
 .unit-tog{display:flex;background:var(--bg4);border-radius:8px;padding:3px;gap:3px;margin-bottom:16px}
 .unit-tog button{flex:1;padding:7px;border:none;border-radius:6px;background:transparent;color:var(--muted);font-family:var(--fb);font-size:var(--fs-13);font-weight:var(--fw-semi);cursor:pointer;transition:all .2s}
@@ -704,18 +704,18 @@ html:has(#page-active.active:not(.aw-lift)),body:has(#page-active.active:not(.aw
 .cur-x:active{color:var(--text);background:var(--border2)}
 .cur-slot{display:flex;flex-direction:column;align-items:center;gap:4px}
 /* Closed Trusted Programs (Mr. Roni 12/17): one small card-styled row under My routines; tap opens it back at the top. */
-.cur-closed{font-family:inherit;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:14px 18px;background:linear-gradient(180deg,#1e1e26,#16161c);border:0;border-radius:20px;color:var(--text);cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 30px -14px rgba(0,0,0,.8);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.cur-closed{font-family:inherit;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:14px 18px;background:var(--card-bg);border:0;border-radius:20px;color:var(--text);cursor:pointer;box-shadow:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .cur-closed:active{background:var(--bg3)}
 .cur-closed+.cur-restore{margin-top:6px}
 .cur-closed-t{font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-xbold);letter-spacing:.6px;text-transform:uppercase;line-height:1}
 .cur-closed-chev{color:var(--muted);flex-shrink:0}
 .cur-restore{font-family:inherit;display:block;margin:10px auto 0;background:none;border:0;color:var(--muted);font-size:var(--fs-13);text-decoration:underline;padding:6px;cursor:pointer}
-.card,.rc,.eb,.metric-card,.cw,.cur-card{box-shadow:var(--shadow)}
+.card,.rc,.eb{box-shadow:var(--shadow)}
 /* Primary buttons get a subtle vertical gradient + accent glow. */
 .ba,.rsb{background:linear-gradient(180deg,var(--accent-bright),var(--accent));box-shadow:0 8px 20px -8px rgba(32,211,194,.65)}
 .ba:active,.rsb:active{box-shadow:none}
 /* Stat tiles get a gentle inner gradient so they read as objects, not flat boxes. */
-.sc,.wstats{background:linear-gradient(165deg,var(--bg3),var(--bg2))}
+.wstats{background:linear-gradient(165deg,var(--bg3),var(--bg2))}
 /* Floating capsule bottom nav, frosted glass (Mr. Roni 2026-09-20), sitting low above the home line. */
 /* Flag 12/16: translucent black, content shows faintly through (light blur, no saturate so warm photos don't tint it brown). */
 nav{background:rgba(8,8,12,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 30px -8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
@@ -792,11 +792,11 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 @keyframes rgspin{0%,60%,100%{transform:rotate(0)}30%{transform:rotate(-90deg)}}
 
 /* ===== Hybrid layout (2026-09-21 test): big titles, one soft card per section, dark stat wells, hairline rows ===== */
-.sec,.metric-card,.cw{background:linear-gradient(180deg,#1e1e26,#16161c);border:0;border-radius:20px;padding:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 30px -14px rgba(0,0,0,.8);margin:0 0 22px}
+.sec,.metric-card,.cw{padding:18px;margin:0 0 22px}
 /* Active workout exercise card = the iPhone's ExerciseCard / SetRow / NoteField / SetCountButtons
    (ios/Jacked/Views/ActiveWorkoutView.swift), Mr. Roni flag 12/19: one card (.cw look), 8px between blocks,
    40px thumb, 16px name, filled 8px-radius boxes with no outline, teal band on a done row, solid teal check. */
-.eb{background:linear-gradient(180deg,#1e1e26,#16161c);border:0;border-radius:20px;padding:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 30px -14px rgba(0,0,0,.8);margin:0 0 14px;display:flex;flex-direction:column;gap:8px}
+.eb{background:var(--card-bg);border:0;border-radius:20px;padding:18px;box-shadow:none;margin:0 0 14px;display:flex;flex-direction:column;gap:8px}
 .eb>.ebh,.eb>.ex-note,.eb>.cable-row,.eb>.ss-pick-src,.eb>.ss-pick-tgt,.eb>.setbtns{margin:0}
 .eb .ebh{align-items:center;gap:10px}
 .eb .ebi{width:40px;height:40px;border-radius:8px}
@@ -847,7 +847,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 .fs-ach .fa-r .fa-rn{font-size:var(--fs-13);font-weight:var(--fw-semi);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(prefers-reduced-motion:reduce){.fs-ach .fa-list,.fs-ach .fa-more svg{transition:none}}
 .mgg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
-.mgt{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rl);padding:16px 14px;cursor:pointer;text-align:left;color:var(--text);font-family:var(--fb);transition:transform .12s,border-color .2s;min-width:0;-webkit-appearance:none}
+.mgt{cursor:pointer;text-align:left;color:var(--text);font-family:var(--fb);transition:transform .12s,border-color .2s;min-width:0;-webkit-appearance:none}
 .mgt:active{transform:scale(.96);border-color:var(--accent)}
 .mgt .mgi{width:30px;height:30px;display:block;margin-bottom:10px;border-radius:7px;object-fit:cover;color:var(--accent)}
 /* Flag 12/19 (Add group lettering cut off, all tiles): title line tall enough for g/p descenders, subtitle wraps inside the tile, never past its edge */
@@ -887,16 +887,16 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 :is(.sec,.metric-card,.cw)>:last-child{margin-bottom:0!important}   /* the card's own 18px padding is the bottom space */
 .blk-act{display:inline-flex;align-items:center;gap:4px;font-family:var(--fb);font-size:var(--fs-11);font-weight:var(--fw-semi);letter-spacing:0;text-transform:none;color:var(--muted);cursor:pointer;padding:4px 0 4px 8px}
 .sec .stats-g,.sec .stats-g2{margin-bottom:0}
-.sc{background:var(--wk);border:0;border-radius:14px;text-align:left;padding:12px 12px}
+.sc{text-align:left}
 /* Metrics cards (flag 12/19): raised tile one step lighter than the card, top highlight + soft shadow (iOS StatTile raised) */
-.metric-card[data-id] .sc{padding:11px;background:var(--bg3);border:0;box-shadow:none}   /* flag f1797728337: flat tile, no gradient, highlight or shadow */
-.sec .wli,.sec .eli,.sec .rc:not(.mgc,.mgq,.mga),.sec .fc{background:none;border:0;border-top:1px solid #23232b;border-radius:0;padding:12px 0;margin:0;box-shadow:none}
-.sec .wli:first-child,.sec .eli:first-child,.sec .rc:not(.mgc,.mgq,.mga):first-child,.sec .fc:first-child{border-top:0}
+   /* flag f1797728337: flat tile, no gradient, highlight or shadow */
+.sec .rc:not(.mgc,.mgq,.mga){background:none;border:0;border-top:1px solid #23232b;border-radius:0;padding:12px 0;margin:0;box-shadow:none}.sec .wli,.sec .eli,.sec .fc{margin:0}
+.sec .rc:not(.mgc,.mgq,.mga):first-child{border-top:0}
 /* Routines tab My routines = the Start Workout sheet's panel (Mr. Roni voice 12/19: identical look): same flat bg2, full
    phone width, 1px border and 20px side padding, so every tile, card and button lands at the same size and place. */
-.sec.mg-sec{background:var(--bg2);border:0;box-shadow:none}
+
 /* Flag f1797713689 12/19: Routines tab tiles match the other tabs, no outlines (card, group tiles, routine cards). Add group keeps its dashed edge; pressed tile still lights accent. */
-#page-routines .mg-sec .mgt:not(.add):not(:active){border-color:transparent}
+
 /* Flag f1797722812 12/19 (newer than f1797713689): every routine card gets a clear visible edge so one routine ends where the next begins; the muscle-group tiles stay outline-free. Same mgCard in Start Workout. */
 .rc.mgc{border:1px solid #4a4a58}.rc.mgc:active{border-color:var(--accent)}   /* inset with the page's side margins like Trusted Programs (flag 12/19: was full phone width) */
 /* Flag 12/19: the page title is its own full-width black block, so nothing scrolling under it shows at its sides */
@@ -924,7 +924,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 /* The workout sheet sits in front of the tab bar and covers it on every tab. */
 html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.active) .install-banner{display:none!important}
 /* Roomier cards (approved 12/19 mockup): one card look, 20 corners, 18 padding, soft fill, an edge only on routine cards. */
-:is(.card,.card-dark,.eb,.vn-ver,.cur-card,#suggestCard,.rc.mgc),:is(.rc,.wli):not(.sec *){background:linear-gradient(180deg,#1e1e26,#16161c)!important;border:0!important;border-radius:20px!important;padding:18px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 30px -14px rgba(0,0,0,.8)!important}
+:is(.card-dark,.eb,#suggestCard,.rc.mgc){padding:18px!important}
 #suggestCard{border:0!important}
 :is(#_edge,.rc.mgc),:is(#_edge,.rc):not(.sec *){border:1px solid #4a4a58!important}
 /* ===== iOS parity pass 12/19 (PWA = current iOS Swift source). Kept last so earlier look rules cannot win. ===== */
@@ -947,7 +947,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 #weModal .we-date{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px}
 #weModal .we-date label{font-size:var(--fs-13);color:var(--text2)}
 #weModal #weDate{width:auto;flex:none;background:var(--bg4);border:0;border-radius:8px;padding:6px 11px;font-size:var(--fs-16);color:var(--text);min-height:34px}
-#weModal .we-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:6px}
+#weModal .we-card{margin-bottom:10px;display:flex;flex-direction:column;gap:6px}
 #weModal .we-hd{display:flex;align-items:center;gap:8px}
 #weModal .we-nm{flex:1;min-width:0;font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-bold);color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #weModal .we-rm{flex:none;width:30px;height:30px;border:0;border-radius:8px;background:var(--bg4);color:var(--red);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;position:relative}
@@ -1000,7 +1000,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 .cw.mcal .cg .cd.today{box-shadow:inset 0 0 0 1px var(--accent)}
 .cw.mcal .cg .cd.worked{background:var(--accent);color:var(--on-accent);font-weight:var(--fw-semi)}
 .cw.mcal .cg .cd.worked::after{display:none}
-#fpContent .fp-gy{margin:0 0 20px;background:var(--bg3);border:0;color:var(--text);font-size:var(--fs-13);padding:12px;gap:6px}
+#fpContent .fp-gy{margin:0 0 20px;color:var(--text);font-size:var(--fs-13);gap:6px}
 /* Avatars: friends rows and the friend profile use Avatar (FriendsView.swift 371-372), DM Sans semibold at 0.4 of the
    disc; Home's 30pt badge is AvatarBadge (HomeView.swift 304-311), Barlow extra bold 13. */
 #compareBoard .av,#friendsSec .av,#pendingWrap .av,#sentWrap .av,#fpAv .av{font-family:var(--fb);font-weight:var(--fw-semi)}
@@ -1012,7 +1012,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
    name/desc 3 apart, each workout 13pt 5 apart, footer 7 under, x 24pt circle 12 in from the corner. */
 #curatedWrap.sec{padding:14px}
 #curatedWrap .blk-head{margin-bottom:10px;min-height:32px;align-items:center}
-#curatedList .cur-card{background:transparent!important;border:1px solid var(--border2)!important;border-radius:18px!important;padding:14px!important;box-shadow:none!important;width:238px;min-height:178px;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start}
+#curatedList .cur-card{width:238px;min-height:178px;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start}
 #curatedList .cur-card>div{align-self:stretch}
 #curatedList .cur-card>div:nth-of-type(2){margin-top:3px!important}
 #curatedList .cur-card>div:nth-of-type(3){margin-top:0!important}
@@ -1033,28 +1033,19 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
    8 apart, a borderless bg3 field (12 pad, 12 radius), Log 16 semi 12 x 20. */
 #metricsCards .blk-head{align-items:flex-start}
 #metricsCards .mc-hide{width:26px;height:26px;padding:0;margin:0;border:0;border-radius:8px;background:var(--bg3);color:var(--text2);display:flex;align-items:center;justify-content:center;flex:none}
-.metric-card[data-id] .sc{padding:12px}
+
 .metric-card[data-id="weight"] label{font-size:var(--fs-11);color:var(--muted);letter-spacing:.5px;margin-bottom:8px}
 .metric-card[data-id="weight"] #mbwInput{border:0;padding:12px;line-height:21px}
 .metric-card[data-id="weight"] .btn.ba{padding:12px 20px;line-height:21px}
-/* ===== ONE TILE LOOK (Mr. Roni 12/19: "ONE tile design everywhere ... regardless of tile size"). Kept last so no earlier
-   rule wins. Two levels only: the soft CARD (.sec/.metric-card/.cw, unchanged) and the TILE, every gray box inside a card
-   or sheet: flat bg3, 14 radius, no edge, no shadow, 12 padding, number 24 heading teal + 11 semi muted caps label.
-   iOS twin: Theme.tileFill / tileShape / tilePad and View.tile() (Theme.swift, MainTabView.swift). Size may vary, style may not. */
-:root{--tile-bg:var(--bg3);--tile-r:14px;--tile-pad:12px}
-/* 12/20 audit (Mr. Roni: "They all look different"): the last gray boxes still on 12 radius or an edge: Metrics insight
-   rows and Top PR box, Profile Version notes row, plate calculator bar, Suggested PR box. Fill/shape/edge only, their own padding stays
-   (iOS Insight pads 10 too). Exercise picture wells (no-photo icon boxes) are thumbnails, not tiles. */
-:is(.mi-ins,.mi-top,#vnotes,#pcBarViz,#exSugPR),
-:is(.sc,.mgt:not(.add),.rc-tile,.rc-row,.rc-b,.invite-code,.vn-ver,.rep-card,.ro-row,.we-card,.fp-gy,.qc,#curatedList .cur-card),
-:is(.eli,.lbi,.fc):not(.sec *):not(.gilded){background:var(--tile-bg)!important;border:0 solid transparent!important;border-radius:var(--tile-r)!important;box-shadow:none!important}
-:is(.sc,.mgt:not(.all),.invite-code,.vn-ver,.rep-card,.ro-row,.we-card,.fp-gy,.qc,#curatedList .cur-card),
-.metric-card[data-id] .sc,:is(.eli,.lbi,.fc):not(.sec *):not(.gilded){padding:var(--tile-pad)!important}
-.mgt.all{padding:var(--tile-pad)!important}
-.mgt.add{border-radius:var(--tile-r)!important}
-/* pressed / lifted states keep their accent ring without adding an edge to the resting tile */
-.mgt:not(.add):active{box-shadow:inset 0 0 0 1px var(--accent)!important}
-.rep-card.rep-lift{box-shadow:0 0 0 1px var(--accent),0 14px 30px rgba(0,0,0,.5)!important}
+/* ===== ONE TILE SYSTEM (Mr. Roni 12/20: "build one form that fits anything inside it, apply it to all pages and tabs,
+   no discrepancies"). Exactly two surfaces, each ONE class with tokens and nothing else sets their fill/edge/corners:
+   .card = the block on every tab and sheet (flat --card-bg, no edge, no shadow); .tile = every box inside a card or sheet
+   (flat --tile-bg, 14 corner, 12 pad, no edge, no shadow). Content-agnostic. iOS twin: Theme cardFill and tileFill tokens with the .card() and .tile() modifiers.
+   tests/e2e/one-tile-system.mjs fails if any card or tile differs. */
+:root{--card-bg:var(--bg2);--card-r:20px;--card-pad:18px;--tile-bg:var(--bg3);--tile-r:14px;--tile-pad:12px}
+.card,.card-dark,.eb,#suggestCard,.rc.mgc{background:var(--card-bg)!important;border:0!important;border-radius:var(--card-r)!important;box-shadow:none!important}
+.tile{background:var(--tile-bg)!important;border:0!important;border-radius:var(--tile-r)!important;box-shadow:none!important;padding:var(--tile-pad)}
+:is(.eli,.wli,.fc,.lbi).tile+.tile{margin-top:8px}
 .sc{text-align:left}
 </style>
 </head>
@@ -1153,7 +1144,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
     <div style="margin-bottom:10px"><svg viewBox='0 0 24 24' width='32' height='32' fill='none' stroke='var(--green)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0'/><path d='M9 12l2 2l4 -4'/></svg></div>
     <div style="font-family:var(--fh);font-size:var(--fs-24);font-weight:var(--fw-bold);margin-bottom:8px">You're all set</div>
     <div style="font-size:var(--fs-13);color:var(--muted);margin-bottom:16px">Share your username so friends can add you</div>
-    <div class="invite-code">
+    <div class="invite-code tile">
       <div style="font-size:var(--fs-11);color:var(--muted)">YOUR USERNAME</div>
       <div class="code-display" id="obCode" style="letter-spacing:1px;font-size:var(--fs-24)">—</div>
     </div>
@@ -1184,9 +1175,9 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
       <button class="btn bg sm ic" id="homeProfBtn" onclick="openProf()" style="padding:0;border:0;background:none;border-radius:50%;width:auto;height:auto"><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0'/><path d='M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2'/></svg></button>
     </div>
   </div>
-    <div id="recapCard" class="sec" style="display:none" onclick="openRecapNow()"></div>
-    <div id="streakBanner" class="sec" style="display:none"></div>
-  <div class="cw">
+    <div id="recapCard" class="sec card" style="display:none" onclick="openRecapNow()"></div>
+    <div id="streakBanner" class="sec card" style="display:none"></div>
+  <div class="cw card">
     <div class="ch">
       <button class="cn" onclick="calPrev()">&#8249;</button>
       <div class="cm-label" id="calLabel" role="button" tabindex="0" style="cursor:pointer" onclick="openGymYears()" onkeydown="if(event.key==='Enter')openGymYears()"></div>
@@ -1196,7 +1187,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
   </div>
   <button class="btn ba wf" onclick="openQS()" style="margin:0 0 22px;font-size:var(--fs-16);padding:14px"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" style="vertical-align:-2px;margin-right:6px"><path d="M8 5v14l11-7z"/></svg>Start Workout</button>
   <div id="suggestCard" style="display:none;background:var(--bg2);border:1px solid rgba(90,169,255,.3);border-radius:20px;padding:18px;margin-bottom:22px"></div>
-  <div class="sec"><div class="blk-t">Recent workouts</div><div id="recentW"></div></div>
+  <div class="sec card"><div class="blk-t">Recent workouts</div><div id="recentW"></div></div>
   <div id="homeVersion" style="text-align:center;font-size:var(--fs-11);color:var(--muted);padding:22px 0 6px"></div>
 </div>
 
@@ -1206,12 +1197,12 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
   <!-- Mr. Roni 12/17: Trusted Programs sits at the TOP of Routines while open. Close collapses it into a small
        "Trusted Programs" row at the very bottom (jk_hideTrusted, synced like any jk_ key); tapping that row opens it
        back up here at the top. The restore link for removed programs stays at the very bottom too. -->
-  <div id="curatedWrap" class="sec">
+  <div id="curatedWrap" class="sec card">
     <div class="blk-head"><div class="blk-t" id="curatedHead"><svg viewBox='0 0 24 24' width='18' height='18' fill='#ffd700' stroke='#ffd700' stroke-width='1' style='vertical-align:-2px'><path d='M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245'/></svg> Trusted Programs</div><button class="btn bg sm" onclick="hideTrusted(true)" aria-label="Close Trusted Programs">Close</button></div>
     <div class="chips" id="curatedList" style="gap:10px"></div>
   </div>
   <!-- Flag 12/19: one title. "My Routines" is the page title with the + New button; no second heading inside the card. -->
-  <div class="sec mg-sec"><div id="routinesList"></div></div>
+  <div class="sec mg-sec card"><div id="routinesList"></div></div>
   <div id="curatedRestoreSlot" class="cur-slot"><button class="cur-closed" id="curatedShow" style="display:none" onclick="hideTrusted(false)" aria-label="Open Trusted Programs"><span class="cur-closed-t"><svg viewBox='0 0 24 24' width='18' height='18' fill='#ffd700' stroke='#ffd700' stroke-width='1' style='vertical-align:-2px'><path d='M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245'/></svg> Trusted Programs</span><svg class="cur-closed-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>
 </div>
 
@@ -1222,7 +1213,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
   <!-- Flag f1797739827 (12/19, Mr. Roni: "Have these categories be under the title EXERCISES inside the tile"): the
        muscle chips live inside the Exercises card, under its heading, so the card starts right under the Library title
        like the first card on every other tab. Supersedes the 7:21 PM chip-gap and equal title-to-tiles flags. -->
-  <div class="sec"><div class="blk-head"><div class="blk-t">Exercises</div><span id="exLoadState"></span></div><div class="chips" id="muscleChips"></div><div id="exList"></div></div>
+  <div class="sec card"><div class="blk-head"><div class="blk-t">Exercises</div><span id="exLoadState"></span></div><div class="chips" id="muscleChips"></div><div id="exList"></div></div>
 </div>
 
 <!-- METRICS -->
@@ -1235,15 +1226,15 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <div class="page" id="page-leaderboard">
   <div class="ph"><div class="pt">Friends</div><button class="btn bg sm" id="afBtn" onclick="openAF()">+ Friend</button></div>
   <div id="compareBoard"></div>
-  <div class="sec" id="friendsSec"><div class="blk-t">Friends</div>
+  <div class="sec card" id="friendsSec"><div class="blk-t">Friends</div>
     <div id="lbBuddiesWrap" style="display:none"><div class="sub-t"><svg viewBox='0 0 24 24' width='13' height='13' fill='#ffd700' stroke='#ffd700' stroke-width='1' style='vertical-align:-2px'><path d='M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245'/></svg> Close buddies</div><div id="lbBuddies"></div></div>
     <div id="lbFriendsWrap"><div class="sub-t" id="lbFriendsT" style="display:none">Buddies</div><div id="lbFriends"></div></div>
   </div>
-  <div id="pendingWrap" class="sec" style="display:none">
+  <div id="pendingWrap" class="sec card" style="display:none">
     <div class="blk-t"><svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px'><path d='M6.5 7h11'/><path d='M6.5 17h11'/><path d='M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1'/><path d='M6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1'/></svg> Pending</div>
     <div id="pendingList"></div>
   </div>
-  <div id="sentWrap" class="sec" style="display:none">
+  <div id="sentWrap" class="sec card" style="display:none">
     <div class="blk-t">Requests you sent</div>
     <div id="sentList"></div>
   </div>
@@ -1570,7 +1561,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 
       <div class="sep"></div>
       <div class="blk-t">Your Username</div>
-      <div class="invite-code">
+      <div class="invite-code tile">
         <div style="font-size:var(--fs-11);color:var(--muted)">Share this so friends can add you</div>
         <div class="code-display" id="profCode" style="letter-spacing:1px;font-size:var(--fs-24)">—</div>
         <button class="btn bg sm wf" onclick="copyCode()" style="margin-top:6px">Copy Username</button>
@@ -1643,7 +1634,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
     </div>
 
     <div class="sep"></div>
-    <div id="vnotes" class="vn">
+    <div id="vnotes" class="vn tile">
       <button type="button" class="vn-head" id="vnHead" aria-haspopup="dialog" aria-controls="vnModal" onclick="openVN()">
         <span class="vn-title">VERSION NOTES</span><span class="vn-cur" id="vnCur"></span><span class="blk-chev vn-chev" aria-hidden="true"></span>
       </button>
@@ -1747,7 +1738,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <div class="mo ctr" id="afModal">
   <div class="md">
     <div class="mh"><div class="mt">Add Friend</div></div>
-    <div class="invite-code">
+    <div class="invite-code tile">
       <div style="font-size:var(--fs-11);color:var(--muted)">Invite a friend — send your link</div>
       <div class="code-display" id="afYourCode" style="letter-spacing:1px;font-size:var(--fs-24)">—</div>
       <div style="font-size:var(--fs-11);color:var(--muted);word-break:break-all;margin-bottom:8px" id="afLink"></div>
@@ -3075,7 +3066,7 @@ function renderHome() {
     // Sets are meaningless for a run — show pace in their place.
     const meta=(isRun&&pace>0) ? `${fmtD(w.date)} · ${w.duration} · ${fmtPace(pace)}`
                                : `${fmtD(w.date)} · ${w.duration} · ${w.sets} ${w.sets===1?'set':'sets'}`;
-    return `<div class="wli" onclick="openWD('${w.id}')">${ic}
+    return `<div class="wli tile" onclick="openWD('${w.id}')">${ic}
       <div style="flex:1;min-width:0">
         <div style="font-weight:var(--fw-semi);font-size:var(--fs-13);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(w.name)}</div>
         <div style="font-size:var(--fs-11);color:var(--muted);margin-top:2px">${meta}</div>
@@ -3218,7 +3209,7 @@ function renderEx() {
 // Exercise info: the suggested PR next to the documented one (prWeightStep).
 function exSugBlock(exId){
   const g=gPRSug()[exId], p=gPR()[exId]; if(!sugStands(g,p)) return '';
-  return `<div id="exSugPR" style="background:var(--bg3);border-radius:var(--r);padding:10px 12px;margin-bottom:8px">
+  return `<div id="exSugPR" class="tile" style="padding:10px 12px;margin-bottom:8px">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:var(--fs-13);font-weight:var(--fw-semi)">Suggested PR</span><span style="font-family:var(--fh);font-weight:var(--fw-bold);color:var(--gold-soft)">${sugText(g)}</span></div>
     <div style="font-size:var(--fs-11);color:var(--muted);margin-top:3px">Estimated from ${dW(g.weight)}${uL()} × ${g.reps}${p?`. Your PR is ${dW(p.weight)}${uL()} × ${p.reps}`:''}. Lift ${sugText(g)} and it becomes your PR.</div>
   </div>`;
@@ -3309,7 +3300,7 @@ function renderCurated() {
       const isPick=pick&&pick.pi===i&&pick.ri===ri;
       return `<div style="font-size:var(--fs-13);margin-top:3px;${isPick?'color:var(--blue);font-weight:var(--fw-semi)':'color:var(--text2)'}">${isPick?"Today's pick · ":''}${esc(rt.name)}</div>`;
     }).join('');
-    return `<div class="cur-card">
+    return `<div class="cur-card tile">
       <button class="cur-x" onclick="hideCurated(${i})" aria-label="Remove ${esc(p.name)} from Trusted Programs"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div style="font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-xbold);line-height:1.05;padding-right:22px">${esc(p.name)}</div>
       <div style="font-size:var(--fs-11);color:var(--muted);margin-top:2px">${esc(p.desc)}</div>
@@ -3897,7 +3888,7 @@ function renderREP() {
     const ex=byId(id);
     const u=imgUrl(ex);
     const img=u?`<img class="rep-thumb" src="${u}" loading="lazy" onerror="this.style.display='none'" onclick="openExInfo('${id}')">`:`<div class="rep-thumb rep-thumb-empty" onclick="openExInfo('${id}')"></div>`;
-    return `<div class="rep-card">
+    return `<div class="rep-card tile">
       <div class="rep-bar">
         ${img}
         <span class="rep-name" onclick="openExInfo('${id}')">${esc(ex.name)}</span>
@@ -4913,14 +4904,14 @@ function mgRender(c){
   } else if(!m.sel){
     // Only groups that hold at least one routine show (Mr. Roni 12/17 10:23 PM); the rest wait behind Add group.
     html=`<div class="blk-t">Pick a muscle group</div><div class="mgg">`+groups.map(g=>({g,n:rs.filter(r=>of.get(r)===g.id).length})).filter(x=>x.n>0).map(({g,n})=>
-      `<button class="mgt" onclick="mgOpen('${c}','${g.id}')">${mgIcon(g)}<div class="gn">${esc(g.name)}</div><div class="gc">${mgCnt(n)}</div></button>`).join('')
+      `<button class="mgt tile" onclick="mgOpen('${c}','${g.id}')">${mgIcon(g)}<div class="gn">${esc(g.name)}</div><div class="gc">${mgCnt(n)}</div></button>`).join('')
       +`<button class="mgt add" onclick="mgOpen('${c}','pick')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><div class="gn">Add group</div><div class="gc">Cardio or your own</div></button>`
-      +`<button class="mgt all" onclick="mgOpen('${c}','all')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><div><div class="gn">All routines</div><div class="gc">${mgCnt(rs.length)}</div></div></button></div>`;
+      +`<button class="mgt all tile" onclick="mgOpen('${c}','all')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><div><div class="gn">All routines</div><div class="gc">${mgCnt(rs.length)}</div></div></button></div>`;
   } else if(m.sel==='pick'){
     // Add group: every group with no routines yet (unused presets like Cardio, empty custom groups), then make your own.
     const empty=groups.filter(g=>!rs.some(r=>of.get(r)===g.id));
     html=back+`<div class="blk-t">Add a group</div>`+(empty.length?`<div class="mgg">`+empty.map(g=>
-      `<button class="mgt" onclick="mgOpen('${c}','${g.id}')">${mgIcon(g)}<div class="gn">${esc(g.name)}</div><div class="gc">Tap to add routines</div></button>`).join('')+`</div>`
+      `<button class="mgt tile" onclick="mgOpen('${c}','${g.id}')">${mgIcon(g)}<div class="gn">${esc(g.name)}</div><div class="gc">Tap to add routines</div></button>`).join('')+`</div>`
       :'<div style="color:var(--muted);font-size:var(--fs-13);padding:8px 0 12px">Every group already has routines.</div>')
       +`<button class="btn ba wf" style="margin-top:6px" onclick="mgEditOpen('${c}','new')">Create your own group</button>`;
   } else if(m.sel==='all'){
@@ -6219,7 +6210,7 @@ function openReorder(){ if(!aw||!aw.exercises.length) return; renderReorder(); o
 function renderReorder(){
   const el=document.getElementById('reorderList'); if(!el) return;
   el.style.position='relative';
-  el.innerHTML=aw.exercises.map((ex,i)=>`<div class="ro-row" data-id="${esc(roKey(ex,i))}">
+  el.innerHTML=aw.exercises.map((ex,i)=>`<div class="ro-row tile" data-id="${esc(roKey(ex,i))}">
     <span style="font-family:var(--fh);font-weight:var(--fw-bold);color:var(--muted);width:18px">${i+1}</span>
     <span style="flex:1;font-weight:var(--fw-semi);font-size:var(--fs-13);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ex.name)}</span>
     <div class="cdrag" aria-label="Drag to reorder" onpointerdown="cardDragStart(event)"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></div>
@@ -7290,11 +7281,11 @@ function showFinishSummary(o) {
     <div style="text-align:center;font-family:var(--fh);font-size:var(--fs-24);font-weight:var(--fw-xbold);margin-bottom:2px">${name}</div>
     <div style="text-align:center;font-size:var(--fs-13);color:var(--muted);margin-bottom:18px">Workout complete${o.started?' · '+o.started:''}</div>
     <div class="stats-g" style="margin-bottom:14px">
-      <div class="sc"><div class="sv">${dur}</div><div class="sl">Time</div></div>
-      <div class="sc"><div class="sv">${ts}</div><div class="sl">Sets</div></div>
-      <div class="sc"><div class="sv">${fmtW(vol)}</div><div class="sl">${uL()} Lifted</div></div>
+      <div class="sc tile"><div class="sv">${dur}</div><div class="sl">Time</div></div>
+      <div class="sc tile"><div class="sv">${ts}</div><div class="sl">Sets</div></div>
+      <div class="sc tile"><div class="sv">${fmtW(vol)}</div><div class="sl">${uL()} Lifted</div></div>
     </div>
-    <div class="sc" style="margin-bottom:14px"><div class="sv" style="color:var(--gold)">${prList.length}</div><div class="sl">Personal Records</div></div>
+    <div class="sc tile" style="margin-bottom:14px"><div class="sv" style="color:var(--gold)">${prList.length}</div><div class="sl">Personal Records</div></div>
     ${prList.length?`<div class="blk-t">New PRs</div>`+prList.map(p=>
       `<div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg3);border-radius:var(--r);padding:10px 12px;margin-bottom:6px">
         <span style="font-size:var(--fs-13);font-weight:var(--fw-semi)">★ ${esc(p.name)}</span>
@@ -7392,7 +7383,7 @@ function pcClear(){ pcSide=[]; calcPlates(); }
 function pcBarSvg(side,top){
   const n=side.length, pw=n>6?Math.max(5,Math.floor(84/n)-3):12, gap=3;
   const plate=p=>`<div style="width:${pw}px;flex-shrink:0;border-radius:4px;background:var(--accent);height:${34+Math.min(46,p/top*46)}px"></div>`;
-  return `<div id="pcBarViz" style="position:relative;height:96px;background:var(--bg3);border-radius:12px;margin-bottom:12px;overflow:hidden">
+  return `<div id="pcBarViz" class="tile" style="position:relative;height:96px;padding:0!important;margin-bottom:12px;overflow:hidden">
       <div style="position:absolute;left:8px;right:8px;top:50%;height:10px;margin-top:-5px;border-radius:3px;background:var(--muted)"></div>
       <div style="position:absolute;left:calc(50% - 46px);width:92px;top:50%;height:12px;margin-top:-6px;border-radius:3px;background:var(--text2);opacity:.35"></div>
       <div style="position:absolute;right:calc(50% + 50px);top:50%;width:6px;height:22px;margin-top:-11px;border-radius:2px;background:var(--text2)"></div>
@@ -7428,17 +7419,17 @@ function openWD(id) {
   // A cardio-only workout has no lifted volume — show distance instead of "0 lbs".
   const vol=w.totalVolume||0, dist=workoutDistance(w);
   const volCard = (vol>0||dist<=0)
-    ? `<div class="sc"><div class="sv">${fmtW(vol)}</div><div class="sl">${uL()} Vol</div></div>`
-    : `<div class="sc"><div class="sv">${Math.round(dist*100)/100}</div><div class="sl">mi run</div></div>`;
+    ? `<div class="sc tile"><div class="sv">${fmtW(vol)}</div><div class="sl">${uL()} Vol</div></div>`
+    : `<div class="sc tile"><div class="sv">${Math.round(dist*100)/100}</div><div class="sl">mi run</div></div>`;
   // PRs tile only when this workout set some (derived by replaying history, not stored flags).
   const pr=prsOf(w);
   // Four tiles are tighter: equal columns that may shrink, slightly smaller number + label.
   const t4=pr.n?';padding:12px 6px':'', v4=pr.n?'font-size:var(--fs-24)':'', l4=pr.n?'font-size:var(--fs-11);letter-spacing:.2px':'';
   let h=`<div class="stats-g" style="margin-bottom:14px${pr.n?';grid-template-columns:repeat(4,minmax(0,1fr))':''}">
-    <div class="sc" style="${t4}"><div class="sv" style="${v4}">${w.sets}</div><div class="sl" style="${l4}">Sets</div></div>
-    ${volCard.replace('class="sc"',`class="sc" style="${t4}"`).replace('class="sv"',`class="sv" style="${v4}"`).replace('class="sl"',`class="sl" style="${l4}"`)}
-    <div class="sc" style="${t4}"><div class="sv" style="${v4}">${w.exercises?.length||0}</div><div class="sl" style="${l4}">Exercises</div></div>
-    ${pr.n?`<div class="sc" style="${t4}"><div class="sv" style="${v4};color:var(--gold)">${pr.n}</div><div class="sl" style="${l4}">PRs</div></div>`:''}
+    <div class="sc tile" style="${t4}"><div class="sv" style="${v4}">${w.sets}</div><div class="sl" style="${l4}">Sets</div></div>
+    ${volCard.replace('class="sc tile"',`class="sc tile" style="${t4}"`).replace('class="sv"',`class="sv" style="${v4}"`).replace('class="sl"',`class="sl" style="${l4}"`)}
+    <div class="sc tile" style="${t4}"><div class="sv" style="${v4}">${w.exercises?.length||0}</div><div class="sl" style="${l4}">Exercises</div></div>
+    ${pr.n?`<div class="sc tile" style="${t4}"><div class="sv" style="${v4};color:var(--gold)">${pr.n}</div><div class="sl" style="${l4}">PRs</div></div>`:''}
   </div>`;
   (w.exercises||[]).forEach((ex,ei)=>{
     const all=(ex.sets||[]);
@@ -7510,7 +7501,7 @@ function renderWE(){
     const exUnit=isDur?durUnit(ex):'sec';
     const c3=tr==='distance'?'Miles':isDur?DUR_UNIT_LABEL[exUnit]:tr==='reps_only'?'—':uL();
     const c4=tr==='distance'?'Min':isDur?'—':'Reps';
-    return `<div class="we-card">
+    return `<div class="we-card tile">
       <div class="we-hd">
         <div class="we-nm">${esc(ex.name)}</div>
         <button class="we-rm" onclick="weRemoveEx(${ei})" aria-label="Remove exercise">${uic('trash',undefined,13)}</button>
@@ -8496,9 +8487,9 @@ function muscleMapInfo(){
 function cardOverview(){
   const h=gH(), prs=gPR(), now=new Date(), ms=new Date(now.getFullYear(),now.getMonth(),1);
   const html=`<div class="stats-g">
-      <div class="sc"><div class="sv">${h.filter(w=>new Date(w.date)>=ms).length}</div><div class="sl">This Month</div></div>
-      <div class="sc"><div class="sv">${h.length}</div><div class="sl">All Time</div></div>
-      <div class="sc"><div class="sv">${Object.keys(prs).length}</div><div class="sl">PRs Set</div></div>
+      <div class="sc tile"><div class="sv">${h.filter(w=>new Date(w.date)>=ms).length}</div><div class="sl">This Month</div></div>
+      <div class="sc tile"><div class="sv">${h.length}</div><div class="sl">All Time</div></div>
+      <div class="sc tile"><div class="sv">${Object.keys(prs).length}</div><div class="sl">PRs Set</div></div>
     </div>`;
   return {id:'overview',title:'Overview',html};
 }
@@ -8515,11 +8506,11 @@ function cardSummary(){
   const freq=muscleUsage(true); const trained=MGROUPS.filter(g=>freq[g]>0).sort((a,b)=>freq[a]-freq[b]);
   if(trained.length) insights.push({i:uic('target','var(--blue)',20),c:'var(--blue)',t:`Least-trained group: <strong>${MGNAME[trained[0]]}</strong> — consider a dedicated session.`});
   const html=`<div class="stats-g2">
-      <div class="sc"><div class="sv" style="font-size:var(--fs-24)">${last7}</div><div class="sl">Sessions / 7d</div></div>
-      <div class="sc"><div class="sv" style="font-size:var(--fs-24)">${last30}</div><div class="sl">Sessions / 30d</div></div>
-      <div class="sc"><div class="sv" style="font-size:var(--fs-24)">${fmtW(avgVol)}</div><div class="sl">Avg ${uL()}/session</div></div>
-      <div class="sc"><div class="sv" style="font-size:var(--fs-24)">${Object.keys(prs).length}</div><div class="sl">Total PRs</div></div>
-    </div>`+insights.map(x=>`<div class="mi-ins" style="display:flex;gap:12px;margin-top:10px;padding:10px;background:var(--bg3);border-radius:var(--r)"><div style="font-size:var(--fs-24)">${x.i}</div><div style="font-size:var(--fs-13);color:${x.c};line-height:1.5">${x.t}</div></div>`).join('');
+      <div class="sc tile"><div class="sv" style="font-size:var(--fs-24)">${last7}</div><div class="sl">Sessions / 7d</div></div>
+      <div class="sc tile"><div class="sv" style="font-size:var(--fs-24)">${last30}</div><div class="sl">Sessions / 30d</div></div>
+      <div class="sc tile"><div class="sv" style="font-size:var(--fs-24)">${fmtW(avgVol)}</div><div class="sl">Avg ${uL()}/session</div></div>
+      <div class="sc tile"><div class="sv" style="font-size:var(--fs-24)">${Object.keys(prs).length}</div><div class="sl">Total PRs</div></div>
+    </div>`+insights.map(x=>`<div class="mi-ins tile" style="display:flex;gap:12px;margin-top:10px;padding:10px;background:var(--bg3);border-radius:var(--r)"><div style="font-size:var(--fs-24)">${x.i}</div><div style="font-size:var(--fs-13);color:${x.c};line-height:1.5">${x.t}</div></div>`).join('');
   return {id:'summary',title:'Workout Summary',html};
 }
 
@@ -8582,11 +8573,11 @@ function cardLifetime(){
   const avgMin=durs.length?Math.round(durs.reduce((a,m)=>a+m,0)/durs.length):0;
   const top=topPRSet(), tEx=top?byId(top.exId):null;
   const html=`<div class="stats-g2">
-      <div class="sc"><div class="sv">${h.length}</div><div class="sl">Workouts</div></div>
-      <div class="sc"><div class="sv">${fmtW(tv)}</div><div class="sl">${uL()} Lifted</div></div>
-      <div class="sc"><div class="sv">${ts}</div><div class="sl">Total Sets</div></div>
-      <div class="sc"><div class="sv">${avgMin}</div><div class="sl">Avg min/session</div></div>
-    </div>${tEx?`<div class="mi-top" style="background:var(--bg3);border-radius:var(--r);padding:12px;display:flex;align-items:center;gap:10px;margin-top:8px"><div>${uic('trophy','#ffd700',24)}</div><div><div style="font-size:var(--fs-11);color:var(--muted);font-weight:var(--fw-semi);text-transform:uppercase;letter-spacing:.5px">Top PR</div><div style="font-weight:var(--fw-semi);font-size:var(--fs-13);margin-top:2px">${esc(tEx.name)}</div><div style="font-family:var(--fh);font-size:var(--fs-24);font-weight:var(--fw-xbold);color:var(--accent)">${dW(top.weight)}${uL()} × ${top.reps} reps</div></div></div>`:''}`;
+      <div class="sc tile"><div class="sv">${h.length}</div><div class="sl">Workouts</div></div>
+      <div class="sc tile"><div class="sv">${fmtW(tv)}</div><div class="sl">${uL()} Lifted</div></div>
+      <div class="sc tile"><div class="sv">${ts}</div><div class="sl">Total Sets</div></div>
+      <div class="sc tile"><div class="sv">${avgMin}</div><div class="sl">Avg min/session</div></div>
+    </div>${tEx?`<div class="mi-top tile" style="background:var(--bg3);border-radius:var(--r);padding:12px;display:flex;align-items:center;gap:10px;margin-top:8px"><div>${uic('trophy','#ffd700',24)}</div><div><div style="font-size:var(--fs-11);color:var(--muted);font-weight:var(--fw-semi);text-transform:uppercase;letter-spacing:.5px">Top PR</div><div style="font-weight:var(--fw-semi);font-size:var(--fs-13);margin-top:2px">${esc(tEx.name)}</div><div style="font-family:var(--fh);font-size:var(--fs-24);font-weight:var(--fw-xbold);color:var(--accent)">${dW(top.weight)}${uL()} × ${top.reps} reps</div></div></div>`:''}`;
   return {id:'lifetime',title:'Lifetime Stats',html};
 }
 
@@ -8642,8 +8633,8 @@ function openRecap(y,m){
   const d=recapData(y,m); if(!d){ toast('No workouts that month','err'); return; }
   _recap=d;
   const tiered=computeBadges().filter(b=>b.tiered);
-  const tile=(v,l)=>`<div class="rc-tile"><div class="v">${v}</div><div class="l">${l}</div></div>`;
-  const row=(ic,col,t,sub)=>`<div class="rc-row"><div>${uic(ic,col,22)}</div><div style="min-width:0"><div style="font-weight:var(--fw-semi);font-size:var(--fs-13)">${t}</div>${sub?`<div style="font-size:var(--fs-13);color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sub}</div>`:''}</div></div>`;
+  const tile=(v,l)=>`<div class="rc-tile tile"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  const row=(ic,col,t,sub)=>`<div class="rc-row tile"><div>${uic(ic,col,22)}</div><div style="min-width:0"><div style="font-weight:var(--fw-semi);font-size:var(--fs-13)">${t}</div>${sub?`<div style="font-size:var(--fs-13);color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sub}</div>`:''}</div></div>`;
   const chips=[d.crown&&['crown','Leaderboard crown'], d.challenge&&d.challenge.done&&['dumbbell','Challenge: '+MGNAME[d.challenge.group]], d.comeback&&['arrowUp','Comeback']].filter(Boolean);
   document.getElementById('recapFullBody').innerHTML=`
     <div class="bf-status" style="color:var(--accent);font-size:var(--fs-11);letter-spacing:2.5px;margin-bottom:2px">Monthly recap</div>
@@ -8653,7 +8644,7 @@ function openRecap(y,m){
     ${d.bw?row('calendar','var(--accent)','Best week',recapWeekLine(d)):''}
     ${chips.length?`<div class="rc-chips">${chips.map(c=>`<span class="rc-chip">${uic(c[0],'#ffd700',14)}${c[1]}</span>`).join('')}</div>`:''}
     <div class="bf-h" style="margin:10px 0 6px;font-size:var(--fs-13)">Tiered badges</div>
-    <div class="rc-grid">${tiered.map(b=>{const tc=b.tier?TIERC[b.tier]:'var(--muted)'; return `<div class="rc-b" style="${b.tier?`border-color:${TIERC[b.tier]}66`:''}"><div style="display:flex;justify-content:center">${uic(b.icon,b.color,22)}</div><div class="n">${TIER_SHORT[b.name]||b.name}</div><div class="t" style="color:${tc}">${b.tier||'—'}</div><div class="c">${b.curV||'&nbsp;'}</div></div>`;}).join('')}</div>`;
+    <div class="rc-grid">${tiered.map(b=>{const tc=b.tier?TIERC[b.tier]:'var(--muted)'; return `<div class="rc-b tile" style="${b.tier?`border-color:${TIERC[b.tier]}66`:''}"><div style="display:flex;justify-content:center">${uic(b.icon,b.color,22)}</div><div class="n">${TIER_SHORT[b.name]||b.name}</div><div class="t" style="color:${tc}">${b.tier||'—'}</div><div class="c">${b.curV||'&nbsp;'}</div></div>`;}).join('')}</div>`;
   document.getElementById('recapFull').classList.add('open');
   document.getElementById('recapFull').scrollTop=0;
 }
@@ -8922,7 +8913,7 @@ function renderMetricsPage(){
   const cont=document.getElementById('metricsCards');
   const vis=cards.filter(c=>!hidden.has(c.id));
   cont.innerHTML=vis.map((c,i)=>`
-    <div class="metric-card" data-id="${c.id}">
+    <div class="metric-card card" data-id="${c.id}">
       <div class="blk-head">
         <div class="blk-t">${c.title}</div>
         <button class="btn bg ic xs mc-hide" title="Hide card" aria-label="Hide card" onclick="toggleCard('${c.id}')"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -9172,7 +9163,7 @@ function miniCal(daysSet, friendCode){
     const clk=(worked&&friendCode)?` style="cursor:pointer" onclick="openFriendDay('${friendCode}','${ds}')"`:'';
     g+=`<div class="cd ${worked?'worked':''}${isToday?' today':''}"${clk}>${d}</div>`;
   }
-  return `<div class="cw mcal"><div class="cm-label" style="margin-bottom:8px;font-size:var(--fs-16)">${MONTHS[m]} ${y}</div><div class="cg">${g}</div></div>`;
+  return `<div class="cw mcal card"><div class="cm-label" style="margin-bottom:8px;font-size:var(--fs-16)">${MONTHS[m]} ${y}</div><div class="cg">${g}</div></div>`;
 }
 
 function openFriend(code){
@@ -9190,16 +9181,16 @@ function openFriend(code){
   const days=new Set(p.days||[]);
   const jkTile=hasJacked(p)?`<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:12px;border-radius:var(--r);border:1px solid rgba(255,215,0,.55);background:linear-gradient(135deg,rgba(255,215,0,.12),rgba(255,215,0,.03) 60%)"><span style="display:flex;filter:drop-shadow(0 0 6px rgba(255,215,0,.6))">${uic('crown','#ffd700',30)}</span><div><div style="font-family:var(--fh);font-weight:var(--fw-xbold);font-size:var(--fs-16);letter-spacing:1px;color:var(--gold);text-transform:uppercase">Jacked</div><div style="font-size:var(--fs-13);color:var(--muted);margin-top:2px">${p.isYou?'You hold':'Holds'} every monthly and 3-month badge, with every tiered badge earned.</div></div></div>`:'';
   let h=jkTile+`<div class="stats-g" style="margin-bottom:10px">
-      <div class="sc"><div class="sv">${p.workouts||0}</div><div class="sl">Workouts</div></div>
-      <div class="sc"><div class="sv">${fmtW(p.totalVolume||0)}</div><div class="sl">${uL()} Vol</div></div>
-      <div class="sc"><div class="sv">${p.prs||0}</div><div class="sl">PRs</div></div>
+      <div class="sc tile"><div class="sv">${p.workouts||0}</div><div class="sl">Workouts</div></div>
+      <div class="sc tile"><div class="sv">${fmtW(p.totalVolume||0)}</div><div class="sl">${uL()} Vol</div></div>
+      <div class="sc tile"><div class="sv">${p.prs||0}</div><div class="sl">PRs</div></div>
     </div>
     <div class="stats-g2" style="margin-bottom:14px">
-      <div class="sc fp-ic"><div class="sv" style="font-size:var(--fs-24);color:var(--orange)">${p.streak||0}</div><div class="sl">Day Streak</div><span class="sc-ic">${uic('flame','var(--orange)',16)}</span></div>
-      <div class="sc fp-ic" style="cursor:pointer" onclick="showFriendBadges('${code}')"><div class="sv" style="font-size:var(--fs-24);color:var(--gold)">${p.badges||0}</div><div class="sl">Badges ›</div><span class="sc-ic">${uic('medal','var(--gold)',16)}</span></div>
+      <div class="sc fp-ic tile"><div class="sv" style="font-size:var(--fs-24);color:var(--orange)">${p.streak||0}</div><div class="sl">Day Streak</div><span class="sc-ic">${uic('flame','var(--orange)',16)}</span></div>
+      <div class="sc fp-ic tile" style="cursor:pointer" onclick="showFriendBadges('${code}')"><div class="sv" style="font-size:var(--fs-24);color:var(--gold)">${p.badges||0}</div><div class="sl">Badges ›</div><span class="sc-ic">${uic('medal','var(--gold)',16)}</span></div>
     </div>`;
   h+=miniCal(days, code);
-  h+=`<button class="btn bg wf fp-gy" onclick="openGymYears('${code}')">${uic('calendar','var(--accent)',15)}<span>Gym years ›</span></button>`;
+  h+=`<button class="btn bg wf fp-gy tile" onclick="openGymYears('${code}')">${uic('calendar','var(--accent)',15)}<span>Gym years ›</span></button>`;
   // Prefer the richer 30-day list (wd) — each row taps through to exercise detail.
   // Fall back to the old 6-item summary for friends still on a pre-wd build.
   // Only the last FRIEND_WD_SHOWN workouts are viewable (Mr. Roni 9/23: no history browsing, just the
@@ -9211,7 +9202,7 @@ function openFriend(code){
         const isRun=!(w.vol>0)&&w.dist>0;
         const metric=isRun?`${w.dist} mi`:`${fmtW(w.vol||0)} ${uL()}`;
         const meta=(isRun&&w.pace>0)?`${fmtD(w.date)} · ${fmtPace(w.pace)}`:`${fmtD(w.date)} · ${w.sets||0} ${(w.sets||0)===1?"set":"sets"}`;
-        return `<div class="wli" style="cursor:pointer" onclick="openFriendWorkout('${code}',${i})">
+        return `<div class="wli tile" style="cursor:pointer" onclick="openFriendWorkout('${code}',${i})">
         <div style="flex:1;min-width:0"><div style="font-weight:var(--fw-semi);font-size:var(--fs-13);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(w.name)}</div>
         <div style="font-size:var(--fs-11);color:var(--muted)">${meta}</div></div>
         <div style="font-family:var(--fh);font-weight:var(--fw-bold);color:var(--text2)">${metric} ›</div></div>`;
@@ -9223,7 +9214,7 @@ function openFriend(code){
         const isRun=!(w.totalVolume>0)&&w.dist>0;
         const metric=isRun?`${w.dist} mi`:`${fmtW(w.totalVolume||0)} ${uL()}`;
         const meta=(isRun&&w.pace>0)?`${fmtD(w.date)} · ${fmtPace(w.pace)}`:`${fmtD(w.date)} · ${w.sets||0} ${(w.sets||0)===1?"set":"sets"}`;
-        return `<div class="wli" style="cursor:default">
+        return `<div class="wli tile" style="cursor:default">
         <div style="flex:1;min-width:0"><div style="font-weight:var(--fw-semi);font-size:var(--fs-13);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(w.name)}</div>
         <div style="font-size:var(--fs-11);color:var(--muted)">${meta}</div></div>
         <div style="font-family:var(--fh);font-weight:var(--fw-bold);color:var(--text2)">${metric}</div></div>`;
@@ -9279,9 +9270,9 @@ function openFriendWorkout(code,idx){
     <div style="font-family:var(--fh);font-size:var(--fs-24);font-weight:var(--fw-xbold);margin:14px 0 2px">${esc(w.name)}</div>
     <div style="font-size:var(--fs-13);color:var(--muted);margin-bottom:12px">${fmtD(w.date)}${(isRun&&w.pace>0)?' · '+fmtPace(w.pace):''}</div>
     <div class="stats-g" style="margin-bottom:12px">
-      <div class="sc"><div class="sv">${isRun?w.dist:fmtW(w.vol||0)}</div><div class="sl">${isRun?'Miles':uL()+' Vol'}</div></div>
-      <div class="sc"><div class="sv">${w.sets||0}</div><div class="sl">Sets</div></div>
-      <div class="sc"><div class="sv">${(w.ex||[]).length}</div><div class="sl">Exercises</div></div>
+      <div class="sc tile"><div class="sv">${isRun?w.dist:fmtW(w.vol||0)}</div><div class="sl">${isRun?'Miles':uL()+' Vol'}</div></div>
+      <div class="sc tile"><div class="sv">${w.sets||0}</div><div class="sl">Sets</div></div>
+      <div class="sc tile"><div class="sv">${(w.ex||[]).length}</div><div class="sl">Exercises</div></div>
     </div>
     <button class="btn ba wf" style="margin-bottom:14px" onclick="copyFriendWorkout('${code}',${idx})">${uic('clipboard')} Save to my routines</button>
     <div class="blk-t">Exercises &amp; sets</div>`;
@@ -9411,7 +9402,7 @@ function renderLB() {
     </div>`; }).join('');
   }
   document.getElementById('compareBoard').innerHTML=`
-    <div class="metric-card">
+    <div class="metric-card card">
       <div class="blk-head"><div class="blk-t">Leaderboards</div><span class="blk-act" role="button" tabindex="0" onclick="crownInfo()">${uic('crown','#ffd700',13)}Last month's winner</span></div>
       ${rangeTog}
       <div class="chips" style="flex-wrap:wrap;margin-bottom:10px">${chips}</div>
@@ -9432,7 +9423,7 @@ function renderLB() {
   const sw=document.getElementById('sentWrap');
   const sent=(supaEnabled()?liveSent:[]);
   if(sent.length){sw.style.display='block';document.getElementById('sentList').innerHTML=sent.map(f=>`
-    <div class="qc">
+    <div class="qc tile">
       ${avHTML(f)}
       <div style="flex:1;min-width:0"><div style="font-weight:var(--fw-semi);font-size:var(--fs-13)">${esc(f.name)}</div><div style="font-size:var(--fs-11);color:var(--muted)">${esc(f.username)} · waiting for them to accept</div></div>
       <button class="btn bd pill13" onclick="rmFr('${f.code}')">Cancel</button>
@@ -9440,7 +9431,7 @@ function renderLB() {
   else sw.style.display='none';
   const pw=document.getElementById('pendingWrap');
   if(pending.length){pw.style.display='block';document.getElementById('pendingList').innerHTML=pending.map(f=>`
-    <div class="qc">
+    <div class="qc tile">
       ${avHTML(f)}
       <div style="flex:1;min-width:0"><div style="font-weight:var(--fw-semi);font-size:var(--fs-13)">${esc(f.name)}</div><div style="font-size:var(--fs-11);color:var(--muted)">${esc(f.username)}</div></div>
       <div style="display:flex;gap:6px"><button class="btn ba pill13" onclick="acceptFr('${f.code}',event)">Accept</button><button class="btn bd pill13" onclick="rmFr('${f.code}')">Decline</button></div>
@@ -11463,7 +11454,7 @@ function renderVN(){
   const esc1=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
   body.innerHTML=l.map((e,i)=>{
     const plat=['Web '+e.pwa, e.ios?'iPhone '+e.ios:''].filter(Boolean).join(' · ');
-    return `<div class="vn-ver"><div class="vn-vh"><span>${e.pwa}</span>${e.pwa===BUILD?'<span class="vn-now">CURRENT</span>':''}<span class="vn-vd">${vnDate(e.date)}</span></div><div class="vn-plat">${plat}</div><ul class="vn-ul">${e.notes.map(n=>`<li>${esc1(n)}</li>`).join('')}</ul></div>`;
+    return `<div class="vn-ver tile"><div class="vn-vh"><span>${e.pwa}</span>${e.pwa===BUILD?'<span class="vn-now">CURRENT</span>':''}<span class="vn-vd">${vnDate(e.date)}</span></div><div class="vn-plat">${plat}</div><ul class="vn-ul">${e.notes.map(n=>`<li>${esc1(n)}</li>`).join('')}</ul></div>`;
   }).join('');
 }
 function vnDate(d){const [y,m,dd]=d.split('-');return +m+'/'+ +dd+'/'+y}
