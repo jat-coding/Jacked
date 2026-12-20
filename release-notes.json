@@ -1,6 +1,19 @@
 {
   "entries": [
     {
+      "date": "2026-12-20",
+      "pwa": "v1.12.2",
+      "ios": "0.3.2",
+      "notes": [
+        "Every sheet now looks and moves the same. It follows your finger, pulls up to expand and swipes down to close.",
+        "Your active workout is a sheet you can swipe down and come back to.",
+        "The Routines tab shows the same muscle group tiles as Start Workout, and Add group is a solid tile like the rest.",
+        "Cards and tiles share one cleaner look on Home, Routines, Library, Metrics and Friends.",
+        "The lock screen workout card shows one set of controls, and plus and minus work right from the card.",
+        "Fixed a freeze when switching tabs or finishing a workout with a sheet open."
+      ]
+    },
+    {
       "date": "2026-12-18",
       "pwa": "v1.12.1",
       "ios": "0.3.1",
