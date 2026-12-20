@@ -420,10 +420,9 @@ struct CardBackground: ViewModifier {
     var radius: CGFloat = Theme.radiusCard
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius)
-        if let fill {
-            content
-                .background(fill, in: shape)
-                .overlay(shape.stroke(Theme.border, lineWidth: 1))
+        if fill != nil {
+            // ONE TILE LOOK 12/19: any flat inner card is the shared tile (bg3, 14 radius, no edge), whatever fill was asked.
+            content.background(Theme.tileFill, in: Theme.tileShape)
         } else {
             content
                 .background(
@@ -441,6 +440,10 @@ extension View {
     /// `fill: nil` = the PWA gradient card; `fill:` = a flat inner card with a hairline border.
     func card(fill: Color? = nil, radius: CGFloat? = nil) -> some View {
         modifier(CardBackground(fill: fill, radius: radius ?? (fill == nil ? Theme.radiusCard : Theme.radius)))
+    }
+    /// The one tile look: flat bg3, 14 radius, no edge or shadow. `pad: false` when the caller sets its own padding.
+    func tile(pad: Bool = true) -> some View {
+        padding(pad ? Theme.tilePad : 0).background(Theme.tileFill, in: Theme.tileShape)
     }
     /// The standard top-level card: `.cw` padding (18) + the card background.
     func cwCard() -> some View { padding(Theme.cardPad).card() }

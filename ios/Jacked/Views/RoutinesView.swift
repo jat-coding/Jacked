@@ -234,7 +234,7 @@ struct TrustedPrograms: View {
                             .disabled(added == p.name)
                         }
                         .frame(width: 210, alignment: .leading).frame(minHeight: 150)
-                        .padding(14).overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).stroke(Theme.border2, lineWidth: 1))
+                        .padding(Theme.tilePad).background(Theme.tileFill, in: Theme.tileShape)   // ONE TILE LOOK 12/19 (was an outlined 18-radius box)
                         .transition(.scale(scale: 0.9).combined(with: .opacity))
                     }
                 }
@@ -1093,7 +1093,7 @@ struct StartWorkoutSheet: View {
             Text(sub).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).lineLimit(1).padding(.top, 3)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 16).padding(.horizontal, 14)
+        .padding(Theme.tilePad)   // ONE TILE LOOK 12/19: tile padding 12
     }
 
     // MARK: one group
@@ -1265,7 +1265,7 @@ struct StartWorkoutSheet: View {
             SFIcon("play.fill").foregroundStyle(Theme.accent).padding(.top, reserve ? 30 : 0)
         }
         .padding(14).card(fill: Theme.bg3)
-        .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge).stroke(accent ? Theme.accent : Color.clear, lineWidth: 1))
+        .overlay(Theme.tileShape.stroke(accent ? Theme.accent : Color.clear, lineWidth: 1))
     }
 }
 
@@ -1409,7 +1409,7 @@ struct MGTileLabel<I: View>: View {
             Text(sub).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).lineLimit(1).padding(.top, 3)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 16).padding(.horizontal, 14)
+        .padding(Theme.tilePad)   // ONE TILE LOOK 12/19: tile padding 12
     }
 }
 
@@ -1420,10 +1420,11 @@ struct MGTileStyle: ButtonStyle {
     var outlined = true
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(dashed ? Color.clear : Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))
-            .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge)
-                .stroke(configuration.isPressed ? Theme.accent : (outlined || dashed ? Theme.border : Color.clear), style: StrokeStyle(lineWidth: 1, dash: dashed ? [4, 3] : [])))
-            .contentShape(RoundedRectangle(cornerRadius: Theme.radiusLarge))
+            // ONE TILE LOOK 12/19: the shared tile (bg3, 14 radius, no edge on any tab); New group keeps its dashed edge.
+            .background(dashed ? Color.clear : Theme.tileFill, in: Theme.tileShape)
+            .overlay(Theme.tileShape
+                .stroke(configuration.isPressed ? Theme.accent : (dashed ? Theme.border : Color.clear), style: StrokeStyle(lineWidth: 1, dash: dashed ? [4, 3] : [])))
+            .contentShape(Theme.tileShape)
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
             .pressHaptic(configuration.isPressed)

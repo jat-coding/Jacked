@@ -1040,6 +1040,21 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 .metric-card[data-id="weight"] label{font-size:var(--fs-11);color:var(--muted);letter-spacing:.5px;margin-bottom:8px}
 .metric-card[data-id="weight"] #mbwInput{border:0;padding:12px;line-height:21px}
 .metric-card[data-id="weight"] .btn.ba{padding:12px 20px;line-height:21px}
+/* ===== ONE TILE LOOK (Mr. Roni 12/19: "ONE tile design everywhere ... regardless of tile size"). Kept last so no earlier
+   rule wins. Two levels only: the soft CARD (.sec/.metric-card/.cw, unchanged) and the TILE, every gray box inside a card
+   or sheet: flat bg3, 14 radius, no edge, no shadow, 12 padding, number 24 heading teal + 11 semi muted caps label.
+   iOS twin: Theme.tileFill / tileShape / tilePad and View.tile() (Theme.swift, MainTabView.swift). Size may vary, style may not. */
+:root{--tile-bg:var(--bg3);--tile-r:14px;--tile-pad:12px}
+:is(.sc,.mgt:not(.add),.rc-tile,.rc-row,.rc-b,.invite-code,.vn-ver,.rep-card,.ro-row,.we-card,.fp-gy,.qc,#curatedList .cur-card),
+:is(.eli,.lbi,.fc):not(.sec *):not(.gilded){background:var(--tile-bg)!important;border:0!important;border-radius:var(--tile-r)!important;box-shadow:none!important}
+:is(.sc,.mgt:not(.all),.invite-code,.vn-ver,.rep-card,.ro-row,.we-card,.fp-gy,.qc,#curatedList .cur-card),
+.metric-card[data-id] .sc,:is(.eli,.lbi,.fc):not(.sec *):not(.gilded){padding:var(--tile-pad)!important}
+.mgt.all{padding:var(--tile-pad)!important}
+.mgt.add{border-radius:var(--tile-r)!important}
+/* pressed / lifted states keep their accent ring without adding an edge to the resting tile */
+.mgt:not(.add):active{box-shadow:inset 0 0 0 1px var(--accent)!important}
+.rep-card.rep-lift{box-shadow:0 0 0 1px var(--accent),0 14px 30px rgba(0,0,0,.5)!important}
+.sc{text-align:left}
 </style>
 </head>
 <body>

@@ -1207,7 +1207,7 @@ struct FinishSummarySheet: View {
                         Text(p.label ?? "\(WorkoutMath.n(settings.display(p.weight)))\(settings.unitLabel) × \(Int(p.reps))")
                             .font(Theme.heading(Theme.fs16, .bold)).foregroundStyle(Theme.accent)
                     }
-                    .frame(maxWidth: .infinity).padding(12).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                    .frame(maxWidth: .infinity).padding(12).background(Theme.tileFill, in: Theme.tileShape)
                 }
                 if !s.suggested.isEmpty { BlockTitle(text: "Suggested PRs").padding(.top, 6) }
                 ForEach(Array(s.suggested.enumerated()), id: \.offset) { _, p in
@@ -1219,7 +1219,7 @@ struct FinishSummarySheet: View {
                         Text("Estimated from \(WorkoutMath.n(settings.display(p.weight)))\(settings.unitLabel) × \(Int(p.reps)). Becomes your PR once you lift \(WorkoutMath.n((settings.display(implied) * 10).rounded() / 10))\(settings.unitLabel).")
                             .font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                     }
-                    .frame(maxWidth: .infinity).padding(12).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                    .frame(maxWidth: .infinity).padding(12).background(Theme.tileFill, in: Theme.tileShape)
                 }
                 ForEach(Array(s.notes.enumerated()), id: \.offset) { _, n in
                     HStack(alignment: .top, spacing: 8) {
@@ -1227,7 +1227,7 @@ struct FinishSummarySheet: View {
                     }
                     .font(Theme.body(Theme.fs13)).foregroundStyle(n.up ? Theme.accent : Theme.muted)
                     .padding(.horizontal, 12).padding(.vertical, 9)
-                    .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                    .background(Theme.tileFill, in: Theme.tileShape)
                 }
                 if let done { Text(done).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.accent) }
                 if let r = s.routine, done == nil {
@@ -1245,7 +1245,7 @@ struct FinishSummarySheet: View {
                         }
                     }
                     .padding(14).frame(maxWidth: .infinity)
-                    .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                    .background(Theme.tileFill, in: Theme.tileShape)
                 }
                 if done == nil {
                     Button("Save as a new routine…") { naming = true }.buttonStyle(GhostButtonStyle())

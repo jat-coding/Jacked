@@ -145,7 +145,7 @@ struct MetricsView: View {
                     }
                     Spacer()
                 }
-                .padding(12).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius)).padding(.top, 8)
+                .padding(12).background(Theme.tileFill, in: Theme.tileShape).padding(.top, 8)
             }
         case "recaps":
             let rows = m.recaps()
@@ -248,14 +248,8 @@ struct StatTile: View {
     /// (flag 12/19 "Don't make these glow"). PWA twin: .metric-card[data-id] .sc.
     /// Every other screen keeps the sunk (navBar) tile.
     @ViewBuilder private var tileBackground: some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.radiusTile)
-        if raised {
-            // Mr. Roni 12/19 (flag f1797728337) "Don't make these glow": flat colour only, no gradient,
-            // highlight edge or shadow. PWA twin: .metric-card[data-id] .sc.
-            shape.fill(Theme.bg3)
-        } else {
-            shape.fill(Theme.navBar)
-        }
+        // ONE TILE LOOK 12/19: the same flat tile on every screen (was a sunk navBar well off Metrics).
+        Theme.tileShape.fill(Theme.tileFill)
     }
 }
 
@@ -275,7 +269,7 @@ private struct Insight: View {
             SFIcon(icon, 18).foregroundStyle(color)
             text.font(Theme.body(Theme.fs13)).foregroundStyle(color).lineSpacing(3).frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(10).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius)).padding(.top, 10)
+        .padding(10).background(Theme.tileFill, in: Theme.tileShape).padding(.top, 10)
     }
 }
 
@@ -660,7 +654,7 @@ struct RecapSheet: View {
                             Text(b.curV ?? " ").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).lineLimit(1)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 8).padding(.horizontal, 4)
-                        .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                        .background(Theme.tileFill, in: Theme.tileShape)
                         .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(tc.map { $0.opacity(0.4) } ?? Theme.border2, lineWidth: 1))
                     }
                 }
@@ -675,7 +669,7 @@ struct RecapSheet: View {
             }
             Spacer()
         }
-        .padding(12).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+        .padding(12).background(Theme.tileFill, in: Theme.tileShape)
     }
 }
 

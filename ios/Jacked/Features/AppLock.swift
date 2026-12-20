@@ -96,7 +96,7 @@ struct LockScreen: View {
                     Button("Unlock") { Haptics.light(); Task { await lock.unlock() } }
                         .buttonStyle(AccentButtonStyle()).padding(.top, 6)
                 }
-                .padding(20).frame(maxWidth: 320).card(fill: Theme.bg2, radius: Theme.radiusLarge)
+                .padding(20).frame(maxWidth: 320).card()
                 Spacer(); Spacer()
             }
             .padding(.horizontal, 24)
