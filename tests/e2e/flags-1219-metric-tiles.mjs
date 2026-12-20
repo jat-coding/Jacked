@@ -32,10 +32,10 @@ try {
       await page.evaluate(id => document.querySelector(`.metric-card[data-id="${id}"]`).scrollIntoView({ block: 'center' }), id);
       await page.waitForTimeout(150); await page.screenshot({ path: `${OUT}/metrics-${id}-${tag}.png` });
     }
-    // scope: a .sc outside the Metrics cards keeps the sunk --wk fill
+    // ONE TILE LOOK 12/19: a .sc outside Metrics is the same flat bg3 tile
     const other = await page.evaluate(() => { const d = document.createElement('div'); d.className = 'sec'; d.innerHTML = '<div class="sc"><div class="sv">1</div></div>'; document.body.appendChild(d);
       const v = getComputedStyle(d.firstChild).backgroundColor; d.remove(); return v; });
-    check(`${tag}: stat tiles elsewhere unchanged (sunk #0a0a0b)`, other === 'rgb(10, 10, 11)', other);
+    check(`${tag}: stat tiles elsewhere are the same bg3 tile`, other === 'rgb(30, 30, 38)', other);
     check(`${tag}: no page errors`, errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
