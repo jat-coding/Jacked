@@ -2,7 +2,7 @@
 //  f1797713649 "once he drills into a specific muscle group ... the Empty Workout button should not show again."
 //    Empty Workout shows only on the first Start Workout sheet (the group grid); any drill-in hides it.
 //  f1797713689 "Make Routines tile styling match the other tabs (no outlines)."
-//    Routines tab card, group tiles and routine cards have no outline; Add group keeps its dashed edge.
+//    Routines tab card, group tiles and routine cards have no outline; Add group is solid since flag f1797756910 12/20.
 // Run: PW=<playwright> node tests/e2e/flags-1219i-empty-and-outlines.mjs [outDir]
 import { startServer, stopServer, launch, close, phone, check, results } from './harness.mjs';
 import fs from 'fs';
@@ -39,7 +39,7 @@ for (const width of [375, 393, 402, 420, 440]) {
   await page.screenshot({ path: `${OUT}/rt-${width}.png` });
   check(`${width}: My Routines card has no outline`, !r.card, JSON.stringify(r));
   check(`${width}: group tiles have no outline`, r.n >= 3 && r.tiles.every(v => !v), JSON.stringify(r));
-  check(`${width}: Add group keeps its dashed edge`, r.add === 'dashed', r.add);
+  check(`${width}: Add group is solid, no dashed edge (flag f1797756910 12/20)`, r.add !== 'dashed', r.add);
   await page.evaluate(id => mgOpen('rt', id), gid); await page.waitForTimeout(200);
   const c = await page.evaluate((bws) => { const bw = eval(bws); return [...document.querySelectorAll('#routinesList .rc.mgc')].map(bw); }, bw.toString());
   await page.screenshot({ path: `${OUT}/rt-group-${width}.png` });

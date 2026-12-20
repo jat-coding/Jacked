@@ -855,7 +855,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 .mgt .gc{font-size:11px;line-height:1.35;color:var(--muted);margin-top:2px;white-space:normal;overflow-wrap:anywhere}
 .mgt.all{grid-column:1/3;display:flex;align-items:center;gap:12px}
 .mgt.all .mgi{margin:0;width:24px;height:24px}
-.mgt.add{border-style:dashed;background:transparent}
+/* Flag f1797756910 12/20: Add group is a solid tile like Chest/Shoulders (same .tile fill, padding, height), no dashed edge. */
 .mg-back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--accent);font-family:var(--fb);font-size:var(--fs-13);font-weight:600;padding:4px 0;margin-bottom:10px;cursor:pointer}
 .rg-t{margin-bottom:12px}
 .mg-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.mg-hd .blk-t{margin:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -895,7 +895,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 /* Routines tab My routines = the Start Workout sheet's panel (Mr. Roni voice 12/19: identical look): same flat bg2, full
    phone width, 1px border and 20px side padding, so every tile, card and button lands at the same size and place. */
 
-/* Flag f1797713689 12/19: Routines tab tiles match the other tabs, no outlines (card, group tiles, routine cards). Add group keeps its dashed edge; pressed tile still lights accent. */
+/* Flag f1797713689 12/19: Routines tab tiles match the other tabs, no outlines (card, group tiles, routine cards). Add group is now solid too (flag f1797756910 12/20); pressed tile still lights accent. */
 
 /* Flag f1797722812 12/19 (newer than f1797713689): every routine card gets a clear visible edge so one routine ends where the next begins; the muscle-group tiles stay outline-free. Same mgCard in Start Workout. */
 .rc.mgc{border:1px solid #4a4a58}.rc.mgc:active{border-color:var(--accent)}   /* inset with the page's side margins like Trusted Programs (flag 12/19: was full phone width) */
@@ -4910,7 +4910,7 @@ function mgRender(c){
     // Only groups that hold at least one routine show (Mr. Roni 12/17 10:23 PM); the rest wait behind Add group.
     html=`<div class="blk-t">Pick a muscle group</div><div class="mgg">`+groups.map(g=>({g,n:rs.filter(r=>of.get(r)===g.id).length})).filter(x=>x.n>0).map(({g,n})=>
       `<button class="mgt tile" onclick="mgOpen('${c}','${g.id}')">${mgIcon(g)}<div class="gn">${esc(g.name)}</div><div class="gc">${mgCnt(n)}</div></button>`).join('')
-      +`<button class="mgt add" onclick="mgOpen('${c}','pick')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><div class="gn">Add group</div><div class="gc">Cardio or your own</div></button>`
+      +`<button class="mgt add tile" onclick="mgOpen('${c}','pick')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><div class="gn">Add group</div><div class="gc">Cardio or your own</div></button>`
       +`<button class="mgt all tile" onclick="mgOpen('${c}','all')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><div><div class="gn">All routines</div><div class="gc">${mgCnt(rs.length)}</div></div></button></div>`;
   } else if(m.sel==='pick'){
     // Add group: every group with no routines yet (unused presets like Cardio, empty custom groups), then make your own.

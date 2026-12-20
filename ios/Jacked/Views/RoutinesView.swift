@@ -1052,8 +1052,8 @@ struct StartWorkoutSheet: View {
                     }.buttonStyle(MGTileStyle())
                 }
                 Button { open("pick") } label: {
-                    tile(SFIcon("plus", 22).foregroundStyle(Theme.accent).frame(width: 30, height: 30), "Add group", "Cardio, more, or your own", dashed: true)
-                }.buttonStyle(MGTileStyle(dashed: true))
+                    tile(SFIcon("plus", 22).foregroundStyle(Theme.accent).frame(width: 30, height: 30), "Add group", "Cardio, more, or your own")
+                }.buttonStyle(MGTileStyle(outlined: false))
             }
             Button { open("all") } label: {
                 HStack(spacing: 12) {
@@ -1302,7 +1302,7 @@ struct MyRoutinesTiles: View {
                     }
                     Button { open("pick") } label: {
                         MGTileLabel(icon: SFIcon("plus", 22).foregroundStyle(Theme.accent).frame(width: 30, height: 30), name: "Add group", sub: "Cardio, more, or your own")
-                    }.buttonStyle(MGTileStyle(dashed: true))
+                    }.buttonStyle(MGTileStyle(outlined: false))
                 }
                 Button { open("all") } label: {
                     HStack(spacing: 12) {
@@ -1420,7 +1420,7 @@ struct MGTileStyle: ButtonStyle {
     var outlined = true
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            // ONE TILE LOOK 12/19: the shared tile (bg3, 14 radius, no edge on any tab); New group keeps its dashed edge.
+            // ONE TILE LOOK 12/19: the shared tile (bg3, 14 radius, no edge on any tab); Add group is solid too (flag f1797756910 12/20).
             .background(dashed ? Color.clear : Theme.tileFill, in: Theme.tileShape)
             .overlay(Theme.tileShape
                 .stroke(configuration.isPressed ? Theme.accent : (dashed ? Theme.border : Color.clear), style: StrokeStyle(lineWidth: 1, dash: dashed ? [4, 3] : [])))
