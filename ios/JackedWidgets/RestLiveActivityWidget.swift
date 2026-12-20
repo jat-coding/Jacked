@@ -107,27 +107,72 @@ private struct Controls: View {
                     Text([s.weightText, s.repsText].filter { !$0.isEmpty }.joined(separator: " \u{00D7} "))
                         .font(.system(size: FS.fs24, weight: .heavy).monospacedDigit()).foregroundStyle(C.text)
                 }
-                Button(intent: CompleteSetIntent()) {
-                    // Lock-in C, step 1: the check pops. A new id per logged set re-inserts the mark, so it springs in
-                    // from 1.4x when the card gets the next set (setsDone went up).
-                    Image(systemName: "checkmark").font(.system(size: FS.fs16, weight: .bold)).foregroundStyle(C.onAccent)
-                        .id(s.setsDone)
-                        .transition(.asymmetric(insertion: .scale(scale: 1.4).combined(with: .opacity), removal: .opacity))
-                        .frame(maxWidth: .infinity).frame(height: 28).background(C.accent, in: RoundedRectangle(cornerRadius: 11))
-                        .animation(.spring(response: 0.35, dampingFraction: 0.5), value: s.setsDone)
-                }.buttonStyle(.plain)
+                Button(intent: CompleteSetIntent()) { CheckBox(s: s) }.buttonStyle(.plain)
             }
         }
     }
 }
 
+/// The check box: black with the teal outline and a teal check at rest. When a set is logged (fxKey changes) the
+/// approved set-done look plays as transitions (see SetDoneFX): the teal fill slides in over the check (same teal,
+/// so the check disappears into it), two rings splash out of the check spot, the dot leaves for its slot, then the
+/// fill slides off and the box is black with the check again. Nothing here waits on anything: the numbers and dots
+/// change with the same update, the fill is drawn on top of them.
+private struct CheckBox: View {
+    let s: S
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 11)
+        Image(systemName: "checkmark").font(.system(size: FS.fs16, weight: .bold)).foregroundStyle(C.accent)
+            .frame(maxWidth: .infinity).frame(height: Lock.checkH)
+            .background(Color.black, in: shape)
+            .overlay { GeometryReader { g in SetDoneFill(key: s.fxKey, size: g.size) } }
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(C.accent, lineWidth: 1.5))
+    }
+}
+
+private struct SetDoneFill: View {
+    let key: String, size: CGSize
+    var body: some View {
+        let w = size.width, h = size.height, span = CGFloat(SetDoneFX.fillSpan)
+        ZStack(alignment: .topLeading) {
+            // Fill: [teal block | one clear box width], parked one box width to the right (out of the clip). It is
+            // inserted moved left by its own width, so it slides in from the left edge, covers, and slides out right.
+            HStack(spacing: 0) {
+                C.accent.frame(width: w * span)
+                Color.clear.frame(width: w)
+            }
+            .frame(width: w * (span + 1), height: h, alignment: .leading)
+            .offset(x: w)
+            .id("fill|" + key)
+            .transition(.asymmetric(insertion: .move(edge: .leading), removal: .identity))
+            .animation(.linear(duration: SetDoneFX.sweep), value: key)
+            // Splash: rings whose resting size sits outside the box (clipped away), inserted small on the check.
+            let d = (w * w + h * h).squareRoot() + 2 * CGFloat(SetDoneFX.ringLine)
+            ForEach(0..<SetDoneFX.rings, id: \.self) { i in
+                Circle().stroke(Color.white.opacity(i == 0 ? 0.85 : 0.55), lineWidth: CGFloat(SetDoneFX.ringLine))
+                    .frame(width: d, height: d)
+                    .position(x: w / 2, y: h / 2)
+                    .id("ring\(i)|" + key)
+                    .transition(.asymmetric(insertion: AnyTransition.scale(scale: CGFloat(SetDoneFX.ringStart) / d)
+                        .combined(with: .opacity), removal: .identity))
+                    .animation(.easeOut(duration: SetDoneFX.ring)
+                        .delay(SetDoneFX.splashDelay + Double(i) * SetDoneFX.ringGap), value: key)
+            }
+        }
+        .frame(width: w, height: h, alignment: .topLeading)
+        .allowsHitTesting(false)
+    }
+}
+
 private func headerSub(_ s: S) -> some View {
     // Lock-in C, step 3: "Set N of M" rolls up to the next number (value-aware, so it rolls upward as N grows).
+    // 12/19: no delay, the number lands with the update; the set-done animation plays around it.
     Text(s.allDone ? "Workout complete" : "Set \(s.setNo) of \(s.setCount)")
         .font(.system(size: FS.fs13, weight: .semibold)).foregroundStyle(C.muted).lineLimit(1)
         .contentTransition(.numericText(value: Double(s.setNo)))
         .invalidatableContent()
-        .animation(.easeOut(duration: 0.35).delay(0.3), value: s.setNo)
+        .animation(.easeOut(duration: 0.35), value: s.setNo)
 }
 
 /// Lock-in animation C (Mr. Roni picked it 12/15): one dot per set of the current exercise in the header, the
@@ -177,14 +222,16 @@ private struct ProgressDots: View {
                         Circle().fill(C.accent)
                             .transition(.asymmetric(
                                 insertion: AnyTransition.scale(scale: 1.6)
-                                    .combined(with: .offset(x: flyStart(i).width, y: flyStart(i).height)),
+                                    .combined(with: .offset(x: flyStart(i).width, y: flyStart(i).height))
+                                    .combined(with: .opacity),   // unseen on the check until it leaves with the splash
                                 removal: .opacity))
                     }
                 }
                 .frame(width: dot, height: dot)
             }
         }
-        .animation(.spring(response: 0.45, dampingFraction: 0.55).delay(0.1), value: done)
+        .animation(.spring(response: SetDoneFX.dotResponse, dampingFraction: SetDoneFX.dotDamping)
+            .delay(SetDoneFX.splashDelay), value: done)   // leaves the check with the splash (12/19)
         .fixedSize()
     }
 }
@@ -243,6 +290,7 @@ struct RestLiveActivityWidget: Widget {
                     .frame(width: g.size.width, height: Lock.headerH)
                 }
                 .frame(height: Lock.headerH)
+                .zIndex(1)   // the flying dot starts on the check: draw it above the check box, not under it
                 Controls(s: ctx.state)
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
