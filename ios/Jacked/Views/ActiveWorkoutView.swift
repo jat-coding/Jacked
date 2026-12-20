@@ -961,11 +961,12 @@ struct AddExerciseSheet: View {
     }
 }
 
-/// buildMuscleChips: the 10 group chips, swipeable; the picked one jumps to the front with a tick
+/// buildMuscleChips: the 10 group chips, swipeable; the picked one jumps to the front, highlighted
 /// and the row scrolls back to the start. Tap it again to clear.
 struct MuscleChipRow: View {
     @Binding var chip: String?
     @State private var rowH: CGFloat = 0
+    @State private var devChipDone = false
     var body: some View {
         let cats = chip.map { c in LibraryMath.chipCats.filter { $0.0 == c } + LibraryMath.chipCats.filter { $0.0 != c } } ?? LibraryMath.chipCats
         ScrollViewReader { proxy in
@@ -973,12 +974,9 @@ struct MuscleChipRow: View {
                 HStack(spacing: 6) {
                     ForEach(cats, id: \.0) { c in
                         let on = chip == c.0
-                        Button { withAnimation(.easeOut(duration: 0.2)) { chip = on ? nil : c.0 } } label: {
-                            HStack(spacing: 4) {
-                                if on { JIcon("tick", 10) }
-                                Text(c.1)
-                            }
-                        }
+                        // Highlight only, no tick (flag f1797728550, 12/19): the shared ChipButtonStyle fill is the
+                        // selected look; tapping it again still clears it.
+                        Button { withAnimation(.easeOut(duration: 0.2)) { chip = on ? nil : c.0 } } label: { Text(c.1) }
                         .buttonStyle(ChipButtonStyle(on: on)).id(c.0)
                         .accessibilityAddTraits(on ? .isSelected : [])
                     }
@@ -993,6 +991,10 @@ struct MuscleChipRow: View {
             .contentMargins(.vertical, 0, for: .scrollIndicators)
             .frame(height: rowH > 0 ? rowH : nil)
             .onChange(of: chip) { _, _ in withAnimation { proxy.scrollTo(cats.first?.0, anchor: .leading) } }
+            #if DEBUG
+            // Look checks: JACKED_DEV_CHIP=legs opens every chip row with that chip picked (simulator renders only).
+            .onAppear { if chip == nil, !devChipDone, let c = ProcessInfo.processInfo.environment["JACKED_DEV_CHIP"], !c.isEmpty { devChipDone = true; chip = c } }
+            #endif
         }
     }
 }

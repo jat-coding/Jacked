@@ -625,9 +625,6 @@ html:has(#page-active.aw-lift) #restBar{z-index:130}
 .chip{padding:6px 13px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:var(--fs-11);font-weight:var(--fw-semi);cursor:pointer;font-family:var(--fb);transition:all .2s;white-space:nowrap;flex-shrink:0;-webkit-appearance:none}
 .chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .chip .cnt{opacity:.6;margin-left:4px;font-weight:var(--fw-semi)}
-/* selected picker chip: pinned first, check + clear mark, heavier weight and a ring so it reads as the active filter */
-.chip.sel{display:inline-flex;align-items:center;gap:5px;font-weight:var(--fw-semi);padding:6px 10px 6px 9px;margin:4px 2px 4px 4px;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent)}
-.chip.sel .chip-x{opacity:.7;margin-left:1px}
 .cur-card{position:relative;flex:0 0 auto;width:200px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);padding:14px;white-space:normal}
 .spin{display:inline-block;width:20px;height:20px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -2717,11 +2714,12 @@ function chipOf(e){
 function buildMuscleChips(containerId, handler, active) {
   const el = document.getElementById(containerId);
   if (!el) return;
-  // The selected chip jumps to the front with a check mark, and the row scrolls back to the start,
-  // so the active filter is the first thing visible (Mr. Roni, 2026-10-02).
+  // The selected chip jumps to the front, and the row scrolls back to the start, so the active filter is the
+  // first thing visible (Mr. Roni, 2026-10-02). Highlight only, no check or X (flag f1797728550, 12/19): it is
+  // the plain shared .chip.on look, and tapping it again still clears it.
   const cats = active ? [...CHIP_CATS.filter(c=>c[0]===active), ...CHIP_CATS.filter(c=>c[0]!==active)] : CHIP_CATS;
   el.innerHTML = cats.map(([m,label]) => m===active
-    ? `<button class="chip on sel" data-muscle="${m}" aria-pressed="true" onclick="${handler.name}(event)"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5l10 -10"/></svg>${label}<svg class="chip-x" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`
+    ? `<button class="chip on" data-muscle="${m}" aria-pressed="true" onclick="${handler.name}(event)">${label}</button>`
     : `<button class="chip" data-muscle="${m}" aria-pressed="false" onclick="${handler.name}(event)">${label}</button>`
   ).join('');
   el.scrollLeft = 0;
