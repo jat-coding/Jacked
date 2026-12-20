@@ -1046,6 +1046,13 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 .card,.card-dark,.eb,#suggestCard,.rc.mgc{background:var(--card-bg)!important;border:0!important;border-radius:var(--card-r)!important;box-shadow:none!important}
 .tile{background:var(--tile-bg)!important;border:0!important;border-radius:var(--tile-r)!important;box-shadow:none!important;padding:var(--tile-pad)}
 :is(.eli,.wli,.fc,.lbi).tile+.tile{margin-top:8px}
+/* Flag f1797756939 (Mr. Roni 12/20): Friends tab row spacing came back even, same as the iPhone (FriendsView RowBox):
+   leaderboard rows are tiles (12 pad, 8 apart), your own row keeps its teal ring at the same size; Close Buddies and
+   Buddies rows are hairline rows 12 above and below the avatar so avatars never touch. tests/e2e/friends-row-spacing.mjs */
+#compareBoard .lbi{padding:var(--tile-pad);border-radius:var(--tile-r);margin:0 0 8px}
+#compareBoard .lbi.lbyou{background:var(--accent-10)!important;border:0!important;box-shadow:inset 0 0 0 1px var(--accent)!important}
+#friendsSec .fc:not(.gilded){padding:12px 0;margin:0;border-top:1px solid #23232b}
+#friendsSec .fc:not(.gilded):first-child{border-top-color:transparent}
 .sc{text-align:left}
 </style>
 </head>
@@ -9394,7 +9401,7 @@ function renderLB() {
     const ranked=[you,...buddies].sort((a,b)=>(val.get(b.code)-val.get(a.code))||((b.isYou?1:0)-(a.isYou?1:0))||String(a.name).localeCompare(String(b.name))), crowned=crownCodes([you,...buddies]);
     const allZero=ranked.every(p=>!val.get(p.code));
     board=(cmpRange==='month'&&allZero?`<div style="color:var(--muted);font-size:var(--fs-13);padding:2px 0 8px">New month, fresh board. Nobody has a ${def.label.toLowerCase()} number yet this month.</div>`:'')
-      +ranked.map((p,i)=>{ const z=!val.get(p.code); return `<div class="lbi ${p.isYou?'lbyou':''}${hasJacked(p)?' gilded':''}" style="cursor:pointer" onclick="openFriend('${p.code}')">
+      +ranked.map((p,i)=>{ const z=!val.get(p.code); return `<div class="lbi ${p.isYou?'lbyou':''}${hasJacked(p)?' gilded':''}${p.isYou||hasJacked(p)?'':' tile'}" style="cursor:pointer" onclick="openFriend('${p.code}')">
       <div class="lbr ${z?'other':i===0?'gold':i===1?'silver':i===2?'bronze':'other'}">${z?'–':medal(i)}</div>
       ${avHTML(p)}
       <div style="flex:1;min-width:0"><div style="font-weight:var(--fw-semi);font-size:var(--fs-13)">${crowned.has(p.code)?crownMark():''}${esc(p.name)}${p.isYou?' <span style="font-size:var(--fs-11);color:var(--accent);font-weight:var(--fw-semi)">(You)</span>':''}</div><div style="font-size:var(--fs-11);color:var(--muted)">${esc(p.username)}</div></div>
