@@ -807,13 +807,13 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 .eb .ex-note{background:var(--bg3);border:0;border-radius:8px;padding:8px 12px;font-size:var(--fs-13);line-height:17px}
 .eb .ex-note:focus{box-shadow:none;outline:none}
 .eb .shr,.eb .sr{grid-template-columns:34px 62px 1fr 1fr 40px;gap:8px;padding:0;margin:0}
-.eb .shr{align-items:center}
+.eb .shr{align-items:center;padding-right:4px}
 .eb .shr span{letter-spacing:0;text-transform:uppercase}
 .eb .shr span:first-child,.eb .sn{text-align:left;padding-left:10px}
 .eb .shr .shr-ck{display:flex;justify-content:center}
-.eb .sr{position:relative;border:0;padding:2px 0}
+.eb .sr{position:relative;border:0;padding:3px 4px 3px 0}
 .eb .sr>*{position:relative}
-.eb .sr.srdone::before{content:'';position:absolute;left:0;top:0;bottom:0;right:48px;background:rgba(32,211,194,.08);border-radius:8px}
+.eb .sr.srdone::before{content:'';position:absolute;left:0;top:0;bottom:0;right:0;background:rgba(32,211,194,.08);border-radius:12px}   /* band wraps the check too (flag 12/19 "That lighter grey should encompass the check mark too") */
 .eb .sn{font-size:var(--fs-13);font-weight:var(--fw-semi);color:var(--text2);display:flex;align-items:center;gap:2px;white-space:nowrap}
 .eb .sr.srdone .sn{color:var(--accent)}
 .eb .ps{font-size:var(--fs-11);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3071,9 +3071,9 @@ function renderEx() {
         <div style="font-weight:var(--fw-semi);font-size:var(--fs-13)">${isFav(e.id)?'<span style="color:var(--gold)">★</span> ':''}${esc(e.name)}</div>
         <div style="font-size:var(--fs-11);color:var(--muted);margin-top:2px">${capW(e.muscle)} ${e.equip?'· '+capW(e.equip):''} ${e.category?'· '+capW(e.category):''} ${trackLabel?'· '+trackLabel:''}</div>
       </div>
-      ${e.tracking==='distance'?(cp[e.id]&&cp[e.id].dist>0&&cp[e.id].time>0?`<div style="font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-bold);color:var(--accent);text-align:right;flex-shrink:0">${fmtPace(pacePerMile(cp[e.id].dist,cp[e.id].time))}<div style="font-size:var(--fs-11);color:var(--muted);font-weight:var(--fw-regular)">pace PR</div></div>`:'')
-        :e.tracking==='duration'?(hp[e.id]?`<div style="font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-bold);color:var(--accent);text-align:right;flex-shrink:0">${fmtHold(hp[e.id].sec)}<div style="font-size:var(--fs-11);color:var(--muted);font-weight:var(--fw-regular)">hold PR</div></div>`:'')
-        :pr?`<div style="font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-bold);color:var(--accent);text-align:right;flex-shrink:0">${dW(pr.weight)}${uL()}<div style="font-size:var(--fs-11);color:var(--muted);font-weight:var(--fw-regular)">${pr.reps}r PR</div>${sugStands(sp[e.id],pr)?`<div class="ex-sug" style="font-size:var(--fs-11);color:var(--gold-soft);font-weight:var(--fw-semi)">${sugText(sp[e.id])} suggested</div>`:''}</div>`:''}
+      ${e.tracking==='distance'?(cp[e.id]&&cp[e.id].dist>0&&cp[e.id].time>0?`<div style="font-family:var(--fb);font-size:var(--fs-16);font-weight:var(--fw-bold);color:var(--accent);text-align:right;flex-shrink:0">${fmtPace(pacePerMile(cp[e.id].dist,cp[e.id].time))}<div style="font-size:var(--fs-11);color:var(--muted);font-weight:var(--fw-regular)">pace PR</div></div>`:'')
+        :e.tracking==='duration'?(hp[e.id]?`<div style="font-family:var(--fb);font-size:var(--fs-16);font-weight:var(--fw-bold);color:var(--accent);text-align:right;flex-shrink:0">${fmtHold(hp[e.id].sec)}<div style="font-size:var(--fs-11);color:var(--muted);font-weight:var(--fw-regular)">hold PR</div></div>`:'')
+        :pr?`<div style="font-family:var(--fb);font-size:var(--fs-16);font-weight:var(--fw-bold);color:var(--accent);text-align:right;flex-shrink:0">${dW(pr.weight)}${uL()}<div style="font-size:var(--fs-11);color:var(--muted);font-weight:var(--fw-regular)">${pr.reps}r PR</div></div>`:''}
     </div>`;
   }).join('');
 }
@@ -10907,15 +10907,22 @@ function cm(id) { const el=document.getElementById(id); if(el) el.classList.remo
   document.addEventListener('touchmove',e=>{
     if(!md) return; const d=e.touches[0].clientY-y0;
     if(!on){ if(d>6&&md.scrollTop<=0&&!_inScrolled(e.target,md)){ on=true; md.classList.add('sw-drag'); } else if(d<-6||md.scrollTop>0){ md=null; return; } else return; }
-    dy=Math.max(0,d); md.style.transform=`translateY(${dy}px)`; if(e.cancelable) e.preventDefault();
+    dy=Math.max(0,d); md.style.transform=`translateY(${dy}px)`; _shade(md,dy); if(e.cancelable) e.preventDefault();
   },{passive:false,capture:true});
+  // The dark backdrop follows the finger (Mr. Roni voice 12/19): fully shaded with the sheet up, lighter as it is
+  // pulled down, clear once it is gone. Inline values only during the drag; cleared when it ends.
+  function _shade(m,y){ const mo=m.closest('.mo'); if(!mo) return; const k=Math.max(0,1-y/Math.max(1,m.offsetHeight));
+    mo.style.backgroundColor=`rgba(0,0,0,${(.82*k).toFixed(3)})`; mo.style.backdropFilter=mo.style.webkitBackdropFilter=`blur(${(8*k).toFixed(1)}px)`; }
+  function _unshade(m,anim){ const mo=m.closest('.mo'); if(!mo) return; mo.style.transition=anim?'background-color .18s,backdrop-filter .18s,-webkit-backdrop-filter .18s':'';
+    if(anim==='out'){ mo.style.backgroundColor='rgba(0,0,0,0)'; mo.style.backdropFilter=mo.style.webkitBackdropFilter='blur(0px)'; }
+    else { mo.style.backgroundColor=''; mo.style.backdropFilter=mo.style.webkitBackdropFilter=''; } }
   const end=()=>{
     if(!md) return; const m=md; md=null; if(!on) return;
     m.classList.remove('sw-drag'); const fast=dy>40&&dy/(performance.now()-t0)>0.6;
     if(dy>90||fast){ const mo=m.closest('.mo'), cb=m.querySelector('.drag-handle~.mh .cb');
-      m.style.transition='transform .18s ease-in'; m.style.transform='translateY(100%)';
-      setTimeout(()=>{ m.style.transition=''; m.style.transform=''; if(cb) cb.click(); else mo.classList.remove('open'); },170);
-    } else { m.style.transition='transform .2s ease-out'; m.style.transform=''; setTimeout(()=>{ m.style.transition=''; },210); }
+      m.style.transition='transform .18s ease-in'; m.style.transform='translateY(100%)'; _unshade(m,'out');
+      setTimeout(()=>{ m.style.transition=''; m.style.transform=''; if(cb) cb.click(); else mo.classList.remove('open'); _unshade(m); },170);
+    } else { m.style.transition='transform .2s ease-out'; m.style.transform=''; _unshade(m,'back'); setTimeout(()=>{ m.style.transition=''; m.closest('.mo')&&(m.closest('.mo').style.transition=''); },210); }
   };
   document.addEventListener('touchend',end,{capture:true}); document.addEventListener('touchcancel',end,{capture:true});
   function _inScrolled(t,stop){ for(let el=t; el&&el!==stop; el=el.parentElement){ if(el.scrollTop>0) return true; } return false; }
@@ -11266,7 +11273,7 @@ window.addEventListener('appinstalled',()=>{document.getElementById('installBann
 // Display/build version shown at the bottom of the app. Bump on every release.
 const BUILD = 'v1.12.1';
 // Version notes data. GENERATED: edit release-notes.json then run node ios/Tools/release-notes.mjs sync.
-/*RN:BEGIN*/const RELEASE_NOTES=[{"date":"2026-12-18","pwa":"v1.12.1","ios":"0.3.1","notes":["Start Workout now opens on your muscle groups. Pick a group, then its routines, and add your own groups with a name and a picture.","Buttons now come in three standard sizes, so Start Workout, Finish and Add buttons look the same everywhere.","Trusted Programs sit at the top while open. Close them and they fold into a small row at the bottom.","The PR and Suggested line under each lift opens the plate calculator.","Muscle Map tier colours can be picked on the info page, and the bottom bar is a light frosted black."]},{"date":"2026-12-16","pwa":"v1.12.0","ios":"0.3.0","notes":["Version notes: this section on Profile now tells you what changed in each new version.","Menus and confirmations got smoother. Deleting something now asks you to press and hold, and menus open from the button you tapped.","Lists show soft placeholders while they load, the finish bar animates, and the search box expands when you tap it.","Toggles squash a little when you flip them, and routines tilt as you drag them to reorder.","The exercise card three dot menu is now a small popover instead of a full screen sheet."]},{"date":"2026-12-12","pwa":"v1.11.3","ios":null,"notes":["The finish summary shows a slim Achievement card, and tapping +N more opens the rest in place.","Duplicate a routine from its three dot menu. The copy opens in the editor named with copy at the end.","Cycling counts toward Cardio Maxing, three bike miles equal one run mile.","Every finished workout now records when it started and ended, and shows the start time."]},{"date":"2026-12-10","pwa":"v1.11.2","ios":null,"notes":["Start Workout has muscle group chips that filter your routines, plus a quick workout for each group.","Push-ups now count half of your body weight toward max, PR and volume numbers. The listed weight stays your full body weight.","Copying a friend's workout saves it to Routines and recreates any exercises you were missing. Only a friend's last 5 workouts can be opened."]}];/*RN:END*/
+/*RN:BEGIN*/const RELEASE_NOTES=[{"date":"2026-12-18","pwa":"v1.12.1","ios":"0.3.1","notes":["Start Workout opens on your muscle groups.","Buttons look the same everywhere.","Trusted Programs tidy away when closed."]},{"date":"2026-12-16","pwa":"v1.12.0","ios":"0.3.0","notes":["New version notes on Profile.","Smoother menus and confirmations.","Lists and buttons feel livelier."]},{"date":"2026-12-12","pwa":"v1.11.3","ios":null,"notes":["Cleaner workout summary.","Copy any routine.","Bike rides count toward cardio.","Workouts show their start time."]},{"date":"2026-12-10","pwa":"v1.11.2","ios":null,"notes":["Quick workouts for each muscle group.","Fairer push-up numbers.","Easier copying of a friend's workout."]}];/*RN:END*/
 // ---- Version notes (bottom of Profile). Data: RELEASE_NOTES, generated from release-notes.json. ----
 function vnList(){return RELEASE_NOTES.filter(e=>e.pwa)}
 function openVN(){renderVN();const b=document.querySelector('#vnModal .md');if(b)b.scrollTop=0;om('vnModal')}

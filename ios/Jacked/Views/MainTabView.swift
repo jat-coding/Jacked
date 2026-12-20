@@ -93,8 +93,8 @@ struct MainTabView: View {
         .onPreferenceChange(BottomStackHKey.self) { stackH = $0 }
         .ignoresSafeArea(.keyboard)
         .overlay { GoldEdgeGlow(bottom: max(0, stackH - bottomSafe)) }   // PWA: the glow stops above the tab bar
-        // While the workout sheet is up, everything around it (status strip, island, bottom bars) is the header colour.
-        .overlay { Theme.navBar.ignoresSafeArea().opacity(session.presented ? 1 : 0).allowsHitTesting(false).animation(.easeInOut(duration: 0.25), value: session.presented) }
+        // Flag 12/19 (voice): with the workout sheet up the screen behind is darkly shaded, like the exercise info sheet,
+        // and the shade follows the swipe down. The system sheet dim does exactly that, so no solid header-colour cover.
         .overlay(alignment: .top) { ToastView(text: $session.toast) }
         .fullScreenCover(item: Binding(get: { welcomeCode.map(WelcomeID.init) }, set: { welcomeCode = $0?.id })) { w in
             WelcomeStep(code: w.id) { welcomeCode = nil }
@@ -119,7 +119,6 @@ struct MainTabView: View {
                 .environmentObject(auth).environmentObject(store).environmentObject(session).environmentObject(catalog)
                 .preferredColorScheme(.dark)
                 .presentationDetents([.large]).popup().presentationBackground(Theme.navBar)
-                .presentationBackgroundInteraction(.enabled)   // no black dim over the strip above the sheet
                 // minimize = swipe down; the workout lives in WorkoutSession, nothing is lost
         }
         .choiceConfirm(busyPrompt, cancel: "Keep it", isPresented: Binding(get: { session.busyStart != nil }, set: { if !$0 { session.busyStart = nil } }),

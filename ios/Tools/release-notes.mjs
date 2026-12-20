@@ -2,7 +2,10 @@
 // Version notes tool. Source of truth: release-notes.json at the repo root.
 //   node ios/Tools/release-notes.mjs sync    write the notes into jacked-pwa/index.html and ios/Jacked/Data/ReleaseNotes.swift
 //   node ios/Tools/release-notes.mjs check   exit 1 unless (a) both copies match the json, (b) the PWA BUILD and the iOS
-//                                            MARKETING_VERSION each have an entry with 3 to 6 plain bullets, (c) no dashes or semicolons
+//                                            MARKETING_VERSION each have an entry with 2 to 4 plain bullets, (c) no dashes or semicolons,
+//                                            (d) each bullet is ONE very short high-level sentence (8 words, 60 chars max).
+//   Note style (Mr. Roni 12/19): very high level, what the user gets, no mechanics, no UI detail.
+//   Good: "Copy any routine."  Bad: "Duplicate a routine from its three dot menu. The copy opens in the editor."
 //   node ios/Tools/release-notes.mjs draft   print a draft entry for the current versions from commits since the last noted one
 import fs from 'fs'; import path from 'path'; import { execSync } from 'child_process';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
@@ -25,9 +28,12 @@ if (cmd === 'sync') {
   for (const [app, v, key] of [['PWA', build, 'pwa'], ['iPhone app', ios, 'ios']]) {
     const e = data.entries.find(x => x[key] === v);
     if (!e) bad.push(`${app} version ${v} has NO entry in release-notes.json (run: node ios/Tools/release-notes.mjs draft)`);
-    else if (e.notes.length < 3 || e.notes.length > 6) bad.push(`${app} version ${v}: needs 3 to 6 bullets, has ${e.notes.length}`);
+    else if (e.notes.length < 2 || e.notes.length > 4) bad.push(`${app} version ${v}: needs 2 to 4 bullets, has ${e.notes.length}`);
   }
-  for (const e of data.entries) for (const n of e.notes) if (/[—–;`]/.test(n)) bad.push(`dash, semicolon or code mark in a note: ${n.slice(0, 50)}`);
+  for (const e of data.entries) for (const n of e.notes) {
+    if (/[—–;`]/.test(n)) bad.push(`dash, semicolon or code mark in a note: ${n.slice(0, 50)}`);
+    if (n.length > 60 || n.split(/\s+/).length > 8 || /[.!?]\s+\S/.test(n)) bad.push(`note too detailed (one short high-level sentence, 8 words max): ${n.slice(0, 60)}`);
+  }
   if (!html.includes(jsBlock)) bad.push('index.html copy is out of sync (run: node ios/Tools/release-notes.mjs sync)');
   if (!fs.existsSync(SW) || fs.readFileSync(SW, 'utf8') !== swift) bad.push('ReleaseNotes.swift is out of sync (run: node ios/Tools/release-notes.mjs sync)');
   if (bad.length) { console.error('VERSION NOTES CHECK FAILED:\n - ' + bad.join('\n - ')); process.exit(1); }
@@ -36,6 +42,6 @@ if (cmd === 'sync') {
   const last = data.entries[0].date;
   const log = execSync(`git -C ${root} log --since=${last} --no-merges --format=%s`).toString().split('\n').filter(Boolean)
     .filter(s => !/^auto: snapshot|\[docs only\]|^board:|^BOARD/.test(s));
-  console.log(JSON.stringify({ date: new Date().toISOString().slice(0, 10), pwa: build, ios, notes: ['DRAFT, rewrite each line in plain words for the user:', ...log.slice(0, 6).map(s => s.replace(/\(PWA \+ iOS.*?\)|PARITY.*$|, test.*$/g, '').slice(0, 160))] }, null, 2));
-  console.log('\nAdd this at the top of "entries" in release-notes.json, rewrite the bullets, then run sync.');
+  console.log(JSON.stringify({ date: new Date().toISOString().slice(0, 10), pwa: build, ios, notes: ['DRAFT, keep 2 to 4 lines, each ONE very short high-level sentence (8 words max), what the user gets, no mechanics or UI detail:', ...log.slice(0, 4).map(s => s.replace(/\(PWA \+ iOS.*?\)|PARITY.*$|, test.*$/g, '').slice(0, 160))] }, null, 2));
+  console.log('\nAdd this at the top of "entries" in release-notes.json, rewrite them as 2 to 4 very short high-level lines (for example "Copy any routine."), then run sync.');
 } else { console.error('usage: sync | check | draft'); process.exit(2); }

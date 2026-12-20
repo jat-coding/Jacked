@@ -409,6 +409,7 @@ struct ExerciseCard: View, Equatable {
                 Text(col2).frame(maxWidth: .infinity)
                 SFIcon("checkmark").frame(width: 40)
             }
+            .padding(.trailing, 4)   // matches SetRow's band inset so the columns line up
             .font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.muted)
             ForEach(Array(ex.sets.enumerated()), id: \.offset) { si, s in
                 Group {
@@ -600,7 +601,6 @@ struct SetRow: View, Equatable {
                 } else { Text("—").frame(maxWidth: .infinity).foregroundStyle(set.done ? Theme.text : Theme.muted) }
             }
             .padding(.vertical, 2)
-            .background(set.done ? Theme.accent.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
             Button {
                 // Haptic first, then the local flip; everything heavy (flush, suggestion, PR line, rest timer,
                 // autosave, other rows' re-render) runs after the tap has been drawn.
@@ -621,6 +621,10 @@ struct SetRow: View, Equatable {
             .onChange(of: set.done) { _, d in if localDone == d { localDone = nil } }
             .accessibilityLabel(shownDone ? "Set \(si + 1) done" : "Mark set \(si + 1) done")
         }
+        // The done-row highlight wraps the whole row, check button included, with the same inset on
+        // both ends (flag 12/19 "That lighter grey should encompass the check mark too when it's locked in").
+        .padding(.vertical, 3).padding(.trailing, 4)
+        .background(set.done ? Theme.accent.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: Theme.radiusSM + 4))
         .frame(maxWidth: .infinity)
         .onLongPressGesture(minimumDuration: 0.45) { Haptics.medium(); withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { setMenu = true } }
         #if DEBUG
