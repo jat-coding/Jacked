@@ -18,10 +18,46 @@ enum LiveActivityControls {
     /// Called once at app launch: from here on a button press finds its way in.
     static func install() {
         LiveActivityBridge.handler = { action in await LiveActivityControls.handle(action) }
+        // +/- presses now run in the widget (CardStepIntent) and do not wake the app. Take them in as soon as the app
+        // can: at once when it is running (Darwin ping from the widget), and every time it comes to the front.
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), nil, { _, _, _, _, _ in
+            Task { @MainActor in await LiveActivityControls.adoptCardEdit() }
+        }, cardEditNote as CFString, nil, .deliverImmediately)
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in await LiveActivityControls.adoptCardEdit() }
+        }
     }
 
     static func register(session: WorkoutSession, store: BackupStore, auth: AuthStore) {
         self.session = session; self.store = store; self.auth = auth
+        Task { @MainActor in await adoptCardEdit() }
+    }
+
+    /// Weight / reps steps made on the card in the widget process while the app slept: write them into the workout
+    /// (live session, or the saved file in a screen-less launch) and clear the card's edit mark. No-op when the card
+    /// carries no edit. Runs before every app-side press, so a check always logs the numbers the card shows.
+    static func adoptCardEdit() async {
+        guard let card = RestLiveActivity.cardState(), card.cardEdit == true, let (a, raw) = workoutNow() else { return }
+        let next = LiveActivityOps.adopt(card, into: a, raw: raw) ?? a
+        await RestLiveActivity.syncNow(next, raw: raw, force: true)   // card first, edit mark cleared
+        if next != a { commitAdopted(next) }                          // then save / watch / share
+    }
+
+    /// The open workout and the blob keys the maths reads: live session, or the saved file in a screen-less launch.
+    private static func workoutNow() -> (ActiveWorkout, [String: JSONValue])? {
+        if let live = session, let st = store { return live.active.map { ($0, st.backup.raw) } }
+        guard let ctx = loadCtx(), let d = try? Data(contentsOf: WorkoutSession.fileURL(ctx.code)),
+              let a = try? JSONDecoder().decode(ActiveWorkout.self, from: d) else { return nil }
+        return (a, ctx.raw)
+    }
+
+    /// Store a workout that took in card edits: through the live session (its didSet saves, mirrors to the watch,
+    /// stamps the share) or, with no screen, into the saved file the next launch loads.
+    static func commitAdopted(_ next: ActiveWorkout) {
+        if let live = session, store != nil { if live.active?.id == next.id { live.active = next }; return }
+        guard let ctx = loadCtx(), let out = try? JSONEncoder().encode(next) else { return }
+        try? out.write(to: WorkoutSession.fileURL(ctx.code), options: .atomic)
+        UserDefaults.standard.set(Double(WorkoutSession.nowMs), forKey: WorkoutSession.touchKey(ctx.code))
     }
 
     /// The blob keys the maths reads, from the live store or, failing that, the copy kept for background launches.
@@ -69,6 +105,8 @@ enum LiveActivityControls {
 
     static func handle(_ action: String) async {
         pressFeedback()
+        // The card may hold +/- steps made in the widget: take them in first so this press builds on what the card shows.
+        if pending == nil { await adoptCardEdit() }
         // Finish opens the app. From a cold launch the intent can run before the workout screen has registered,
         // so wait (up to ~10 s) for it instead of dropping the tap and leaving the card stuck on Finish.
         if action == "finish" {

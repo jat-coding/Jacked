@@ -29,8 +29,19 @@ enum RestLiveActivity {
 
     /// Same, but returns once ActivityKit has the update: an intent running in the background must not
     /// return (and let the app suspend) before the card shows the new set.
-    static func syncNow(_ a: ActiveWorkout?, raw: [String: JSONValue]) async {
+    static func syncNow(_ a: ActiveWorkout?, raw: [String: JSONValue], force: Bool = false) async {
         seq &+= 1   // anything queued before this is older than what is being drawn now
+        var a = a
+        // The card holds +/- steps made in the widget that the app has not taken in yet: never draw over them with
+        // older numbers. Fold them into this update and hand them to the session / saved file (adoptCardEdit).
+        if !force, let ws = a, let card = cardState(), card.cardEdit == true {
+            if let m = LiveActivityOps.adopt(card, into: ws, raw: raw) {
+                a = m
+                if m != ws { LiveActivityControls.commitAdopted(m) }   // its echo sync() finds the card already showing m
+            }
+            shown = nil   // the card differs from what the app last drew: redraw so the edit mark clears
+        }
+        if force { shown = nil }
         lastActive = a
         expiry?.cancel(); expiry = nil
         guard let a, a.exercises.contains(where: { !$0.sets.isEmpty }) else { shown = nil; await end(); return }
@@ -65,6 +76,12 @@ enum RestLiveActivity {
         for stale in Activity<RestActivityAttributes>.activities where stale.id != a?.id {
             await stale.end(nil, dismissalPolicy: .immediate)
         }
+    }
+
+    /// What the card shows right now (it may hold edits made in the widget process).
+    static func cardState() -> RestActivityAttributes.ContentState? {
+        if current == nil { current = Activity<RestActivityAttributes>.activities.first(where: { $0.activityState == .active }) }
+        return current?.content.state
     }
 
     /// Debug / test: how many activities the system currently holds.

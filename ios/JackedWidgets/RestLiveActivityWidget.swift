@@ -31,11 +31,15 @@ private func countdown(_ end: Date, size: CGFloat) -> some View {
         .lineLimit(1)
 }
 
-private func bigStep(_ symbol: String, action: String) -> some View {
-    Button(intent: AdjustSetIntent(action: action)) {
-        Image(systemName: symbol).font(.system(size: FS.fs24, weight: .heavy)).foregroundStyle(C.accent)
-            .frame(width: 48, height: 34).background(C.bg3, in: RoundedRectangle(cornerRadius: 11))
-    }.buttonStyle(.plain)
+private func bigStep(_ symbol: String, action: String, inWidget: Bool) -> some View {
+    // inWidget: the card holds the raw number, so the press is stepped right here with no app wake (CardStepIntent).
+    // Otherwise (hold, distance) it goes through the app as before. Same look either way.
+    let label = Image(systemName: symbol).font(.system(size: FS.fs24, weight: .heavy)).foregroundStyle(C.accent)
+        .frame(width: 48, height: 34).background(C.bg3, in: RoundedRectangle(cornerRadius: 11))
+    return Group {
+        if inWidget { Button(intent: CardStepIntent(action: action)) { label }.buttonStyle(.plain) }
+        else { Button(intent: AdjustSetIntent(action: action)) { label }.buttonStyle(.plain) }
+    }
 }
 
 /// The step lines: big minus far left, big plus far right, and between them the numbers in ONE column
@@ -45,6 +49,7 @@ private func bigStep(_ symbol: String, action: String) -> some View {
 /// Sized so the whole card stays under the 160 pt Lock Screen cap on every iPhone (see the budget below).
 private struct StepRow: Identifiable {
     let unit: String, value: String, key: String
+    var inWidget = false
     var id: String { key }
 }
 
@@ -54,7 +59,7 @@ private struct StepGrid: View {
         Grid(horizontalSpacing: 0, verticalSpacing: 4) {
             ForEach(rows) { r in
                 GridRow {
-                    bigStep("minus", action: r.key + "-")
+                    bigStep("minus", action: r.key + "-", inWidget: r.inWidget)
                     Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
                     // Reacts on the tap itself: invalidatableContent makes iOS dim/shimmer the number the moment a
                     // button is pressed, before the app has even woken up, and numericText rolls the digits to the
@@ -72,7 +77,7 @@ private struct StepGrid: View {
                         .padding(.leading, r.unit.isEmpty ? 0 : 4)
                         .gridColumnAlignment(.leading)
                     Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
-                    bigStep("plus", action: r.key + "+")
+                    bigStep("plus", action: r.key + "+", inWidget: r.inWidget)
                 }
             }
         }
@@ -95,8 +100,8 @@ private struct Controls: View {
             VStack(spacing: 4) {
                 // weightText is "135 lb": number big, unit small and muted, like the reps line.
                 let w = s.weightText.split(separator: " ", maxSplits: 1).map(String.init)
-                let rows: [StepRow] = (s.canWeight ? [StepRow(unit: w.count > 1 ? w[1] : "", value: w.first ?? "", key: "w")] : [])
-                    + (s.canReps ? [StepRow(unit: "reps", value: s.repsText, key: "r")] : [])
+                let rows: [StepRow] = (s.canWeight ? [StepRow(unit: w.count > 1 ? w[1] : "", value: w.first ?? "", key: "w", inWidget: s.wDisp != nil)] : [])
+                    + (s.canReps ? [StepRow(unit: "reps", value: s.repsText, key: "r", inWidget: s.reps != nil)] : [])
                 if !rows.isEmpty { StepGrid(rows: rows) }
                 if !s.canWeight && !s.canReps {
                     Text([s.weightText, s.repsText].filter { !$0.isEmpty }.joined(separator: " \u{00D7} "))

@@ -45,9 +45,36 @@ enum LiveActivityOps {
             wt = canWeight(e) ? WorkoutMath.n((settings.display(w) * 10).rounded() / 10) + " " + settings.unitLabel : "BW"
             rt = WorkoutMath.n(r)
         }
+        // Raw numbers for the card's own +/- (widget process): only where the card's step maths is the plain one.
+        let plain = e.tracking != "duration" && e.tracking != "distance"
         return .init(endsAt: rest, exercise: e.name, setNo: c.si + 1, setCount: e.sets.count, weightText: wt, repsText: rt,
                      canWeight: canWeight(e), canReps: canReps(e), weightStep: step, allDone: false,
-                     setsDone: e.sets.filter(\.done).count)
+                     setsDone: e.sets.filter(\.done).count,
+                     wDisp: plain && canWeight(e) ? (settings.display(w) * 10).rounded() / 10 : nil,
+                     unit: plain && canWeight(e) ? settings.unitLabel : nil,
+                     reps: plain && canReps(e) ? r : nil,
+                     setKey: setKey(a, c.ei, c.si), cardEdit: nil)
+    }
+
+    static func setKey(_ a: ActiveWorkout, _ ei: Int, _ si: Int) -> String { "\(a.id)|\(ei)|\(si)" }
+
+    /// Takes in +/- presses made on the card while the app slept (cardEdit): writes the card's numbers into the same
+    /// set of `a`, but only fields that differ from what the app would show, so an untouched suggestion stays a
+    /// suggestion. nil when there is nothing to take (no edit, or the card is about a different workout / set now).
+    static func adopt(_ card: RestActivityAttributes.ContentState, into a: ActiveWorkout, raw: [String: JSONValue]) -> ActiveWorkout? {
+        guard card.cardEdit == true, let c = cursor(a), card.setKey == setKey(a, c.ei, c.si) else { return nil }
+        let mine = state(for: a, raw: raw)
+        var next = a
+        var changed = false
+        if let w = card.wDisp, w != mine.wDisp, card.unit == mine.unit, canWeight(a.exercises[c.ei]) {
+            next.exercises[c.ei].sets[c.si].weight = card.unit == "lb" ? w * kgPerLb : w
+            changed = true
+        }
+        if let r = card.reps, r != mine.reps, canReps(a.exercises[c.ei]) {
+            next.exercises[c.ei].sets[c.si].reps = r
+            changed = true
+        }
+        return changed ? next : a
     }
 
     /// Every set of every exercise is done (and there is at least one set): the card swaps the check for Finish workout.

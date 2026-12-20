@@ -2,14 +2,7 @@
 // +/-5 lb or +/-2.5 kg, +/-1 rep, unit handling, all-done. Run with liveactivity-run.sh (compiled on the Mac).
 import Foundation
 
-// Stand-in for Shared/RestActivityAttributes.swift (ActivityKit is iOS-only); keep the fields in step with it.
-struct RestActivityAttributes {
-    struct ContentState: Hashable {
-        var endsAt: Date?; var exercise: String; var setNo: Int; var setCount: Int
-        var weightText: String; var repsText: String; var canWeight: Bool; var canReps: Bool; var weightStep: String; var allDone: Bool
-        var setsDone: Int = 0
-    }
-}
+// RestActivityAttributes comes from Shared/RestActivityAttributes.swift itself (its ActivityKit part is iOS-only).
 
 var fails = 0
 func check(_ ok: Bool, _ what: String) { if !ok { fails += 1; print("FAIL: \(what)") } else { print("ok:   \(what)") } }
@@ -117,6 +110,60 @@ func rawFor(_ unit: String) -> [String: JSONValue] { ["jk_settings": .object(["w
         let nothing = await LiveActivityOps.applyCardFirst("done", to: fin, raw: lb,
             card: { _ in order.append("card") }, commit: { _ in order.append("commit") })
         check(!nothing && order.isEmpty, "refused press touches neither card nor commit")
+        // 12/19: +/- run in the WIDGET process on the card's own state (no app wake). The card's maths must land on
+        // exactly what the app's maths would, and the app must take the edit in before its next press.
+        for raw in [lb, kg] {
+            let unit = raw == lb ? "lb" : "kg"
+            for seq in [["w+"], ["w+", "w+", "w+"], ["w-", "w-"], ["r+", "r+"], ["r-"], ["w+", "r-", "w-", "r+", "r+"]] {
+                var app = workout(); var card: RestActivityAttributes.ContentState? = LiveActivityOps.state(for: app, raw: raw)
+                for act in seq { _ = LiveActivityOps.apply(act, to: &app, raw: raw); card = card?.stepped(act) }
+                let want = LiveActivityOps.state(for: app, raw: raw)
+                check(card?.weightText == want.weightText && card?.repsText == want.repsText && card?.cardEdit == true,
+                      "\(unit) \(seq): card in widget shows \(card?.weightText ?? "nil") x \(card?.repsText ?? "nil"), app maths \(want.weightText) x \(want.repsText)")
+                // Adopt into the untouched workout: same numbers as the app path, and the card's state round-trips.
+                let took = card.flatMap { LiveActivityOps.adopt($0, into: workout(), raw: raw) }
+                let got = took.map { LiveActivityOps.state(for: $0, raw: raw) }
+                check(got?.weightText == want.weightText && got?.repsText == want.repsText, "\(unit) \(seq): app takes the card edit in -> \(got?.weightText ?? "nil") x \(got?.repsText ?? "nil")")
+            }
+        }
+        var floor0 = LiveActivityOps.state(for: workout(), raw: lb)
+        for _ in 0..<40 { floor0 = floor0.stepped("w-") ?? floor0 }
+        check(floor0.weightText == "0 lb" && floor0.wDisp == 0, "card weight never goes below 0")
+        // A suggestion the card did not touch stays a suggestion: r+ only on set 2 (weight 0 = suggested) keeps weight 0.
+        var s2 = workout(); _ = LiveActivityOps.apply("done", to: &s2, raw: lb)
+        let s2card = LiveActivityOps.state(for: s2, raw: lb).stepped("r+")!
+        let s2took = LiveActivityOps.adopt(s2card, into: s2, raw: lb)!
+        check(s2took.exercises[0].sets[1].weight == 0 && s2took.exercises[0].sets[1].reps == 9, "only the stepped field is written (weight stays suggested, reps 9)")
+        // A card edit for another set (the app moved on) is never written into the new set.
+        var moved = workout(); _ = LiveActivityOps.apply("done", to: &moved, raw: lb)
+        check(LiveActivityOps.adopt(LiveActivityOps.state(for: workout(), raw: lb).stepped("w+")!, into: moved, raw: lb) == nil, "edit for an older set is dropped, not written into the next set")
+        check(LiveActivityOps.adopt(LiveActivityOps.state(for: workout(), raw: lb), into: workout(), raw: lb) == nil, "no edit mark -> nothing to adopt")
+        // Holds and distance keep the app path (no raw numbers on the card).
+        var hold = workout(); for _ in 0..<3 { _ = LiveActivityOps.apply("done", to: &hold, raw: lb) }
+        let hs = LiveActivityOps.state(for: hold, raw: lb)
+        check(hs.exercise == "Plank" && hs.wDisp == nil && hs.stepped("w+") == nil, "hold set: card stepping refused, goes through the app")
+        // Ordering: widget + + -> app check press adopts first, so the logged set is 145 lb, not 135.
+        var ordered = workout(); var c = LiveActivityOps.state(for: ordered, raw: lb).stepped("w+")!.stepped("w+")!
+        if let t = LiveActivityOps.adopt(c, into: ordered, raw: lb) { ordered = t }
+        _ = LiveActivityOps.apply("done", to: &ordered, raw: lb)
+        check(ordered.exercises[0].sets[0].done && abs(ordered.exercises[0].sets[0].weight * 2.20462 - 145) < 0.05, "card + + then check logs 145 lb")
+        c = LiveActivityOps.state(for: ordered, raw: lb)
+        check(c.cardEdit == nil && c.setNo == 2, "after the check the card is the app's again (no edit mark), set 2")
+        // Codable round trip of the new fields (the widget reads what the app encoded, and back).
+        let enc = try! JSONEncoder().encode(LiveActivityOps.state(for: workout(), raw: lb).stepped("w+")!)
+        let dec = try! JSONDecoder().decode(RestActivityAttributes.ContentState.self, from: enc)
+        check(dec.wDisp == 140 && dec.cardEdit == true && dec.setKey == "w1|0|0", "new card fields survive encode/decode")
+        // Measured: time for the press maths in each process (no ActivityKit / wake, that needs a phone).
+        let iters = 20_000
+        var t = DispatchTime.now().uptimeNanoseconds
+        var st = LiveActivityOps.state(for: workout(), raw: lb)
+        for i in 0..<iters { st = st.stepped(i % 2 == 0 ? "w+" : "w-") ?? st }
+        let widgetUs = Double(DispatchTime.now().uptimeNanoseconds - t) / Double(iters) / 1000
+        t = DispatchTime.now().uptimeNanoseconds
+        var aw = workout()
+        for i in 0..<iters { _ = LiveActivityOps.apply(i % 2 == 0 ? "w+" : "w-", to: &aw, raw: lb); _ = LiveActivityOps.state(for: aw, raw: lb) }
+        let appUs = Double(DispatchTime.now().uptimeNanoseconds - t) / Double(iters) / 1000
+        print(String(format: "measured: card step in widget %.2f us/press, app apply+state %.2f us/press", widgetUs, appUs))
         print(fails == 0 ? "ALL PASS" : "\(fails) FAILED")
         exit(fails == 0 ? 0 : 1)
     }
