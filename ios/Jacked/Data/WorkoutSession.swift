@@ -36,7 +36,10 @@ final class WorkoutSession: ObservableObject {
         didSet {
         if active != oldValue {
             if !loading && !quiet {
-                touchedAt = Double(Self.nowMs)   // saveAW's awTouch: the last input of any kind
+                // awTouch = the LAST INPUT only (12/19): a weight or reps typed, or a set checked (PWA markInput).
+                // A new workout's idle clock starts at its start; renames, reorders, rest timer etc. are not input.
+                if oldValue?.id != active?.id { touchedAt = active?.startedAt ?? 0 }
+                else if Self.inputChanged(oldValue, active) { touchedAt = Double(Self.nowMs) }
                 // saveAW -> liveStamp: whatever changed gets its change stamp, then the shared copy is scheduled.
                 if oldValue?.id != active?.id { share.shadow = nil }
                 if var a = active, share.stamp(&a) { active = a; share.schedule() }
@@ -55,7 +58,7 @@ final class WorkoutSession: ObservableObject {
     let share = LiveSync()
     /// True while a change that came from ANOTHER device is applied: it is neither activity here nor something to re-stamp.
     private var quiet = false
-    /// awTouch (ms): when the open workout was last changed. Kept beside the workout on disk.
+    /// awTouch (ms): the open workout's last input (weight/reps typed or a set checked). Kept beside the workout on disk.
     private(set) var touchedAt: Double = 0
     private var loading = false
     /// maybeResumeAW: a workout found at launch waits for "Resume your unfinished workout?".
@@ -129,12 +132,28 @@ final class WorkoutSession: ObservableObject {
 
     // MARK: forgotten workouts (awIsStale / autoFinishStale / maybeResumeAW)
 
-    static let staleIdleMs = 30.0 * 60 * 1000, staleTotalMs = 90.0 * 60 * 1000
-    /// awIsStale: 30 min with no input, or 90 min since it started, whichever comes first.
+    /// ONE rule (Mr. Roni, 2026-12-19, replaces "30 min idle or 90 min total"): 30 min since the last input
+    /// auto-completes the workout and the clock stops at that input. No total-length cap.
+    static let staleIdleMs = 30.0 * 60 * 1000
+    /// awIsStale: more than 30 min since the last input (or since the start, if nothing was entered yet).
     func isStale(now nowArg: Double? = nil) -> Bool {
         let now = nowArg ?? Double(Self.nowMs)
         guard let a = active, a.startedAt > 0 else { return false }
-        return (touchedAt > 0 && now - touchedAt > Self.staleIdleMs) || now - a.startedAt > Self.staleTotalMs
+        return now - (touchedAt > 0 ? touchedAt : a.startedAt) > Self.staleIdleMs
+    }
+    /// True when a set that exists in both copies (same exercise, same position, same set count) had its
+    /// weight, reps or check changed: that is input. Adding or removing a set is not.
+    static func inputChanged(_ old: ActiveWorkout?, _ new: ActiveWorkout?) -> Bool {
+        guard let old, let new else { return false }
+        var was: [String: [LogSet]] = [:]
+        for e in old.exercises { was[e.uid] = e.sets }
+        let sameShape = old.exercises.count == new.exercises.count
+        for (i, e) in new.exercises.enumerated() {
+            // By the exercise's local id; a copy rebuilt with fresh ids falls back to the same position.
+            guard let o = was[e.uid] ?? (sameShape ? old.exercises[i].sets : nil), o.count == e.sets.count else { continue }
+            for (a, b) in zip(o, e.sets) where a.weight != b.weight || a.reps != b.reps || a.done != b.done { return true }
+        }
+        return false
     }
 
     /// maybeResumeAW, once the saved data is in: a workout with no sets is dropped, a forgotten one is

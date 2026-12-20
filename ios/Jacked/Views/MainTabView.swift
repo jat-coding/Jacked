@@ -178,6 +178,16 @@ struct MainTabView: View {
             if let g = DevHooks.gold { GoldState.shared.preview(g); return }
             GoldState.shared.set(MetricsMath(raw: raw, lib: ExLib(db: catalog.db, raw: raw)).computeBadges().list.last { $0.name == "Jacked" }?.earned ?? false)
         }
+        .task(id: session.active?.id) {
+            // updWT's idle check: an open workout auto-completes 30 min after its last input even while the app stays
+            // in front (the screen is kept awake during a workout, so scenePhase alone would never catch it).
+            while !Task.isCancelled, session.active != nil {
+                try? await Task.sleep(nanoseconds: 15_000_000_000)
+                if !Task.isCancelled, scenePhase == .active, session.active != nil, session.isStale(), !session.askResume {
+                    await session.autoFinishStale(store: store, auth: auth)
+                }
+            }
+        }
         .onChange(of: scenePhase) { _, p in
             guard p == .active, auth.session != nil else { return }
             session.share.becameActive()   // visibilitychange: reconcile with the other device, settle finishes made offline
