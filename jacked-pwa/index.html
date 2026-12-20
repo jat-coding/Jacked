@@ -208,6 +208,8 @@ label{font-size:var(--fs-13);font-weight:var(--fw-semi);color:var(--text2);margi
 @keyframes sqOn{0%{width:18px;height:18px;transform:translateX(0);top:3px}30%{width:28px;height:16px;top:4px;transform:translateX(2px)}65%{width:28px;height:16px;top:4px;transform:translateX(12px)}85%{width:17px;height:19px;top:2.5px;transform:translateX(21px)}100%{width:18px;height:18px;top:3px;transform:translateX(20px)}}
 @keyframes sqOff{0%{width:18px;height:18px;transform:translateX(20px);top:3px}30%{width:28px;height:16px;top:4px;transform:translateX(10px)}65%{width:28px;height:16px;top:4px;transform:translateX(0)}85%{width:17px;height:19px;top:2.5px;transform:translateX(-1px)}100%{width:18px;height:18px;top:3px;transform:translateX(0)}}
 .mo .md.sw-drag{transition:none!important;animation:none!important}
+.mo .md.sheet-settled{animation:none!important}   /* entrance finished: never replay it (12/20 video) */
+.mo .md.sw-drag{will-change:transform,height;touch-action:none}
 @media (prefers-reduced-motion:reduce){.mo .md,.mo.open,.mo.pop .rmenu-row,.sk-reveal,.tog.sqA::after{animation:none!important}}
 
 /* MODAL */
@@ -11046,7 +11048,7 @@ function _orgPlace(el){
     el.style.setProperty('--ox',Math.min(Math.max(cx-b.left,0),b.width)+'px'); el.style.setProperty('--oy',Math.min(Math.max(cy-b.top,0),b.height)+'px');
   }
 }
-function om(id) { const el=document.getElementById(id); if(!el) return; if(el.classList.contains('sheet-out')){ el._sheetTok=(el._sheetTok||0)+1; el.classList.remove('sheet-out','open'); } const was=el.classList.contains('open'); el.classList.add('open'); if(!was&&el.classList.contains('org')) _orgPlace(el); }
+function om(id) { const el=document.getElementById(id); if(!el) return; if(el.classList.contains('sheet-out')){ el._sheetTok=(el._sheetTok||0)+1; el.classList.remove('sheet-out','open'); } if(!el.classList.contains('open')) _sheetReset(el.querySelector(':scope>.md')); const was=el.classList.contains('open'); el.classList.add('open'); if(!was&&el.classList.contains('org')) _orgPlace(el); }
 function cm(id) { sheetHide(document.getElementById(id)); }
 // The one close path for every curtain (X, Finish, backdrop, swipe, Escape/back). Pop menus close at once; sheets and
 // centred dialogs run their exit transition and only then drop .open. Reopening mid-exit cancels it (token).
@@ -11056,33 +11058,87 @@ function sheetHide(el){
   if(!md||el.classList.contains('pop')||matchMedia('(prefers-reduced-motion:reduce)').matches){ el.classList.remove('open'); return; }
   const tok=el._sheetTok=(el._sheetTok||0)+1; let done=false;
   const fin=()=>{ if(done||el._sheetTok!==tok) return; done=true; md.removeEventListener('transitionend',te);
-    el.classList.remove('open','sheet-out'); md.style.transform=''; md.style.transition=''; md.classList.remove('sw-drag'); };
+    el.classList.remove('open','sheet-out'); _sheetReset(md); };
   const te=e=>{ if(e.target===md&&(e.propertyName==='transform'||e.propertyName==='opacity')) fin(); };
   md.addEventListener('transitionend',te); md.classList.remove('sw-drag'); el.classList.add('sheet-out');
   setTimeout(fin,360);   // fallback if transitionend never fires (already at the end position)
 }
-// Swipe down to close every sheet with a drag handle (flag 12/16: their X is gone). Starts only when the sheet is
-// scrolled to the top and the finger moves down; past 90 px (or a fast flick) it runs the sheet's own close button.
+// ONE sheet gesture for every curtain (Mr. Roni 12/20 send-back video: Start Workout jittered while dragged and, when
+// dragged back up, clipped and then replayed its slide-in). Causes fixed here: (1) releasing removed .sw-drag, which
+// put animation:sheetIn back on the sheet and the browser REPLAYED the entrance; the entrance is now marked finished
+// (.sheet-settled) the moment it ends or a drag starts. (2) The first 6 px of a move were not cancelled, so iOS began
+// its own rubber-band scroll of the sheet under the drag (two motions fighting = jitter); undecided moves that could
+// become a sheet drag are now cancelled. (3) The drag measured from the touch-down point, so it jumped 6 px when it
+// engaged; it now measures from the point it engaged. (4) Drag up now expands to full screen (snap points: default,
+// full); drag down from full returns to default, then dismisses. Positions are one number p = the sheet's top edge:
+// above the default top the sheet grows (height), below it the sheet slides (translateY). Transitions are off for the
+// whole drag; the release picks default / full / dismiss from position + velocity (SheetPhysics, shared with the
+// workout sheet) and animates there. Exit always goes through sheetHide() (or the sheet's own X), which animates.
+const SheetPhysics={
+  push(tr,y){ const t=performance.now(); tr.push([t,y]); while(tr.length>2&&t-tr[0][0]>100) tr.shift(); },
+  velocity(tr){ if(tr.length<2) return 0; const a=tr[0], b=tr[tr.length-1]; return b[0]>a[0]?(b[1]-a[1])/(b[0]-a[0]):0; },   // px/ms, + = down
+  // p: top edge now, pDef: top at the default snap, pFull: top at full (pFull===pDef when the sheet cannot expand)
+  // fromFull: the drag began at the full snap. Between the snaps, a short pull (30% of the gap, max 120 px) is enough.
+  decide(p,pDef,pFull,v,natH,fromFull){
+    if(p>pDef){ const down=p-pDef; return (down>Math.min(120,natH*0.3)||(v>0.5&&down>12))?'dismiss':(v<-0.5&&pFull<pDef?'full':'default'); }
+    if(pFull>=pDef) return 'default';
+    if(v<-0.5) return 'full'; if(v>0.5) return 'default';
+    const need=Math.min(120,(pDef-pFull)*0.3);
+    return fromFull?((p-pFull)>need?'default':'full'):((pDef-p)>need?'full':'default');
+  }
+};
+const SHEET_EASE='cubic-bezier(.2,.9,.25,1)';
+let _satPx=null; function _sheetSat(){ if(_satPx===null){ const d=document.createElement('div'); d.style.cssText='position:fixed;height:var(--sat,0px);visibility:hidden'; document.body.append(d); _satPx=d.offsetHeight||0; d.remove(); } return _satPx; }
+function _sheetReset(md){ if(!md) return; md.classList.remove('sw-drag','sheet-full','sheet-settled'); ['transform','transition','height','maxHeight'].forEach(k=>md.style[k]=''); md._nat=0; }
+document.addEventListener('animationend',e=>{ const md=e.target; if(md.classList&&md.classList.contains('md')&&/^sheet(In|Pop)$/.test(e.animationName)) md.classList.add('sheet-settled'); },true);
 (function(){
-  let md=null,y0=0,t0=0,dy=0,on=false;
+  let g=null;   // the live gesture
+  const geo=(md)=>{ const mo=md.parentElement, mb=mo.getBoundingClientRect(), bottom=mb.top+mo.clientHeight;
+    if(!md._nat) md._nat=md.offsetHeight;   // default height, measured while not expanded
+    const canFull=!mo.classList.contains('ctr');
+    const pDef=bottom-md._nat, pFull=canFull?Math.min(pDef,mb.top+_sheetSat()):pDef;
+    return {bottom,pDef,pFull,nat:md._nat}; };
+  const place=(md,G,p)=>{ if(p<=G.pDef){ md.style.maxHeight='none'; md.style.height=(G.bottom-p)+'px'; md.style.transform='translateY(0px)'; }
+    else { md.style.height=G.nat+'px'; md.style.maxHeight='none'; md.style.transform=`translateY(${p-G.pDef}px)`; } };
   document.addEventListener('touchstart',e=>{
-    md=null; if(e.touches.length!==1) return;
-    const m=e.target.closest&&e.target.closest('.mo.open:not(.pop) .md'); if(!m||!m.querySelector('.drag-handle')) return;
+    g=null; if(e.touches.length!==1) return;
+    const md=e.target.closest&&e.target.closest('.mo.open:not(.pop):not(.sheet-out)>.md'); if(!md||!md.querySelector('.drag-handle')) return;
     if(e.target.closest('.rep-grip,input[type=range],.chips')) return;
-    md=m; y0=e.touches[0].clientY; t0=performance.now(); dy=0; on=false;
+    g={md, x0:e.touches[0].clientX, y0:e.touches[0].clientY, on:false, tr:[], full:md.classList.contains('sheet-full'), head:!!e.target.closest('.drag-handle,.mh')};
   },{passive:true,capture:true});
   document.addEventListener('touchmove',e=>{
-    if(!md) return; const d=e.touches[0].clientY-y0;
-    if(!on){ if(d>6&&md.scrollTop<=0&&!_inScrolled(e.target,md)){ on=true; md.classList.add('sw-drag'); } else if(d<-6||md.scrollTop>0){ md=null; return; } else return; }
-    dy=Math.max(0,d); md.style.transform=`translateY(${dy}px)`; if(e.cancelable) e.preventDefault();
+    if(!g) return; const md=g.md, y=e.touches[0].clientY, d=y-g.y0, dx=Math.abs(e.touches[0].clientX-g.x0);
+    if(!g.on){
+      const scrolled=md.scrollTop>0||_inScrolled(e.target,md), mo=md.parentElement;
+      const wantDown=d>0&&(g.head||!scrolled), wantUp=d<0&&!g.full&&!mo.classList.contains('ctr');
+      if(Math.abs(d)<5&&dx<5){ if((wantDown||wantUp)&&e.cancelable) e.preventDefault(); return; }   // undecided: keep iOS from starting its own scroll
+      if(dx>Math.abs(d)||!(wantDown||wantUp)){ g=null; return; }   // horizontal, or a content scroll: let it scroll
+      // engage: freeze wherever the sheet is right now (even mid-animation), transitions off, follow from HERE
+      const top=md.getBoundingClientRect().top;
+      md.classList.add('sw-drag','sheet-settled'); md.style.transition='none';
+      g.G=geo(md); g.p0=top; g.y0=y; g.on=true; place(md,g.G,top);
+      if(document.activeElement&&document.activeElement.blur&&md.contains(document.activeElement)) document.activeElement.blur();
+    }
+    SheetPhysics.push(g.tr,y);
+    let p=g.p0+(y-g.y0); if(p<g.G.pFull) p=g.G.pFull-Math.min(24,(g.G.pFull-p)*0.15);   // gentle resistance past full
+    g.p=p; place(md,g.G,p); if(e.cancelable) e.preventDefault();
   },{passive:false,capture:true});
   const end=()=>{
-    if(!md) return; const m=md; md=null; if(!on) return;
-    m.classList.remove('sw-drag'); const fast=dy>40&&dy/(performance.now()-t0)>0.6;
-    if(dy>90||fast){ const mo=m.closest('.mo'), cb=m.querySelector('.drag-handle~.mh .cb');
+    if(!g) return; const G0=g; g=null; if(!G0.on) return;
+    const md=G0.md, G=G0.G, p=G0.p!=null?G0.p:G0.p0, v=SheetPhysics.velocity(G0.tr);
+    const to=SheetPhysics.decide(p,G.pDef,G.pFull,v,G.nat,G0.full);
+    md.classList.remove('sw-drag');
+    if(to==='dismiss'){ md.style.transition=''; const mo=md.parentElement, cb=md.querySelector('.drag-handle~.mh .cb');
       if(cb) cb.click(); else sheetHide(mo);
-      if(!mo.classList.contains('sheet-out')&&mo.classList.contains('open')){ m.style.transition='transform .2s ease-out'; m.style.transform=''; setTimeout(()=>{ m.style.transition=''; },210); }
-    } else { m.style.transition='transform .2s ease-out'; m.style.transform=''; setTimeout(()=>{ m.style.transition=''; },210); }
+      if(mo.classList.contains('open')&&!mo.classList.contains('sheet-out')) sheetHide(mo);   // the X kept it open: still animate it away
+      return; }
+    const full=to==='full', H=full?G.bottom-G.pFull:G.nat;
+    md.style.transition=`height .3s ${SHEET_EASE}, transform .3s ${SHEET_EASE}`;
+    md.style.height=H+'px'; md.style.transform='translateY(0px)';
+    md.classList.toggle('sheet-full',full);
+    const tok=md._snapTok=(md._snapTok||0)+1;
+    setTimeout(()=>{ if(md._snapTok!==tok||md.classList.contains('sw-drag')) return; md.style.transition='';
+      if(!full){ md.style.height=''; md.style.maxHeight=''; md.style.transform=''; } },320);
   };
   document.addEventListener('touchend',end,{capture:true}); document.addEventListener('touchcancel',end,{capture:true});
   function _inScrolled(t,stop){ for(let el=t; el&&el!==stop; el=el.parentElement){ if(el.scrollTop>0) return true; } return false; }
@@ -11156,18 +11212,17 @@ function awMinimize(){ if(awLift()) _awDismiss(.26); }
     if(!on){
       if(d>8&&d>dx*1.5){ if(!e.target.closest('.ab,.wmini')&&!atTop()){ pg=null; return; }
         on=true; if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
-        if(!awLift()){ pg=null; return; } }   // the sheet sits exactly the finger's travel below where it was   // the sheet starts under the finger from here
+        if(!awLift()){ pg=null; return; } y0=y; }   // follow from the engage point: no 8 px jump when it starts   // the sheet sits exactly the finger's travel below where it was   // the sheet starts under the finger from here
       else if(d<-6||dx>10){ pg=null; return; }
       else { if(d>0&&d>=dx&&e.cancelable) e.preventDefault(); return; }   // iOS: a scroll that starts in these first px can't be stopped later (moves turn non-cancelable)
     }
-    const now=performance.now(); smp.push([now,y]); if(smp.length>8) smp.shift();
+    SheetPhysics.push(smp,y);
     dy=Math.max(0,y-y0); _awMove(dy); if(e.cancelable) e.preventDefault();
   },{passive:false,capture:true});
   const end=()=>{
     if(!pg) return; pg=null; if(!on) return;
-    const now=performance.now(), r=smp.filter(q=>now-q[0]<=120), a=r[0]||smp[0], b=smp[smp.length-1];
-    const v=b[0]>a[0]?(b[1]-a[1])/(b[0]-a[0]):0, fast=dy>30&&(v>0.5||dy/(now-t0)>0.6);   // px/ms over the last 120 ms, or the whole flick
-    if(dy>Math.min(140,window.innerHeight*0.2)||fast){ haptic(); _awDismiss(fast?.18:.24); }
+    const v=SheetPhysics.velocity(smp), fast=v>0.5;   // the one curtain release rule (SheetPhysics), pDef=pFull=0
+    if(SheetPhysics.decide(dy,0,0,v,window.innerHeight*0.66)==='dismiss'){ haptic(); _awDismiss(fast?.18:.24); }
     else _awSettle();
   };
   document.addEventListener('touchend',end,{capture:true}); document.addEventListener('touchcancel',end,{capture:true});
