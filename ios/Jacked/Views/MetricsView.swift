@@ -474,7 +474,7 @@ private struct MuscleScoringSheet: View {
             }
             .padding(20).padding(.top, 10)
         }
-        .background(Theme.bg2.ignoresSafeArea())
+        .background(Theme.sheetBg.ignoresSafeArea())
         .sheetChrome()
     }
     /// setTierCol(k, hex): flip the colour on screen first, then save to jk_settings.tierColors (nil, nil = reset all).
@@ -530,7 +530,7 @@ private struct CardOrderSheet: View {
                     }
                 }.padding(16)
             }
-            .background(Theme.bg2)
+            .background(Theme.sheetBg)
             .sheetScreen("Reorder Sections") { SheetButton(title: "Done", primary: true) { dismiss() } }
         }.blackNavBar()
         .onAppear(perform: reload)
@@ -596,7 +596,7 @@ struct RecapSheet: View {
             .scaleEffect(recapH > g.size.height && recapH > 0 ? g.size.height / recapH : 1, anchor: .top)
             .frame(width: g.size.width, height: g.size.height, alignment: .top)
         }
-        .background(Theme.bg2.ignoresSafeArea())
+        .background(Theme.sheetBg.ignoresSafeArea())
         .sheetChrome()
     }
 

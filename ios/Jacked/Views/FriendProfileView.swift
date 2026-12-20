@@ -41,7 +41,7 @@ struct FriendProfileSheet: View {
             }
             .padding(20)
         }
-        .background(Theme.bg2.ignoresSafeArea())
+        .background(Theme.sheetBg.ignoresSafeArea())
         .sheet(isPresented: $lightbox) { AvatarLightbox(url: URL(string: p.avatarUrl)).presentationDragIndicator(.visible) }
         .overlay(alignment: .top) { ToastView(text: $friends.toast) }
         .sheet(isPresented: $showBadges) { FriendBadgesSheet(p: p, m: m).popup() }
@@ -296,7 +296,7 @@ struct FriendBadgesSheet: View {
             }
             .padding(20)
         }
-        .background(Theme.bg2.ignoresSafeArea())
+        .background(Theme.sheetBg.ignoresSafeArea())
     }
 }
 

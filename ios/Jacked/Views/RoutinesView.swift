@@ -817,7 +817,7 @@ struct ExercisePickerSheet: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 // Flag 12/16: an opaque strip of the sheet colour around and under the pinned search, so rows vanish under it.
                 SearchBox(text: $q, prompt: "Search exercises").padding(.horizontal, 18).padding(.top, 2).padding(.bottom, 10)
-                    .frame(maxWidth: .infinity).background(Theme.bg2)
+                    .frame(maxWidth: .infinity).background(Theme.sheetBg)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 // #msBar: count of newly ticked exercises + Add Selected.
@@ -829,7 +829,7 @@ struct ExercisePickerSheet: View {
                             .buttonStyle(.borderedProminent).tint(Theme.accent).foregroundStyle(Theme.onAccent)
                     }
                     .padding(.horizontal, 18).padding(.vertical, 12)
-                    .background(Theme.bg2)
+                    .background(Theme.sheetBg)
                 }
             }
             .sheetScreen(multi ? "Add Exercises" : "Replace Exercise") {
@@ -1016,7 +1016,7 @@ struct StartWorkoutSheet: View {
             // Edit group -> Back / Save lands at the top of the sheet like a fresh open (flag 12/19: title was cut off).
             .onChange(of: edit) { _, _ in proxy.scrollTo("top", anchor: .top) }
         }
-        .background(Theme.bg2.ignoresSafeArea())
+        .background(Theme.sheetBg.ignoresSafeArea())
         .onAppear {   // capture hook: start:<group id|all|new>
             if let e = initialEdit {
                 let gs = MGMath.groups(MGMath.data(store.backup.raw))
@@ -1461,7 +1461,7 @@ struct RoutineOrderSheet: View {
                     }
                 }.padding(16)
             }
-            .background(Theme.bg2)
+            .background(Theme.sheetBg)
             .sheetScreen("Reorder") {
                 SheetButton(title: "+ Section") { newName = ""; adding = true }
                 SheetButton(title: "Done", primary: true) { dismiss() }

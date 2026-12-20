@@ -296,7 +296,7 @@ struct LiveTierSheet: View {
             Spacer(minLength: 0)
             Button("OK") { dismiss() }.buttonStyle(AccentButtonStyle())
         }
-        .padding(20).frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.bg2.ignoresSafeArea())
+        .padding(20).frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.sheetBg.ignoresSafeArea())
     }
 }
 extension LiveTier: Identifiable { var id: String { key + tier } }
@@ -823,7 +823,7 @@ struct ReorderSheet: View {
                     Text(e.name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
                 }.padding(16)
             }
-            .background(Theme.bg2)
+            .background(Theme.sheetBg)
             .sheetScreen("Reorder") { SheetButton(title: "Done", primary: true) { dismiss() } }
         }.blackNavBar()
     }
@@ -913,7 +913,7 @@ struct AddExerciseSheet: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 // Flag 12/16: an opaque strip of the sheet colour around and under the pinned search, so rows vanish under it.
                 SearchBox(text: $q, prompt: "Search exercises").padding(.horizontal, 18).padding(.top, 2).padding(.bottom, 10)
-                    .frame(maxWidth: .infinity).background(Theme.bg2)
+                    .frame(maxWidth: .infinity).background(Theme.sheetBg)
             }
             .sheetScreen(replacing == nil ? "Add Exercise" : "Switch Exercise") { EmptyView() }   // no Close, no X: swipe down (standing rule 11/30)
             .alert("Already in workout", isPresented: $already) { Button("OK", role: .cancel) {} }
@@ -1068,7 +1068,7 @@ struct PlateCalcSheet: View {
             Spacer()
         }
         .padding(20)
-        .background(Theme.bg2.ignoresSafeArea())
+        .background(Theme.sheetBg.ignoresSafeArea())
         .onAppear {
             if plateUnit != u { bar = ""; plateUnit = u }
             // A plate-loaded machine (calf press, leg press, Smith) has no 45 lb bar: count just the plates.
@@ -1262,8 +1262,7 @@ struct FinishSummarySheet: View {
         // iOS 26). No second card drawn inside it, and the height fits the content, capped below the
         // status bar, so the Done button never sits low or under the screen edge on any iPhone size.
         .presentationDetents([.height(fitHeight)])
-        .presentationBackground(Theme.bg2)
-        .presentationDragIndicator(.hidden).presentationCornerRadius(Theme.radiusCard + 6)
+        .sheetChrome().presentationDragIndicator(.hidden)
         .task {
             if unlocks.isEmpty, let id = s.recId {
                 unlocks = MetricsMath.summaryUnlocks(raw: store.backup.raw, excluding: id, db: catalog.db)

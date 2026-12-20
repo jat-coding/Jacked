@@ -118,7 +118,7 @@ struct MainTabView: View {
             ActiveWorkoutView(live: session.live)
                 .environmentObject(auth).environmentObject(store).environmentObject(session).environmentObject(catalog)
                 .preferredColorScheme(.dark)
-                .presentationDetents([.large]).popup().presentationBackground(Theme.navBar)
+                .presentationDetents([.large]).popup()
                 .presentationBackgroundInteraction(.enabled)   // no black dim over the strip above the sheet
                 // minimize = swipe down; the workout lives in WorkoutSession, nothing is lost
         }

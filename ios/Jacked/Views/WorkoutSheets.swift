@@ -578,14 +578,15 @@ extension View {
     }
     /// Standard popup chrome: drag indicator + interactive swipe-down dismissal.
     func popup() -> some View { sheetChrome() }
-    /// `.md`: every sheet is bg2 with a 24pt top radius and a drag grabber, never the system grey.
+    /// `.md`: the ONE curtain look. Every sheet gets Theme.sheetBg, the 24pt top radius, the grabber and the system
+    /// swipe-down (follows the finger, animates out on drag, X, Finish and backdrop tap). Never set a sheet fill elsewhere.
     func sheetChrome() -> some View {
-        presentationDragIndicator(.visible).presentationBackground(Theme.bg2).presentationCornerRadius(24)
+        presentationDragIndicator(.visible).presentationBackground(Theme.sheetBg).presentationCornerRadius(Theme.sheetRadius)
     }
     /// A card that floats above the page with the page showing around it (D062): no full-height sheet, swipe down to close.
     func floatingCardSheet() -> some View {
         presentationDetents([.fraction(0.62), .large]).presentationBackground(.clear)
-            .presentationDragIndicator(.hidden).presentationCornerRadius(24)
+            .presentationDragIndicator(.hidden).presentationCornerRadius(Theme.sheetRadius)
     }
     /// Same, but with unsaved input a swipe-down asks before discarding.
     func popup(dirty: Bool) -> some View { modifier(DiscardGuard(dirty: dirty)) }
@@ -623,7 +624,7 @@ struct SheetScaffold<Content: View>: View {
                 VStack(spacing: 10) { content() }.padding(.horizontal, 18).padding(.bottom, 24)
             }
         }
-        .background(Theme.bg2.ignoresSafeArea())
+        .background(Theme.sheetBg.ignoresSafeArea())
         .presentationDetents(detents)
         .sheetChrome()
     }
@@ -693,14 +694,14 @@ extension View {
             SheetHeaderBar(title: title, actions: actions).zIndex(1)
             self
         }
-        .background(Theme.bg2.ignoresSafeArea())
+        .background(Theme.sheetBg.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .tint(Theme.accent)
         .sheetChrome()
     }
     /// A List/Form on the sheet page: transparent system background, hairline-free, page inset like a card column.
     func sheetList() -> some View {
-        scrollContentBackground(.hidden).background(Theme.bg2)
+        scrollContentBackground(.hidden).background(Theme.sheetBg)
             .listSectionSpacing(14).listRowSeparator(.hidden)
             .environment(\.defaultMinListHeaderHeight, 0)
     }

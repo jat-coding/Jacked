@@ -444,7 +444,7 @@ struct AddFriendSheet: View {
                 .buttonStyle(AccentButtonStyle()).disabled(busy)
             Spacer()
         }
-        .padding(20).background(Theme.bg2.ignoresSafeArea())
+        .padding(20).background(Theme.sheetBg.ignoresSafeArea())
         .overlay(alignment: .top) { ToastView(text: $friends.toast) }
         .presentationDetents([.medium, .large])
         .task {

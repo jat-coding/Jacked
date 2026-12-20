@@ -930,7 +930,7 @@ struct VersionHistorySheet: View {
                 }
                 .padding(.horizontal, 16).padding(.bottom, 24)
             }
-            .background(Theme.bg2)
+            .background(Theme.sheetBg)
             .sheetScreen("Version History") { SheetCloseX { dismiss() } }
         }.blackNavBar()
     }

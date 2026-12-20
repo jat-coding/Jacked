@@ -13,6 +13,9 @@ enum Theme {
     static let glassFill = Color(hex: 0x111016)
     static let glassBorder = Color(hex: 0x2B2C30)
     static let bg2 = Color(hex: 0x16161C)         // --bg2
+    /// ONE curtain fill (PWA --sheet-bg = --wk): every sheet, the active workout sheet included (Mr. Roni 12/20: same shade everywhere).
+    static let sheetBg = navBar
+    static let sheetRadius: CGFloat = 24
     static let bg3 = Color(hex: 0x1E1E26)         // --bg3  (inputs)
     static let bg4 = Color(hex: 0x292932)         // --bg4
     static let border = Color(hex: 0x26262F)      // --border

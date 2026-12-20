@@ -145,7 +145,7 @@ struct AchievementsSheet: View {
             }
             .padding(20).padding(.top, 10)
         }
-        .background(Theme.bg2.ignoresSafeArea())
+        .background(Theme.sheetBg.ignoresSafeArea())
         .sheet(item: $openBadge) { BadgeDetailSheet(b: $0, m: m, T: result.ladders, onStart: onStart).popup() }
     }
 
@@ -292,7 +292,7 @@ struct BadgeDetailSheet: View {
             }
             .padding(20).padding(.top, 10)
         }
-        .background(Theme.bg2.ignoresSafeArea())
+        .background(Theme.sheetBg.ignoresSafeArea())
         .sheetChrome()
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 8) {
@@ -302,7 +302,7 @@ struct BadgeDetailSheet: View {
                 }
                 Button("Close") { dismiss() }.buttonStyle(GhostButtonStyle())
             }
-            .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 6).background(Theme.bg2)
+            .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 6).background(Theme.sheetBg)
         }
         .onAppear { open.formUnion(DevHooks.tierXp) }
         .task {

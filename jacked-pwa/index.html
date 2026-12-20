@@ -158,9 +158,9 @@ label{font-size:var(--fs-13);font-weight:var(--fw-semi);color:var(--text2);margi
 .tog.on::after{transform:translateX(20px);background:var(--on-accent)}
 
 /* ===== Reel animations (Mr. Roni 12/16): origin menu, hold delete, skeleton, finish bar, search expand, toggle squash, tilt ===== */
-.mo.org .md{transform-origin:var(--ox,50%) var(--oy,100%);animation:orgIn .36s cubic-bezier(.2,.9,.25,1.12) both}
+.mo.pop.org .md{transform-origin:var(--ox,50%) var(--oy,100%);animation:orgIn .36s cubic-bezier(.2,.9,.25,1.12) both}
 @keyframes orgIn{0%{transform:scale(.4);opacity:0}45%{opacity:1}100%{transform:none;opacity:1}}
-.mo.org{animation:orgBg .2s ease-out both}
+.mo.pop.org{animation:orgBg .2s ease-out both}
 @keyframes orgBg{from{background-color:rgba(0,0,0,0)}}
 .mo.pop{align-items:flex-start;justify-content:flex-start;background:rgba(0,0,0,.38);backdrop-filter:none;-webkit-backdrop-filter:none}
 .mo.pop .md{position:absolute;width:236px;max-width:calc(100vw - 24px);border-radius:16px;padding:8px 14px 6px;max-height:none;box-shadow:0 18px 40px -12px rgba(0,0,0,.8);background:var(--bg3)}
@@ -172,7 +172,6 @@ label{font-size:var(--fs-13);font-weight:var(--fw-semi);color:var(--text2);margi
    the DOM: the swipe calls its onclick, so each sheet keeps its own close logic (unsaved-picks confirm etc.). */
 .mo:not(.pop) .md .drag-handle~.mh .cb{display:none}
 .mo:not(.pop) .md.ae-md.has-bar .drag-handle~.mh .cb{display:flex}  /* picks pending: keep the X, like iOS (its swipe is blocked then) */
-.mo .md.sw-drag{transition:none!important}
 .rep-btns.two{grid-template-columns:repeat(2,1fr)}
 .rep-grip{margin-left:auto;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--muted);flex-shrink:0;touch-action:none;cursor:grab;margin:-8px -6px -8px 0;-webkit-user-select:none;user-select:none}
 .rep-card.rep-lift{position:relative;z-index:5;transform:scale(1.02);box-shadow:0 14px 30px rgba(0,0,0,.5);border-color:var(--accent)}
@@ -208,10 +207,26 @@ label{font-size:var(--fs-13);font-weight:var(--fw-semi);color:var(--text2);margi
 .tog.sqA:not(.on)::after{animation:sqOff .34s cubic-bezier(.3,.9,.4,1)}
 @keyframes sqOn{0%{width:18px;height:18px;transform:translateX(0);top:3px}30%{width:28px;height:16px;top:4px;transform:translateX(2px)}65%{width:28px;height:16px;top:4px;transform:translateX(12px)}85%{width:17px;height:19px;top:2.5px;transform:translateX(21px)}100%{width:18px;height:18px;top:3px;transform:translateX(20px)}}
 @keyframes sqOff{0%{width:18px;height:18px;transform:translateX(20px);top:3px}30%{width:28px;height:16px;top:4px;transform:translateX(10px)}65%{width:28px;height:16px;top:4px;transform:translateX(0)}85%{width:17px;height:19px;top:2.5px;transform:translateX(-1px)}100%{width:18px;height:18px;top:3px;transform:translateX(0)}}
-@media (prefers-reduced-motion:reduce){.mo.org .md,.mo.pop .rmenu-row,.sk-reveal,.tog.sqA::after{animation:none!important}}
+.mo .md.sw-drag{transition:none!important;animation:none!important}
+@media (prefers-reduced-motion:reduce){.mo .md,.mo.open,.mo.pop .rmenu-row,.sk-reveal,.tog.sqA::after{animation:none!important}}
 
 /* MODAL */
-.mo{position:fixed;inset:0;bottom:var(--fixedBottom);background:rgba(0,0,0,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:200;display:none;align-items:flex-end;justify-content:center}
+:root{--sheet-bg:var(--wk);--sheet-radius:24px;--sheet-edge:var(--border2);--sheet-backdrop:rgba(0,0,0,.82);--sheet-in:.34s cubic-bezier(.2,.9,.25,1);--sheet-out:.26s cubic-bezier(.4,0,.9,.6)}
+/* ONE curtain component (Mr. Roni 12/20: "every curtain the same layout and function"). Every .mo/.md sheet, the
+   workout sheet (#page-active) included, takes its fill, corners, edge, backdrop and motion from the tokens above.
+   Enter: slides up (fill only backwards, so a drag's inline translateY is never pinned by the animation).
+   Exit: cm()/backdrop/swipe/X all go through sheetHide(), which adds .sheet-out and waits for transitionend. */
+.mo:not(.pop).open{animation:sheetBg var(--sheet-in) backwards}
+@keyframes sheetBg{from{background-color:rgba(0,0,0,0)}}
+.mo:not(.pop):not(.ctr).open .md{animation:sheetIn var(--sheet-in) backwards}
+@keyframes sheetIn{from{transform:translateY(100%)}}
+.mo.ctr.open .md{animation:sheetPop var(--sheet-in) backwards}
+@keyframes sheetPop{from{transform:scale(.94);opacity:0}}
+.mo.sheet-out{background-color:rgba(0,0,0,0)!important;transition:background-color var(--sheet-out)}
+.mo.sheet-out:not(.ctr) .md{transform:translateY(calc(100% + 40px))!important;transition:transform var(--sheet-out)!important;animation:none!important}
+.mo.ctr.sheet-out .md{transform:scale(.94)!important;opacity:0;transition:transform var(--sheet-out),opacity var(--sheet-out)!important;animation:none!important}
+.mo.sheet-out{pointer-events:none}
+.mo{position:fixed;inset:0;bottom:var(--fixedBottom);background:var(--sheet-backdrop);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:200;display:none;align-items:flex-end;justify-content:center}
 .mo.open{display:flex}
 html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 .mo,.mo .md,#achFull,#badgeFull,#recapFull,#gymYears{overscroll-behavior:contain}
@@ -330,7 +345,7 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 @media (prefers-reduced-motion:reduce){.jh *,.jh::after,:root[data-jacked] .pt,:root[data-jacked] body::before{animation:none!important}}
 #recapCard{cursor:pointer;padding:16px;margin-bottom:20px}
 .bf-foot{max-width:460px;width:100%;margin:8px auto 0}.mo.ctr{align-items:center;padding-top:calc(var(--sat) + 8px)}
-.md{background:var(--bg2);border:1px solid var(--border2);border-radius:24px 24px 0 0;width:100%;max-width:640px;max-height:calc(var(--ah)*.92);overflow-y:auto;padding:6px 20px calc(40px + var(--navTop));overscroll-behavior:contain}
+.md{background:var(--sheet-bg);border:1px solid var(--sheet-edge);border-radius:var(--sheet-radius) var(--sheet-radius) 0 0;width:100%;max-width:640px;max-height:calc(var(--ah)*.92);overflow-y:auto;padding:6px 20px calc(40px + var(--navTop));overscroll-behavior:contain}
 .mo.ctr .md{border-radius:20px;max-width:400px;padding:24px;max-height:calc(var(--ah)*.92 - var(--sat))}
 /* #profModal is tall/scrollable (Body Metrics, Data & Backup, Feedback, Account) and its last
    buttons (Sign Out) can reach the real bottom -- the shared .mo.ctr .md rule above gives it a
@@ -485,7 +500,7 @@ body.wmini-on .ab{border-bottom-color:transparent}
    (header, stats strip and list together, rounded top corners) and only that sheet moves. The tab he came from is
    rendered underneath (.aw-under) with the tab bar, so pulling down reveals it. The page's transform makes it the
    containing block of its fixed header/strip, so they ride with the list instead of tearing away from it. */
-#page-active.aw-lift{position:fixed;top:0;left:0;right:0;height:100%;z-index:110;overflow:hidden;background:var(--wk);border-radius:24px 24px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.55);will-change:transform;animation:none}
+#page-active.aw-lift{position:fixed;top:0;left:0;right:0;height:100%;z-index:110;overflow:hidden;background:var(--sheet-bg);border-radius:var(--sheet-radius) var(--sheet-radius) 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.55);will-change:transform;animation:none}
 #page-active.aw-lift>.ws{position:relative;top:var(--aw-off,0px)}
 #page-active.aw-lift.aw-anim{transition:transform var(--aw-dur,.22s) var(--aw-ease,ease-out)}
 .page.aw-under{display:block}
@@ -920,7 +935,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 /* Flags 12/19 (batch follow-up). Header: title and timer on one axis, centred on the screen. */
 .aw-ti>.aw-nm,.aw-ti>#awTimer,.aw-ti>#awLive{display:block;text-align:center;width:100%}
 /* Every curtain sheet: same 24px top corners (the .md radius), the workout sheet included. */
-#page-active .ab.aw-hd{border-radius:24px 24px 0 0}
+#page-active .ab.aw-hd{border-radius:var(--sheet-radius) var(--sheet-radius) 0 0}
 /* The workout sheet sits in front of the tab bar and covers it on every tab. */
 html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.active) .install-banner{display:none!important}
 /* Roomier cards (approved 12/19 mockup): one card look, 20 corners, 18 padding, soft fill, an edge only on routine cards. */
@@ -1266,7 +1281,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <!-- ============ MODALS ============ -->
 
 <!-- Quick Start -->
-<div class="mo org" id="qsModal">
+<div class="mo" id="qsModal">
   <div class="md">
     <div class="drag-handle"></div>
     <div class="mh"><div class="mt">Start Workout</div><button class="cb" onclick="cm('qsModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -1512,7 +1527,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 </div>
 
 <!-- Profile -->
-<div class="mo ctr org" id="profModal">
+<div class="mo ctr" id="profModal">
   <div class="md">
     <div class="mh"><div class="mt">My Profile</div><button class="cb" onclick="cm('profModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
@@ -2824,7 +2839,7 @@ function closeTopPopup(){
   else if(el.id==='recapFull') closeRecap();
   else if(el.id==='gymYears') closeGymYears();
   else if(el.id==='achFull') closeAch();
-  else el.classList.remove('open');
+  else sheetHide(el);
   return true;
 }
 function syncPopupHistory(){
@@ -11027,8 +11042,21 @@ function _orgPlace(el){
     el.style.setProperty('--ox',Math.min(Math.max(cx-b.left,0),b.width)+'px'); el.style.setProperty('--oy',Math.min(Math.max(cy-b.top,0),b.height)+'px');
   }
 }
-function om(id) { const el=document.getElementById(id); if(!el) return; const was=el.classList.contains('open'); el.classList.add('open'); if(!was&&el.classList.contains('org')) _orgPlace(el); }
-function cm(id) { const el=document.getElementById(id); if(el) el.classList.remove('open'); }
+function om(id) { const el=document.getElementById(id); if(!el) return; if(el.classList.contains('sheet-out')){ el._sheetTok=(el._sheetTok||0)+1; el.classList.remove('sheet-out','open'); } const was=el.classList.contains('open'); el.classList.add('open'); if(!was&&el.classList.contains('org')) _orgPlace(el); }
+function cm(id) { sheetHide(document.getElementById(id)); }
+// The one close path for every curtain (X, Finish, backdrop, swipe, Escape/back). Pop menus close at once; sheets and
+// centred dialogs run their exit transition and only then drop .open. Reopening mid-exit cancels it (token).
+function sheetHide(el){
+  if(!el||!el.classList.contains('open')||el.classList.contains('sheet-out')) return;
+  const md=el.querySelector(':scope>.md');
+  if(!md||el.classList.contains('pop')||matchMedia('(prefers-reduced-motion:reduce)').matches){ el.classList.remove('open'); return; }
+  const tok=el._sheetTok=(el._sheetTok||0)+1; let done=false;
+  const fin=()=>{ if(done||el._sheetTok!==tok) return; done=true; md.removeEventListener('transitionend',te);
+    el.classList.remove('open','sheet-out'); md.style.transform=''; md.style.transition=''; md.classList.remove('sw-drag'); };
+  const te=e=>{ if(e.target===md&&(e.propertyName==='transform'||e.propertyName==='opacity')) fin(); };
+  md.addEventListener('transitionend',te); md.classList.remove('sw-drag'); el.classList.add('sheet-out');
+  setTimeout(fin,360);   // fallback if transitionend never fires (already at the end position)
+}
 // Swipe down to close every sheet with a drag handle (flag 12/16: their X is gone). Starts only when the sheet is
 // scrolled to the top and the finger moves down; past 90 px (or a fast flick) it runs the sheet's own close button.
 (function(){
@@ -11048,8 +11076,8 @@ function cm(id) { const el=document.getElementById(id); if(el) el.classList.remo
     if(!md) return; const m=md; md=null; if(!on) return;
     m.classList.remove('sw-drag'); const fast=dy>40&&dy/(performance.now()-t0)>0.6;
     if(dy>90||fast){ const mo=m.closest('.mo'), cb=m.querySelector('.drag-handle~.mh .cb');
-      m.style.transition='transform .18s ease-in'; m.style.transform='translateY(100%)';
-      setTimeout(()=>{ m.style.transition=''; m.style.transform=''; if(cb) cb.click(); else mo.classList.remove('open'); },170);
+      if(cb) cb.click(); else sheetHide(mo);
+      if(!mo.classList.contains('sheet-out')&&mo.classList.contains('open')){ m.style.transition='transform .2s ease-out'; m.style.transform=''; setTimeout(()=>{ m.style.transition=''; },210); }
     } else { m.style.transition='transform .2s ease-out'; m.style.transform=''; setTimeout(()=>{ m.style.transition=''; },210); }
   };
   document.addEventListener('touchend',end,{capture:true}); document.addEventListener('touchcancel',end,{capture:true});
@@ -11149,7 +11177,7 @@ function pwToggle(btn) {
     ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.585 10.587a2 2 0 0 0 2.829 2.828"/><path d="M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87"/><path d="M3 3l18 18"/></svg>'
     : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6"/></svg>';
 }
-document.querySelectorAll('.mo').forEach(m=>m.addEventListener('click',e=>{if(e.target===m){ if(m.id==='aeModal') closeAE(); else m.classList.remove('open'); }}));
+document.querySelectorAll('.mo').forEach(m=>m.addEventListener('click',e=>{if(e.target===m){ if(m.id==='aeModal') closeAE(); else sheetHide(m); }}));
 
 // Page behind a popup never scrolls (Mr. Roni, 2026-10-01: "when on the recap page you are able to scroll the
 // background page. That shouldn't be allowed on any popup screen"). Every popup is position:fixed over the page, but
