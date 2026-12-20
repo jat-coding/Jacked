@@ -10946,16 +10946,27 @@ function awLift(){
   const nb=document.getElementById('nav-'+prev); if(nb) nb.classList.add('active');
   if(r) r.scrollTop=0; window.scrollTo(0,0);   // the tab underneath shows from its top
   if(typeof moveNavInd==='function') moveNavInd();
-  _aw={pg, under, prev, scroll};
+  // Shade under the sheet (flag f1797729760, same as the exercise info sheet's backdrop): fully dark while the sheet is
+  // up, lighter as it is pulled down, clear once it is gone. Lives only while lifted.
+  const sh=document.createElement('div'); sh.id='awShade'; sh.setAttribute('aria-hidden','true');
+  sh.style.cssText='position:fixed;inset:0;z-index:109;pointer-events:none;background:rgba(0,0,0,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);will-change:opacity';
+  pg.parentNode.insertBefore(sh,pg);
+  _aw={pg, under, prev, scroll, sh};
+  _awShade(1);
   return _aw;
 }
-function _awMove(dy){ if(_aw) _aw.pg.style.transform=`translateY(${dy}px)`; }
+// k = 1 fully shaded (sheet up) ... 0 clear (sheet gone). anim = seconds to fade there, 0 = follow the finger.
+// The info sheet's look (.82 black, 8px blur) faded by opacity only: a compositor-only change, so a fast flick keeps
+// its speed (re-blurring the whole screen on every move slowed the touch stream enough to read a flick as a slow pull).
+function _awShade(k,anim){ const sh=_aw&&_aw.sh; if(!sh) return; k=Math.max(0,Math.min(1,k));
+  sh.style.transition=anim?`opacity ${anim}s`:''; sh.style.opacity=k.toFixed(3); }
+function _awMove(dy){ if(_aw){ _aw.pg.style.transform=`translateY(${dy}px)`; _awShade(1-dy/Math.max(1,window.innerHeight)); } }
 // Snap back: slide home to 0, then drop the sheet back into the flow at the scroll it had.
 function _awSettle(){
   const a=_aw; if(!a) return; const pg=a.pg;
   pg.classList.add('aw-anim'); pg.style.setProperty('--aw-dur','.2s'); pg.style.setProperty('--aw-ease','ease-out');
-  pg.style.transform='translateY(0px)';
-  setTimeout(()=>{ if(_aw!==a) return; _aw=null;
+  pg.style.transform='translateY(0px)'; _awShade(1,.2);
+  setTimeout(()=>{ if(_aw!==a) return; _aw=null; a.sh.remove();
     if(a.under) a.under.classList.remove('aw-under');
     document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
     _awClear(pg);
@@ -10969,8 +10980,8 @@ function _awDismiss(dur){
   const a=_aw; if(!a) return; const pg=a.pg;
   pg.offsetHeight;   // commit the current offset so the slide starts from it
   pg.classList.add('aw-anim'); pg.style.setProperty('--aw-dur',(dur||.22)+'s'); pg.style.setProperty('--aw-ease','cubic-bezier(.2,.7,.3,1)');
-  pg.style.transform=`translateY(${window.innerHeight+40}px)`;
-  setTimeout(()=>{ if(_aw!==a) return; _aw=null;
+  pg.style.transform=`translateY(${window.innerHeight+40}px)`; _awShade(0,dur||.22);
+  setTimeout(()=>{ if(_aw!==a) return; _aw=null; a.sh.remove();
     _awClear(pg);
     if(pg.classList.contains('active')){ sp(a.prev); if(a.under) a.under.style.animation='none'; }   // it was on screen already: no fade
     if(a.under) a.under.classList.remove('aw-under');
@@ -10991,7 +11002,7 @@ function awMinimize(){ if(awLift()) _awDismiss(.26); }
     if(t.closest('.rep-grip,input[type=range],.chips,#restBar')) return;
     const head=!!t.closest('.ab,.wmini'), top=atTop();
     if(!head&&!top) return;
-    pg=p; y0=e.touches[0].clientY; x0=e.touches[0].clientX; t0=performance.now(); dy=0; on=false; smp=[[t0,y0]];
+    pg=p; y0=e.touches[0].clientY; x0=e.touches[0].clientX; t0=e.timeStamp||performance.now(); dy=0; on=false; smp=[[t0,y0]];   // event times, not handling times: a busy frame must not slow a flick
   },{passive:true,capture:true});
   document.addEventListener('touchmove',e=>{
     if(!pg) return; const y=e.touches[0].clientY, d=y-y0, dx=Math.abs(e.touches[0].clientX-x0);
@@ -11002,12 +11013,12 @@ function awMinimize(){ if(awLift()) _awDismiss(.26); }
       else if(d<-6||dx>10){ pg=null; return; }
       else { if(d>0&&d>=dx&&e.cancelable) e.preventDefault(); return; }   // iOS: a scroll that starts in these first px can't be stopped later (moves turn non-cancelable)
     }
-    const now=performance.now(); smp.push([now,y]); if(smp.length>8) smp.shift();
+    const now=e.timeStamp||performance.now(); smp.push([now,y]); if(smp.length>8) smp.shift();
     dy=Math.max(0,y-y0); _awMove(dy); if(e.cancelable) e.preventDefault();
   },{passive:false,capture:true});
-  const end=()=>{
+  const end=e=>{
     if(!pg) return; pg=null; if(!on) return;
-    const now=performance.now(), r=smp.filter(q=>now-q[0]<=120), a=r[0]||smp[0], b=smp[smp.length-1];
+    const now=(e&&e.timeStamp)||performance.now(), r=smp.filter(q=>now-q[0]<=120), a=r[0]||smp[0], b=smp[smp.length-1];
     const v=b[0]>a[0]?(b[1]-a[1])/(b[0]-a[0]):0, fast=dy>30&&(v>0.5||dy/(now-t0)>0.6);   // px/ms over the last 120 ms, or the whole flick
     if(dy>Math.min(140,window.innerHeight*0.2)||fast){ haptic(); _awDismiss(fast?.18:.24); }
     else _awSettle();
