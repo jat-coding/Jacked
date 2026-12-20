@@ -1042,6 +1042,10 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
    or sheet: flat bg3, 14 radius, no edge, no shadow, 12 padding, number 24 heading teal + 11 semi muted caps label.
    iOS twin: Theme.tileFill / tileShape / tilePad and View.tile() (Theme.swift, MainTabView.swift). Size may vary, style may not. */
 :root{--tile-bg:var(--bg3);--tile-r:14px;--tile-pad:12px}
+/* 12/20 audit (Mr. Roni: "They all look different"): the last gray boxes still on 12 radius or an edge: Metrics insight
+   rows and Top PR box, Profile Version notes row, plate calculator bar, Suggested PR box. Fill/shape/edge only, their own padding stays
+   (iOS Insight pads 10 too). Exercise picture wells (no-photo icon boxes) are thumbnails, not tiles. */
+:is(.mi-ins,.mi-top,#vnotes,#pcBarViz,#exSugPR),
 :is(.sc,.mgt:not(.add),.rc-tile,.rc-row,.rc-b,.invite-code,.vn-ver,.rep-card,.ro-row,.we-card,.fp-gy,.qc,#curatedList .cur-card),
 :is(.eli,.lbi,.fc):not(.sec *):not(.gilded){background:var(--tile-bg)!important;border:0 solid transparent!important;border-radius:var(--tile-r)!important;box-shadow:none!important}
 :is(.sc,.mgt:not(.all),.invite-code,.vn-ver,.rep-card,.ro-row,.we-card,.fp-gy,.qc,#curatedList .cur-card),
@@ -8515,7 +8519,7 @@ function cardSummary(){
       <div class="sc"><div class="sv" style="font-size:var(--fs-24)">${last30}</div><div class="sl">Sessions / 30d</div></div>
       <div class="sc"><div class="sv" style="font-size:var(--fs-24)">${fmtW(avgVol)}</div><div class="sl">Avg ${uL()}/session</div></div>
       <div class="sc"><div class="sv" style="font-size:var(--fs-24)">${Object.keys(prs).length}</div><div class="sl">Total PRs</div></div>
-    </div>`+insights.map(x=>`<div style="display:flex;gap:12px;margin-top:10px;padding:10px;background:var(--bg3);border-radius:var(--r)"><div style="font-size:var(--fs-24)">${x.i}</div><div style="font-size:var(--fs-13);color:${x.c};line-height:1.5">${x.t}</div></div>`).join('');
+    </div>`+insights.map(x=>`<div class="mi-ins" style="display:flex;gap:12px;margin-top:10px;padding:10px;background:var(--bg3);border-radius:var(--r)"><div style="font-size:var(--fs-24)">${x.i}</div><div style="font-size:var(--fs-13);color:${x.c};line-height:1.5">${x.t}</div></div>`).join('');
   return {id:'summary',title:'Workout Summary',html};
 }
 
@@ -8582,7 +8586,7 @@ function cardLifetime(){
       <div class="sc"><div class="sv">${fmtW(tv)}</div><div class="sl">${uL()} Lifted</div></div>
       <div class="sc"><div class="sv">${ts}</div><div class="sl">Total Sets</div></div>
       <div class="sc"><div class="sv">${avgMin}</div><div class="sl">Avg min/session</div></div>
-    </div>${tEx?`<div style="background:var(--bg3);border-radius:var(--r);padding:12px;display:flex;align-items:center;gap:10px;margin-top:8px"><div>${uic('trophy','#ffd700',24)}</div><div><div style="font-size:var(--fs-11);color:var(--muted);font-weight:var(--fw-semi);text-transform:uppercase;letter-spacing:.5px">Top PR</div><div style="font-weight:var(--fw-semi);font-size:var(--fs-13);margin-top:2px">${esc(tEx.name)}</div><div style="font-family:var(--fh);font-size:var(--fs-24);font-weight:var(--fw-xbold);color:var(--accent)">${dW(top.weight)}${uL()} × ${top.reps} reps</div></div></div>`:''}`;
+    </div>${tEx?`<div class="mi-top" style="background:var(--bg3);border-radius:var(--r);padding:12px;display:flex;align-items:center;gap:10px;margin-top:8px"><div>${uic('trophy','#ffd700',24)}</div><div><div style="font-size:var(--fs-11);color:var(--muted);font-weight:var(--fw-semi);text-transform:uppercase;letter-spacing:.5px">Top PR</div><div style="font-weight:var(--fw-semi);font-size:var(--fs-13);margin-top:2px">${esc(tEx.name)}</div><div style="font-family:var(--fh);font-size:var(--fs-24);font-weight:var(--fw-xbold);color:var(--accent)">${dW(top.weight)}${uL()} × ${top.reps} reps</div></div></div>`:''}`;
   return {id:'lifetime',title:'Lifetime Stats',html};
 }
 

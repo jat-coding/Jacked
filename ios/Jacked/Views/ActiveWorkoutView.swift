@@ -1041,7 +1041,7 @@ struct PlateCalcSheet: View {
                 }
             }
             .frame(maxWidth: .infinity).frame(height: 96).clipped()
-            .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+            .background(Theme.tileFill, in: Theme.tileShape)   // one tile look (12/20 audit; PWA #pcBarViz)
             Text("TAP PLATES TO ADD TO EACH SIDE").font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.muted)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 8)], spacing: 8) {
                 ForEach(plates, id: \.self) { p in
