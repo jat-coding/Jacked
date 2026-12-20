@@ -986,7 +986,8 @@ struct StartWorkoutSheet: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 12) {
-                    Text("START WORKOUT").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text).padding(.top, 22).id("top")
+                    Text("START WORKOUT").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
+                        .frame(maxWidth: .infinity, minHeight: SheetSpec.titleRow, alignment: .leading).padding(.top, SheetSpec.titleTop).id("top")
                     // Editing a group is not starting a workout: no Empty Workout button (flag f1797667868, 12/19).
                     // Flag f1797713649 12/19: only on the first sheet; drilled into a group (or All / Add group) it hides too.
                     if edit == nil && sel == nil {

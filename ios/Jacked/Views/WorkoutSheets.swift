@@ -616,7 +616,8 @@ struct SheetScaffold<Content: View>: View {
                     .accessibilityLabel("Close")
                 }
             }
-            .padding(.horizontal, 18).padding(.top, 30).padding(.bottom, 12)   // clears the custom grabber
+            .frame(minHeight: SheetSpec.titleRow)
+            .padding(.horizontal, 18).padding(.top, SheetSpec.titleTop).padding(.bottom, 12)   // one sheet header spec (flag 12/19)
             .zIndex(1)   // a title-row menu opens down over the list, never under it
             ScrollView {
                 VStack(spacing: 10) { content() }.padding(.horizontal, 18).padding(.bottom, 24)
@@ -662,6 +663,14 @@ struct SheetButton: View {
     }
 }
 
+/// ONE sheet header spec (Mr. Roni flag 12/19: "The curtain window bar should be spaced the same on all curtain windows"):
+/// every sheet shows the same system grabber, then its title row starts titleTop below the sheet's top edge and is
+/// titleRow tall whatever buttons sit in it. Start Workout, the exercise info sheet and every SheetScaffold use it.
+enum SheetSpec {
+    static let titleTop: CGFloat = 22
+    static let titleRow: CGFloat = 32
+}
+
 struct SheetHeaderBar<Actions: View>: View {
     let title: String
     @ViewBuilder var actions: () -> Actions
@@ -672,7 +681,8 @@ struct SheetHeaderBar<Actions: View>: View {
             Spacer(minLength: 8)
             actions()
         }
-        .padding(.horizontal, 18).padding(.top, 22).padding(.bottom, 12)
+        .frame(minHeight: SheetSpec.titleRow)   // a 32pt menu button never pushes the title lower than a plain one
+        .padding(.horizontal, 18).padding(.top, SheetSpec.titleTop).padding(.bottom, 12)
     }
 }
 

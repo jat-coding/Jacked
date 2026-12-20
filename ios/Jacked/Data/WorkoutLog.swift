@@ -510,12 +510,12 @@ enum WorkoutMath {
     static let progressStreak = 3
     static func progressTrackable(_ t: String) -> Bool { t == "weight_reps" || t == "bodyweight_reps" }
 
-    struct Progress: Equatable { var up = false; var down = false; var weight = 0.0 }
+    struct Progress: Equatable { var up = false; var down = false; var weight = 0.0; var next = 0.0 }
 
     /// evaluateProgress: newest -> oldest saved workouts with this lift. Down = no set in the last one
     /// reached Min; up = the last 3 at one weight with every set at or above Max.
     static func evaluateProgress(exId: String, history: [JSONValue], settings: Settings, bw: Double) -> Progress {
-        var occ: [(w: Double, reps: [Double])] = []
+        var occ: [(w: Double, reps: [Double], top: [Double])] = []
         for h in history.reversed() where occ.count < progressStreak {
             guard let wo = (h["exercises"]?.array ?? []).first(where: { $0["exId"]?.string == exId })?.object else { continue }
             let wex = LogExercise(json: wo)
@@ -523,15 +523,26 @@ enum WorkoutMath {
             if wex.tracking == "bodyweight_reps" && bwMode(wex) != "added" { continue }
             let done = wex.sets.filter(\.done)
             if done.isEmpty { continue }
-            occ.append((done.reduce(0) { max($0, effWeight(wex, $1, bw: bw)) }, done.map { $0.reps }))
+            let w = done.reduce(0) { max($0, effWeight(wex, $1, bw: bw)) }
+            // top: only the sets at that workout's top weight (a lighter warm-up or back-off set never blocks Go up)
+            occ.append((w, done.map { $0.reps }, done.filter { abs(effWeight(wex, $0, bw: bw) - w) < 0.01 }.map { $0.reps }))
         }
         guard let first = occ.first else { return Progress() }
         var p = Progress(weight: first.w)
         p.down = !first.reps.isEmpty && first.reps.allSatisfy { $0 < Double(settings.repMin) }
-        if occ.count >= progressStreak, occ.allSatisfy({ abs($0.w - first.w) < 0.01 }) {
-            p.up = occ.allSatisfy { !$0.reps.isEmpty && $0.reps.allSatisfy { $0 >= Double(settings.repMax) } }
-        }
+        // Go up (flag 12/19, "I've got this past 12 multiple times and you never tell me to go up in weight"): the LAST
+        // workout alone, like Lighter: every set at its top weight reached Max (PWA evaluateProgress).
+        p.up = first.w > 0 && !first.top.isEmpty && first.top.allSatisfy { $0 >= Double(settings.repMax) }
+        if p.up { p.next = nextUpWeight(kg: first.w, reps: first.top, settings: settings) }
         return p
+    }
+    /// PWA nextUpWeight, display units: the load that lands at Max reps (Epley from the weakest top set), at least one
+    /// step up (5 lb / 2.5 kg), at most +10% at once, rounded up to the step.
+    static func nextUpWeight(kg: Double, reps: [Double], settings: Settings) -> Double {
+        let step = settings.isLb ? 5.0 : 2.5, d = settings.display(kg), r = reps.min() ?? 0
+        let est = d * (1 + r / 30) / (1 + Double(settings.repMax) / 30)
+        let tgt = min(d * 1.1, max(d + step, est))
+        return max((tgt / step - 1e-9).rounded(.up) * step, ((d + 0.01) / step).rounded(.up) * step)
     }
 
     struct Note: Equatable { let up: Bool; let text: String }

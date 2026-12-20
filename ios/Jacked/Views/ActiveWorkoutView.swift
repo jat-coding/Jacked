@@ -215,12 +215,14 @@ struct PlateTarget: Equatable {
     let name: String
     let set: Int
     let weight: Double
+    var machine = false
     static func current(_ w: ActiveWorkout, raw: [String: JSONValue], settings: Settings) -> PlateTarget? {
         for e in w.exercises where WorkoutMath.isWT(e) {
             guard let si = e.sets.firstIndex(where: { !$0.done }) else { continue }
             let kg = e.sets[si].weight > 0 ? e.sets[si].weight : WorkoutMath.suggestion(e, si, raw: raw).w
             let d = kg > 0 ? (settings.display(kg) * 10).rounded() / 10 : 0
-            return PlateTarget(name: e.name, set: si + 1, weight: d)
+            return PlateTarget(name: e.name, set: si + 1, weight: d,
+                               machine: (e.equip + " " + e.name).range(of: "machine|sled|smith", options: [.regularExpression, .caseInsensitive]) != nil)
         }
         return nil
     }
@@ -490,8 +492,9 @@ struct ExerciseCard: View, Equatable {
         guard WorkoutMath.progressTrackable(ex.tracking) else { return out }
         let p = ProgressCache.shared.progress(exId: ex.exId, raw: raw, settings: settings)
         if p.up {
-            out.append(Chip(text: "▲ Go up", color: Theme.accent,
-                            info: "Ready to go up: you've hit \(settings.repMax)+ reps on every set, \(WorkoutMath.progressStreak) workouts in a row, at the same weight."))
+            let nx = WorkoutMath.n(p.next) + settings.unitLabel
+            out.append(Chip(text: "▲ Go up to \(nx)", color: Theme.accent,
+                            info: "Ready to go up: last workout every set at your top weight hit \(settings.repMax)+ reps. Try \(nx) next."))
         } else if p.down && !gotPR {
             out.append(Chip(text: "▼ Lighter", color: Theme.orange,
                             info: "Consider lighter: no set reached \(settings.repMin) reps in your last workout. If you can't hit the minimum, the weight is too heavy."))
@@ -527,7 +530,7 @@ struct ExerciseCard: View, Equatable {
         let pr = raw["jk_prs"]?[WorkoutMath.vId(ex)]?.object, sug = raw["jk_prSug"]?[WorkoutMath.vId(ex)]?.object
         var t = pr.map { "PR: \(dW($0["weight"]))\(settings.unitLabel) × \(WorkoutMath.n(jsNum($0["reps"])))" } ?? "No PR yet"
         if WorkoutMath.isWT(ex), let sug, WorkoutMath.prE1rm(sug) > jsNum(pr?["weight"]) + WorkoutMath.sugEps {
-            t += " · Suggested \(WorkoutMath.n((settings.display(WorkoutMath.prE1rm(sug)) * 10).rounded() / 10))\(settings.unitLabel)"
+            t += " · Est. 1RM \(WorkoutMath.n((settings.display(WorkoutMath.prE1rm(sug)) * 10).rounded() / 10))\(settings.unitLabel)"
         }
         return t
     }
@@ -1011,19 +1014,26 @@ struct PlateCalcSheet: View {
                 }
             }
             VStack(alignment: .leading, spacing: 4) {
-                Text("Bar (\(u))").font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.muted)
+                Text(target?.machine == true ? "Machine start weight (\(u))" : "Bar (\(u))").font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.muted)
                 TextField(lb ? "45" : "20", text: $bar).keyboardType(.decimalPad).modifier(JackedFieldStyle(focused: false))
             }
-            // The bar, one side: the plates tapped so far, heaviest nearest the middle.
-            HStack(spacing: 3) {
-                RoundedRectangle(cornerRadius: 3).fill(Theme.muted).frame(width: 46, height: 10)
-                ForEach(Array(perSide.enumerated()), id: \.offset) { _, p in
-                    RoundedRectangle(cornerRadius: 4).fill(Theme.accent)
-                        .frame(width: 12, height: 34 + min(46, CGFloat(p / (plates.first ?? 1)) * 46))
+            // The whole bar across the box, plates mirrored on both sleeves, heaviest against the collars (flag 12/19:
+            // "show the whole bar in the space and whenever added it adds to both sides"). PWA pcBarSvg.
+            let pw: CGFloat = perSide.count > 6 ? max(5, (84 / CGFloat(perSide.count)).rounded(.down) - 3) : 12
+            let plate = { (p: Double) in RoundedRectangle(cornerRadius: 4).fill(Theme.accent)
+                .frame(width: pw, height: 34 + min(46, CGFloat(p / (plates.first ?? 1)) * 46)) }
+            ZStack {
+                RoundedRectangle(cornerRadius: 3).fill(Theme.muted).frame(height: 10).padding(.horizontal, 8)
+                RoundedRectangle(cornerRadius: 3).fill(Theme.text2.opacity(0.35)).frame(width: 92, height: 12)
+                HStack(spacing: 0) {
+                    HStack(spacing: 3) { Spacer(minLength: 0); ForEach(Array(perSide.reversed().enumerated()), id: \.offset) { _, p in plate(p) } }
+                    RoundedRectangle(cornerRadius: 2).fill(Theme.text2).frame(width: 6, height: 22).padding(.leading, 2)
+                    Spacer().frame(width: 100)
+                    RoundedRectangle(cornerRadius: 2).fill(Theme.text2).frame(width: 6, height: 22).padding(.trailing, 2)
+                    HStack(spacing: 3) { ForEach(Array(perSide.enumerated()), id: \.offset) { _, p in plate(p) }; Spacer(minLength: 0) }
                 }
-                Spacer(minLength: 0)
             }
-            .frame(height: 84).padding(.horizontal, 12)
+            .frame(maxWidth: .infinity).frame(height: 96).clipped()
             .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
             Text("TAP PLATES TO ADD TO EACH SIDE").font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.muted)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 8)], spacing: 8) {
@@ -1054,6 +1064,8 @@ struct PlateCalcSheet: View {
         .background(Theme.bg2.ignoresSafeArea())
         .onAppear {
             if plateUnit != u { bar = ""; plateUnit = u }
+            // A plate-loaded machine (calf press, leg press, Smith) has no 45 lb bar: count just the plates.
+            if target?.machine == true { bar = "0" } else if bar == "0" { bar = "" }
             // Load the bar for the lift in progress: heaviest plates first, per side (PWA openPlate(true)).
             if let t = target, t.weight > 0 {
                 let plates: [Double] = settings.isLb ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25]
