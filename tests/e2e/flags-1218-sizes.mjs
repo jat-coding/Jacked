@@ -47,8 +47,9 @@ try {
     await page.evaluate(() => scrollTo(0, 600)); await page.waitForTimeout(300);
     const band = await page.evaluate(() => { const c = document.getElementById('muscleChips'), st = document.querySelector('#page-exercises .sticky-sub');
       const cb = Math.max(...[...c.children].map(e => e.getBoundingClientRect().bottom)); return Math.round(st.getBoundingClientRect().bottom - cb); });
-    check(`${tag}: scrolled, black band under the chips about half of the old 22px`, band >= 9 && band <= 13, `band=${band}px`);
-    check(`${tag}: Library gap under the chips about half of the old 22px`, gap >= 8 && gap <= 13, `gap=${gap}px`);
+    // Superseded 12/19 (flag f1797733321): the gap now matches the header gap, 23 (flags-1219k-chip-gap.mjs).
+    check(`${tag}: scrolled, band under the chips no wider than the 23px gap`, band <= 25, `band=${band}px`);
+    check(`${tag}: Library gap under the chips 23px, same as above them (flag 12/19)`, gap >= 21 && gap <= 25, `gap=${gap}px`);
     await page.screenshot({ path: `${OUT}/library-${tag}.png` });
     check(`${tag}: no page errors`, errors.length === 0, errors.join(' | '));
     await ctx.close();
