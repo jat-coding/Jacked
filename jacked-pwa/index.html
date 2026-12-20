@@ -924,6 +924,10 @@ html:has(#page-active.active) body>nav,html:has(#page-active.active) .install-ba
 :is(.card,.card-dark,.eb,.vn-ver,.cur-card,#suggestCard,.rc.mgc),:is(.rc,.wli):not(.sec *){background:linear-gradient(180deg,#1e1e26,#16161c)!important;border:0!important;border-radius:20px!important;padding:18px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 30px -14px rgba(0,0,0,.8)!important}
 #suggestCard{border:0!important}
 :is(#_edge,.rc.mgc),:is(#_edge,.rc):not(.sec *){border:1px solid #4a4a58!important}
+/* Flag f1797733321 (12/19, Mr. Roni: "We need a little bit of space. It's too close here."): the Library chip row has
+   the same gap above and below, 23, as on the iPhone. body-scoped !important so no later look rule shrinks it again. */
+body #page-exercises>.sticky-sub{padding:12px 0 23px!important}
+body #page-exercises #muscleChips{margin-bottom:0!important;padding-bottom:0!important}
 </style>
 </head>
 <body>
@@ -1088,8 +1092,8 @@ html:has(#page-active.active) body>nav,html:has(#page-active.active) .install-ba
   <div class="ph" id="exPh"><div class="pt">Library</div><button class="sxb" id="exSxBtn" onclick="exSxOpen()" aria-label="Search exercises"><svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0'/><path d='M21 21l-6 -6'/></svg></button><button class="btn bg sm" id="exCustBtn" onclick="openCE()">+ Custom</button>
     <div class="sw sx" id="exSw"><span class="sw-ic"><svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0'/><path d='M21 21l-6 -6'/></svg></span><input type="text" id="exSearch" placeholder="Search exercises..." oninput="renderEx()" onblur="exSxClose()"></div></div>
   <!-- Flag f1797733321 (12/19): 23 above and 23 below the chips, the iPhone's gaps (header buttons 14 + 8 + 1 above,
-       22 + 1 below, LibraryView.swift). Chips have 4 margin + 2 padding below, so 17 here. -->
-  <div class="sticky-sub" style="padding-top:12px;padding-bottom:17px">
+       22 + 1 below, LibraryView.swift). Set by the body-scoped rule at the end of the style block. -->
+  <div class="sticky-sub">
     <div class="chips" id="muscleChips"></div>
   </div>
   <div class="sec"><div class="blk-head"><div class="blk-t">Exercises</div><span id="exLoadState"></span></div><div id="exList"></div></div>
