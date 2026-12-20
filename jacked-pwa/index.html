@@ -414,8 +414,8 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 /* iPhone SmallPill (Friends Accept / Decline / Cancel): 13pt, 6x10, radius 8, 28 tall */
 .btn.pill13{font-size:var(--fs-13);padding:6px 10px;border-radius:8px;min-height:var(--btn-sm);box-sizing:border-box}
 /* iPhone Suggest card Start: 16pt, 8x12, radius 8 */
-/* flag f1797586067: Library, about half the gap under the muscle chips removed (14 -> 4) */
-#page-exercises #muscleChips{margin-bottom:4px}
+/* flag f1797739827: chips sit inside the Exercises card, under its heading, 14 above the list (the card's own gap) */
+#page-exercises #muscleChips{margin:0 0 14px}
 /* flag f1797585944: Suggested today Start buttons are one size (Medium text, fixed width) */
 .btn.sgst{font-size:var(--fs-13);padding:0;width:72px;min-height:var(--btn-md);box-sizing:border-box;border-radius:8px;flex-shrink:0}
 
@@ -1202,10 +1202,10 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <div class="page" id="page-exercises">
   <div class="ph" id="exPh"><div class="pt">Library</div><button class="sxb" id="exSxBtn" onclick="exSxOpen()" aria-label="Search exercises"><svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0'/><path d='M21 21l-6 -6'/></svg></button><button class="btn bg sm" id="exCustBtn" onclick="openCE()">+ Custom</button>
     <div class="sw sx" id="exSw"><span class="sw-ic"><svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0'/><path d='M21 21l-6 -6'/></svg></span><input type="text" id="exSearch" placeholder="Search exercises..." oninput="renderEx()" onblur="exSxClose()"></div></div>
-  <div class="sticky-sub" style="padding-bottom:6px">
-    <div class="chips" id="muscleChips"></div>
-  </div>
-  <div class="sec"><div class="blk-head"><div class="blk-t">Exercises</div><span id="exLoadState"></span></div><div id="exList"></div></div>
+  <!-- Flag f1797739827 (12/19, Mr. Roni: "Have these categories be under the title EXERCISES inside the tile"): the
+       muscle chips live inside the Exercises card, under its heading, so the card starts right under the Library title
+       like the first card on every other tab. Supersedes the 7:21 PM chip-gap and equal title-to-tiles flags. -->
+  <div class="sec"><div class="blk-head"><div class="blk-t">Exercises</div><span id="exLoadState"></span></div><div class="chips" id="muscleChips"></div><div id="exList"></div></div>
 </div>
 
 <!-- METRICS -->

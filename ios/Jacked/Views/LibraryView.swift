@@ -31,6 +31,9 @@ struct LibraryView: View {
                         if loading { EmptyView() }
                         else { Text("\(all.count) loaded \u{2713}").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted) }   // D070: small muted caption
                     }
+                    // Flag f1797739827 (12/19, Mr. Roni: "Have these categories be under the title EXERCISES inside the
+                    // tile"): the muscle chips sit inside the card, under its heading, 14 above the list (PWA #muscleChips).
+                    MuscleChipRow(chip: $chip).fixedSize(horizontal: false, vertical: true).padding(.bottom, 14)
                     if loading {
                         SkeletonRows().padding(.top, -9)
                     } else {
@@ -50,20 +53,9 @@ struct LibraryView: View {
                     }
                     .cwCard()   // roomier cards 12/19: one card look, 20 corners, 18 padding, soft fill, no edge
                 }
-                .padding(.horizontal, 16).padding(.bottom, 30)
+                .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 30)   // same 14 title-to-card gap as Home, Metrics, Friends
             }
             .scrollDismissesKeyboard(.interactively)
-            // PWA .sticky-sub (row 32): the search box and muscle chips stay pinned under the title while the list scrolls.
-            .safeAreaInset(edge: .top, spacing: 0) {
-                VStack(alignment: .leading, spacing: 0) {
-                    // Flag f1797586067: about half the black band under the chips removed (12 -> 4 below, row held to
-                    // its own height so it never grows into the band).
-                    MuscleChipRow(chip: $chip).fixedSize(horizontal: false, vertical: true).padding(.bottom, 4)
-                }
-                .padding(.horizontal, 16)
-                .frame(maxWidth: .infinity)
-                .background(Theme.bg)
-            }
             .safeAreaInset(edge: .top, spacing: 0) {
                 ExpandingSearchHeader(title: "Library", text: $q, trailing: AnyView(Button("+ Custom") { showCreate = true }.buttonStyle(HeaderPillStyle())))
                     .padding(.horizontal, 16).frame(maxWidth: .infinity).background(Theme.bg.ignoresSafeArea(edges: .top))
