@@ -2785,7 +2785,9 @@ function haptic(kind='light',fromTap=true){
 }
 const JK_TABS=['home','routines','exercises','metrics','leaderboard'];
 function sp(id) {
-  while(closeTopPopup()){}   // a nav-tab tap must close any open overlay/modal/popup, not just switch the tab underneath it
+  // A nav-tab tap must close any open overlay/modal/popup, not just switch the tab underneath it. Capped: a popup that
+  // stays matched after its close (12/20 freeze: a sheet mid-exit kept .open) must never spin this loop forever.
+  for(let i=0;i<20&&closeTopPopup();i++){}
   const tgt=document.getElementById('page-'+id);
   const switching=tgt && !tgt.classList.contains('active');
   if(switching) haptic();
@@ -2831,7 +2833,9 @@ function sp(id) {
 // workout page or a tab for Home, then (on Home, nothing open) leaves the app. An open popup gets its own history
 // entry (syncPopupHistory, run from the same observer as the scroll lock), consumed again when it closes some other way.
 let _backSkip=false;   // a history.back() of our own (consuming a stale entry): its popstate is not a back press
-const POPUP_SEL='.mo.open,#achFull.open,#badgeFull.open,#recapFull.open,#gymYears.open';
+// A sheet playing its exit (.sheet-out, still .open until the transition ends) is already closed: it must not count as
+// open, or closing it again re-matched it forever (12/20: tab switch / Finish froze with any sheet open).
+const POPUP_SEL='.mo.open:not(.sheet-out),#achFull.open,#badgeFull.open,#recapFull.open,#gymYears.open';
 function topPopup(){
   const els=[...document.querySelectorAll(POPUP_SEL)]; if(!els.length) return null;
   const z=el=>parseInt(getComputedStyle(el).zIndex,10)||0;
@@ -7266,8 +7270,9 @@ function _commitFinish(endTs,rev) {
   const progressNotes=buildProgressNotes(rec,preProgress,prList);
   aw=null; _liveShadow=null;
   let unlocks=[]; try{ unlocks=summaryUnlocks(hPre,h); }catch(e){ unlocks=[]; }   // a badge-math error must never hide the summary
-  showFinishSummary({started:startedLabel(rec),name:rec.name,dur,ts,vol:summaryVol,prList,sugList,rid,rname,ids,progressNotes,unlocks});
+  // Home first, THEN the summary: sp() closes every open popup, so the other order closed the summary it had just opened.
   sp('home');
+  showFinishSummary({started:startedLabel(rec),name:rec.name,dur,ts,vol:summaryVol,prList,sugList,rid,rname,ids,progressNotes,unlocks});
 }
 
 // Finish summary "Achievement unlocked" (Mr. Roni 12/12): the Maxing tiers this workout lifted = badge tier with the
