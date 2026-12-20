@@ -345,7 +345,11 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 @media (prefers-reduced-motion:reduce){.jh *,.jh::after,:root[data-jacked] .pt,:root[data-jacked] body::before{animation:none!important}}
 #recapCard{cursor:pointer;padding:16px;margin-bottom:20px}
 .bf-foot{max-width:460px;width:100%;margin:8px auto 0}.mo.ctr{align-items:center;padding-top:calc(var(--sat) + 8px)}
-.md{background:var(--sheet-bg);border:1px solid var(--sheet-edge);border-radius:var(--sheet-radius) var(--sheet-radius) 0 0;width:100%;max-width:640px;max-height:calc(var(--ah)*.92);overflow-y:auto;padding:6px 20px calc(40px + var(--navTop));overscroll-behavior:contain}
+/* THE curtain surface (Mr. Roni 12/20 send-back): fill, 1px edge on all four sides, top radius. Every .md sheet AND the
+   active workout sheet (#page-active, a page that becomes a sheet while lifted over a tab) take it from this ONE rule;
+   no other rule may set a curtain's fill, edge or radius. Test: tests/e2e/sheets-one-component.mjs. */
+.md,#page-active.aw-lift{background:var(--sheet-bg);border:1px solid var(--sheet-edge);border-radius:var(--sheet-radius) var(--sheet-radius) 0 0;box-sizing:border-box}
+.md{width:100%;max-width:640px;max-height:calc(var(--ah)*.92);overflow-y:auto;padding:6px 20px calc(40px + var(--navTop));overscroll-behavior:contain}
 .mo.ctr .md{border-radius:20px;max-width:400px;padding:24px;max-height:calc(var(--ah)*.92 - var(--sat))}
 /* #profModal is tall/scrollable (Body Metrics, Data & Backup, Feedback, Account) and its last
    buttons (Sign Out) can reach the real bottom -- the shared .mo.ctr .md rule above gives it a
@@ -500,7 +504,7 @@ body.wmini-on .ab{border-bottom-color:transparent}
    (header, stats strip and list together, rounded top corners) and only that sheet moves. The tab he came from is
    rendered underneath (.aw-under) with the tab bar, so pulling down reveals it. The page's transform makes it the
    containing block of its fixed header/strip, so they ride with the list instead of tearing away from it. */
-#page-active.aw-lift{position:fixed;top:0;left:0;right:0;height:100%;z-index:110;overflow:hidden;background:var(--sheet-bg);border-radius:var(--sheet-radius) var(--sheet-radius) 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.55);will-change:transform;animation:none}
+#page-active.aw-lift{position:fixed;top:0;left:0;right:0;height:100%;z-index:110;overflow:hidden;box-shadow:0 -10px 40px rgba(0,0,0,.55);will-change:transform;animation:none}
 #page-active.aw-lift>.ws{position:relative;top:var(--aw-off,0px)}
 #page-active.aw-lift.aw-anim{transition:transform var(--aw-dur,.22s) var(--aw-ease,ease-out)}
 .page.aw-under{display:block}

@@ -1,8 +1,10 @@
 // Mr. Roni 12/20: every curtain (sheet) is ONE component: same fill, grabber, corners, and the same swipe-down with an
 // animated exit (drag, X, backdrop). Fails if any sheet's painted fill differs from --sheet-bg, if a sheet is not a
 // shared .mo>.md, or if Start Workout / the workout sheet do not follow the finger and animate out.
+// 12/20 send-back: also fails if any sheet's 1px outline (all four sides) or top radius differs, sampled from painted
+// pixels, the active workout sheet lifted over Home included. Crops of each sheet's top edge at 393 go to outDir.
 // Run: PW=<playwright> node tests/e2e/sheets-one-component.mjs [outDir]
-import { startServer, stopServer, launch, close, phone, check, results } from './harness.mjs';
+import { startServer, stopServer, launch, close, phone, check, results, wk, ex } from './harness.mjs';
 const OUT = process.argv[2] || '/tmp';
 const SIZES = [['375', 375, 667], ['393', 393, 852], ['402', 402, 874], ['420', 420, 912], ['440', 440, 956]];
 const px = async (page, x, y) => {   // real painted pixel from a screenshot, decoded in the page
@@ -17,12 +19,20 @@ const drag = async (cdp, x, y0, y1, steps = 8) => {
 };
 const lift = (cdp) => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 await startServer(); await launch();
-const fills = {};
+const fills = {}, edges = {}, looks = {};
+const SEED = { workouts: [wk('2026-12-18', [ex('Lateral Raise (dumbbell)', [[35, 10], [35, 10], [35, 9]])]), wk('2026-12-19', [ex('Lateral Raise (dumbbell)', [[35, 10], [35, 8]])])] };
+// painted outline on all four sides + fill just inside, at the same relative points on every sheet
+const edgeSample = async (page, b) => { const cx = Math.round(b.left + b.width / 2), ey = Math.round(b.top), sy = Math.round(b.top + 60);
+  return { top: await px(page, cx, ey), left: await px(page, Math.round(b.left), sy), right: await px(page, Math.round(b.right) - 1, sy), fill: await px(page, cx, ey + 3) }; };
+const crop = async (page, tag, name, b) => { if (tag === '393') await page.screenshot({ path: `${OUT}/edge-${name}.png`, clip: { x: 0, y: Math.max(0, b.top - 10), width: 393, height: 80 } }); };
 try {
   for (const [tag, w, h] of SIZES) {
-    const { page, ctx, errors } = await phone({ width: w, height: h });
+    const { page, ctx, errors } = await phone({ width: w, height: h, seed: SEED });
     const cdp = await ctx.newCDPSession(page);
     const want = await page.evaluate(() => { const d = document.createElement('div'); d.style.background = 'var(--sheet-bg)'; document.body.append(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; });
+    const wantEdge = await page.evaluate(() => { const d = document.createElement('div'); d.style.color = 'var(--sheet-edge)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+    const look = (c) => [c.borderTopWidth, c.borderLeftWidth, c.borderRightWidth, c.borderBottomWidth, c.borderTopColor, c.borderLeftColor, c.borderRightColor, c.borderTopLeftRadius, c.borderTopRightRadius].join(' ');
+    const wantLook = ['1px', '1px', '1px', '1px', wantEdge, wantEdge, wantEdge].join(' ');
     // every curtain in the DOM: id'd .mo that is not a pop menu
     const ids = await page.evaluate(() => [...document.querySelectorAll('.mo[id]:not(.pop)')].filter(m => m.id !== 'authGate' && m.id !== 'avLightbox').map(m => m.id));
     check(`${tag}: found the curtains`, ids.length >= 15, ids.join(','));
@@ -39,6 +49,11 @@ try {
       const p = q.ok ? await px(page, q.x, q.y) : null;
       (fills[p] = fills[p] || []).push(`${tag}/${id}`);
       check(`${tag} ${id}: fill is the one sheet token`, r.bg === want, r.bg + ' want ' + want + ' painted ' + p);
+      const st = await page.evaluate((id) => { const md = document.querySelector('#' + id + '>.md'), c = getComputedStyle(md), b = md.getBoundingClientRect();
+        return { ctr: md.parentElement.classList.contains('ctr'), c: { borderTopWidth: c.borderTopWidth, borderLeftWidth: c.borderLeftWidth, borderRightWidth: c.borderRightWidth, borderBottomWidth: c.borderBottomWidth, borderTopColor: c.borderTopColor, borderLeftColor: c.borderLeftColor, borderRightColor: c.borderRightColor, borderTopLeftRadius: c.borderTopLeftRadius, borderTopRightRadius: c.borderTopRightRadius }, b: { left: b.left, right: b.right, top: b.top, width: b.width } }; }, id);
+      const lk = look(st.c); check(`${tag} ${id}: 1px outline all four sides in the one edge color`, lk.startsWith(wantLook), lk);
+      (looks[lk.split(' ').slice(-2).join(' ') + (st.ctr ? ' (centered dialog)' : '')] ||= []).push(`${tag}/${id}`);
+      if (q.ok && !st.ctr) { const e = await edgeSample(page, st.b); const k = `top ${e.top} left ${e.left} right ${e.right} fill ${e.fill}`; (edges[k] ||= []).push(`${tag}/${id}`); await crop(page, tag, id, st.b); }
     }
     await page.evaluate(() => document.querySelectorAll('.mo.open').forEach(m => m.classList.remove('open')));
     // Start Workout: animates in, follows the finger, animates out on drag and on X
@@ -71,7 +86,7 @@ try {
     check(`${tag} Start Workout backdrop tap: animated exit`, bd.out && bd.y > 10, JSON.stringify(bd));
     await page.waitForTimeout(400);
     // active workout sheet: same fill, follows the finger
-    await page.evaluate(() => startEmpty()); await page.waitForTimeout(700);
+    await page.evaluate(() => { if (typeof go === 'function') go('home'); startEmpty(); }); await page.waitForTimeout(700);
     const aw = await page.evaluate(() => { const g = document.querySelector('#page-active .aw-grab').getBoundingClientRect(); return { x: g.left + g.width / 2 + 60, y: g.top + 30 }; });
     const awFill = await px(page, 4, aw.y + 40);
     (fills[awFill] = fills[awFill] || []).push(`${tag}/workout`);
@@ -80,6 +95,11 @@ try {
     if (tag === '393') await page.screenshot({ path: `${OUT}/workout-midswipe-${tag}.png` });
     check(`${tag} workout sheet follows the finger`, awY.lift && awY.y > 100, JSON.stringify(awY));
     check(`${tag} workout sheet fill is the one sheet token`, awY.bg === want, awY.bg);
+    const aws = await page.evaluate(() => { const p = document.getElementById('page-active'), c = getComputedStyle(p), b = p.getBoundingClientRect(); return { c: { borderTopWidth: c.borderTopWidth, borderLeftWidth: c.borderLeftWidth, borderRightWidth: c.borderRightWidth, borderBottomWidth: c.borderBottomWidth, borderTopColor: c.borderTopColor, borderLeftColor: c.borderLeftColor, borderRightColor: c.borderRightColor, borderTopLeftRadius: c.borderTopLeftRadius, borderTopRightRadius: c.borderTopRightRadius }, b: { left: b.left, right: b.right, top: b.top, width: b.width }, home: document.getElementById('page-home').classList.contains('aw-under') }; });
+    const awl = look(aws.c); check(`${tag} workout sheet: 1px outline all four sides in the one edge color`, awl.startsWith(wantLook), awl);
+    check(`${tag} workout sheet is lifted over Home`, aws.home, '');
+    (looks[awl.split(' ').slice(-2).join(' ')] ||= []).push(`${tag}/workout`);
+    { const e = await edgeSample(page, aws.b); const k = `top ${e.top} left ${e.left} right ${e.right} fill ${e.fill}`; (edges[k] ||= []).push(`${tag}/workout`); await crop(page, tag, 'zz-workout', aws.b); }
     await lift(cdp); await page.waitForTimeout(700);
     check(`${tag}: no page errors`, errors.length === 0, errors.join(' | '));
     await ctx.close();
@@ -87,4 +107,8 @@ try {
 } finally { await close(); stopServer(); }
 console.log('PAINTED FILLS:', JSON.stringify(Object.fromEntries(Object.entries(fills).map(([k, v]) => [k, v.length]))));
 check('every sheet at every width paints one identical fill', Object.keys(fills).length === 1, JSON.stringify(Object.keys(fills)));
+console.log('PAINTED EDGES:', JSON.stringify(Object.fromEntries(Object.entries(edges).map(([k, v]) => [k, v.length]))));
+console.log('RADII:', JSON.stringify(Object.fromEntries(Object.entries(looks).map(([k, v]) => [k, v.length]))));
+check('every bottom curtain at every width paints one identical edge + fill', Object.keys(edges).length === 1, JSON.stringify(edges).slice(0, 600));
+check('every bottom curtain has one top radius', Object.keys(looks).filter(k => !k.includes('centered')).length === 1, JSON.stringify(Object.keys(looks)));
 const bad = results.filter(r => !r.ok).length; console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0);
