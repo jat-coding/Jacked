@@ -218,7 +218,7 @@ struct SmallPill: ButtonStyle {
     let fill: Color; let fg: Color
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(fg).padding(.horizontal, 10).padding(.vertical, 6)
-            .background(fill, in: RoundedRectangle(cornerRadius: 8)).contentShape(RoundedRectangle(cornerRadius: 8)).opacity(configuration.isPressed ? 0.7 : 1)
+            .background(fill, in: RoundedRectangle(cornerRadius: Theme.radius)).contentShape(RoundedRectangle(cornerRadius: Theme.radius)).opacity(configuration.isPressed ? 0.7 : 1)
             .pressHaptic(configuration.isPressed)
     }
 }
@@ -230,8 +230,8 @@ struct SmallAccentButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(Theme.body(fontSize, .semibold)).foregroundStyle(Theme.onAccent)
             .padding(.horizontal, 12).padding(.vertical, vertical)
-            .accentFill(RoundedRectangle(cornerRadius: 8), pressed: configuration.isPressed)
-            .contentShape(RoundedRectangle(cornerRadius: 8))
+            .accentFill(RoundedRectangle(cornerRadius: Theme.radius), pressed: configuration.isPressed)
+            .contentShape(RoundedRectangle(cornerRadius: Theme.radius))
             .pressHaptic(configuration.isPressed)
     }
 }

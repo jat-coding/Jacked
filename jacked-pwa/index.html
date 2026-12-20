@@ -142,7 +142,7 @@ nav{position:fixed;left:12px;right:12px;bottom:calc(var(--navB) - var(--standalo
 .bg{background:transparent;color:var(--text2);border:1px solid var(--border2)}.bg:active{background:var(--bg3)}
 .bd{background:var(--red-10);color:var(--red);border:1px solid rgba(255,93,108,.2)}
 .sm{padding:7px 14px;font-size:var(--fs-13)}.setbtns .btn{font-size:var(--fs-btn);height:44px;box-sizing:border-box;transition:none;margin:0;line-height:1}.ic{padding:8px;border-radius:8px}
-.xs{padding:4px 9px;font-size:var(--fs-11);border-radius:7px}.wf{width:100%}
+.xs{padding:4px 9px;font-size:var(--fs-11);border-radius:8px}.wf{width:100%}
 
 input,select,textarea{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--fb);font-size:var(--fs-16);padding:11px 13px;width:100%;outline:none;transition:border-color .2s;-webkit-appearance:none;appearance:none}
 input:focus,select:focus{border-color:var(--accent)}
@@ -417,7 +417,7 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 /* flag f1797739827: chips sit inside the Exercises card, under its heading, 14 above the list (the card's own gap) */
 #page-exercises #muscleChips{margin:0 0 14px}
 /* flag f1797585944: Suggested today Start buttons are one size (Medium text, fixed width) */
-.btn.sgst{font-size:var(--fs-13);padding:0;width:72px;min-height:var(--btn-md);box-sizing:border-box;border-radius:8px;flex-shrink:0}
+.btn.sgst{font-size:var(--fs-13);padding:0;width:72px;min-height:var(--btn-md);box-sizing:border-box;border-radius:var(--r);flex-shrink:0}
 
 /* ROUTINE EDITOR exercise card (name+photo bar, labeled action buttons) */
 .rep-card{background:var(--bg3);border:1px solid var(--border);border-radius:11px;padding:10px 11px;margin-bottom:10px}
@@ -566,7 +566,7 @@ html:has(#page-active.aw-lift) #restBar{z-index:130}
 /* LEADERBOARD */
 .lbt{display:flex;gap:6px;margin-bottom:16px;overflow-x:auto;padding-bottom:2px;-ms-overflow-style:none;scrollbar-width:none}
 .lbt::-webkit-scrollbar{display:none}
-.lbtn{padding:7px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:var(--fs-11);font-weight:var(--fw-semi);cursor:pointer;white-space:nowrap;transition:all .2s;font-family:var(--fb);-webkit-appearance:none}
+.lbtn{padding:6px 13px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:var(--fs-11);font-weight:var(--fw-semi);cursor:pointer;white-space:nowrap;transition:all .2s;font-family:var(--fb);-webkit-appearance:none}
 .lbtn.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .lbi{display:flex;align-items:center;gap:12px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px;margin-bottom:8px}
 .lbr{font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-xbold);width:32px;text-align:center;flex-shrink:0}
