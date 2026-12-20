@@ -37,7 +37,7 @@ struct RoutinesView: View {
                         .padding(.top, 4)
                 }
                 }
-                .padding(18).background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))
+                .cwCard()   // roomier cards 12/19: one card look, 20 corners, 18 padding, soft fill
                 // Closed: one small "Trusted Programs" row under My Routines (the PWA's .cur-closed). Tapping it opens the
                 // section back at the top and scrolls up to it.
                 if trustedHidden && nRemovedPrograms < Curated.programs.count {
@@ -322,12 +322,13 @@ struct RoutineRow: View {
             .buttonStyle(AccentButtonStyle(vertical: 0))
             .padding(.top, 4)
         }
-        .padding(.vertical, 14)
-        .padding(.horizontal, outlined ? 14 : 0)
+        .padding(.vertical, outlined ? Theme.cardPad : 14)
+        .padding(.horizontal, outlined ? Theme.cardPad : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(outlined ? Theme.bg2 : Color.clear, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))
+        // Roomier cards 12/19: routine cards keep the one card look (20 corners, 18 padding, soft fill) and are the only cards with an edge.
+        .background(outlined ? AnyShapeStyle(LinearGradient(colors: [Theme.bg3, Theme.bg2], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(Color.clear), in: RoundedRectangle(cornerRadius: Theme.radiusCard))
         .overlay {
-            if outlined { RoundedRectangle(cornerRadius: Theme.radiusLarge).stroke(Color(red: 0x4a/255, green: 0x4a/255, blue: 0x58/255), lineWidth: 1) }
+            if outlined { RoundedRectangle(cornerRadius: Theme.radiusCard).stroke(Color(red: 0x4a/255, green: 0x4a/255, blue: 0x58/255), lineWidth: 1) }
         }
         .overlay(alignment: .top) { if !outlined { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) } }
         .padding(.bottom, outlined ? 8 : 0)

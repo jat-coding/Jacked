@@ -101,13 +101,18 @@ struct ActiveWorkoutView: View {
                 // Same as the PWA .ab: title on the left.
                 ToolbarItem(placement: .principal) {
                     // Timer sits centred and small under the title (Mr. Roni flag 12/18: was the big 34pt teal clock, left-aligned).
+                    // Flag f1797727556 (12/19): title and timer on ONE axis, centred on the SCREEN. The item used to fill
+                    // the uneven gap between the X (36) and the wider Finish pill and sat leading in it, so the title and
+                    // the timer drifted apart. Now each line fills a fixed, symmetric width and centres inside it, and that
+                    // width leaves room for the wider button on BOTH sides, so the bar centres the item on the screen.
                     VStack(alignment: .center, spacing: 2) {   // title yields first: it shrinks/truncates before any button does
                         Text(session.active?.name ?? "Workout").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
-                            .lineLimit(1).minimumScaleFactor(0.6)
-                        ElapsedClock(start: session.active?.startedAt ?? 0, big: true)
-                        LiveStatsLine(live: session.share)
+                            .lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .center)
+                        ElapsedClock(start: session.active?.startedAt ?? 0, big: true).frame(maxWidth: .infinity, alignment: .center)
+                        LiveStatsLine(live: session.share).frame(maxWidth: .infinity, alignment: .center)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .multilineTextAlignment(.center)
+                    .frame(width: max(110, UIScreen.main.bounds.width - 2 * 124))
                 }
                 // No plate calculator button up here: it is the icon in the pinned stats strip under the header
                 // (option B, Mr. Roni 12/19, same as the PWA). Finish keeps its own pill.
@@ -189,10 +194,10 @@ struct LiveMiniBar: View {
         let _ = Perf.hit("MiniStatBar")
         let t = workout.map { liveTotals($0, bw: bw) } ?? (done: 0, vol: 0)
         HStack(spacing: 10) {
-            (Text(HomeMath.fmtV(settings.display(t.vol))).font(Theme.heading(Theme.fs13, .bold)).foregroundColor(Theme.accent)
+            (Text(HomeMath.fmtV(settings.display(t.vol))).font(Theme.body(Theme.fs13, .bold)).foregroundColor(Theme.accent)
              + Text(" \(settings.unitLabel.uppercased()) LIFTED"))
             Rectangle().fill(Theme.border).frame(width: 1, height: 12)
-            (Text("\(t.done)").font(Theme.heading(Theme.fs13, .bold)).foregroundColor(Theme.accent) + Text(" SETS DONE"))
+            (Text("\(t.done)").font(Theme.body(Theme.fs13, .bold)).foregroundColor(Theme.accent) + Text(" SETS DONE"))
         }
         .font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.muted)
         .frame(maxWidth: .infinity).frame(height: Self.height)

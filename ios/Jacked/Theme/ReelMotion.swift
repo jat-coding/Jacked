@@ -375,7 +375,7 @@ struct ExpandingSearchHeader: View {
             }
             .padding(.horizontal, open ? 12 : 0).frame(maxWidth: open ? .infinity : 34, minHeight: 34, maxHeight: 34)
             .background(open ? Theme.bg3 : Color.clear, in: RoundedRectangle(cornerRadius: Theme.radius))
-            .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(open ? (focused ? Theme.accent : Theme.border) : Theme.border2, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: Theme.radius).strokeBorder(open ? (focused ? Theme.accent : Theme.border) : Theme.border2, lineWidth: 1))   // inside the edge: .clipped() below never cuts the outline (flag f1797727839)
             .contentShape(RoundedRectangle(cornerRadius: Theme.radius))
             .onTapGesture { if !open { Haptics.light(); withAnimation(expand) { open = true }; focused = true } }
             .accessibilityLabel("Search exercises").accessibilityAddTraits(.isButton)

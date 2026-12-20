@@ -48,7 +48,7 @@ struct LibraryView: View {
                     }.padding(.top, -9)   // first row's own 9pt inset must not add to the shared title gap
                     }
                     }
-                    .padding(18).background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))
+                    .cwCard()   // roomier cards 12/19: one card look, 20 corners, 18 padding, soft fill, no edge
                 }
                 .padding(.horizontal, 16).padding(.bottom, 30)
             }
