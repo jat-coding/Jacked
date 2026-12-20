@@ -454,7 +454,7 @@ body.wmini-on .ab{border-bottom-color:transparent}
 /* Option B (Mr. Roni pick 12/19): the stats live ONLY in this strip, pinned on the header's bottom line the whole
    workout (no big card above the lifts). Small, borderless, LB LIFTED + SETS DONE centred, icon-only plates button right. */
 .wmini.wm-b{padding:4px 16px 5px;gap:10px;font-size:var(--fs-11);text-transform:uppercase;letter-spacing:.4px}
-.wmini.wm-b>span{flex:0 0 auto}
+.wmini.wm-b>span{flex:0 0 auto;align-items:baseline;line-height:1}   /* flag 12/19: number and label on one baseline (were centred boxes, so the condensed number sat lower) */
 .wmini.wm-b b{font-family:var(--fh);font-size:var(--fs-13);font-weight:var(--fw-bold);letter-spacing:0}
 .wmini.wm-b .wm-pc{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:28px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--accent);cursor:pointer}
 .wmini.wm-b .wm-pc svg{width:15px;height:15px}
@@ -467,11 +467,18 @@ body.wmini-on .ab{border-bottom-color:transparent}
 .wstats-pc:active{transform:scale(.96)}
 /* Active workout header, iPhone layout (Mr. Roni pick 12/18). */
 .aw-hd{display:grid;grid-template-columns:1fr minmax(0,max-content) 1fr;align-items:center;gap:8px}
+.ab.aw-hd{padding-top:calc(18px + var(--sat))}   /* room for the sheet grabber above the title */
 .aw-hd>.aw-x{justify-self:start;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border:1px solid var(--border2);color:var(--text);padding:0;cursor:pointer}
 .aw-hd>.aw-x svg{width:16px;height:16px}
 .aw-hd>.aw-x:active{transform:scale(.94)}
 .aw-hd>#finBtn{justify-self:end}
 .aw-ti{text-align:center;min-width:0}
+/* Workout is a sheet (flag 12/19): grabber on top of the header; swipe down (or tap it) minimizes to the tabs, the workout keeps running behind the Return to workout bar. */
+.aw-grab{position:absolute;top:calc(var(--sat) + 3px);left:50%;transform:translateX(-50%);width:64px;height:13px;padding:0;margin:0;border:0;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.aw-grab::before{content:'';width:40px;height:5px;border-radius:3px;background:var(--border2)}
+#page-active.aw-drag .ab,#page-active.aw-drag .wmini,#page-active.aw-drag .ws{transition:none!important}
+#page-active.aw-snap .ab,#page-active.aw-snap .wmini,#page-active.aw-snap .ws{transition:transform .2s ease-out!important}
+#page-active.aw-out .ab,#page-active.aw-out .wmini,#page-active.aw-out .ws{transition:transform .2s ease-in!important}
 .aw-nm{font-family:var(--fh);font-size:var(--fs-24);font-weight:var(--fw-xbold);color:var(--text);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* PR / Suggested line doubles as the plate calculator button (flag 12/16): one compact pill, text + plate icon. */
 .eb-prpc{display:inline-flex;align-items:center;gap:6px;max-width:100%;margin-top:4px;padding:3px 8px;border-radius:10px;border:1px solid var(--border2);background:var(--bg3,rgba(255,255,255,.04));color:var(--muted);font:inherit;font-size:var(--fs-11);line-height:1.3;text-align:left;cursor:pointer}
@@ -1064,6 +1071,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
   <!-- Header = the iPhone app's (Mr. Roni picked it 12/18): round X on the left, the workout name centred with the
        small timer centred under it, Finish on the right. The grid's equal side columns keep the title truly centred. -->
   <div class="ab aw-hd">
+    <button class="aw-grab" onclick="awMinimize()" aria-label="Minimize workout (it keeps running)"></button>
     <button class="aw-x" onclick="cancelW()" aria-label="Cancel workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="aw-ti">
       <div class="aw-nm" id="awName">Workout</div>
@@ -10839,6 +10847,44 @@ function cm(id) { const el=document.getElementById(id); if(el) el.classList.remo
   };
   document.addEventListener('touchend',end,{capture:true}); document.addEventListener('touchcancel',end,{capture:true});
   function _inScrolled(t,stop){ for(let el=t; el&&el!==stop; el=el.parentElement){ if(el.scrollTop>0) return true; } return false; }
+})();
+// The workout screen is a sheet too (flag 12/19, same as the iPhone's swipe-down sheet): it scrolls as content, and a
+// downward drag from the header, or from anywhere once the list is at its top, slides it away to the tabs. The workout
+// keeps running; the Return to workout bar above the tab bar brings it back. Tapping the grabber does the same.
+function awMinimize(){
+  const pg=document.getElementById('page-active'); if(!pg||!pg.classList.contains('active')) return;
+  const els=pg.querySelectorAll('.ab,.wmini,.ws');
+  pg.classList.remove('aw-drag','aw-snap'); pg.classList.add('aw-out');
+  els.forEach(el=>el.style.transform=`translateY(${window.innerHeight}px)`);
+  setTimeout(()=>{ pg.classList.remove('aw-out'); els.forEach(el=>el.style.transform=''); if(pg.classList.contains('active')) sp('home'); },200);
+}
+(function(){
+  let pg=null,els=null,y0=0,x0=0,t0=0,dy=0,on=false;
+  const atTop=()=>{ const r=document.getElementById('jkRoot'); return (r?r.scrollTop:0)<=0&&window.scrollY<=0&&(document.scrollingElement||{}).scrollTop<=0; };
+  document.addEventListener('touchstart',e=>{
+    pg=null; if(e.touches.length!==1) return;
+    const p=document.getElementById('page-active'); if(!p||!p.classList.contains('active')||topPopup()) return;
+    const t=e.target; if(!t.closest||!t.closest('#page-active')) return;
+    if(t.closest('.rep-grip,input[type=range],.chips,#restBar')) return;
+    const head=!!t.closest('.ab,.wmini'), top=atTop();
+    if(!head&&!top) return;
+    pg=p; els=p.querySelectorAll('.ab,.wmini,.ws'); y0=e.touches[0].clientY; x0=e.touches[0].clientX; t0=performance.now(); dy=0; on=false;
+  },{passive:true,capture:true});
+  document.addEventListener('touchmove',e=>{
+    if(!pg) return; const d=e.touches[0].clientY-y0, dx=Math.abs(e.touches[0].clientX-x0);
+    if(!on){
+      if(d>8&&d>dx*1.5){ if(!e.target.closest('.ab,.wmini')&&!atTop()){ pg=null; return; } on=true; pg.classList.add('aw-drag'); if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }
+      else if(d<-6||dx>10){ pg=null; return; } else return;
+    }
+    dy=Math.max(0,d); els.forEach(el=>el.style.transform=`translateY(${dy}px)`); if(e.cancelable) e.preventDefault();
+  },{passive:false,capture:true});
+  const end=()=>{
+    if(!pg) return; const p=pg; pg=null; if(!on) return;
+    p.classList.remove('aw-drag'); const fast=dy>40&&dy/(performance.now()-t0)>0.6;
+    if(dy>110||fast){ haptic(); awMinimize(); }
+    else { p.classList.add('aw-snap'); els.forEach(el=>el.style.transform=''); setTimeout(()=>p.classList.remove('aw-snap'),210); }
+  };
+  document.addEventListener('touchend',end,{capture:true}); document.addEventListener('touchcancel',end,{capture:true});
 })();
 function pwToggle(btn) {
   const inp = btn.previousElementSibling;
