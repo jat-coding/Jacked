@@ -125,7 +125,7 @@ struct AchievementsSheet: View {
                             Text("JACKED").font(Theme.heading(Theme.fs24, .extraBold)).tracking(2).foregroundStyle(held ? Theme.gold : Theme.muted)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 14)
-                        .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                        .background(Theme.tileFill, in: Theme.tileShape)
                         .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(held ? Theme.gold.opacity(0.8) : Theme.border2, lineWidth: held ? 1.5 : 1))
                         .goldShimmer(held)
                         .clipShape(RoundedRectangle(cornerRadius: Theme.radius))
@@ -253,7 +253,7 @@ struct BadgeDetailSheet: View {
                             Text("Below Bronze").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.muted)
                             ForEach(below, id: \.key) { l in liftRow(l) }
                         }
-                        .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius)).opacity(0.7)
+                        .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Theme.tileFill, in: Theme.tileShape).opacity(0.7)
                     }
                 }
                 ForEach(b.sections, id: \.t) { s in
@@ -273,7 +273,7 @@ struct BadgeDetailSheet: View {
                     }
                     .overlay(alignment: .trailing) { if xKey != nil { SFIcon("chevron.right", 12).foregroundStyle(Theme.muted).padding(.trailing, -18)
                         .rotationEffect(.degrees(open.contains("all") ? 90 : 0)) } }
-                    .padding(12).padding(.trailing, xKey != nil ? 18 : 0).background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius)).opacity(0.55)
+                    .padding(12).padding(.trailing, xKey != nil ? 18 : 0).background(Theme.tileFill, in: Theme.tileShape).opacity(0.55)
                     .contentShape(Rectangle())
                     .onTapGesture { if xKey != nil { Haptics.light(); toggle("all") } }
                     if let k = xKey, open.contains("all") {

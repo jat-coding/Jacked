@@ -58,7 +58,12 @@ enum Theme {
     static let radiusSM: CGFloat = 8              // .ic / small pills, set boxes, thumbnails
     static let radius: CGFloat = 12               // --r  (buttons, inputs, inner cards)
     static let radiusLarge: CGFloat = 18          // --rl (legacy: outlined sub-panels)
-    static let radiusTile: CGFloat = 14           // .sc stat tile
+    static let radiusTile: CGFloat = 14           // THE tile radius (every gray box inside a card or sheet)
+    /// ONE TILE LOOK (Mr. Roni 12/19 "ONE tile design everywhere"): every inner gray box is a flat bg3 fill,
+    /// 14 radius, no edge, no shadow, 12 padding. Size may vary, style may not. PWA twin: --tile-* in index.html.
+    static let tileFill = bg3
+    static let tilePad: CGFloat = 12
+    static var tileShape: RoundedRectangle { RoundedRectangle(cornerRadius: radiusTile) }
     static let radiusCard: CGFloat = 20           // .cw / .sec: the one card radius
 
     /// Card inner padding (.cw padding:18) and the gap between two blocks (22).

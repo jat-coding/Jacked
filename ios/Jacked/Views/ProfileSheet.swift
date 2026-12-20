@@ -707,7 +707,7 @@ struct ProfileSheet: View {
         .buttonStyle(.hapticPlain)
         .accessibilityLabel("Version notes").accessibilityHint("Opens the version history")
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+        .background(Theme.tileFill, in: Theme.tileShape)
         .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
         .id("versionNotes")
         .sheet(isPresented: $showVersionHistory) { VersionHistorySheet() }
@@ -717,7 +717,7 @@ struct ProfileSheet: View {
             Text(title.uppercased()).font(Theme.body(Theme.fs13, .semibold)).tracking(0.8).foregroundStyle(Theme.text2).padding(.horizontal, 4)
             content()
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                .background(Theme.tileFill, in: Theme.tileShape)
                 .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
             if let f = footer { Text(f).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4) }
         }
@@ -924,7 +924,7 @@ struct VersionHistorySheet: View {
                         }
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                        .background(Theme.tileFill, in: Theme.tileShape)
                         .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
                     }
                 }

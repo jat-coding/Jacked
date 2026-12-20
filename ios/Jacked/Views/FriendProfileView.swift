@@ -107,7 +107,7 @@ struct FriendProfileSheet: View {
                 Text("Gym years \u{203A}").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text)
             }
             .frame(maxWidth: .infinity).padding(.vertical, 12)
-            .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+            .background(Theme.tileFill, in: Theme.tileShape)
             .contentShape(RoundedRectangle(cornerRadius: Theme.radius))
         }
         .buttonStyle(.hapticPlain).padding(.bottom, 20)
@@ -198,7 +198,7 @@ struct FriendProfileSheet: View {
                 }
             }
             .padding(.horizontal, 12).padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius)).padding(.bottom, 8)
+            .background(Theme.tileFill, in: Theme.tileShape).padding(.bottom, 8)
         }
     }
 
