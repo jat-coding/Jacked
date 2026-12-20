@@ -18,9 +18,13 @@ try {
     });
     await page.waitForTimeout(600);
     const t = await page.evaluate(() => [...document.querySelectorAll('.metric-card[data-id] .sc')].map(e => { const cs = getComputedStyle(e), r = e.getBoundingClientRect(), c = e.closest('.metric-card').getBoundingClientRect();
-      return { card: e.closest('.metric-card').dataset.id, bg: cs.backgroundImage, sh: cs.boxShadow, in: r.left >= c.left && r.right <= c.right + 0.5, h: Math.round(r.height) }; }));
+      const sv = e.querySelector('.sv'); return { card: e.closest('.metric-card').dataset.id, bg: cs.backgroundImage, bc: cs.backgroundColor, sh: cs.boxShadow, ts: sv ? getComputedStyle(sv).textShadow : 'none', in: r.left >= c.left && r.right <= c.right + 0.5, h: Math.round(r.height) }; }));
     check(`${tag}: 11 Metrics tiles found (3 Overview, 4 Summary, 4 Lifetime)`, t.length === 11, JSON.stringify(t.map(x => x.card)));
-    check(`${tag}: every Metrics tile raised (bg4->bg3 gradient + shadow)`, t.every(x => /rgb\(41, 41, 50\).*rgb\(30, 30, 38\)/.test(x.bg) && x.sh !== 'none'), JSON.stringify(t.map(x => x.bg.slice(0, 60))));
+    // flag 12/19 f1797728337 "Don't make these glow": flat bg3 fill, no gradient, no shadow, no number glow
+    check(`${tag}: every Metrics tile flat bg3, no gradient or shadow`, t.every(x => x.bg === 'none' && x.bc === 'rgb(30, 30, 38)' && x.sh === 'none'), JSON.stringify(t.map(x => [x.bg.slice(0, 30), x.bc, x.sh])));
+    check(`${tag}: no glow on any Metrics stat number`, t.every(x => x.ts === 'none'), JSON.stringify(t.map(x => x.ts)));
+    const glow = await page.evaluate(() => [...document.querySelectorAll('.sv,.ebn')].filter(e => getComputedStyle(e).textShadow !== 'none').length);
+    check(`${tag}: no stat number glows anywhere on the page`, glow === 0, String(glow));
     check(`${tag}: tiles sit inside their card`, t.every(x => x.in), JSON.stringify(t.map(x => x.in)));
     const oh = t.filter(x => x.card === 'overview').map(x => x.h), sh = t.filter(x => x.card !== 'overview').map(x => x.h);
     check(`${tag}: tile heights even within each card`, new Set(oh).size === 1, JSON.stringify({ oh, sh }));
