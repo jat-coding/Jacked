@@ -31,6 +31,20 @@ enum RestLiveActivity {
     /// return (and let the app suspend) before the card shows the new set.
     static func syncNow(_ a: ActiveWorkout?, raw: [String: JSONValue], force: Bool = false) async {
         seq &+= 1   // anything queued before this is older than what is being drawn now
+        // One at a time: the body awaits ActivityKit, and two overlapping calls (app echo + Lock Screen press + the
+        // rest expiry) both saw current == nil and each requested its own card (the stacked "Set 1 of 4" + "Set 2 of 4"
+        // flag, 12/20). Each call waits for the one before it.
+        let prev = gate
+        let me = Task { @MainActor in
+            await prev?.value
+            await syncBody(a, raw: raw, force: force)
+        }
+        gate = me
+        await me.value
+    }
+    private static var gate: Task<Void, Never>?
+
+    private static func syncBody(_ a: ActiveWorkout?, raw: [String: JSONValue], force: Bool) async {
         var a = a
         // The card holds +/- steps made in the widget that the app has not taken in yet: never draw over them with
         // older numbers. Fold them into this update and hand them to the session / saved file (adoptCardEdit).
@@ -51,11 +65,20 @@ enum RestLiveActivity {
             // staleDate = rest end: iOS redraws the card by itself when the rest is over, even with the app asleep
             // (the expiry Task below cannot run while the app is suspended, so the card used to sit on 0:00).
             let content = ActivityContent(state: state, staleDate: state.endsAt)
-            if current == nil { current = Activity<RestActivityAttributes>.activities.first(where: { $0.activityState == .active }) }
+            if current == nil || current?.activityState != .active {
+                current = Activity<RestActivityAttributes>.activities.first(where: { $0.activityState == .active })
+            }
             if let c = current, c.activityState == .active {
                 await c.update(content)
             } else if ActivityAuthorizationInfo().areActivitiesEnabled {
                 current = try? Activity.request(attributes: RestActivityAttributes(workoutName: a.name), content: content, pushType: nil)
+            }
+            // Exactly one card per workout: end any other (left from a previous launch, a dismissed-but-alive one,
+            // a request that raced) so two sets never sit stacked on the Lock Screen.
+            if let keep = current {
+                for extra in Activity<RestActivityAttributes>.activities where extra.id != keep.id {
+                    await extra.end(nil, dismissalPolicy: .immediate)
+                }
             }
         }
         // The rest ending on its own while the app is in the background: flip the card back to "no rest" on time.
