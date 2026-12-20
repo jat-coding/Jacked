@@ -42,15 +42,11 @@ try {
     await page.evaluate(() => document.getElementById('compareBoard').scrollIntoView({ block: 'start' }));
     await page.screenshot({ path: `${OUT}/leaderboard-${tag}.png` });
     await page.evaluate(() => { sp('exercises'); scrollTo(0, 0); }); await page.waitForTimeout(600);
-    const gap = await page.evaluate(() => { const c = document.getElementById('muscleChips'), s = document.querySelector('#page-exercises .sec');
-      const cb = Math.max(...[...c.children].map(e => e.getBoundingClientRect().bottom)); return Math.round(s.getBoundingClientRect().top - cb); });
-    await page.evaluate(() => scrollTo(0, 600)); await page.waitForTimeout(300);
-    const band = await page.evaluate(() => { const c = document.getElementById('muscleChips'), st = document.querySelector('#page-exercises .sticky-sub');
-      const cb = Math.max(...[...c.children].map(e => e.getBoundingClientRect().bottom)); return Math.round(st.getBoundingClientRect().bottom - cb); });
-    // iOS parity 12/19: the iPhone's chip row has 1 under the chips plus 4 below the row (LibraryView.swift 61,
-    // ActiveWorkoutView.swift 986), so the band and the gap are 4-5, not the 9-13 this flag first settled on.
-    check(`${tag}: scrolled, black band under the chips as on the iPhone (4-6px)`, band >= 4 && band <= 6, `band=${band}px`);
-    check(`${tag}: Library gap under the chips as on the iPhone (4-6px)`, gap >= 4 && gap <= 6, `gap=${gap}px`);
+    // Flag f1797739827 (12/19) moved the muscle chips inside the Exercises card, so the old sticky band under the chips is
+    // gone; the chip spacing is now covered by flags-1219m-library-chips-in-card.mjs.
+    const lib = await page.evaluate(() => { const c = document.getElementById('muscleChips'), s = document.querySelector('#page-exercises .sec');
+      return { inCard: s.contains(c), sticky: !!document.querySelector('#page-exercises .sticky-sub') }; });
+    check(`${tag}: Library chips inside the Exercises card, no sticky band`, lib.inCard && !lib.sticky, JSON.stringify(lib));
     await page.screenshot({ path: `${OUT}/library-${tag}.png` });
     check(`${tag}: no page errors`, errors.length === 0, errors.join(' | '));
     await ctx.close();

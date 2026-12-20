@@ -969,8 +969,10 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 /* Tab tops and card gaps = the iPhone: PageHeader 62 + 8 (MainTabView.swift 352-353), then each tab's own top
    padding and VStack spacing: Home 0 / blockGap 22 (HomeView.swift), Routines 12 / 12 (RoutinesView.swift 23,71),
    Metrics 14 / 14 (MetricsView.swift 28,44), Friends 14 / 14 (FriendsView.swift 43,83). */
-#page-home>.ph{margin-bottom:8px}
-#page-routines>.ph{margin-bottom:20px}#page-routines>.sec{margin-bottom:12px}
+/* Spacing rule (Mr. Roni 12/19, decided): title to first card is EQUAL on every tab, 22 = PageHeader 8 + 14 (the iPhone's
+   Library, Metrics, Friends; Home and Routines moved to 14 top padding to match). */
+#page-home>.ph,#page-exercises>.ph{margin-bottom:22px}
+#page-routines>.ph{margin-bottom:22px}#page-routines>.sec{margin-bottom:12px}
 #page-metrics>.ph{margin-bottom:22px}#metricsCards>*{margin-bottom:14px}
 #page-leaderboard>.ph{margin-bottom:22px}#page-leaderboard>.sec,#compareBoard>.metric-card{margin-bottom:14px}
 /* Library header = ExpandingSearchHeader (ReelMotion.swift 352-385): a 34x34 search button, 12 radius, clear fill, border2
@@ -981,8 +983,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 .ph>.sw.sx{top:calc(var(--sat) + 14px);height:34px;clip-path:inset(0 calc(var(--sxr,96px)) 0 calc(100% - var(--sxr,96px) - 34px) round 12px)}
 .ph.sx-on>.sw.sx{clip-path:inset(-2px round 12px)}
 .ph>.sw.sx input{height:34px;padding-top:0;padding-bottom:0;border-radius:12px}
-#page-exercises>.sticky-sub{padding:9px 0 4px!important}
-#page-exercises #muscleChips{margin-bottom:0;padding-bottom:0}
+#page-exercises #muscleChips{margin:0 0 14px;padding-bottom:0}   /* chips live inside the Exercises card (flag f1797739827): 14 above the list */
 /* Library rows = LibraryRow (LibraryView.swift 143-160): 9 above and below each row, the first row pulled up 9 so the
    title gap stays 16 (LibraryView.swift 48); "N loaded" is 11 regular on the title's baseline. */
 #exList{margin-top:-9px}
