@@ -47,7 +47,37 @@ struct RestActivityAttributes {
 extension RestActivityAttributes: ActivityAttributes {}
 #endif
 
+/// Set-done animation on the card's check box (Mr. Roni approved the "fill covers check" look 12/19 7:40 PM).
+/// A Live Activity cannot run its own timeline: it only animates the jump from one update to the next with system
+/// transitions, capped at about 2 s. So every beat is a transition that starts when the update with the new set lands:
+/// a teal block slides across the box (in from the left, holds over the check, out to the right), two rings grow
+/// out of the check spot while it is covered, and the new dot leaves the check for its slot at the same moment.
+/// Pure numbers so the logic test can check the timing on any machine.
+enum SetDoneFX {
+    /// Teal block width in box widths. The moving piece is the block plus one clear box width, so the block
+    /// covers the whole box for (fillSpan - 1) / (fillSpan + 1) of the sweep.
+    static let fillSpan: Double = 3
+    /// The whole sweep, linear: 0.45 s filling, 0.9 s fully teal, 0.45 s back to black.
+    static let sweep: Double = 1.8
+    /// Box fully teal (check covered) at this time.
+    static var fillIn: Double { sweep / (fillSpan + 1) }
+    /// Box starts going back to black at this time.
+    static var wipeOut: Double { sweep * fillSpan / (fillSpan + 1) }
+    /// Splash rings and the dot leave the check once the box is full.
+    static let splashDelay: Double = 0.45
+    static let ring: Double = 0.6, ringGap: Double = 0.15, rings = 2
+    static var splashEnd: Double { splashDelay + Double(rings - 1) * ringGap + ring }
+    /// Dot flight: spring after splashDelay (settles in about dotSettle).
+    static let dotResponse: Double = 0.5, dotDamping: Double = 0.6, dotSettle: Double = 1.0
+    /// Ring size at the start of the splash (points), it then grows past the box edges.
+    static let ringStart: Double = 16, ringLine: Double = 5
+}
+
 extension RestActivityAttributes.ContentState {
+    /// Changes once per logged set (and on a new exercise): the set-done animation replays when this changes and
+    /// only then, so a +/- press never sets it off.
+    var fxKey: String { "\(exercise)|\(setsDone)" }
+
     /// Same text as WorkoutMath.n: 135 / 137.5 (one decimal, no trailing .0).
     static func num(_ v: Double) -> String {
         let r = (v * 10).rounded() / 10

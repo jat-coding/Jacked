@@ -153,6 +153,23 @@ func rawFor(_ unit: String) -> [String: JSONValue] { ["jk_settings": .object(["w
         let enc = try! JSONEncoder().encode(LiveActivityOps.state(for: workout(), raw: lb).stepped("w+")!)
         let dec = try! JSONDecoder().decode(RestActivityAttributes.ContentState.self, from: enc)
         check(dec.wDisp == 140 && dec.cardEdit == true && dec.setKey == "w1|0|0", "new card fields survive encode/decode")
+        // Set-done animation (12/19): timing fits the Live Activity limits and the beats come in the approved order.
+        check(SetDoneFX.sweep <= 2.0 && SetDoneFX.splashEnd <= 2.0 && SetDoneFX.splashDelay + SetDoneFX.dotSettle <= 2.0,
+              "set-done animation: every beat ends inside the 2 s Live Activity limit")
+        check(SetDoneFX.splashDelay >= SetDoneFX.fillIn - 0.001, "set-done animation: the box is full teal (check covered) before the splash")
+        check(SetDoneFX.wipeOut >= SetDoneFX.splashEnd, "set-done animation: the box stays teal until the splash is over, then goes back to black")
+        check(near(SetDoneFX.fillIn, 0.45) && near(SetDoneFX.wipeOut, 1.35), "set-done animation: 0.45 s fill, held to 1.35 s, black again at 1.8 s")
+        var fx = workout(); let k0 = LiveActivityOps.state(for: fx, raw: lb).fxKey
+        let kStep = LiveActivityOps.state(for: fx, raw: lb).stepped("w+")!.stepped("r+")!.fxKey
+        check(kStep == k0, "set-done animation: +/- presses on the card do not set it off")
+        _ = LiveActivityOps.apply("w+", to: &fx, raw: lb)
+        check(LiveActivityOps.state(for: fx, raw: lb).fxKey == k0, "set-done animation: a +/- press through the app does not set it off")
+        _ = LiveActivityOps.apply("done", to: &fx, raw: lb)
+        let k1 = LiveActivityOps.state(for: fx, raw: lb).fxKey
+        check(k1 != k0, "set-done animation: logging a set plays it")
+        _ = LiveActivityOps.apply("done", to: &fx, raw: lb); _ = LiveActivityOps.apply("done", to: &fx, raw: lb)
+        let k3 = LiveActivityOps.state(for: fx, raw: lb)
+        check(k3.fxKey != k1 && k3.exercise != "Bench Press", "set-done animation: logging the last set of an exercise plays it too")
         // Measured: time for the press maths in each process (no ActivityKit / wake, that needs a phone).
         let iters = 20_000
         var t = DispatchTime.now().uptimeNanoseconds
