@@ -729,7 +729,7 @@ nav{background:rgba(8,8,12,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter
 @media (prefers-reduced-motion:reduce){#navInd{transition:opacity .2s}.page.active{animation:none}}
 /* Accent glow on the page title's coloured word + big timer/stat numbers. */
 .pt span,.td{text-shadow:0 0 24px rgba(32,211,194,.5)}
-.sv,.ebn{text-shadow:0 0 18px rgba(32,211,194,.35)}
+.sv,.ebn{text-shadow:none}   /* Mr. Roni 12/19 (flag f1797728337) "Don't make these glow": stat numbers are flat colour, no glow */
 /* Slightly stronger focus ring for inputs in the new accent. */
 input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(32,211,194,.18)}
 /* Portrait-only. The manifest's "orientation":"portrait" only binds the INSTALLED
@@ -851,7 +851,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 .sec .stats-g,.sec .stats-g2{margin-bottom:0}
 .sc{background:var(--wk);border:0;border-radius:14px;text-align:left;padding:12px 12px}
 /* Metrics cards (flag 12/19): raised tile one step lighter than the card, top highlight + soft shadow (iOS StatTile raised) */
-.metric-card[data-id] .sc{padding:11px;background:linear-gradient(180deg,var(--bg4),var(--bg3));border:1px solid rgba(255,255,255,.05);border-top-color:rgba(255,255,255,.08);box-shadow:0 3px 10px -2px rgba(0,0,0,.45)}
+.metric-card[data-id] .sc{padding:11px;background:var(--bg3);border:0;box-shadow:none}   /* flag f1797728337: flat tile, no gradient, highlight or shadow */
 .sec .wli,.sec .eli,.sec .rc:not(.mgc,.mgq,.mga),.sec .fc{background:none;border:0;border-top:1px solid #23232b;border-radius:0;padding:12px 0;margin:0;box-shadow:none}
 .sec .wli:first-child,.sec .eli:first-child,.sec .rc:not(.mgc,.mgq,.mga):first-child,.sec .fc:first-child{border-top:0}
 /* Routines tab My routines = the Start Workout sheet's panel (Mr. Roni voice 12/19: identical look): same flat bg2, full

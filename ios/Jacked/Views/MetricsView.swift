@@ -244,15 +244,15 @@ struct StatTile: View {
         .background { tileBackground }
     }
 
-    /// Metrics cards (flag 12/19): a raised tile one step lighter than its card (bg4 -> bg3), a 1px top
-    /// highlight and a soft shadow, instead of the black well that read as a hole in the grey card.
-    /// PWA twin: .metric-card[data-id] .sc. Every other screen keeps the sunk (navBar) tile.
+    /// Metrics cards: a flat tile one step lighter than its card (bg3), no gradient, edge or shadow
+    /// (flag 12/19 "Don't make these glow"). PWA twin: .metric-card[data-id] .sc.
+    /// Every other screen keeps the sunk (navBar) tile.
     @ViewBuilder private var tileBackground: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.radiusTile)
         if raised {
-            shape.fill(LinearGradient(colors: [Theme.bg4, Theme.bg3], startPoint: .top, endPoint: .bottom))
-                .overlay(shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(0.08), Color.white.opacity(0.02)], startPoint: .top, endPoint: .bottom), lineWidth: 1))
-                .shadow(color: .black.opacity(0.45), radius: 5, x: 0, y: 3)
+            // Mr. Roni 12/19 (flag f1797728337) "Don't make these glow": flat colour only, no gradient,
+            // highlight edge or shadow. PWA twin: .metric-card[data-id] .sc.
+            shape.fill(Theme.bg3)
         } else {
             shape.fill(Theme.navBar)
         }
