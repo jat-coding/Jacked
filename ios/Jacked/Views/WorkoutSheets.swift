@@ -49,7 +49,6 @@ struct DaySheet: View {
     var replay: [String: PRReplay.Entry] = [:]
     var onOpen: (Workout) -> Void
     var onLog: () -> Void = {}
-    @State private var sugInfo = false
 
     var body: some View {
         SheetScaffold(title: JackedDate.dayTitle(dayKey)) {
@@ -76,23 +75,14 @@ struct DaySheet: View {
                         }
                         let pr = w.shownPRs(replay: replay)
                         ForEach(Array(w.exercises.enumerated()), id: \.offset) { ei, e in
-                            // Gold star line on an exercise that set a PR; a suggested PR shows its set and the tag.
+                            // Gold star line on an exercise that set a PR; suggested PRs show no tag (flag 12/19).
                             let p = pr.list.first { $0.ei == ei }
-                            let g = p == nil ? pr.sug.first { $0.ei == ei } : nil
                             HStack(spacing: 8) {
                                 Text((p != nil ? "\u{2605} " : "") + e.name).font(Theme.body(Theme.fs13, .semibold))
                                     .foregroundStyle(p != nil ? Self.gold : Theme.text2)
                                 Spacer(minLength: 4)
                                 if let p {
                                     Text(Workout.prSetText(p, settings: settings)).font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Self.gold)
-                                } else if let g {
-                                    Text(Workout.prSetText(g, settings: settings)).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
-                                    Button { sugInfo = true } label: {
-                                        Text("SUGGESTED").font(Theme.body(Theme.fs11, .semibold)).tracking(0.4).foregroundStyle(Theme.goldSoft)
-                                            .padding(.horizontal, 6).padding(.vertical, 1)
-                                            .overlay(Capsule().stroke(Theme.goldSoft.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
-                                    }
-                                    .buttonStyle(.hapticPlain).accessibilityHint("Explains suggested PRs")
                                 } else {
                                     let n = e.sets.filter(\.done).count
                                     let c = n > 0 ? n : e.sets.count
@@ -112,9 +102,6 @@ struct DaySheet: View {
             }
             Button("+ Log a workout for this day") { onLog() }
                 .buttonStyle(AccentButtonStyle()).padding(.top, 10)
-        }
-        .alert("Suggested PR", isPresented: $sugInfo) { Button("Got it", role: .cancel) {} } message: {
-            Text("Estimated PR from a higher-rep set. It won\u{2019}t count as a real PR until you lift this exact weight for this rep count.")
         }
     }
 
@@ -142,7 +129,6 @@ struct WorkoutDetailSheet: View {
     @State private var saveNote: String?
     @State private var savingRoutine = false
     @State private var routineName = ""
-    @State private var sugInfo = false
     private static let gold = Theme.gold
 
     /// The run summary under a distance exercise's name: total miles, then the best pace.
@@ -158,14 +144,14 @@ struct WorkoutDetailSheet: View {
     private var workout: Workout { store.backup.history.first { $0.rawId == opened.rawId && $0.id == opened.id } ?? opened }
 
     var body: some View {
-        SheetScaffold(title: workout.name, showClose: false, trailing: AnyView(optionsMenu), detents: [.large]) {
+        SheetScaffold(title: workout.name, showClose: false, trailing: AnyView(optionsMenu)) {
             if let saveNote {
                 Text(saveNote).font(Theme.body(Theme.fs13)).foregroundStyle(store.dirty ? Theme.orange : Theme.muted)
                     .frame(maxWidth: .infinity, alignment: .center)
             }
             // openWD: Sets / Volume (miles for a run-only workout) / Exercises, and a gold PRs tile when it set some.
             let pr = workout.shownPRs(replay: PRReplay.map(raw: store.backup.raw))
-            let prAt = Set(pr.list.map { "\($0.ei):\($0.si)" }), sugAt = Set(pr.sug.map { "\($0.ei):\($0.si)" })
+            let prAt = Set(pr.list.map { "\($0.ei):\($0.si)" })
             let prN = max(pr.list.count, workout.prCount)
             Text(JackedDate.short(workout.date) + (workout.duration.isEmpty ? "" : "  \u{00B7}  " + workout.duration)
                  + (JackedDate.startedLabel(workout.startedAt).map { "  \u{00B7}  " + $0 } ?? ""))
@@ -199,20 +185,10 @@ struct WorkoutDetailSheet: View {
                     }
                     ForEach(Array(shown.enumerated()), id: \.element.id) { i, s in
                         let si = e.sets.firstIndex { $0.id == s.id } ?? i
-                        let isPR = prAt.contains("\(ei):\(si)"), isSug = !isPR && sugAt.contains("\(ei):\(si)")
+                        let isPR = prAt.contains("\(ei):\(si)")
                         HStack(spacing: 6) {
                             Text("Set \(i + 1)" + (isPR ? " \u{2605}" : "")).font(Theme.body(Theme.fs13, .semibold))
                                 .foregroundStyle(isPR ? Self.gold : Theme.muted)
-                            if isSug {
-                                // SUG_EXPLAIN: tap the tag to see what a suggested PR is.
-                                Button { sugInfo = true } label: {
-                                    Text("SUGGESTED").font(Theme.body(Theme.fs11, .semibold)).tracking(0.4).foregroundStyle(Theme.goldSoft)
-                                        .padding(.horizontal, 6).padding(.vertical, 1)
-                                        .overlay(Capsule().stroke(Theme.goldSoft.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
-                                        .contentShape(Capsule())
-                                }
-                                .buttonStyle(.hapticPlain).accessibilityHint("Explains suggested PRs")
-                            }
                             Spacer()
                             Text(SetText.describe(s, exercise: e, settings: settings))
                                 .font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(isPR ? Self.gold : Theme.text2)
@@ -223,9 +199,6 @@ struct WorkoutDetailSheet: View {
                 .padding(12)
                 .card(fill: Theme.bg3, radius: Theme.radius)
             }
-        }
-        .alert("Suggested PR", isPresented: $sugInfo) { Button("Got it", role: .cancel) {} } message: {
-            Text("Estimated PR from a higher-rep set. It won\u{2019}t count as a real PR until you lift this exact weight for this rep count.")
         }
         .alert("Name this routine:", isPresented: $savingRoutine) {
             TextField("Name", text: $routineName)
@@ -597,10 +570,12 @@ struct SheetScaffold<Content: View>: View {
     var showClose = false
     /// Compact actions in the title row (the 3-dot menu), left of the X when there is one.
     var trailing: AnyView? = nil
-    /// Sheet heights. Long read-only lists (a workout's sets) pass [.large] so nothing runs off the bottom.
-    var detents: Set<PresentationDetent> = [.medium, .large]
+    /// Sheet heights. nil (the default) = SheetFit: open at the height the content needs (flag f1797731712).
+    var detents: Set<PresentationDetent>? = nil
     @ViewBuilder var content: () -> Content
     @Environment(\.dismiss) private var dismiss
+    @State private var headH: CGFloat = SheetSpec.titleTop + SheetSpec.titleRow + 12
+    @State private var bodyH: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 0) {
@@ -619,12 +594,15 @@ struct SheetScaffold<Content: View>: View {
             .frame(minHeight: SheetSpec.titleRow)
             .padding(.horizontal, 18).padding(.top, SheetSpec.titleTop).padding(.bottom, 12)   // one sheet header spec (flag 12/19)
             .zIndex(1)   // a title-row menu opens down over the list, never under it
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headH = $0 }
             ScrollView {
                 VStack(spacing: 10) { content() }.padding(.horizontal, 18).padding(.bottom, 24)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bodyH = $0 }
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
         .background(Theme.bg2.ignoresSafeArea())
-        .presentationDetents(detents)
+        .presentationDetents(detents ?? [SheetFit.detent(headH + bodyH)])
         .sheetChrome()
     }
 }
@@ -666,6 +644,21 @@ struct SheetButton: View {
 /// ONE sheet header spec (Mr. Roni flag 12/19: "The curtain window bar should be spaced the same on all curtain windows"):
 /// every sheet shows the same system grabber, then its title row starts titleTop below the sheet's top edge and is
 /// titleRow tall whatever buttons sit in it. Start Workout, the exercise info sheet and every SheetScaffold use it.
+/// One sheet height rule for every scroll sheet, iOS and web (Mr. Roni, flag f1797731712, 12/19):
+/// open at the height the content needs; taller than the screen = full height and scroll inside;
+/// never stretched to full length when it fits. The PWA twin is the .md rule in index.html (content height, max 92%, scrolls inside).
+enum SheetFit {
+    static func detent(_ contentH: CGFloat) -> PresentationDetent {
+        let win = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+        let screen = win?.bounds.height ?? UIScreen.main.bounds.height
+        let top = win?.safeAreaInsets.top ?? 59, bottom = win?.safeAreaInsets.bottom ?? 34
+        let cap = screen - top - 12
+        guard contentH > 0 else { return .medium }   // first frame, before the content is measured
+        let want = contentH + bottom + 8
+        return want >= cap ? .large : .height(max(want, 200))
+    }
+}
+
 enum SheetSpec {
     static let titleTop: CGFloat = 22
     static let titleRow: CGFloat = 32
