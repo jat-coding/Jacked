@@ -616,10 +616,10 @@ struct SheetScaffold<Content: View>: View {
                     .accessibilityLabel("Close")
                 }
             }
-            .padding(.horizontal, 18).padding(.top, 30).padding(.bottom, 12)   // clears the custom grabber
+            .padding(.horizontal, 20).padding(.top, 30).padding(.bottom, 12)   // clears the custom grabber; 20 sides like every sheet (12/19)
             .zIndex(1)   // a title-row menu opens down over the list, never under it
             ScrollView {
-                VStack(spacing: 10) { content() }.padding(.horizontal, 18).padding(.bottom, 24)
+                VStack(spacing: 10) { content() }.padding(.horizontal, 20).padding(.bottom, 24)
             }
         }
         .background(Theme.bg2.ignoresSafeArea())

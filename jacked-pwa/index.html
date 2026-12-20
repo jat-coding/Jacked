@@ -329,23 +329,16 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 @keyframes ptSweep{0%,45%{background-position:100% 0}100%{background-position:0 0}}
 @media (prefers-reduced-motion:reduce){.jh *,.jh::after,:root[data-jacked] .pt,:root[data-jacked] body::before{animation:none!important}}
 #recapCard{cursor:pointer;padding:16px;margin-bottom:20px}
-.bf-foot{max-width:460px;width:100%;margin:8px auto 0}.mo.ctr{align-items:center;padding-top:calc(var(--sat) + 8px)}
+.bf-foot{max-width:460px;width:100%;margin:8px auto 0}
+/* Popups come in exactly 3 types (Mr. Roni 12/19, iOS the same):
+   1. SCROLL SHEET  .mo > .md with .drag-handle: 24 top radius, 20 side padding, title left, no X, swipe down or backdrop closes.
+   2. DROPDOWN      .mo.pop: small anchored menu, 236 wide, 16 radius, muted 13 title, light backdrop, tap outside closes.
+   3. WINDOW        .mo.ctr: centred box 20 from each screen edge, 20 radius, 24 padding, title left + X right, backdrop closes.
+   Every popup in the page is one of these; the full-screen pages (achievements, badges, recap, gym years) are pages, not popups. */
+.mo.ctr{align-items:center;padding:calc(var(--sat) + 8px) 20px 0}
 .md{background:var(--bg2);border:1px solid var(--border2);border-radius:24px 24px 0 0;width:100%;max-width:640px;max-height:calc(var(--ah)*.92);overflow-y:auto;padding:6px 20px calc(40px + var(--navTop));overscroll-behavior:contain}
 .mo.ctr .md{border-radius:20px;max-width:400px;padding:24px;max-height:calc(var(--ah)*.92 - var(--sat))}
-/* #profModal is tall/scrollable (Body Metrics, Data & Backup, Feedback, Account) and its last
-   buttons (Sign Out) can reach the real bottom -- the shared .mo.ctr .md rule above gives it a
-   flat 24px with no nav allowance at all, unlike .md's own base rule. Confirmed broken on a real
-   device screenshot 2026-10-23 (Sign Out nearly touching the nav) even though the headless audit
-   called Profile/Settings clean -- scoped to this modal only, not applied to the shorter .mo.ctr
-   dialogs (confirm/plate-calc/etc.) that don't reach the bottom and don't need it. */
-#profModal .md{padding-bottom:calc(24px + var(--navTop))}
-/* Same latent bug as #profModal above, found by the same exhaustive sweep (2026-10-23): these
-   two other `.mo.ctr` dialogs looked clean under the modest nav-buffer-audit SEED because their
-   content never got tall enough to actually need to scroll -- a real WebKit measurement with
-   worst-case content (6 PRs/4 suggested/4 notes for the finish summary; two workouts logged on
-   one day, 8 exercises each, for the day-detail popup) pushed both past max-height and found
-   their last button 22-27px past the nav's reserved zone with the flat 24px .mo.ctr .md padding. */
-#fsModal .md,#dayModal .md{padding-bottom:calc(24px + var(--navTop))}
+.mo.ctr .md>.mh .mt{min-width:0;padding-right:12px}
 .drag-handle{width:40px;height:4px;background:var(--border2);border-radius:2px;margin:12px auto 16px;flex-shrink:0}
 .mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 .mt{font-family:var(--fh);font-size:var(--fs-24);font-weight:var(--fw-xbold)}
@@ -1314,16 +1307,19 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 </div>
 
 <!-- Finish Summary -->
-<div class="mo ctr" id="fsModal">
+<div class="mo" id="fsModal">
   <div class="md">
+    <div class="drag-handle"></div>
+    <div class="mh" hidden><button class="cb" onclick="cm('fsModal')" aria-label="Close"></button></div>
     <div id="fsContent"></div>
     <button class="btn ba wf" onclick="cm('fsModal')" style="margin-top:8px">Done</button>
   </div>
 </div>
 
 <!-- Plate Calculator -->
-<div class="mo ctr" id="pcModal">
+<div class="mo" id="pcModal">
   <div class="md">
+    <div class="drag-handle"></div>
     <div class="mh"><div><div class="mt">Plate Calculator</div><div id="pcFor" style="font-size:var(--fs-13);color:var(--muted);margin-top:2px"></div></div><button class="cb" onclick="cm('pcModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="fg" style="margin-bottom:12px"><label id="pcBarLbl">Bar Weight</label><input type="number" id="pcBar" inputmode="decimal" min="0" step="0.5" oninput="calcPlates()"></div>
     <div style="font-size:var(--fs-11);color:var(--muted);font-weight:var(--fw-semi);text-transform:uppercase;letter-spacing:.5px;text-align:center;margin-bottom:8px">Tap plates to add to each side</div>
@@ -1333,8 +1329,9 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 </div>
 
 <!-- Profile -->
-<div class="mo ctr org" id="profModal">
+<div class="mo org" id="profModal">
   <div class="md">
+    <div class="drag-handle"></div>
     <div class="mh"><div class="mt">My Profile</div><button class="cb" onclick="cm('profModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
       <div id="profAvPrev"></div>
@@ -1497,7 +1494,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 <!-- FIRST-TIME CLOUD BACKUP PROMPT (shown to existing users with un-backed-up data) -->
 <div class="mo ctr" id="cloudPromptModal" style="z-index:600">
   <div class="md">
-    <div class="mh"><div class="mt"><svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-3px'><path d='M6.657 18c-2.572 0 -4.657 -2.007 -4.657 -4.483c0 -2.475 2.085 -4.482 4.657 -4.482c.393 -1.762 1.794 -3.2 3.675 -3.773c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 1.927 -1.551 3.487 -3.465 3.487h-11.878'/></svg> Save your data to the cloud?</div></div>
+    <div class="mh"><div class="mt"><svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-3px'><path d='M6.657 18c-2.572 0 -4.657 -2.007 -4.657 -4.483c0 -2.475 2.085 -4.482 4.657 -4.482c.393 -1.762 1.794 -3.2 3.675 -3.773c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 1.927 -1.551 3.487 -3.465 3.487h-11.878'/></svg> Save your data to the cloud?</div><button class="cb" onclick="cm('cloudPromptModal')" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div style="font-size:var(--fs-13);color:var(--muted);margin-bottom:16px">Your workouts are currently saved <b>only on this device</b>. Back them up to your account so you can restore them on any device — and never lose them.</div>
     <button class="btn ba wf" onclick="cloudPromptYes()">Back up now</button>
     <button class="btn bg wf" style="margin-top:8px" onclick="cm('cloudPromptModal')">Not now</button>
@@ -1512,7 +1509,8 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
      (600) since this can be triggered from inside any of them. -->
 <div class="mo ctr" id="confirmModal" style="z-index:700">
   <div class="md">
-    <div id="cfMsg" style="font-size:var(--fs-13);line-height:1.5;white-space:pre-wrap"></div>
+    <div class="mh" style="margin-bottom:10px"><div class="mt" id="cfTitle"></div><button class="cb" onclick="_cfDone(null)" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="cfMsg" style="font-size:var(--fs-13);line-height:1.5;white-space:pre-wrap;color:var(--text2)"></div>
     <div class="fg" id="cfInputWrap" style="display:none;margin-top:12px"><input type="text" id="cfInput"></div>
     <div class="fr" id="cfBtns" style="margin-top:16px">
       <button class="btn bg" id="cfCancel" onclick="_cfDone(_cfCancelVal)">Cancel</button>
@@ -1548,9 +1546,10 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 </div>
 
 <!-- Achievement popup: a metric-tier badge earned live during a workout -->
-<div class="mo ctr" id="achModal" style="z-index:710">
-  <div class="md" style="position:relative;text-align:center">
-    <button class="cb" style="position:absolute;top:0;right:0" onclick="cm('achModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<div class="mo" id="achModal" style="z-index:710">
+  <div class="md" style="text-align:center">
+    <div class="drag-handle"></div>
+    <div class="mh" hidden><button class="cb" onclick="cm('achModal')" aria-label="Close"></button></div>
     <div id="achIcon" style="margin:4px 0 12px"></div>
     <div id="achTier" style="font-family:var(--fh);font-size:var(--fs-13);font-weight:var(--fw-xbold);letter-spacing:2.5px;text-transform:uppercase"></div>
     <div id="achName" style="font-family:var(--fh);font-size:var(--fs-24);font-weight:var(--fw-xbold);margin:2px 0 6px;text-wrap:balance"></div>
@@ -1562,8 +1561,9 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 </div>
 
 <!-- Add Friend -->
-<div class="mo ctr" id="afModal">
+<div class="mo" id="afModal">
   <div class="md">
+    <div class="drag-handle"></div>
     <div class="mh"><div class="mt">Add Friend</div><button class="cb" onclick="cm('afModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="invite-code">
       <div style="font-size:var(--fs-11);color:var(--muted)">Invite a friend — send your link</div>
@@ -1631,8 +1631,9 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 </div>
 
 <!-- Calendar day detail -->
-<div class="mo ctr" id="dayModal">
+<div class="mo" id="dayModal">
   <div class="md">
+    <div class="drag-handle"></div>
     <div class="mh"><div class="mt" id="dayTitle"></div><button class="cb" onclick="cm('dayModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="dayContent"></div>
   </div>
@@ -10840,7 +10841,7 @@ function cm(id) { const el=document.getElementById(id); if(el) el.classList.remo
   const end=()=>{
     if(!md) return; const m=md; md=null; if(!on) return;
     m.classList.remove('sw-drag'); const fast=dy>40&&dy/(performance.now()-t0)>0.6;
-    if(dy>90||fast){ const mo=m.closest('.mo'), cb=m.querySelector('.drag-handle~.mh .cb');
+    if(dy>90||fast){ const mo=m.closest('.mo'), cb=m.querySelector('.drag-handle~.mh .cb');   // hidden .mh on title-less sheets keeps the close path
       m.style.transition='transform .18s ease-in'; m.style.transform='translateY(100%)';
       setTimeout(()=>{ m.style.transition=''; m.style.transform=''; if(cb) cb.click(); else mo.classList.remove('open'); },170);
     } else { m.style.transition='transform .2s ease-out'; m.style.transform=''; setTimeout(()=>{ m.style.transition=''; },210); }
@@ -10995,7 +10996,9 @@ let _cfHold=false;
 function showConfirm(msg,{hold,isPrompt=false,defaultValue='',okText='OK',cancelText='Cancel',hideCancel=false,cancelValue=null}={}){
   return new Promise(resolve=>{
     _cfResolve=resolve; _cfCancelVal=cancelValue;
-    document.getElementById('cfMsg').textContent=msg;
+    // Window header (12/19 popup types): the first sentence is the title, the rest the message under it.
+    const mm=/^([\s\S]{1,70}?[?:.!])(\s+([\s\S]+))?$/.exec(msg.trim()), tt=mm?mm[1]:(msg.length<=70?msg:'Are you sure?'), rest=mm?(mm[3]||''):(msg.length<=70?'':msg);
+    document.getElementById('cfTitle').textContent=tt; const cfm=document.getElementById('cfMsg'); cfm.textContent=rest; cfm.style.display=rest?'':'none';
     const wrap=document.getElementById('cfInputWrap'), input=document.getElementById('cfInput');
     wrap.style.display=isPrompt?'block':'none';
     if(isPrompt){ input.value=defaultValue; setTimeout(()=>input.focus(),50); }

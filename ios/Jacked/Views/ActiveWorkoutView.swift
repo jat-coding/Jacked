@@ -1244,7 +1244,7 @@ struct FinishSummarySheet: View {
         // status bar, so the Done button never sits low or under the screen edge on any iPhone size.
         .presentationDetents([.height(fitHeight)])
         .presentationBackground(Theme.bg2)
-        .presentationDragIndicator(.hidden).presentationCornerRadius(Theme.radiusCard + 6)
+        .presentationDragIndicator(.hidden).presentationCornerRadius(24)   // one sheet radius everywhere (12/19)
         .task {
             if unlocks.isEmpty, let id = s.recId {
                 unlocks = MetricsMath.summaryUnlocks(raw: store.backup.raw, excluding: id, db: catalog.db)

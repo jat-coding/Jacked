@@ -65,7 +65,7 @@ private struct HoldConfirmCard: View {
     let confirm: () -> Void; let cancel: () -> Void
     @State private var shown = false
     var body: some View {
-        ConfirmCard(title: title, message: message) {
+        ConfirmCard(title: title, message: message, onClose: cancel) {
             HoldToConfirmButton(title: button, onConfirm: confirm)
             Button("Cancel", action: cancel).buttonStyle(GhostButtonStyle())
         }
@@ -114,7 +114,7 @@ private struct ChoiceConfirmCard: View {
     let pick: (ChoiceButton) -> Void; let cancel: () -> Void
     @State private var shown = false
     var body: some View {
-        ConfirmCard(title: title, message: message) {
+        ConfirmCard(title: title, message: message, onClose: cancel) {
             ForEach(choices) { c in
                 if c.destructive { Button(c.title) { pick(c) }.buttonStyle(DestructiveGhostButtonStyle()) }
                 else { Button(c.title) { pick(c) }.buttonStyle(AccentButtonStyle()) }

@@ -347,24 +347,36 @@ extension View {
     }
 }
 
-/// The app's own confirm card (PWA #confirm): dimmed backdrop, centred bg2 card, title, message, stacked buttons.
-/// Used instead of the grey system action sheet where a decision should look like the rest of the app.
+/// The app's own confirm card (PWA #confirm), popup type 3 "window" (12/19): same backdrop as a sheet, a centred bg2
+/// box 20 from each screen edge, 20 radius, 24 padding, title left with the X on the right.
 struct ConfirmCard<Buttons: View>: View {
     let title: String
     var message: String? = nil
+    /// The X. Every window has one; only a choice that must be made (resume or discard) passes nil.
+    var onClose: (() -> Void)? = nil
     @ViewBuilder var buttons: () -> Buttons
     var body: some View {
         ZStack {
-            Color.black.opacity(0.55).ignoresSafeArea()
-            VStack(spacing: 14) {
-                Text(title).font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text).multilineTextAlignment(.center)
-                if let message { Text(message).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2).multilineTextAlignment(.center) }
-                VStack(spacing: 8) { buttons() }.padding(.top, 2)
+            Color.black.opacity(0.82).ignoresSafeArea().onTapGesture { onClose?() }
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .top, spacing: 12) {
+                    Text(title).font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
+                        .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                    if let onClose {
+                        Button(action: onClose) {
+                            JIcon("close", 13).foregroundStyle(Theme.text2)
+                                .frame(width: 32, height: 32).background(Theme.bg4, in: Circle())
+                        }
+                        .accessibilityLabel("Close")
+                    }
+                }
+                if let message { Text(message).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2).multilineTextAlignment(.leading) }
+                VStack(spacing: 8) { buttons() }.padding(.top, 6)
             }
-            .padding(22).frame(maxWidth: 320)
+            .padding(24).frame(maxWidth: 400)
             .background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusCard))
             .overlay(RoundedRectangle(cornerRadius: Theme.radiusCard).stroke(Theme.border2, lineWidth: 1))
-            .padding(.horizontal, 28)
+            .padding(.horizontal, 20)
         }
         .transition(.opacity)
     }
