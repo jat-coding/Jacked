@@ -40,7 +40,7 @@ enum LiveFinishClaim {
 @MainActor
 final class LiveSync: ObservableObject {
     nonisolated static let debounceMs = 1200.0, pollMs = 5000.0, finishTimeoutSec = 4.0, requestTimeoutSec = 10.0
-    nonisolated static let staleMs = 90.0 * 60 * 1000   // an 'active' row untouched this long is abandoned (STALE_TOTAL_MS)
+    nonisolated static let staleMs = 90.0 * 60 * 1000   // an 'active' row untouched this long is abandoned (LIVE_STALE_MS, wire contract; not an auto-finish limit)
 
     // MARK: wiring (set by MainTabView through attach)
     private weak var session: WorkoutSession?
@@ -473,7 +473,8 @@ final class LiveSync: ObservableObject {
         guard let row, fresh(row), session?.active == nil else { return "gone" }
         let a = LiveWire.workout(from: row.doc, local: nil, now: now, img: imageFor)
         finLock = nil; solo = nil
-        session?.resumeFromRemote(a, touch: max(LiveDoc.touch(row.doc), now))
+        let last = LiveDoc.touch(row.doc)
+        session?.resumeFromRemote(a, touch: last > 0 ? last : a.startedAt)   // its last input, not now: opening it here is not input
         see(row.sessionId, at: row.updatedAt ?? Date()); rebase(); dirty = false
         note("resumed from \(who(row))")
         return "resumed"

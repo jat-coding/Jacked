@@ -3990,16 +3990,18 @@ function confirmAESelection() {
 // ACTIVE WORKOUT
 // ============================================================
 let aw=null, wt=null, ws=0, rt=null, restSec=0, awStart=0, restEnd=0, awTouch=0;
-// Auto-finish a forgotten workout on whichever limit hits first (Mr. Roni, 2026-10-05
-// 10:44pm): 30 min with no input at all, or 90 min total even with some activity in it
-// (raised from 70 min 2026-10-07 to cover a long workout shared with a watch).
-const STALE_IDLE_MS = 30*60*1000, STALE_TOTAL_MS = 90*60*1000;
-function awIsStale() { return aw && awStart && ((awTouch && Date.now()-awTouch>STALE_IDLE_MS) || Date.now()-awStart>STALE_TOTAL_MS); }
+// Auto-finish a forgotten workout, ONE rule (Mr. Roni, 2026-12-19, replaces the 10/05 "30 min idle or
+// 90 min total"): 30 min since the last input -- a weight or reps typed into a set, or a set checked
+// (markInput) -- auto-completes it, and the clock stops at that last input. No total-length cap: a
+// 3 hour workout with steady inputs never auto-finishes. awTouch = the last input (ms), nothing else.
+const STALE_IDLE_MS = 30*60*1000;
+function awIsStale() { return !!(aw && awStart && Date.now()-(awTouch||awStart)>STALE_IDLE_MS); }
+function markInput() { awTouch=Date.now(); }
 
 // Persist the in-progress workout so a reload/crash/screen-lock doesn't lose it.
 let _awFromTab=false;   // true while showing another tab's write: rendering it must not write it back (they'd ping-pong)
 let _awSaveT=null;
-function saveAW() { if(_awSaveT){ clearTimeout(_awSaveT); _awSaveT=null; } if(aw&&!_awFromTab){ awTouch=Date.now(); if(liveStamp()) liveSchedule(); S.s('activeWorkout',{aw,awStart,awTouch}); } }
+function saveAW() { if(_awSaveT){ clearTimeout(_awSaveT); _awSaveT=null; } if(aw&&!_awFromTab){ if(liveStamp()) liveSchedule(); S.s('activeWorkout',{aw,awStart,awTouch}); } }
 function clearAW() { if(_awSaveT){ clearTimeout(_awSaveT); _awSaveT=null; } try{ localStorage.removeItem('jk_activeWorkout'); }catch(e){} closeWorkoutModals(); }
 // Every way a workout ends goes through clearAW(). Its own pickers must go with it: ended on the
 // watch / auto-finished / discarded while Reorder Exercises was open left that list over Home, and
@@ -4031,7 +4033,7 @@ function closeWorkoutModals(){ cm('reorderModal'); if(typeof _aeTarget!=='undefi
 // ============================================================
 const LIVE_DEBOUNCE_MS=1200;
 let LIVE_POLL_MS=5000;                  // Realtime fallback while a workout is open
-const LIVE_STALE_MS=STALE_TOTAL_MS;     // an 'active' row untouched this long is abandoned; the next Start replaces it
+const LIVE_STALE_MS=90*60*1000;         // an 'active' row untouched this long is abandoned; the next Start replaces it (wire contract, WATCH_BRIDGE.md; not an auto-finish limit)
 const LIVE_FINISH_TIMEOUT_MS=4000;      // no answer by then = finish offline, settle with the server later
 // fetch has no timeout of its own: on a half-open socket (weak cell signal, just back from the
 // background) a request can sit unanswered for minutes, and one stuck read held _liveBusy -- and
@@ -4118,12 +4120,12 @@ function liveFromWire(doc, local){
   a.exercises=(a.exercises||[]).map(e=>({...e, imgUrl:imgs.has(e.lid)?imgs.get(e.lid):(imgUrl(byId(e.exId))||null)}));
   return a;
 }
-// Latest change time anywhere in the doc (any device) -- feeds the idle clock, so the phone
-// never auto-finishes a workout the watch is still logging.
+// Latest SET change time in the doc (any device) -- feeds the idle clock (last input = a set's
+// weight/reps typed or its check, 12/19), so the phone never auto-finishes a workout the watch is
+// still logging. A rename, reorder or rest-timer change elsewhere is not input.
 function liveTouch(doc){
   let t=0; const m=s=>{ if(s&&s.u>t) t=s.u; };
-  (doc.exercises||[]).forEach(e=>{ m(e); (e.sets||[]).forEach(m); });
-  Object.values(doc.stamps||{}).forEach(m); Object.values(doc.tomb||{}).forEach(m); m(doc.rest);
+  (doc.exercises||[]).forEach(e=>{ (e.sets||[]).forEach(m); });
   return t;
 }
 
@@ -4350,7 +4352,7 @@ function liveAdopt(doc){
   aw=liveFromWire(m,aw);
   if(aw.exercises.map(e=>e.lid).join(',')!==ids) aw._pairFrom=null;
   awStart=aw.startedAt||awStart;
-  awTouch=Math.max(awTouch||0, liveTouch(m));
+  awTouch=Math.max(awTouch||0, liveTouch(m));   // the other device's last input counts too
   liveRebase(); liveApplyRest(); liveRender();
   return true;
 }
@@ -4465,7 +4467,7 @@ async function liveResumeRemote(){
   if(aw||!liveOn()) return 'busy';
   let row; try{ row=await liveRead(liveCode()); }catch(e){ console.warn('live read',e); return 'error'; }
   if(!liveFresh(row)||aw) return 'gone';
-  aw=liveFromWire(row.doc,null); awStart=aw.startedAt||Date.now(); awTouch=Math.max(liveTouch(row.doc),Date.now());
+  aw=liveFromWire(row.doc,null); awStart=aw.startedAt||Date.now(); awTouch=liveTouch(row.doc)||awStart;   // its last input, not now: opening it here is not input
   _finLock=null; _liveSolo=null; liveSeen(Date.parse(row.updated_at)); liveRebase(); _liveDirty=false;
   beginW(); liveApplyRest();
   return 'resumed';
@@ -4875,7 +4877,7 @@ function startEmpty() {
 
 function beginW() {
   if(!awStart) awStart=Date.now();
-  awTouch=Date.now();   // mark active NOW so the stale-auto-finish doesn't fire on start
+  if(!(awTouch>=awStart)) awTouch=awStart;   // a new workout: idle counts from its start. A resumed one keeps its last input
   if(aw) aw._pairFrom=null;   // never resume mid-way through picking a superset partner
   if(aw&&!aw.startedAt) aw.startedAt=awStart;   // one clock for every device on the live record
   _finLock=null;
@@ -5196,6 +5198,7 @@ function uSet(ei,si,f,v,conv) {
   [ei,si]=wsAt(ei,si); if(ei<0||si<0) return;
   const ex=aw.exercises[ei];
   ex.sets[si][f] = setVal(ex,v,conv);
+  markInput();    // typed weight/reps: the idle clock restarts here
   saveAWSoon();   // typing: state is updated now, the heavy save (full-workout diff + localStorage write) trails the keystrokes
   if(isCardio(ex)) updPaceLine(ei,si);
 }
@@ -5221,6 +5224,7 @@ function togSet(ei,si) {
   { const ae=document.activeElement; if(ae&&ae.blur&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')) ae.blur(); }   // checking a set drops the keypad (and any shake-to-undo target)
   const ex=aw.exercises[ei], set=ex.sets[si];
   set.done=!set.done;
+  markInput();    // a set check (or uncheck) is input
   haptic(set.done?'medium':'light');   // first thing, before the suggestion/PR work below
   if (set.done) {
     // Adopt the greyed suggestion (cascaded from the previous set) if left blank.
@@ -7007,7 +7011,7 @@ function buildProgressNotes(rec,preProgress,prList){
 // another device's Finish loses the server CAS (liveClaimFinish) and commits nothing either.
 function _finishWContinue(auto,ts) {
   if(!aw||_finLock) return;
-  // Auto-finish stops the clock at the LAST logged set (awTouch) so the idle period
+  // Auto-finish stops the clock at the LAST input (awTouch: weight/reps typed or a set check) so the idle period
   // before the auto-trigger isn't counted; a manual finish ends now.
   const endTs = auto ? (awTouch||awStart||Date.now()) : Date.now();
   const id=aw.id; _finLock=id;
