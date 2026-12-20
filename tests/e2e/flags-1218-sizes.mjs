@@ -47,8 +47,10 @@ try {
     await page.evaluate(() => scrollTo(0, 600)); await page.waitForTimeout(300);
     const band = await page.evaluate(() => { const c = document.getElementById('muscleChips'), st = document.querySelector('#page-exercises .sticky-sub');
       const cb = Math.max(...[...c.children].map(e => e.getBoundingClientRect().bottom)); return Math.round(st.getBoundingClientRect().bottom - cb); });
-    check(`${tag}: scrolled, black band under the chips about half of the old 22px`, band >= 9 && band <= 13, `band=${band}px`);
-    check(`${tag}: Library gap under the chips about half of the old 22px`, gap >= 8 && gap <= 13, `gap=${gap}px`);
+    // iOS parity 12/19: the iPhone's chip row has 1 under the chips plus 4 below the row (LibraryView.swift 61,
+    // ActiveWorkoutView.swift 986), so the band and the gap are 4-5, not the 9-13 this flag first settled on.
+    check(`${tag}: scrolled, black band under the chips as on the iPhone (4-6px)`, band >= 4 && band <= 6, `band=${band}px`);
+    check(`${tag}: Library gap under the chips as on the iPhone (4-6px)`, gap >= 4 && gap <= 6, `gap=${gap}px`);
     await page.screenshot({ path: `${OUT}/library-${tag}.png` });
     check(`${tag}: no page errors`, errors.length === 0, errors.join(' | '));
     await ctx.close();
