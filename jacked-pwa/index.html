@@ -620,8 +620,7 @@ body.wmini-on .ab{border-bottom-color:transparent}
 .chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .chip .cnt{opacity:.6;margin-left:4px;font-weight:var(--fw-semi)}
 /* selected picker chip: pinned first, check + clear mark, heavier weight and a ring so it reads as the active filter */
-.chip.sel{display:inline-flex;align-items:center;gap:5px;font-weight:var(--fw-semi);padding:6px 10px 6px 9px;margin:4px 2px 4px 4px;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent)}
-.chip.sel .chip-x{opacity:.7;margin-left:1px}
+.chip.sel{font-weight:var(--fw-semi)}   /* flag 12/19: selected = the accent highlight only, no tick, no X, no ring */
 .cur-card{position:relative;flex:0 0 auto;width:200px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);padding:14px;white-space:normal}
 .spin{display:inline-block;width:20px;height:20px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -636,17 +635,12 @@ body.wmini-on .ab{border-bottom-color:transparent}
 .unit-tog.sl .tog-ind{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 4.5px);border-radius:6px;background:var(--accent);transition:transform .28s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 .unit-tog.sl .tog-ind.r{transform:translateX(calc(100% + 3px))}
 
-/* Profile modal tabs (2026-09-29, his pick "folder A"): the active tab rises into the card that
-   holds its fields; the other tab sits behind, blended into the modal so it doesn't look cut off. */
+/* Profile modal tabs: segmented pill over the card (flag 12/19 replaced the 2026-09-29 folder look). */
 .ptabs-panel>#profTab-main>:last-child,.ptabs-panel>#profTab-body>:last-child{margin-bottom:14px}
 .ptabs-after{margin-top:22px}
-.ptabs .ptabs-tog{background:none;padding:0;gap:6px;margin:0;align-items:flex-end;position:relative;z-index:1}
-.ptabs .ptabs-tog button{border-radius:14px 14px 0 0;padding:11px 7px 10px;background:var(--bg2);color:var(--muted);border:1px solid transparent;border-bottom:none;margin-top:9px;opacity:.55}
-.ptabs .ptabs-tog button.active{background:var(--wk);color:var(--text);border-color:var(--border2);margin-top:0;padding-top:14px;margin-bottom:-1px;padding-bottom:11px;opacity:1;box-shadow:inset 0 3px 0 var(--accent)}
+.ptabs .ptabs-tog{margin:0 0 12px}   /* flag 12/19: the app's own segmented pill (same as the lb/in toggle), not folder tabs */
 .ptabs .ptabs-panel{background:var(--wk);border:1px solid var(--border2);border-radius:18px;padding:18px}
-.ptabs[data-tab=main] .ptabs-panel{border-top-left-radius:0}
-.ptabs[data-tab=body] .ptabs-panel{border-top-right-radius:0}
-:root[data-jacked] .ptabs :is(.ptabs-panel,.ptabs-tog button.active){border-color:rgba(255,215,0,.5)}
+:root[data-jacked] .ptabs .ptabs-panel{border-color:rgba(255,215,0,.5)}
 .prog{height:12px;background:var(--bg4);border-radius:6px;position:relative;overflow:hidden;margin:12px 0 4px}
 .prog-fill{height:12px;border-radius:6px;transition:width .8s ease}
 /* Add-exercise picker: fixed-height sheet, search pinned at top, list scrolls,
@@ -666,6 +660,11 @@ body.wmini-on .ab{border-bottom-color:transparent}
 .ms-bar{flex-shrink:0;position:relative;z-index:5;background:var(--bg2);border-top:1px solid var(--border2);padding:12px 16px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 -20px calc(var(--navTop))}
 /* bar showing: it already clears the nav, so the list only needs a small tail */
 .ae-md.has-bar .ae-list{padding-bottom:10px}
+/* Flag 12/19 (Switch Exercise bleed): rows showed through the pinned ALL EXERCISES label while scrolling (iOS Safari draws
+   composited row images above a plain sticky). The list is its own stacking context, the label sits on its own layer
+   above every row, and its opaque sheet-colour block runs edge to edge, so nothing shows between it and the button. */
+.ae-list{isolation:isolate;position:relative}
+.ae-grp{z-index:20;transform:translateZ(0);margin:0 -2px;padding-left:4px;padding-right:4px;box-shadow:0 1px 0 var(--bg2),0 4px 6px -4px var(--bg2)}
 /* While typing, hide fixed bottom chrome so the keyboard overlays it cleanly. */
 body.kb nav,body.kb .install-banner,body.kb #resumeBar{display:none!important}
 /* Persistent return-to-workout bar, sits just above the bottom nav. */
@@ -1345,10 +1344,9 @@ html:has(#page-active.active) body>nav,html:has(#page-active.active) .install-ba
 </div>
 
 <!-- Reorder exercises -->
-<div class="mo" id="reorderModal">
+<div class="mo ctr" id="reorderModal">   <!-- flag 12/19: a centred window, not a swipe sheet, so dragging a grip never fights swipe-down or the sheet scroll -->
   <div class="md">
-    <div class="drag-handle"></div>
-    <div class="mh"><div class="mt">Reorder Exercises</div><button class="cb" onclick="cm('reorderModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mh"><div class="mt">Reorder Exercises</div></div>
     <div style="font-size:var(--fs-13);color:var(--muted);margin-bottom:10px">Drag the grip to set the order. Tap a hidden section to add it back.</div>
     <div id="reorderList"></div>
     <button class="btn ba wf" onclick="cm('reorderModal')" style="margin-top:10px">Done</button>
@@ -1387,6 +1385,7 @@ html:has(#page-active.active) body>nav,html:has(#page-active.active) .install-ba
 <!-- Profile -->
 <div class="mo ctr org" id="profModal">
   <div class="md">
+    <div class="drag-handle"></div>   <!-- flag 12/19: swipe down closes Profile, so its X hides (shared .drag-handle~.mh .cb rule) -->
     <div class="mh"><div class="mt">My Profile</div><button class="cb" onclick="cm('profModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
       <div id="profAvPrev"></div>
@@ -1677,8 +1676,8 @@ html:has(#page-active.active) body>nav,html:has(#page-active.active) .install-ba
 </div>
 
 <!-- Friend profile photo, enlarged (only wired when there's a real photo, see openFriend) -->
-<div class="mo ctr" id="avLightbox" style="z-index:730;background:rgba(0,0,0,.9)" role="dialog" aria-modal="true" aria-label="Enlarged photo" onclick="if(event.target===this)cm('avLightbox')">
-  <button class="cb" onclick="cm('avLightbox')" style="position:absolute;top:calc(16px + var(--sat));right:18px;background:rgba(0,0,0,.55);color:var(--text)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<div class="mo ctr" id="avLightbox" style="z-index:730;background:rgba(0,0,0,.9);cursor:zoom-out" role="dialog" aria-modal="true" aria-label="Enlarged photo. Tap to close" onclick="cm('avLightbox')">
+  <!-- no X (flag 12/19): tap anywhere closes the photo -->
   <img id="avLightboxImg" src="" alt="" style="width:min(92vw,480px);max-height:80vh;aspect-ratio:1;object-fit:cover;border-radius:20px;display:block">
 </div>
 
@@ -2587,11 +2586,11 @@ function chipOf(e){
 function buildMuscleChips(containerId, handler, active) {
   const el = document.getElementById(containerId);
   if (!el) return;
-  // The selected chip jumps to the front with a check mark, and the row scrolls back to the start,
+  // The selected chip jumps to the front, highlighted only (no tick, no X: flag 12/19), and the row scrolls back to the start,
   // so the active filter is the first thing visible (Mr. Roni, 2026-10-02).
   const cats = active ? [...CHIP_CATS.filter(c=>c[0]===active), ...CHIP_CATS.filter(c=>c[0]!==active)] : CHIP_CATS;
   el.innerHTML = cats.map(([m,label]) => m===active
-    ? `<button class="chip on sel" data-muscle="${m}" aria-pressed="true" onclick="${handler.name}(event)"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5l10 -10"/></svg>${label}<svg class="chip-x" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`
+    ? `<button class="chip on sel" data-muscle="${m}" aria-pressed="true" onclick="${handler.name}(event)">${label}</button>`
     : `<button class="chip" data-muscle="${m}" aria-pressed="false" onclick="${handler.name}(event)">${label}</button>`
   ).join('');
   el.scrollLeft = 0;
@@ -4997,7 +4996,7 @@ function renderWS() {
         <div style="flex:1;min-width:0">
           <div class="ebn"><span onclick="openExInfo('${ex.exId}')" style="cursor:pointer">${esc(ex.name)}</span></div>
           ${cardio?`<div class="eb-pr">${cprev&&cprev.time?`Best ${fmtPace(pacePerMile(cprev.dist,cprev.time))}${cprev.maxDist?` · Longest ${cprev.maxDist} mi`:''}`:'No cardio PR yet'}</div>`
-            :(()=>{const t=(pr?`PR: ${dW(pr.weight)}${uL()} × ${pr.reps}`:'No PR yet')+(isW&&sugStands(psug,pr)?` · Est. 1RM ${sugText(psug)}`:'');   // a one-rep max estimate, not a weight to load next (flag 12/19)
+            :(()=>{const t=pr?`PR: ${dW(pr.weight)}${uL()} × ${pr.reps}`:'No PR yet';   // PR only, no Suggested / Est. 1RM (flag 12/19 "Remove these suggested"); Go up chip offers the next weight
               // Plain PR / Suggested line: the plate calculator moved into the stats card (Mr. Roni flag 12/18).
               return `<div class="eb-pr">${t}</div>`;})()}
         </div>

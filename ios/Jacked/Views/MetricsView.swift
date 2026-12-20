@@ -58,7 +58,7 @@ struct MetricsView: View {
             .background(Theme.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
         }.blackNavBar()
-        .sheet(isPresented: $showOrder) { CardOrderSheet().popup() }
+        .sheet(isPresented: $showOrder) { CardOrderSheet().popup().interactiveDismissDisabled() }   // flag 12/19: grip drags never fight swipe-down; Done closes it
         #if DEBUG
         .task { if ReelDev.mode == "tilt" { try? await Task.sleep(nanoseconds: 1_500_000_000); showOrder = true } }
         #endif

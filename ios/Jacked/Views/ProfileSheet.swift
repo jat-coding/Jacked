@@ -243,7 +243,7 @@ struct ProfileSheet: View {
                 emailBlock
             }
         }
-        section("Preferences", footer: "Every set at or above Max for 3 workouts in a row shows \"Ready to go up\"; a workout where no set reaches Min shows \"Consider lighter\" right away. Default 5 to 12.") {
+        section("Preferences", footer: "Every set at your top weight at or above Max in your last workout shows \"Go up\" with the next weight; a workout where no set reaches Min shows \"Consider lighter\" right away. Default 5 to 12.") {
             VStack(spacing: 0) {
                 row("Units") { UnitsPicker(options: [("lb", "lb / in"), ("kg", "kg / cm")], selection: $unit).frame(width: 200) }
                 rowDivider
@@ -931,7 +931,7 @@ struct VersionHistorySheet: View {
                 .padding(.horizontal, 16).padding(.bottom, 24)
             }
             .background(Theme.bg2)
-            .sheetScreen("Version History") { SheetCloseX { dismiss() } }
+            .sheetScreen("Version History") { EmptyView() }   // no X: swipe down closes it (flag 12/19)
         }.blackNavBar()
     }
 }

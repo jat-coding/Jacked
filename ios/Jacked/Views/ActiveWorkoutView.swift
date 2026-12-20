@@ -325,6 +325,8 @@ struct ExerciseCard: View, Equatable {
     @State private var confirmRemove = false
     @State private var showSwitch = false
     @State private var showReorder = false
+    /// The reorder window pops in place (no full-screen slide).
+    private func setReorder(_ v: Bool) { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { showReorder = v } }
     @State private var info: String?
     @State private var liveTierInfo: LiveTier?
 
@@ -440,7 +442,7 @@ struct ExerciseCard: View, Equatable {
                     .accessibilityLabel("Unlink superset").accessibilityAddTraits(.isButton)
             }
         }
-        .sheet(isPresented: $showReorder) { ReorderSheet(live: session.live).popup() }
+        .fullScreenCover(isPresented: $showReorder) { ReorderSheet(live: session.live, close: { setReorder(false) }) }
         #if DEBUG
         .task { await DevHooks.driveSetButtons(ei: ei, add: tapAddSet, remove: tapRemoveSet) }
         #endif
@@ -451,7 +453,7 @@ struct ExerciseCard: View, Equatable {
         .sheet(isPresented: $showSwitch) { AddExerciseSheet(replacing: ei).presentationDetents([.fraction(0.9), .large]).popup() }
         #if DEBUG
         .task { if DevHooks.picker == "switch" && ei == 0 { try? await Task.sleep(nanoseconds: 1_200_000_000); showSwitch = true } }
-        .task { if DevHooks.picker == "reorder" && ei == 0 { try? await Task.sleep(nanoseconds: 1_200_000_000); showReorder = true } }
+        .task { if DevHooks.picker == "reorder" && ei == 0 { try? await Task.sleep(nanoseconds: 1_200_000_000); setReorder(true) } }
         #endif
         .sheet(item: $infoEx) { ExerciseInfoSheet(ex: $0).popup() }
         .sheet(item: $liveTierInfo) { t in
@@ -468,7 +470,7 @@ struct ExerciseCard: View, Equatable {
         // One Superset button (Mr. Roni 12/11): press it here, then pick the exercise to superset with.
         if canSuperset { items.append(OriginMenuItem(title: "Superset", system: "link") { session.startSupersetPick(ei) }) }
         if linkedAbove || linkedBelow { items.append(OriginMenuItem(title: "Remove from superset", system: "link.badge.plus") { session.leaveSuperset(ei) }) }
-        items.append(OriginMenuItem(title: "Reorder exercises", image: "ic-sort") { showReorder = true })
+        items.append(OriginMenuItem(title: "Reorder exercises", image: "ic-sort") { setReorder(true) })
         items.append(OriginMenuItem(title: "Switch exercise", image: "ic-replace") { showSwitch = true })
         items.append(OriginMenuItem(title: "Remove exercise", image: "ic-trash", destructive: true) {
             if ex.sets.contains(where: \.done) { confirmRemove = true } else { session.removeExercise(ei) }
@@ -532,12 +534,10 @@ struct ExerciseCard: View, Equatable {
             return "Best \(WorkoutMath.fmtPace(WorkoutMath.pacePerMile(jsNum(c["dist"]), jsNum(c["time"]))))"
                 + (longest > 0 ? " · Longest \(WorkoutMath.n(longest)) mi" : "")
         }
-        let pr = raw["jk_prs"]?[WorkoutMath.vId(ex)]?.object, sug = raw["jk_prSug"]?[WorkoutMath.vId(ex)]?.object
-        var t = pr.map { "PR: \(dW($0["weight"]))\(settings.unitLabel) × \(WorkoutMath.n(jsNum($0["reps"])))" } ?? "No PR yet"
-        if WorkoutMath.isWT(ex), let sug, WorkoutMath.prE1rm(sug) > jsNum(pr?["weight"]) + WorkoutMath.sugEps {
-            t += " · Est. 1RM \(WorkoutMath.n((settings.display(WorkoutMath.prE1rm(sug)) * 10).rounded() / 10))\(settings.unitLabel)"
-        }
-        return t
+        // PR only (Mr. Roni flag 12/19, "Remove these suggested"): no Suggested / Est. 1RM weight on the card.
+        // The go-up chip ("Go up to N") is the one place a heavier weight is offered.
+        let pr = raw["jk_prs"]?[WorkoutMath.vId(ex)]?.object
+        return pr.map { "PR: \(dW($0["weight"]))\(settings.unitLabel) × \(WorkoutMath.n(jsNum($0["reps"])))" } ?? "No PR yet"
     }
     private func dW(_ v: JSONValue?) -> String { WorkoutMath.n((settings.display(jsNum(v)) * 10).rounded() / 10) }
 
@@ -811,21 +811,37 @@ struct NoteField: View {
     }
 }
 
-/// #reorderModal: drag exercises into a new order.
+/// #reorderModal: drag exercises into a new order. A centred window, not a swipe sheet (Mr. Roni flag 12/19: "Turn this
+/// into a popup window, the scrolling and dragging gets confused"): no swipe-to-dismiss and no X, Done closes it, so a
+/// grip drag never fights the sheet. Shown through a clear full-screen cover (no slide), like the hold-to-confirm card.
 struct ReorderSheet: View {
     @ObservedObject var live: WorkoutLive
-    @Environment(\.dismiss) private var dismiss
+    var close: () -> Void
     @EnvironmentObject private var session: WorkoutSession
+    @State private var shown = false
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                TiltReorderList(items: session.active?.exercises ?? [], onMove: { f, t in session.moveExercises(from: IndexSet(integer: f), to: t) }) { e in
-                    Text(e.name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
-                }.padding(16)
+        ZStack {
+            Color.black.opacity(0.55).ignoresSafeArea().onTapGesture { close() }
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Reorder Exercises").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
+                Text("Drag the grip to set the order.").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
+                ScrollView {
+                    TiltReorderList(items: session.active?.exercises ?? [], onMove: { f, t in session.moveExercises(from: IndexSet(integer: f), to: t) }) { e in
+                        Text(e.name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                    }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: 420).fixedSize(horizontal: false, vertical: true)
+                Button("Done") { close() }.buttonStyle(AccentButtonStyle())
             }
-            .background(Theme.bg2)
-            .sheetScreen("Reorder") { SheetButton(title: "Done", primary: true) { dismiss() } }
-        }.blackNavBar()
+            .padding(24).frame(maxWidth: 400)
+            .background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusCard))
+            .overlay(RoundedRectangle(cornerRadius: Theme.radiusCard).stroke(Theme.border2, lineWidth: 1))
+            .padding(.horizontal, 20)
+            .scaleEffect(shown ? 1 : 0.92).opacity(shown ? 1 : 0)
+            .onAppear { withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { shown = true } }
+        }
+        .presentationBackground(.clear)
     }
 }
 
@@ -961,7 +977,7 @@ struct AddExerciseSheet: View {
     }
 }
 
-/// buildMuscleChips: the 10 group chips, swipeable; the picked one jumps to the front with a tick
+/// buildMuscleChips: the 10 group chips, swipeable; the picked one jumps to the front, highlighted only (no tick, no X)
 /// and the row scrolls back to the start. Tap it again to clear.
 struct MuscleChipRow: View {
     @Binding var chip: String?
@@ -974,10 +990,7 @@ struct MuscleChipRow: View {
                     ForEach(cats, id: \.0) { c in
                         let on = chip == c.0
                         Button { withAnimation(.easeOut(duration: 0.2)) { chip = on ? nil : c.0 } } label: {
-                            HStack(spacing: 4) {
-                                if on { JIcon("tick", 10) }
-                                Text(c.1)
-                            }
+                            Text(c.1)   // selected = the highlight only, no tick (Mr. Roni flag 12/19)
                         }
                         .buttonStyle(ChipButtonStyle(on: on)).id(c.0)
                         .accessibilityAddTraits(on ? .isSelected : [])

@@ -300,7 +300,7 @@ struct FriendBadgesSheet: View {
     }
 }
 
-/// #avLightbox: a friend's profile photo, enlarged on a 90% black backdrop. Tap anywhere or the close button.
+/// #avLightbox: a friend's profile photo, enlarged on a 90% black backdrop. Tap anywhere or swipe down to close (no X, flag 12/19).
 struct AvatarLightbox: View {
     let url: URL?
     @Environment(\.dismiss) private var dismiss
@@ -311,9 +311,7 @@ struct AvatarLightbox: View {
                 .aspectRatio(1, contentMode: .fit).frame(maxWidth: 480)
                 .clipShape(RoundedRectangle(cornerRadius: Theme.radiusCard)).padding(.horizontal, 16).frame(maxWidth: .infinity, maxHeight: .infinity)
                 .allowsHitTesting(false)
-            Button { dismiss() } label: {
-                JIcon("close", 16).foregroundStyle(Theme.text).frame(width: 36, height: 36).background(Color.black.opacity(0.55), in: Circle())
-            }.padding(.top, 12).padding(.trailing, 18)
+            // No X (Mr. Roni 12/19): tap anywhere or swipe down closes it.
         }
         .presentationBackground(.clear)
     }
