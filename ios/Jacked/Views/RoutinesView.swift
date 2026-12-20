@@ -1052,7 +1052,7 @@ struct StartWorkoutSheet: View {
                     }.buttonStyle(MGTileStyle())
                 }
                 Button { open("pick") } label: {
-                    tile(SFIcon("plus", 22).foregroundStyle(Theme.accent).frame(width: 30, height: 30), "Add group", "Cardio, more, or your own", dashed: true)
+                    tile(SFIcon("plus", 22).foregroundStyle(Theme.accent).frame(width: 30, height: 30), "Add group", "Cardio or your own", dashed: true)
                 }.buttonStyle(MGTileStyle(dashed: true))
             }
             Button { open("all") } label: {
@@ -1060,9 +1060,10 @@ struct StartWorkoutSheet: View {
                     SFIcon("line.3.horizontal", 18).foregroundStyle(Theme.accent).frame(width: 24, height: 24)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("All routines").font(Theme.heading(22, .extraBold)).foregroundStyle(Theme.text).lineLimit(1)
-                        Text(MGMath.count(rs.count)).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
+                        Text(MGMath.count(rs.count)).font(Theme.body(Theme.fs11, .semibold)).tracking(0.2).foregroundStyle(Theme.muted)
                     }
                     Spacer(minLength: 0)
+                    SFIcon("chevron.right", 14).foregroundStyle(Theme.muted)   // PWA .mg-chev
                 }
                 .padding(.vertical, 16).padding(.horizontal, 14)
             }.buttonStyle(MGTileStyle()).padding(.top, 10)
@@ -1090,7 +1091,7 @@ struct StartWorkoutSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             icon.padding(.bottom, 10)
             Text(name).font(Theme.heading(22, .extraBold)).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.tail)
-            Text(sub).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).lineLimit(1).padding(.top, 3)
+            Text(sub).font(Theme.body(Theme.fs11, .semibold)).tracking(0.2).foregroundStyle(Theme.muted).lineLimit(2).fixedSize(horizontal: false, vertical: true).padding(.top, 3)   // wraps inside the tile like the PWA .gc
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 16).padding(.horizontal, 14)
@@ -1301,7 +1302,7 @@ struct MyRoutinesTiles: View {
                             .buttonStyle(MGTileStyle(outlined: false))
                     }
                     Button { open("pick") } label: {
-                        MGTileLabel(icon: SFIcon("plus", 22).foregroundStyle(Theme.accent).frame(width: 30, height: 30), name: "Add group", sub: "Cardio, more, or your own")
+                        MGTileLabel(icon: SFIcon("plus", 22).foregroundStyle(Theme.accent).frame(width: 30, height: 30), name: "Add group", sub: "Cardio or your own")
                     }.buttonStyle(MGTileStyle(dashed: true))
                 }
                 Button { open("all") } label: {
@@ -1309,9 +1310,10 @@ struct MyRoutinesTiles: View {
                         SFIcon("line.3.horizontal", 18).foregroundStyle(Theme.accent).frame(width: 24, height: 24)
                         VStack(alignment: .leading, spacing: 3) {
                             Text("All routines").font(Theme.heading(22, .extraBold)).foregroundStyle(Theme.text).lineLimit(1)
-                            Text(MGMath.count(rs.count)).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
+                            Text(MGMath.count(rs.count)).font(Theme.body(Theme.fs11, .semibold)).tracking(0.2).foregroundStyle(Theme.muted)
                         }
                         Spacer(minLength: 0)
+                        SFIcon("chevron.right", 14).foregroundStyle(Theme.muted)   // PWA .mg-chev
                     }
                     .padding(.vertical, 16).padding(.horizontal, 14)
                 }.buttonStyle(MGTileStyle(outlined: false)).padding(.top, 10)
@@ -1406,23 +1408,33 @@ struct MGTileLabel<I: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             icon.padding(.bottom, 10)
             Text(name).font(Theme.heading(22, .extraBold)).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.tail)
-            Text(sub).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).lineLimit(1).padding(.top, 3)
+            Text(sub).font(Theme.body(Theme.fs11, .semibold)).tracking(0.2).foregroundStyle(Theme.muted).lineLimit(2).fixedSize(horizontal: false, vertical: true).padding(.top, 3)   // wraps inside the tile like the PWA .gc
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 16).padding(.horizontal, 14)
     }
 }
 
-/// .mgt: the muscle-group tile (bg3, 1px border, --rl radius; dashed and clear for New group; shrinks a little and lights the border while pressed).
+/// .mgt: the muscle-group tile (raised gradient, top highlight, soft shadow, 1px border, --rl radius; dashed and clear for New group; shrinks a little and lights the border while pressed).
 struct MGTileStyle: ButtonStyle {
     var dashed = false
     /// Routines tab (flag f1797713689 12/19): no outline like the other tabs' tiles; still lights accent while pressed.
     var outlined = true
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(dashed ? Color.clear : Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusLarge))
+            // Flag 12/19 formatting parity (PWA .mgt): raised tile, soft gradient, 1px top highlight, soft drop shadow;
+            // Add group stays dashed with a faint fill. Meta line semibold, 0.2 tracking (PWA .gc).
+            .background {
+                let shape = RoundedRectangle(cornerRadius: Theme.radiusLarge)
+                if dashed { shape.fill(Color.white.opacity(0.015)) }
+                else {
+                    shape.fill(LinearGradient(colors: [Color(hex: 0x25252E), Color(hex: 0x1C1C23)], startPoint: .top, endPoint: .bottom))
+                        .shadow(color: .black.opacity(0.55), radius: 11, x: 0, y: 10)
+                }
+            }
+            .overlay { if !dashed { RoundedRectangle(cornerRadius: Theme.radiusLarge).strokeBorder(LinearGradient(colors: [Color.white.opacity(0.06), .clear], startPoint: .top, endPoint: .center), lineWidth: 1) } }
             .overlay(RoundedRectangle(cornerRadius: Theme.radiusLarge)
-                .stroke(configuration.isPressed ? Theme.accent : (outlined || dashed ? Theme.border : Color.clear), style: StrokeStyle(lineWidth: 1, dash: dashed ? [4, 3] : [])))
+                .stroke(configuration.isPressed ? Theme.accent : (dashed ? Theme.border2 : (outlined ? Theme.border : Color.clear)), style: StrokeStyle(lineWidth: 1, dash: dashed ? [4, 3] : [])))
             .contentShape(RoundedRectangle(cornerRadius: Theme.radiusLarge))
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
