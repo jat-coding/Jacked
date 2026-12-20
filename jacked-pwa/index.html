@@ -790,6 +790,41 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 
 /* ===== Hybrid layout (2026-09-21 test): big titles, one soft card per section, dark stat wells, hairline rows ===== */
 .sec,.metric-card,.cw{background:linear-gradient(180deg,#1e1e26,#16161c);border:0;border-radius:20px;padding:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 30px -14px rgba(0,0,0,.8);margin:0 0 22px}
+/* Active workout exercise card = the iPhone's ExerciseCard / SetRow / NoteField / SetCountButtons
+   (ios/Jacked/Views/ActiveWorkoutView.swift), Mr. Roni flag 12/19: one card (.cw look), 8px between blocks,
+   40px thumb, 16px name, filled 8px-radius boxes with no outline, teal band on a done row, solid teal check. */
+.eb{background:linear-gradient(180deg,#1e1e26,#16161c);border:0;border-radius:20px;padding:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 30px -14px rgba(0,0,0,.8);margin:0 0 14px;display:flex;flex-direction:column;gap:8px}
+.eb>.ebh,.eb>.ex-note,.eb>.cable-row,.eb>.ss-pick-src,.eb>.ss-pick-tgt,.eb>.setbtns{margin:0}
+.eb .ebh{align-items:center;gap:10px}
+.eb .ebi{width:40px;height:40px;border-radius:8px}
+.eb .ebn{font-family:var(--fb);font-size:var(--fs-16);font-weight:var(--fw-semi);color:var(--text);line-height:1.25;text-shadow:none}
+.eb .eb-pr{font-size:var(--fs-11);color:var(--muted);margin-top:2px}
+.eb .rc-more{width:32px;height:32px;margin:0;border-radius:8px}
+.eb .eb-chips{display:flex;gap:6px}
+.eb .progress-chip{padding:3px 8px;gap:3px;cursor:default}
+.eb .progress-chip[onclick]{cursor:pointer}
+.eb .progress-chip.up{background:rgba(32,211,194,.12);border-color:rgba(32,211,194,.4)}
+.eb .progress-chip.down{color:var(--orange);background:rgba(255,159,77,.12);border-color:rgba(255,159,77,.4)}
+.eb .ex-note{background:var(--bg3);border:0;border-radius:8px;padding:8px 12px;font-size:var(--fs-13);line-height:17px}
+.eb .ex-note:focus{box-shadow:none;outline:none}
+.eb .shr,.eb .sr{grid-template-columns:34px 62px 1fr 1fr 40px;gap:8px;padding:0;margin:0}
+.eb .shr{align-items:center}
+.eb .shr span{letter-spacing:0;text-transform:uppercase}
+.eb .shr span:first-child,.eb .sn{text-align:left;padding-left:10px}
+.eb .shr .shr-ck{display:flex;justify-content:center}
+.eb .sr{position:relative;border:0;padding:2px 0}
+.eb .sr>*{position:relative}
+.eb .sr.srdone::before{content:'';position:absolute;left:0;top:0;bottom:0;right:48px;background:rgba(32,211,194,.08);border-radius:8px}
+.eb .sn{font-size:var(--fs-13);font-weight:var(--fw-semi);color:var(--text2);display:flex;align-items:center;gap:2px;white-space:nowrap}
+.eb .sr.srdone .sn{color:var(--accent)}
+.eb .ps{font-size:var(--fs-11);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eb .sr>div.ps:not(:nth-child(2)){font-size:var(--fs-13);font-weight:var(--fw-semi);color:var(--text2)}
+.eb .si{background:var(--bg3);border:0;border-radius:8px;padding:7px 2px;font-size:var(--fs-16);font-weight:var(--fw-semi);font-variant-numeric:tabular-nums;line-height:21px;width:100%}
+.eb .si:focus{box-shadow:none;outline:none}
+.eb .si.sidone{background:var(--bg3);border:0;color:var(--text)}
+.eb .sd{width:40px;height:34px;border-radius:8px;background:var(--bg3);color:var(--muted);transition:none}
+.eb .sd.done{background:var(--accent);color:var(--on-accent)}
+.eb .cardio-pace{padding:0 44px 0 0!important}
 .sub-t{font-size:var(--fs-11);font-weight:var(--fw-semi);letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:2px 0 6px}
 .fs-ach{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin:0 0 14px;padding:10px 12px 10px 15px;border-radius:14px;background:var(--gold-10);border:1px solid rgba(255,215,0,.3);overflow:hidden;text-align:left}
 .fs-ach:before{content:'';position:absolute;left:0;top:1px;bottom:1px;width:3px;border-radius:3px;background:var(--gold)}
@@ -4949,24 +4984,20 @@ function renderWS() {
         :pickRole==='tgt'?`<button class="btn ba ss-pick-tgt" onclick="supersetPick(${ei})">${uic('link','currentColor',14)} Superset with this</button>`:''}
       <div class="ebh">${ih}
         <div style="flex:1;min-width:0">
-          <div class="ebn"><span onclick="openExInfo('${ex.exId}')" style="cursor:pointer;text-decoration:underline;text-decoration-color:var(--border2);text-underline-offset:3px">${esc(ex.name)}</span></div>
-          ${cardio?`<div style="font-size:var(--fs-11);color:var(--muted);margin-top:3px">${cprev&&cprev.time?`Best ${fmtPace(pacePerMile(cprev.dist,cprev.time))}${cprev.maxDist?` · Longest ${cprev.maxDist} mi`:''}`:'No cardio PR yet'}</div>`
+          <div class="ebn"><span onclick="openExInfo('${ex.exId}')" style="cursor:pointer">${esc(ex.name)}</span></div>
+          ${cardio?`<div class="eb-pr">${cprev&&cprev.time?`Best ${fmtPace(pacePerMile(cprev.dist,cprev.time))}${cprev.maxDist?` · Longest ${cprev.maxDist} mi`:''}`:'No cardio PR yet'}</div>`
             :(()=>{const t=(pr?`PR: ${dW(pr.weight)}${uL()} × ${pr.reps}`:'No PR yet')+(isW&&sugStands(psug,pr)?` · Est. 1RM ${sugText(psug)}`:'');   // a one-rep max estimate, not a weight to load next (flag 12/19)
               // Plain PR / Suggested line: the plate calculator moved into the stats card (Mr. Roni flag 12/18).
-              return `<div style="font-size:var(--fs-11);color:var(--muted);margin-top:3px">${t}</div>`;})()}
+              return `<div class="eb-pr">${t}</div>`;})()}
         </div>
-        <div class="eb-actions" style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;max-width:150px">
-          <div style="display:flex;gap:4px">
-            <button class="btn bg ic xs rc-more" id="exMore${ei}" style="${pickRole==='src'?'color:var(--accent);border-color:var(--accent)':''}" onclick="openExMenu(${ei})" aria-label="Exercise options" aria-haspopup="dialog">${uic('dots','currentColor',18)}</button>
-          </div>
-          <div class="badge-row">
-            ${exGotPR?`<span class="progress-chip" style="color:var(--gold);background:var(--gold-10);border-color:rgba(255,215,0,.4)">★ PR</span>`:''}
-            ${mTierBadge?`<span class="progress-chip" style="color:${TIERC[mTierBadge.tier]};background:${TIERC[mTierBadge.tier]}22;border-color:${TIERC[mTierBadge.tier]}66" onclick="${mBadgeOnclick}">${uic('trophy',TIERC[mTierBadge.tier],11)} ${capW(mTierBadge.tier)}</span>`:''}
-            ${progress.up?`<span class="progress-chip up" onclick="progressInfo('up',${progress.next})">▲ Go up to ${progress.next}${uL()}</span>`
-              :showDown?`<span class="progress-chip down" onclick="progressInfo('down')">▼ Lighter</span>`:''}
-          </div>
-        </div>
+        <button class="btn bg ic xs rc-more" id="exMore${ei}" style="${pickRole==='src'?'color:var(--accent)':''}" onclick="openExMenu(${ei})" aria-label="Exercise options" aria-haspopup="dialog">${uic('dots','currentColor',18)}</button>
       </div>
+      ${(exGotPR||mTierBadge||progress.up||showDown)?`<div class="badge-row eb-chips">
+        ${exGotPR?`<span class="progress-chip" style="color:var(--gold);background:rgba(255,215,0,.12);border-color:rgba(255,215,0,.4)">★ PR</span>`:''}
+        ${mTierBadge?`<span class="progress-chip" style="color:${TIERC[mTierBadge.tier]};background:${TIERC[mTierBadge.tier]}1f;border-color:${TIERC[mTierBadge.tier]}66" onclick="${mBadgeOnclick}">${uic('trophy',TIERC[mTierBadge.tier],11)} ${capW(mTierBadge.tier)}</span>`:''}
+        ${progress.up?`<span class="progress-chip up" onclick="progressInfo('up',${progress.next})">▲ Go up to ${progress.next}${uL()}</span>`
+          :showDown?`<span class="progress-chip down" onclick="progressInfo('down')">▼ Lighter</span>`:''}
+      </div>`:''}
       ${sb?`<div class="cable-row sb-ex" style="padding-left:2px">
         <span class="cable-lbl">Arm</span>
         <button class="cab-opt ${exSingleUI(ex)?'on':''}" onclick="setSingleArmEx(${ei},true)">Single</button>
@@ -4990,7 +5021,7 @@ function renderWS() {
         <button class="cab-opt ${exUnit==='hr'?'on':''}" onclick="setDurUnit(${ei},'hr')">Hr</button>
       </div>`:''}
       <input class="ex-note" placeholder="${(exNote(ex.exId)||'Add note (remembered next time)…').replace(/"/g,'&quot;')}" value="" onchange="if(this.value.trim()) setExNote('${ex.exId}',this.value)">
-      <div class="shr"><span>Set</span><span>Prev</span><span>${col3}</span><span>${col4}</span><span>✓</span></div>
+      <div class="shr"><span>SET</span><span>PREV</span><span>${col3}</span><span>${col4}</span><span class="shr-ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div>
       ${ex.sets.map((set,si)=>{
         const seedW=set.pw||0, seedR=set.pr||0;
         const dispR=r=>tracking==='distance'?minToClock(r):r;
@@ -5012,16 +5043,16 @@ function renderWS() {
         const inp4=tracking==='duration'?`<div class="ps">—</div>`
           :tracking==='distance'?`<input class="si slive${sc}" type="number" inputmode="decimal" min="0" step="0.01" value="${rVal}" placeholder="${rPlace}" oninput="uSet(${ei},${si},'reps',this.value,'clock')">`
           :`<input class="si slive${sc}" type="number" inputmode="numeric" min="0" value="${rVal}" placeholder="${rPlace}" oninput="uSet(${ei},${si},'reps',this.value)">`;
-        return `<div class="sr">
-          <div class="sn">${si+1}${isPR?'<span style="color:var(--gold)"> ★</span>':''}</div>
+        return `<div class="sr${set.done?' srdone':''}">
+          <div class="sn">${si+1}${isPR?`<svg width="9" height="9" viewBox="0 0 24 24" fill="var(--gold)" stroke="var(--gold)" stroke-width="1" aria-label="PR"><path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245"/></svg>`:''}</div>
           <div class="ps">${prevStr}</div>
           ${inp3}${inp4}
           <button class="sd ${set.done?'done':''}" onclick="togSet(${ei},${si})">
-            ${set.done?`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3ddc97" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>`}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
           </button>
         </div>${tracking==='distance'?`<div class="cardio-pace" id="pace-${ei}-${si}" style="font-size:var(--fs-11);color:var(--accent);text-align:right;padding:0 34px 6px 0">${(set.weight>0&&set.reps>0)?'Pace '+fmtPace(pacePerMile(set.weight,set.reps)):''}</div>`:''}`;
       }).join('')}
-      <div class="setbtns" style="display:flex;gap:8px;margin-top:8px;align-items:stretch">
+      <div class="setbtns" style="display:flex;gap:8px;align-items:stretch">
         <button class="btn bg sm" style="flex:1" onclick="addSet(${ei})">+ Add Set</button>
         <button class="btn bg sm" style="width:90px;${ex.sets.length>1?'':'opacity:.35;pointer-events:none'}" onclick="removeSet(${ei})" aria-label="Remove last set">− Set</button>
       </div>
