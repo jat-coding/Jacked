@@ -42,7 +42,9 @@ struct HomeView: View {
                     .foregroundStyle(Theme.muted)
                     .padding(.top, 22).padding(.bottom, 6)
             }
-            .padding(.horizontal, 16)
+            // Spacing rule (Mr. Roni 12/19, decided): title to first card is equal on every tab, 8 + 14 like Library,
+            // Metrics and Friends.
+            .padding(.horizontal, 16).padding(.top, 14)
         }
         .scrollIndicators(.hidden)
         .pinnedPageHeader("JACKED", accentDot: true) {

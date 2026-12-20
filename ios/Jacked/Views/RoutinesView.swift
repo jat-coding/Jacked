@@ -68,7 +68,7 @@ struct RoutinesView: View {
                     .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).underline().padding(.vertical, 6)
                 }
             }
-            .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 30)
+            .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 30)   // equal title-to-card gap on every tab (12/19)
             }
         }
         .pinnedPageHeader("My Routines") {
