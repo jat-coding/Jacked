@@ -930,7 +930,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 /* ===== iOS parity pass 12/19 (PWA = current iOS Swift source). Kept last so earlier look rules cannot win. ===== */
 /* Start Workout = the iPhone's StartWorkoutSheet (RoutinesView.swift 960-1010): 16 side padding, "START WORKOUT" title,
    VStack spacing 12, a solid accent Empty Workout (16 semi, 13 vertical, 12 radius, plus icon), no divider, 8 more above the grid. */
-#qsModal .md{padding-left:16px;padding-right:16px}
+#qsModal .md{padding-left:20px;padding-right:20px}
 #qsModal .mh{margin-bottom:12px}
 #qsModal .mt{text-transform:uppercase}
 #qsEmpty{padding:13px 18px;min-height:var(--btn-lg);font-size:var(--fs-16)}
@@ -943,10 +943,9 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
    11 muted, set number 13 semi text2, borderless bg3 NumberField (16 semi, 7 pad, 8 radius), bare 13pt tick green/muted. */
 #weModal .we-meta{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
 #weModal .we-meta label{font-size:var(--fs-11);font-weight:var(--fw-semi);color:var(--muted);text-transform:none;letter-spacing:0;margin:0}
-#weModal #weName{background:var(--bg3);border:0;border-radius:8px;padding:10px;font-size:var(--fs-16);font-weight:var(--fw-semi);line-height:21px}
 #weModal .we-date{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px}
 #weModal .we-date label{font-size:var(--fs-13);color:var(--text2)}
-#weModal #weDate{width:auto;flex:none;background:var(--bg4);border:0;border-radius:8px;padding:6px 11px;font-size:var(--fs-16);color:var(--text);min-height:34px}
+#weModal #weDate{width:auto;flex:none;color:var(--text)}
 #weModal .we-card{margin-bottom:10px;display:flex;flex-direction:column;gap:6px}
 #weModal .we-hd{display:flex;align-items:center;gap:8px}
 #weModal .we-nm{flex:1;min-width:0;font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-bold);color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1010,7 +1009,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 /* Trusted Programs = the iPhone's TrustedPrograms (RoutinesView.swift 186-246): card padding 14, VStack spacing 10; each
    program an outlined tile (border2, 18 radius, 14 pad, 210 + 28 wide, 150 + 28 tall) with the Add button at its foot;
    name/desc 3 apart, each workout 13pt 5 apart, footer 7 under, x 24pt circle 12 in from the corner. */
-#curatedWrap.sec{padding:14px}
+#curatedWrap.sec{padding:18px}
 #curatedWrap .blk-head{margin-bottom:10px;min-height:32px;align-items:center}
 #curatedList .cur-card{width:238px;min-height:178px;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start}
 #curatedList .cur-card>div{align-self:stretch}
@@ -1035,7 +1034,6 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 #metricsCards .mc-hide{width:26px;height:26px;padding:0;margin:0;border:0;border-radius:8px;background:var(--bg3);color:var(--text2);display:flex;align-items:center;justify-content:center;flex:none}
 
 .metric-card[data-id="weight"] label{font-size:var(--fs-11);color:var(--muted);letter-spacing:.5px;margin-bottom:8px}
-.metric-card[data-id="weight"] #mbwInput{border:0;padding:12px;line-height:21px}
 .metric-card[data-id="weight"] .btn.ba{padding:12px 20px;line-height:21px}
 /* ===== ONE TILE SYSTEM (Mr. Roni 12/20: "build one form that fits anything inside it, apply it to all pages and tabs,
    no discrepancies"). Exactly two surfaces, each ONE class with tokens and nothing else sets their fill/edge/corners:
@@ -1164,7 +1162,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <div class="install-banner hidden" id="installBanner">
   <div><svg viewBox='0 0 24 24' width='26' height='26' fill='none' stroke='var(--accent)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2'/><path d='M7 11l5 5l5 -5'/><path d='M12 4l0 12'/></svg></div>
   <div style="flex:1">
-    <div style="font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-bold)">Install Jacked</div>
+    <div style="font-family:var(--fh);font-size:var(--fs-16)">Install Jacked</div>
     <div style="font-size:var(--fs-11);color:var(--muted)">Add to home screen for the full experience</div>
   </div>
   <button class="btn ba sm" id="installBtn">Install</button>
@@ -1253,7 +1251,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
        small timer centred under it, Finish on the right. The grid's equal side columns keep the title truly centred. -->
   <div class="ab aw-hd">
     <button class="aw-grab" onclick="awMinimize()" aria-label="Minimize workout (it keeps running)"></button>
-    <button class="aw-x" onclick="cancelW()" aria-label="Cancel workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="aw-x" onclick="cancelW()" aria-label="Cancel workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="aw-ti">
       <div class="aw-nm" id="awName">Workout</div>
       <div class="td" id="awTimer" style="font-size:var(--fs-16);letter-spacing:1px;margin-top:2px">00:00</div>
@@ -1271,8 +1269,8 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <div class="mo org" id="qsModal">
   <div class="md">
     <div class="drag-handle"></div>
-    <div class="mh"><div class="mt">Start Workout</div><button class="cb" onclick="cm('qsModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <button class="btn ba wf" id="qsEmpty" onclick="startEmpty()"><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' aria-hidden='true'><path d='M12 5v14M5 12h14'/></svg>Empty Workout</button>
+    <div class="mh"><div class="mt">Start Workout</div><button class="cb" onclick="cm('qsModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <button class="btn ba wf" id="qsEmpty" onclick="startEmpty()"><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' aria-hidden='true'><path d='M12 5v14M5 12h14'/></svg>Empty Workout</button>
     <div class="sep" id="qsEmptySep"></div>
     <div id="qsRoutines"></div>
   </div>
@@ -1282,7 +1280,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <div class="mo" id="crModal">
   <div class="md">
     <div class="drag-handle"></div>
-    <div class="mh"><div class="mt" id="crTitle">New Routine</div><button class="cb" onclick="cm('crModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mh"><div class="mt" id="crTitle">New Routine</div><button class="cb" onclick="cm('crModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="fg"><label>Routine Name</label><input type="text" id="rName" placeholder="e.g. Push Day"></div>
     <div class="fg"><label>Description</label><input type="text" id="rDesc" placeholder="e.g. Chest · Shoulders · Triceps"></div>
     <div class="fg"><label>Section</label><select id="rSection" onchange="handleRSectionChange()"></select></div>
@@ -1299,7 +1297,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <div class="mo org pop" id="rMenuModal">
   <div class="md">
     <div class="drag-handle"></div>
-    <div class="mh" style="margin-bottom:10px"><div class="mt" id="rMenuName" style="font-size:var(--fs-24);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div><button class="cb" onclick="cm('rMenuModal')" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mh" style="margin-bottom:10px"><div class="mt" id="rMenuName" style="font-size:var(--fs-24);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div><button class="cb" onclick="cm('rMenuModal')" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <button class="rmenu-row" id="rMenuEdit" onclick="rMenuPick('edit')"><span id="rMenuEditIc"></span>Edit routine</button>
     <button class="rmenu-row" id="rMenuDup" onclick="rMenuPick('dup')"><span id="rMenuDupIc"></span>Duplicate routine</button>
     <button class="rmenu-row del" id="rMenuDel" onclick="rMenuPick('del')"><span id="rMenuDelIc"></span>Delete routine</button>
@@ -1311,7 +1309,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <div class="mo org pop" id="actMenu" style="z-index:300">
   <div class="md">
     <div class="drag-handle"></div>
-    <div class="mh" style="margin-bottom:10px"><div class="mt" id="actMenuName" style="font-size:var(--fs-24);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div><button class="cb" onclick="cm('actMenu')" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mh" style="margin-bottom:10px"><div class="mt" id="actMenuName" style="font-size:var(--fs-24);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div><button class="cb" onclick="cm('actMenu')" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="actMenuRows"></div>
   </div>
 </div>
@@ -1323,7 +1321,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <div class="mo" id="ceModal" style="z-index:250">
   <div class="md">
     <div class="drag-handle"></div>
-    <div class="mh"><div class="mt" id="ceTitle">Create Exercise</div><button class="cb" onclick="cm('ceModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mh"><div class="mt" id="ceTitle">Create Exercise</div><button class="cb" onclick="cm('ceModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <!-- Photo: custom exercises only (built-in DB exercises keep their official demo
          photos) — same native-picker UX as the profile photo, stored local-to-device. -->
     <div id="cePhotoRow" style="display:none;align-items:center;gap:14px;margin-bottom:16px">
@@ -1428,11 +1426,11 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
       <div class="drag-handle"></div>
       <div class="mh">
         <div class="mt" id="aeModalTitle">Add Exercise</div>
-        <button class="cb" onclick="closeAE()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button class="cb" onclick="closeAE()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div class="sw" style="margin-bottom:8px"><span class="sw-ic"><svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0'/><path d='M21 21l-6 -6'/></svg></span><input type="text" id="aeSearch" placeholder="Search exercises..." oninput="renderAEList()"></div>
       <div class="chips" id="aeChips" style="margin-bottom:6px"></div>
-      <button class="btn bg xs wf" style="margin:10px 0 12px;border-radius:14px;color:var(--accent);justify-content:flex-start;padding:9px 14px" onclick="openCE(true)">+ Create new exercise</button>
+      <button class="btn bg xs wf" style="margin:10px 0 12px;border-radius:8px;color:var(--accent);justify-content:flex-start;padding:9px 14px" onclick="openCE(true)">+ Create new exercise</button>
       <div id="aeLoadNote" style="display:none;font-size:var(--fs-11);color:var(--muted);margin-bottom:8px;text-align:center"></div>
     </div>
     <div id="aeList" class="ae-list"></div>
@@ -1449,7 +1447,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
     <div class="drag-handle"></div>
     <div class="mh">
       <div style="min-width:0"><div class="mt" id="wdName"></div><div style="font-size:var(--fs-13);color:var(--muted);margin-top:2px" id="wdDate"></div></div>
-      <div style="display:flex;align-items:center;gap:2px;flex-shrink:0"><button class="rc-more" id="wdMore" style="margin:0" aria-label="Workout options" aria-haspopup="dialog"></button><button class="cb" onclick="cm('wdModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div style="display:flex;align-items:center;gap:2px;flex-shrink:0"><button class="rc-more" id="wdMore" style="margin:0" aria-label="Workout options" aria-haspopup="dialog"></button><button class="cb" onclick="cm('wdModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     </div>
     <div id="wdContent"></div>
     <div class="sep"></div>
@@ -1462,7 +1460,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <div class="mo" id="weModal">
   <div class="md">
     <div class="drag-handle"></div>
-    <div class="mh"><div class="mt">Edit Workout</div><button class="cb" onclick="cm('weModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mh"><div class="mt">Edit Workout</div><button class="cb" onclick="cm('weModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="we-meta">
       <label for="weName">Name</label><input type="text" id="weName" placeholder="Workout">
       <div class="we-date"><label for="weDate">Date</label><input type="date" id="weDate"></div>
@@ -1477,7 +1475,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <div class="mo" id="reorderModal">
   <div class="md">
     <div class="drag-handle"></div>
-    <div class="mh"><div class="mt">Reorder Exercises</div><button class="cb" onclick="cm('reorderModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mh"><div class="mt">Reorder Exercises</div><button class="cb" onclick="cm('reorderModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div style="font-size:var(--fs-13);color:var(--muted);margin-bottom:10px">Drag the grip to set the order. Tap a hidden section to add it back.</div>
     <div id="reorderList"></div>
     <button class="btn ba wf" onclick="cm('reorderModal')" style="margin-top:10px">Done</button>
@@ -1516,7 +1514,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <!-- Profile -->
 <div class="mo ctr org" id="profModal">
   <div class="md">
-    <div class="mh"><div class="mt">My Profile</div><button class="cb" onclick="cm('profModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mh"><div class="mt">My Profile</div><button class="cb" onclick="cm('profModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
       <div id="profAvPrev"></div>
       <div style="flex:1;min-width:0">
@@ -1654,7 +1652,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <div class="mo" id="vnModal" style="z-index:660" role="dialog" aria-label="Version History">
   <div class="md">
     <div class="drag-handle"></div>
-    <div class="mh"><div class="mt">Version History</div><button class="cb" onclick="cm('vnModal')" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mh"><div class="mt">Version History</div><button class="cb" onclick="cm('vnModal')" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="vnBody"></div>
   </div>
 </div>
@@ -1705,26 +1703,26 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <!-- Full-screen achievement detail (Metrics > Achievements) -->
 <!-- Full-screen achievements page (Metrics > Achievements > View all) -->
 <div id="achFull" role="dialog" aria-modal="true">
-  <div class="ph" style="padding-left:16px;padding-right:16px;flex-shrink:0"><div class="pt">Achievements</div><button class="cb" style="width:38px;height:38px;font-size:var(--fs-16)" onclick="closeAch()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="ph" style="padding-left:16px;padding-right:16px;flex-shrink:0"><div class="pt">Achievements</div><button class="cb" style="width:38px;height:38px;font-size:var(--fs-16)" onclick="closeAch()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="achFullBody" style="padding:12px 16px calc(var(--navClear) + 28px)"></div>
 </div>
 
 <div id="badgeFull" role="dialog" aria-modal="true">
-  <button class="cb bf-x" onclick="closeBadgeFull()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button class="cb bf-x" onclick="closeBadgeFull()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div id="badgeFullBody" class="bf-wrap"></div>
   <div class="bf-foot"><button class="btn ba wf" id="badgeStartBtn" style="display:none;margin-bottom:8px" onclick="badgeStart()"></button><button class="btn bg wf" onclick="closeBadgeFull()">Close</button></div>
 </div>
 
 <!-- Full-screen monthly recap (Home card / Metrics > Monthly Recaps) -->
 <div id="recapFull" role="dialog" aria-modal="true">
-  <button class="cb bf-x" onclick="closeRecap()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button class="cb bf-x" onclick="closeRecap()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div id="recapFullBody" class="bf-wrap" style="padding-top:0;flex:1 1 auto"></div>
   <div class="bf-foot" style="margin-top:10px"><button class="btn ba" id="recapShareBtn" onclick="shareRecap()">Share</button></div>
 </div>
 
 <!-- Full-screen gym years: every trained day, yours (Home calendar label) or a friend's (their profile) -->
 <div id="gymYears" role="dialog" aria-modal="true">
-  <button class="cb bf-x" onclick="closeGymYears()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button class="cb bf-x" onclick="closeGymYears()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div id="gymYearsBody" class="bf-wrap"></div>
 </div>
 
@@ -1756,7 +1754,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
     </div>
     <div class="fg">
       <label>Or add by username</label>
-      <input type="text" id="afCode" placeholder="@username" autocapitalize="none" autocorrect="off" maxlength="21" style="letter-spacing:1px;font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-bold)">
+      <input type="text" id="afCode" placeholder="@username" autocapitalize="none" autocorrect="off" maxlength="21" style="letter-spacing:1px;font-family:var(--fh);font-size:var(--fs-16)">
     </div>
     <button class="btn ba wf" id="afSendBtn" onclick="doAF()" style="margin-bottom:10px">Add Friend</button>
     <button class="btn bg wf" onclick="cm('afModal')" style="margin-bottom:12px">Cancel</button>
@@ -1767,7 +1765,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <div class="mo" id="cardOrderModal">
   <div class="md">
     <div class="drag-handle"></div>
-    <div class="mh"><div class="mt">Reorder Sections</div><button class="cb" onclick="cm('cardOrderModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mh"><div class="mt">Reorder Sections</div><button class="cb" onclick="cm('cardOrderModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div style="font-size:var(--fs-13);color:var(--muted);margin-bottom:10px">Drag the grip to set the order. Tap a hidden section to add it back.</div>
     <div id="cardOrderList" style="position:relative"></div>
     <div id="cardHiddenList"></div>
@@ -1779,7 +1777,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <div class="mo" id="routineOrderModal">
   <div class="md">
     <div class="drag-handle"></div>
-    <div class="mh"><div class="mt">Reorder Sections &amp; Routines</div><button class="cb" onclick="cm('routineOrderModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mh"><div class="mt">Reorder Sections &amp; Routines</div><button class="cb" onclick="cm('routineOrderModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div style="font-size:var(--fs-13);color:var(--muted);margin-bottom:10px">Drag a section's grip to reorder sections. Drag a routine's grip to reorder it within its section.</div>
     <div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn bg sm" onclick="addSectionPrompt()">+ Section</button></div>
     <div id="routineOrderList" style="position:relative"></div>
@@ -1791,7 +1789,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <div class="mo" id="fpModal">
   <div class="md">
     <div class="drag-handle"></div>
-    <div class="mh"><div style="display:flex;align-items:center;gap:12px;min-width:0"><span id="fpAv" style="flex-shrink:0"></span><div style="min-width:0"><div class="mt" id="fpName"></div><div style="font-size:var(--fs-13);color:var(--muted)" id="fpUser"></div></div></div><button class="cb" onclick="cm('fpModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mh"><div style="display:flex;align-items:center;gap:12px;min-width:0"><span id="fpAv" style="flex-shrink:0"></span><div style="min-width:0"><div class="mt" id="fpName"></div><div style="font-size:var(--fs-13);color:var(--muted)" id="fpUser"></div></div></div><button class="cb" onclick="cm('fpModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="fpContent"></div>
   </div>
 </div>
@@ -1800,14 +1798,14 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <div class="mo" id="fbModal">
   <div class="md">
     <div class="drag-handle"></div>
-    <div class="mh"><div><div class="mt">Badges</div><div style="font-size:var(--fs-13);color:var(--muted)" id="fbName"></div></div><button class="cb" onclick="cm('fbModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mh"><div><div class="mt">Badges</div><div style="font-size:var(--fs-13);color:var(--muted)" id="fbName"></div></div><button class="cb" onclick="cm('fbModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="fbContent"></div>
   </div>
 </div>
 
 <!-- Friend profile photo, enlarged (only wired when there's a real photo, see openFriend) -->
 <div class="mo ctr" id="avLightbox" style="z-index:730;background:rgba(0,0,0,.9)" role="dialog" aria-modal="true" aria-label="Enlarged photo" onclick="if(event.target===this)cm('avLightbox')">
-  <button class="cb" onclick="cm('avLightbox')" style="position:absolute;top:calc(16px + var(--sat));right:18px;background:rgba(0,0,0,.55);color:var(--text)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button class="cb" onclick="cm('avLightbox')" style="position:absolute;top:calc(16px + var(--sat));right:18px;background:rgba(0,0,0,.55);color:var(--text)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <img id="avLightboxImg" src="" alt="" style="width:min(92vw,480px);max-height:80vh;aspect-ratio:1;object-fit:cover;border-radius:20px;display:block">
 </div>
 
@@ -1824,7 +1822,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <div class="mo" id="exInfoModal">
   <div class="md">
     <div class="drag-handle"></div>
-    <div class="mh"><div class="mt" id="exInfoName" style="min-width:0"></div><div style="display:flex;align-items:center;gap:2px;flex-shrink:0"><button class="rc-more" id="exInfoMore" style="margin:0" aria-label="Exercise options" aria-haspopup="dialog"></button><button class="cb" onclick="cm('exInfoModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
+    <div class="mh"><div class="mt" id="exInfoName" style="min-width:0"></div><div style="display:flex;align-items:center;gap:2px;flex-shrink:0"><button class="rc-more" id="exInfoMore" style="margin:0" aria-label="Exercise options" aria-haspopup="dialog"></button><button class="cb" onclick="cm('exInfoModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
     <div id="exInfoContent"></div>
   </div>
 </div>
@@ -3308,7 +3306,7 @@ function renderCurated() {
       return `<div style="font-size:var(--fs-13);margin-top:3px;${isPick?'color:var(--blue);font-weight:var(--fw-semi)':'color:var(--text2)'}">${isPick?"Today's pick · ":''}${esc(rt.name)}</div>`;
     }).join('');
     return `<div class="cur-card tile">
-      <button class="cur-x" onclick="hideCurated(${i})" aria-label="Remove ${esc(p.name)} from Trusted Programs"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button class="cur-x" onclick="hideCurated(${i})" aria-label="Remove ${esc(p.name)} from Trusted Programs"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div style="font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-xbold);line-height:1.05;padding-right:22px">${esc(p.name)}</div>
       <div style="font-size:var(--fs-11);color:var(--muted);margin-top:2px">${esc(p.desc)}</div>
       <div style="margin-top:6px">${routineList}</div>
@@ -4891,7 +4889,7 @@ function mgRender(c){
   // Editing a group is not starting a workout: hide Empty Workout + its separator (flag f1797667868, 12/19).
   // Flag f1797713649 12/19: Empty Workout only on the first sheet; drilled into a group (or All routines / Add group) it hides too.
   if(c==='qs') document.getElementById('qsModal').classList.toggle('qs-editing',!!(m.edit||m.sel));
-  const back=`<button class="mg-back" onclick="mgBack('${c}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></svg>${m.edit&&m.sel?'Back':'Muscle groups'}</button>`;
+  const back=`<button class="mg-back" onclick="mgBack('${c}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></svg>${m.edit&&m.sel?'Back':'Muscle groups'}</button>`;
   const muted=t=>`<div style="color:var(--muted);font-size:var(--fs-13);padding:8px 0">${t}</div>`;
   let html='';
   if(m.edit){
@@ -4899,7 +4897,7 @@ function mgRender(c){
     // Slim Edit group (Mr. Roni flag 12/19, decided): one title row with Back and Save, the name field, 5 picture tiles
     // (more slide sideways, the chosen one first) plus a Choose-from-photos tile; Reset/Delete lives in the small ... menu.
     const icons=dr.img?MG_ICONS:[dr.icon,...MG_ICONS.filter(x=>x!==dr.icon)];
-    const bk=`<button class="mg-back" onclick="mgBack('${c}')" aria-label="Back"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></svg>Back</button>`;
+    const bk=`<button class="mg-back" onclick="mgBack('${c}')" aria-label="Back"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></svg>Back</button>`;
     html=`<div class="mg-ed-hd">${bk}<div class="blk-t">${isNew?'New group':'Edit group'}</div>`
       +(isNew?'':`<button class="mg-more" aria-label="More options" onclick="document.getElementById('mgMenu-${c}').classList.toggle('open')"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`)
       +`<button class="btn ba sm" onclick="mgEditSave('${c}')">${isNew?'Add':'Save'}</button></div>`
@@ -8517,7 +8515,7 @@ function cardSummary(){
       <div class="sc tile"><div class="sv" style="font-size:var(--fs-24)">${last30}</div><div class="sl">Sessions / 30d</div></div>
       <div class="sc tile"><div class="sv" style="font-size:var(--fs-24)">${fmtW(avgVol)}</div><div class="sl">Avg ${uL()}/session</div></div>
       <div class="sc tile"><div class="sv" style="font-size:var(--fs-24)">${Object.keys(prs).length}</div><div class="sl">Total PRs</div></div>
-    </div>`+insights.map(x=>`<div class="mi-ins tile" style="display:flex;gap:12px;margin-top:10px;padding:10px;background:var(--bg3);border-radius:var(--r)"><div style="font-size:var(--fs-24)">${x.i}</div><div style="font-size:var(--fs-13);color:${x.c};line-height:1.5">${x.t}</div></div>`).join('');
+    </div>`+insights.map(x=>`<div class="mi-ins tile" style="display:flex;gap:12px;margin-top:10px;padding:12px;background:var(--bg3);border-radius:var(--r)"><div style="font-size:var(--fs-24)">${x.i}</div><div style="font-size:var(--fs-13);color:${x.c};line-height:1.5">${x.t}</div></div>`).join('');
   return {id:'summary',title:'Workout Summary',html};
 }
 
@@ -8627,7 +8625,7 @@ function renderRecapCard(){
       <div style="flex:1;min-width:0"><div style="font-family:var(--fh);font-size:var(--fs-24);font-weight:var(--fw-xbold);letter-spacing:.6px;text-transform:uppercase;line-height:1">${d.label} recap</div>
         <div class="sl" style="margin-top:5px">${d.sessions} sessions · ${fmtW(d.vol)} ${uL()} · ${d.prs} PRs</div></div>
       <span style="font-size:var(--fs-24);color:var(--muted);line-height:1">&#8250;</span>
-      <button class="cb" style="width:26px;height:26px;font-size:var(--fs-13);flex-shrink:0" aria-label="Dismiss" onclick="event.stopPropagation();dismissRecap('${t.key}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button class="cb" style="width:26px;height:26px;font-size:var(--fs-13);flex-shrink:0" aria-label="Dismiss" onclick="event.stopPropagation();dismissRecap('${t.key}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>`;
 }
 function dismissRecap(key){ S.s('recapDismissed',key); renderRecapCard(); }
@@ -8923,7 +8921,7 @@ function renderMetricsPage(){
     <div class="metric-card card" data-id="${c.id}">
       <div class="blk-head">
         <div class="blk-t">${c.title}</div>
-        <button class="btn bg ic xs mc-hide" title="Hide card" aria-label="Hide card" onclick="toggleCard('${c.id}')"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button class="btn bg ic xs mc-hide" title="Hide card" aria-label="Hide card" onclick="toggleCard('${c.id}')"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       ${c.html}
     </div>`).join('');
