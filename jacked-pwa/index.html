@@ -1046,7 +1046,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
    iOS twin: Theme.tileFill / tileShape / tilePad and View.tile() (Theme.swift, MainTabView.swift). Size may vary, style may not. */
 :root{--tile-bg:var(--bg3);--tile-r:14px;--tile-pad:12px}
 :is(.sc,.mgt:not(.add),.rc-tile,.rc-row,.rc-b,.invite-code,.vn-ver,.rep-card,.ro-row,.we-card,.fp-gy,.qc,#curatedList .cur-card),
-:is(.eli,.lbi,.fc):not(.sec *):not(.gilded){background:var(--tile-bg)!important;border:0!important;border-radius:var(--tile-r)!important;box-shadow:none!important}
+:is(.eli,.lbi,.fc):not(.sec *):not(.gilded){background:var(--tile-bg)!important;border:0 solid transparent!important;border-radius:var(--tile-r)!important;box-shadow:none!important}
 :is(.sc,.mgt:not(.all),.invite-code,.vn-ver,.rep-card,.ro-row,.we-card,.fp-gy,.qc,#curatedList .cur-card),
 .metric-card[data-id] .sc,:is(.eli,.lbi,.fc):not(.sec *):not(.gilded){padding:var(--tile-pad)!important}
 .mgt.all{padding:var(--tile-pad)!important}
