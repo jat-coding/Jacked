@@ -930,6 +930,115 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 :is(.card,.card-dark,.eb,.vn-ver,.cur-card,#suggestCard,.rc.mgc),:is(.rc,.wli):not(.sec *){background:linear-gradient(180deg,#1e1e26,#16161c)!important;border:0!important;border-radius:20px!important;padding:18px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 30px -14px rgba(0,0,0,.8)!important}
 #suggestCard{border:0!important}
 :is(#_edge,.rc.mgc),:is(#_edge,.rc):not(.sec *){border:1px solid #4a4a58!important}
+/* ===== iOS parity pass 12/19 (PWA = current iOS Swift source). Kept last so earlier look rules cannot win. ===== */
+/* Start Workout = the iPhone's StartWorkoutSheet (RoutinesView.swift 960-1010): 16 side padding, "START WORKOUT" title,
+   VStack spacing 12, a solid accent Empty Workout (16 semi, 13 vertical, 12 radius, plus icon), no divider, 8 more above the grid. */
+#qsModal .md{padding-left:16px;padding-right:16px}
+#qsModal .mh{margin-bottom:12px}
+#qsModal .mt{text-transform:uppercase}
+#qsEmpty{padding:13px 18px;min-height:var(--btn-lg);font-size:var(--fs-16)}
+#qsEmptySep{display:none}
+#qsModal #qsEmpty+#qsEmptySep+#qsRoutines{margin-top:20px}
+#qsModal.qs-editing #qsRoutines{margin-top:8px}
+/* Edit Workout sheet = the iPhone's EditWorkoutSheet (WorkoutSheets.swift 309-404): VStack spacing 10; Name label 11 semi
+   muted over a borderless bg3 field (16 semi, 10 pad, 8 radius) and a Date row; each exercise a bg3 card (1px border, 12
+   radius, 12 pad, 6 between rows), accent 16 heading name, 30x30 bg4 trash; grid 30/1fr/1fr/40 at HStack spacing 8, header
+   11 muted, set number 13 semi text2, borderless bg3 NumberField (16 semi, 7 pad, 8 radius), bare 13pt tick green/muted. */
+#weModal .we-meta{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+#weModal .we-meta label{font-size:var(--fs-11);font-weight:var(--fw-semi);color:var(--muted);text-transform:none;letter-spacing:0;margin:0}
+#weModal #weName{background:var(--bg3);border:0;border-radius:8px;padding:10px;font-size:var(--fs-16);font-weight:var(--fw-semi);line-height:21px}
+#weModal .we-date{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px}
+#weModal .we-date label{font-size:var(--fs-13);color:var(--text2)}
+#weModal #weDate{width:auto;flex:none;background:var(--bg4);border:0;border-radius:8px;padding:6px 11px;font-size:var(--fs-16);color:var(--text);min-height:34px}
+#weModal .we-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:6px}
+#weModal .we-hd{display:flex;align-items:center;gap:8px}
+#weModal .we-nm{flex:1;min-width:0;font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-bold);color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#weModal .we-rm{flex:none;width:30px;height:30px;border:0;border-radius:8px;background:var(--bg4);color:var(--red);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;position:relative}
+#weModal .we-rm::after{content:'';position:absolute;inset:-7px}
+#weModal .we-row{display:grid;grid-template-columns:30px 1fr 1fr 40px;gap:8px;align-items:center}
+#weModal .we-shr{font-size:var(--fs-11);color:var(--muted);text-transform:uppercase;letter-spacing:0}
+#weModal .we-shr span{text-align:center}#weModal .we-shr span:first-child{text-align:left}
+#weModal .we-row .sn{font-size:var(--fs-13);font-weight:var(--fw-semi);color:var(--text2);text-align:left}
+#weModal .we-row .si{background:var(--bg3);border:0;border-radius:8px;padding:7px 2px;font-size:var(--fs-16);font-weight:var(--fw-semi);font-variant-numeric:tabular-nums;line-height:21px;width:100%;color:var(--text)}
+#weModal .we-row .si:focus{box-shadow:none;outline:none}
+#weModal .we-row .ps{font-size:var(--fs-16);color:var(--muted);text-align:center}
+#weModal .we-row .sd,#weModal .we-row .sd.done{width:40px;height:32px;background:none;border-radius:0}
+#weModal .we-card .setbtns .btn{padding:0 10px}
+#weModal .we-add{margin-bottom:10px;padding:11px 18px}
+#weModal .we-save{margin-top:6px;min-height:var(--btn-lg)}
+/* Tab tops and card gaps = the iPhone: PageHeader 62 + 8 (MainTabView.swift 352-353), then each tab's own top
+   padding and VStack spacing: Home 0 / blockGap 22 (HomeView.swift), Routines 12 / 12 (RoutinesView.swift 23,71),
+   Metrics 14 / 14 (MetricsView.swift 28,44), Friends 14 / 14 (FriendsView.swift 43,83). */
+#page-home>.ph{margin-bottom:8px}
+#page-routines>.ph{margin-bottom:20px}#page-routines>.sec{margin-bottom:12px}
+#page-metrics>.ph{margin-bottom:22px}#metricsCards>*{margin-bottom:14px}
+#page-leaderboard>.ph{margin-bottom:22px}#page-leaderboard>.sec,#compareBoard>.metric-card{margin-bottom:14px}
+/* Library header = ExpandingSearchHeader (ReelMotion.swift 352-385): a 34x34 search button, 12 radius, clear fill, border2
+   edge, 15pt glass; the open field is 34 tall too. Chip row 8 under the header (frame 62 + padding 8) with 1 above and
+   4 below the chips (LibraryView.swift 57-61, ActiveWorkoutView.swift 986), the card right under it. */
+.sxb{width:34px;height:34px;border-radius:12px;background:none}
+.sxb svg{width:15px;height:15px}
+.ph>.sw.sx{top:calc(var(--sat) + 14px);height:34px;clip-path:inset(0 calc(var(--sxr,96px)) 0 calc(100% - var(--sxr,96px) - 34px) round 12px)}
+.ph.sx-on>.sw.sx{clip-path:inset(-2px round 12px)}
+.ph>.sw.sx input{height:34px;padding-top:0;padding-bottom:0;border-radius:12px}
+#page-exercises>.sticky-sub{padding:9px 0 4px!important}
+#page-exercises #muscleChips{margin-bottom:0;padding-bottom:0}
+/* Library rows = LibraryRow (LibraryView.swift 143-160): 9 above and below each row, the first row pulled up 9 so the
+   title gap stays 16 (LibraryView.swift 48); "N loaded" is 11 regular on the title's baseline. */
+#exList{margin-top:-9px}
+#exList .eli{padding-top:9px;padding-bottom:9px}
+#page-exercises .blk-head{align-items:baseline}
+#exLoadState{margin:0;font-weight:400}
+/* Friend profile = FriendProfileSheet (FriendProfileView.swift 81-113): streak and badges tiles keep the number in
+   orange / gold with the icon in the top-right corner (12 in); MiniCalendar (216-251) is plain day numbers (13pt text2,
+   30 tall, 4 apart, 10pt heads), a worked day solid accent with dark semibold text, today a 1pt accent ring, no dots;
+   12 under it the Gym years row: bg3 fill, no edge, 13 semi text, 15pt calendar, 12 vertical pad, 20 below. */
+.sc.fp-ic{position:relative}
+.sc.fp-ic .sc-ic{position:absolute;top:12px;right:12px;display:flex}
+.cw.mcal{margin-bottom:12px}
+.cw.mcal .cg{gap:4px}
+.cw.mcal .cdl{font-size:var(--fs-10);line-height:13px;padding:0;text-transform:none}
+.cw.mcal .cg .cd{aspect-ratio:auto;min-height:30px;border-radius:8px;font-size:var(--fs-13);font-weight:var(--fw-regular);color:var(--text2);background:none;border:0;box-shadow:none}
+.cw.mcal .cg .cd.today{box-shadow:inset 0 0 0 1px var(--accent)}
+.cw.mcal .cg .cd.worked{background:var(--accent);color:var(--on-accent);font-weight:var(--fw-semi)}
+.cw.mcal .cg .cd.worked::after{display:none}
+#fpContent .fp-gy{margin:0 0 20px;background:var(--bg3);border:0;color:var(--text);font-size:var(--fs-13);padding:12px;gap:6px}
+/* Avatars: friends rows and the friend profile use Avatar (FriendsView.swift 371-372), DM Sans semibold at 0.4 of the
+   disc; Home's 30pt badge is AvatarBadge (HomeView.swift 304-311), Barlow extra bold 13. */
+#compareBoard .av,#friendsSec .av,#pendingWrap .av,#sentWrap .av,#fpAv .av{font-family:var(--fb);font-weight:var(--fw-semi)}
+#homeProfBtn .av{font-size:var(--fs-13)!important}
+/* Friends category chips: SFIcon 10 (FriendsView.swift 333), so the chip is the 28pt ChipButtonStyle height. */
+#compareBoard .chip svg{width:11px;height:11px}
+/* Trusted Programs = the iPhone's TrustedPrograms (RoutinesView.swift 186-246): card padding 14, VStack spacing 10; each
+   program an outlined tile (border2, 18 radius, 14 pad, 210 + 28 wide, 150 + 28 tall) with the Add button at its foot;
+   name/desc 3 apart, each workout 13pt 5 apart, footer 7 under, x 24pt circle 12 in from the corner. */
+#curatedWrap.sec{padding:14px}
+#curatedWrap .blk-head{margin-bottom:10px;min-height:32px;align-items:center}
+#curatedList .cur-card{background:transparent!important;border:1px solid var(--border2)!important;border-radius:18px!important;padding:14px!important;box-shadow:none!important;width:238px;min-height:178px;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start}
+#curatedList .cur-card>div{align-self:stretch}
+#curatedList .cur-card>div:nth-of-type(2){margin-top:3px!important}
+#curatedList .cur-card>div:nth-of-type(3){margin-top:0!important}
+#curatedList .cur-card>div:nth-of-type(3)>div{margin-top:5px!important}
+#curatedList .cur-card>div:nth-of-type(4){margin-top:7px!important}
+#curatedList .cur-card .rsb{margin-top:auto;position:relative;top:0}
+#curatedList .cur-card>div:nth-of-type(4){margin-bottom:16px}
+#curatedList .cur-x{top:12px;right:12px}
+/* My Routines tab grid has no "Pick a muscle group" title (MyRoutinesTiles, RoutinesView.swift 1295-1300): the tiles sit 4
+   under the card's top padding. */
+#routinesList>.blk-t:first-child:has(+.mgg){display:none}
+#routinesList>.blk-t:first-child+.mgg{margin-top:4px}
+/* Block titles: BlockTitle is a 24pt Barlow Condensed Text (MainTabView.swift 392-401), so its box is the font's own
+   line height (29px), not 24: the words sit 2.5 lower and content starts 5 lower than a line-height:1 title. */
+.blk-t{line-height:normal}
+/* Metrics card = MetricsView.swift 28-41: title row top-aligned, hide button 26x26 bg3 fill, 8 radius, no edge, 11pt x;
+   StatTile padding 12 (MetricsView.swift 243). Body Weight (WeightCard 287-330): 11 semi muted caps label (tracking .5),
+   8 apart, a borderless bg3 field (12 pad, 12 radius), Log 16 semi 12 x 20. */
+#metricsCards .blk-head{align-items:flex-start}
+#metricsCards .mc-hide{width:26px;height:26px;padding:0;margin:0;border:0;border-radius:8px;background:var(--bg3);color:var(--text2);display:flex;align-items:center;justify-content:center;flex:none}
+.metric-card[data-id] .sc{padding:12px}
+.metric-card[data-id="weight"] label{font-size:var(--fs-11);color:var(--muted);letter-spacing:.5px;margin-bottom:8px}
+.metric-card[data-id="weight"] #mbwInput{border:0;padding:12px;line-height:21px}
+.metric-card[data-id="weight"] .btn.ba{padding:12px 20px;line-height:21px}
 </style>
 </head>
 <body>
@@ -1148,7 +1257,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
   <div class="md">
     <div class="drag-handle"></div>
     <div class="mh"><div class="mt">Start Workout</div><button class="cb" onclick="cm('qsModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <button class="btn bg wf" id="qsEmpty" onclick="startEmpty()"><svg viewBox='0 0 24 24' width='14' height='14' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px'><path d='M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11'/></svg> Empty Workout</button>
+    <button class="btn ba wf" id="qsEmpty" onclick="startEmpty()"><svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' aria-hidden='true'><path d='M12 5v14M5 12h14'/></svg>Empty Workout</button>
     <div class="sep" id="qsEmptySep"></div>
     <div id="qsRoutines"></div>
   </div>
@@ -1339,14 +1448,13 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
   <div class="md">
     <div class="drag-handle"></div>
     <div class="mh"><div class="mt">Edit Workout</div><button class="cb" onclick="cm('weModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="fr">
-      <div class="fg"><label>Name</label><input type="text" id="weName"></div>
-      <div class="fg"><label>Date</label><input type="date" id="weDate"></div>
+    <div class="we-meta">
+      <label for="weName">Name</label><input type="text" id="weName" placeholder="Workout">
+      <div class="we-date"><label for="weDate">Date</label><input type="date" id="weDate"></div>
     </div>
     <div id="weContent"></div>
-    <button class="btn bg sm wf" style="margin-bottom:8px" onclick="openAEModal('weAdd')">+ Add Exercise</button>
-    <div class="sep"></div>
-    <button class="btn ba wf" onclick="saveWE()">Save Changes</button>
+    <button class="btn bg wf we-add" onclick="openAEModal('weAdd')">+ Add Exercise</button>
+    <button class="btn ba wf we-save" onclick="saveWE()">Save Changes</button>
   </div>
 </div>
 
@@ -7373,10 +7481,10 @@ function openWE(id){
   document.getElementById('weDate').value=dayKey(weDraft.date);
   renderWE(); cm('wdModal'); om('weModal');
 }
-function weCheck(on){ return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${on?'#3ddc97':'var(--muted)'}" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`; }
+// iOS EditWorkoutSheet tick: JIcon("tick", 13), green when done, muted otherwise, no box behind it.
+function weCheck(on){ return `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="${on?'var(--green)':'var(--muted)'}" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`; }
 function renderWE(){
   const el=document.getElementById('weContent'); if(!el) return;
-  const gcol='display:grid;grid-template-columns:30px 1fr 1fr 40px;gap:8px;align-items:center';
   el.innerHTML=(weDraft.exercises||[]).map((ex,ei)=>{
     const tr=ex.tracking||'weight_reps';
     const isW=tr==='weight_reps'||tr==='bodyweight_reps';
@@ -7384,10 +7492,10 @@ function renderWE(){
     const exUnit=isDur?durUnit(ex):'sec';
     const c3=tr==='distance'?'Miles':isDur?DUR_UNIT_LABEL[exUnit]:tr==='reps_only'?'—':uL();
     const c4=tr==='distance'?'Min':isDur?'—':'Reps';
-    return `<div class="card-dark" style="margin-bottom:8px">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <div style="font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-bold);color:var(--accent);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ex.name)}</div>
-        <button class="btn bd ic xs" onclick="weRemoveEx(${ei})" aria-label="Remove exercise" style="flex-shrink:0">${uic('trash',undefined,14)}</button>
+    return `<div class="we-card">
+      <div class="we-hd">
+        <div class="we-nm">${esc(ex.name)}</div>
+        <button class="we-rm" onclick="weRemoveEx(${ei})" aria-label="Remove exercise">${uic('trash',undefined,13)}</button>
       </div>
       ${isDur?`<div class="cable-row" style="padding-left:2px">
         <span class="cable-lbl">Unit</span>
@@ -7395,7 +7503,7 @@ function renderWE(){
         <button class="cab-opt ${exUnit==='min'?'on':''}" onclick="setDurUnitWE(${ei},'min')">Min</button>
         <button class="cab-opt ${exUnit==='hr'?'on':''}" onclick="setDurUnitWE(${ei},'hr')">Hr</button>
       </div>`:''}
-      <div style="${gcol};font-size:var(--fs-11);color:var(--muted);text-transform:uppercase;letter-spacing:.5px;padding:0 2px 4px"><span>Set</span><span>${c3}</span><span>${c4}</span><span>✓</span></div>
+      <div class="we-row we-shr"><span>Set</span><span>${c3}</span><span>${c4}</span><span>✓</span></div>
       ${(ex.sets||[]).map((s,si)=>{
         const wVal=s.weight>0?(isW?dW(s.weight):isDur?toDispDur(s.weight,exUnit):s.weight):'';
         const rVal=tr==='distance'?minToClock(s.reps):(s.reps>0?s.reps:'');
@@ -7404,12 +7512,12 @@ function renderWE(){
         const inp4=isDur?`<div class="ps">—</div>`
           :tr==='distance'?`<input class="si" type="number" inputmode="decimal" min="0" step="0.01" value="${rVal}" oninput="weUpd(${ei},${si},'reps',this.value,'clock')">`
           :`<input class="si" type="number" inputmode="numeric" min="0" value="${rVal}" oninput="weUpd(${ei},${si},'reps',this.value)">`;
-        return `<div style="${gcol};margin-bottom:4px">
+        return `<div class="we-row">
           <div class="sn">${si+1}</div>${inp3}${inp4}
           <button class="sd ${s.done?'done':''}" onclick="weTogDone(${ei},${si})">${weCheck(s.done)}</button>
         </div>`;
       }).join('')}
-      <div class="setbtns" style="display:flex;gap:8px;margin-top:8px;align-items:stretch">
+      <div class="setbtns" style="display:flex;gap:8px;align-items:stretch">
         <button class="btn bg sm" style="flex:1" onclick="weAddSet(${ei})">+ Add Set</button>
         <button class="btn bg sm" style="width:90px;${(ex.sets||[]).length>1?'':'opacity:.35;pointer-events:none'}" onclick="weRemoveSet(${ei})" aria-label="Remove last set">− Set</button>
       </div>
@@ -8799,7 +8907,7 @@ function renderMetricsPage(){
     <div class="metric-card" data-id="${c.id}">
       <div class="blk-head">
         <div class="blk-t">${c.title}</div>
-        <button class="btn bg ic xs" title="Hide card" onclick="toggleCard('${c.id}')">✕</button>
+        <button class="btn bg ic xs mc-hide" title="Hide card" aria-label="Hide card" onclick="toggleCard('${c.id}')"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       ${c.html}
     </div>`).join('');
@@ -9046,7 +9154,7 @@ function miniCal(daysSet, friendCode){
     const clk=(worked&&friendCode)?` style="cursor:pointer" onclick="openFriendDay('${friendCode}','${ds}')"`:'';
     g+=`<div class="cd ${worked?'worked':''}${isToday?' today':''}"${clk}>${d}</div>`;
   }
-  return `<div class="cw"><div class="cm-label" style="margin-bottom:8px;font-size:var(--fs-16)">${MONTHS[m]} ${y}</div><div class="cg">${g}</div></div>`;
+  return `<div class="cw mcal"><div class="cm-label" style="margin-bottom:8px;font-size:var(--fs-16)">${MONTHS[m]} ${y}</div><div class="cg">${g}</div></div>`;
 }
 
 function openFriend(code){
@@ -9069,11 +9177,11 @@ function openFriend(code){
       <div class="sc"><div class="sv">${p.prs||0}</div><div class="sl">PRs</div></div>
     </div>
     <div class="stats-g2" style="margin-bottom:14px">
-      <div class="sc"><div class="sv" style="font-size:var(--fs-24)">${uic('flame','var(--orange)',18)} ${p.streak||0}</div><div class="sl">Day Streak</div></div>
-      <div class="sc" style="cursor:pointer" onclick="showFriendBadges('${code}')"><div class="sv" style="font-size:var(--fs-24)">${uic('medal',undefined,18)} ${p.badges||0}</div><div class="sl">Badges ›</div></div>
+      <div class="sc fp-ic"><div class="sv" style="font-size:var(--fs-24);color:var(--orange)">${p.streak||0}</div><div class="sl">Day Streak</div><span class="sc-ic">${uic('flame','var(--orange)',16)}</span></div>
+      <div class="sc fp-ic" style="cursor:pointer" onclick="showFriendBadges('${code}')"><div class="sv" style="font-size:var(--fs-24);color:var(--gold)">${p.badges||0}</div><div class="sl">Badges ›</div><span class="sc-ic">${uic('medal','var(--gold)',16)}</span></div>
     </div>`;
   h+=miniCal(days, code);
-  h+=`<button class="btn bg wf" style="margin:-8px 0 20px" onclick="openGymYears('${code}')">${uic('calendar','var(--accent)',16)} <span style="vertical-align:2px">Gym years ›</span></button>`;
+  h+=`<button class="btn bg wf fp-gy" onclick="openGymYears('${code}')">${uic('calendar','var(--accent)',15)}<span>Gym years ›</span></button>`;
   // Prefer the richer 30-day list (wd) — each row taps through to exercise detail.
   // Fall back to the old 6-item summary for friends still on a pre-wd build.
   // Only the last FRIEND_WD_SHOWN workouts are viewable (Mr. Roni 9/23: no history browsing, just the

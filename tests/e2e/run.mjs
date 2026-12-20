@@ -1520,11 +1520,16 @@ async function typeRulebook() {
     m.titles.forEach(t => styles.add(t.style));
     const off = m.titles.filter(t => (t.toContent !== null && t.toContent !== 12) || (t.fromCardTop !== null && t.fromCardTop !== 18));
     check(`rulebook: ${pg} titles sit 18px into the card and 12px above content`, off.length === 0, JSON.stringify(off));
-    const g = m.gaps.filter(x => x.gap !== 22); if (g.length) bad.push([pg, g]);
-    check(`rulebook: ${pg} every gap between blocks is 22px`, g.length === 0, JSON.stringify(g));
+    // Gap between blocks per tab = the iPhone's own VStack spacing (iOS parity 12/19): Home blockGap 22 (HomeView.swift),
+    // Routines 12 (RoutinesView.swift 23), Metrics 14 (MetricsView.swift 28), Friends 14 (FriendsView.swift 43).
+    const want = { routines: 12, metrics: 14, leaderboard: 14 }[pg] ?? 22;
+    const g = m.gaps.filter(x => x.gap !== want); if (g.length) bad.push([pg, g]);
+    check(`rulebook: ${pg} every gap between blocks is ${want}px`, g.length === 0, JSON.stringify(g));
     check(`rulebook: ${pg} every card starts with the standard block title`, m.untitled.length === 0, JSON.stringify(m.untitled));
-    check(`rulebook: ${pg} cards end 18px below their last item`, m.bottoms.length === 0, JSON.stringify(m.bottoms));
-    check(`rulebook: ${pg} cards are 18px padding, 20px corners, 16px side margins`, m.cards.every(c => c === '18px 20px 16 16'), JSON.stringify([...new Set(m.cards)]));
+    // Trusted Programs keeps the iPhone's 14pt card padding (TrustedPrograms: .padding(14).card(), RoutinesView.swift 249).
+    const bottoms = m.bottoms.filter(b => !(b.id === 'curatedWrap' && b.space === 14));
+    check(`rulebook: ${pg} cards end 18px below their last item`, bottoms.length === 0, JSON.stringify(bottoms));
+    check(`rulebook: ${pg} cards are 18px padding, 20px corners, 16px side margins`, m.cards.every(c => c === '18px 20px 16 16' || (pg === 'routines' && c === '14px 20px 16 16')), JSON.stringify([...new Set(m.cards)]));
   }
   check('rulebook: exactly one block-title style across every page and popup', styles.size === 1, JSON.stringify([...styles]));
   const need = ['home', 'routines', 'exercises', 'metrics', 'leaderboard', 'profile', 'exercise info'];
