@@ -103,6 +103,7 @@
 		A190D4B0C65F1CDC2DC9EB3B /* ReelMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE2FBFD7CE3F966FAF8E4F9B /* ReelMotion.swift */; };
 		49DB496582DDD475176E8C3E /* ReleaseNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BD08DE52FBFE1D725CE4B90 /* ReleaseNotes.swift */; };
 		02CBDF51B50490A124829179 /* TouchOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D7ED9038E99EE28DD5C5365 /* TouchOverlay.swift */; };
+		10182AC21B1571A533B34E8F /* Tokens.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ACB7DB274A86C431CF77DE5 /* Tokens.generated.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -266,6 +267,7 @@
 		DE2FBFD7CE3F966FAF8E4F9B /* ReelMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelMotion.swift; sourceTree = "<group>"; };
 		7BD08DE52FBFE1D725CE4B90 /* ReleaseNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseNotes.swift; sourceTree = "<group>"; };
 		6D7ED9038E99EE28DD5C5365 /* TouchOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchOverlay.swift; sourceTree = "<group>"; };
+		5ACB7DB274A86C431CF77DE5 /* Tokens.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tokens.generated.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -454,6 +456,7 @@
 		7E5C7084BED80FB89B624295 /* Theme */ = {
 			isa = PBXGroup;
 			children = (
+				5ACB7DB274A86C431CF77DE5 /* Tokens.generated.swift */,
 				DE2FBFD7CE3F966FAF8E4F9B /* ReelMotion.swift */,
 				FB2AA65BD32996C2729F7F5C /* Haptics.swift */,
 				80675D7654CBD11A3E55DA63 /* JIcon.swift */,
@@ -744,6 +747,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				02CBDF51B50490A124829179 /* TouchOverlay.swift in Sources */,
+				10182AC21B1571A533B34E8F /* Tokens.generated.swift in Sources */,
 				49DB496582DDD475176E8C3E /* ReleaseNotes.swift in Sources */,
 				A190D4B0C65F1CDC2DC9EB3B /* ReelMotion.swift in Sources */,
 				CFB9B0A82C625177F7EC31AD /* Haptics.swift in Sources */,

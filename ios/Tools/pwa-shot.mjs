@@ -15,7 +15,7 @@ const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.
 await new Promise(r => setTimeout(r, 800));
 const b = await chromium.launch({ executablePath: process.env.PW_EXE || chromium.executablePath(), args: ['--no-sandbox'] });
 try {
-  const ctx = await b.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, timezoneId: 'America/Denver', serviceWorkers: 'block' });
+  const ctx = await b.newContext({ viewport: { width: +(process.env.PW_W || 393), height: +(process.env.PW_H || 852) }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, timezoneId: 'America/Denver', serviceWorkers: 'block' });
   const p = await ctx.newPage();
   await p.goto(`http://127.0.0.1:${PORT}/index.html`);
   await p.waitForSelector('#loginUser', { state: 'visible', timeout: 15000 });

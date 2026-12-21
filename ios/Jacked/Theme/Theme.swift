@@ -3,7 +3,7 @@ import SwiftUI
 /// The PWA's palette and type, from the :root block at the top of jacked-pwa/index.html.
 /// Change colors there and here together.
 enum Theme {
-    static let bg = Color(hex: 0x000000)          // --bg
+    static let bg = Tokens.bg          // --bg
     static let navBar = Color(hex: 0x0A0A0B)      // PWA .ab / .wmini background rgba(10,10,11,.96) over #000 (sampled 10,10,11)
     // Glass surfaces (tab bar, workout header buttons). Sampled from the PWA tab bar photo: fill #111016 (CSS
     // rgba(22,22,30,.62) over black), hairline #2B2C30 (rgba(255,255,255,.12)). Solid colors on purpose: a system
@@ -12,28 +12,28 @@ enum Theme {
     static let navFill = Color(hex: 0x060609)      // PWA nav rgba(8,8,12,.78) over black (a5fe9ac, 2026-11-28; replaced the older .62 fill)
     static let glassFill = Color(hex: 0x111016)
     static let glassBorder = Color(hex: 0x2B2C30)
-    static let bg2 = Color(hex: 0x16161C)         // --bg2
+    static let bg2 = Tokens.bg2         // --bg2
     /// ONE curtain fill = PWA --sheet-bg (#1e1f26, Mr. Roni 12/22: grey, not black). Every sheet, the active workout sheet,
     /// its header strip and mini bar included (12/20: same shade everywhere). Change it here and in the PWA :root together.
     static let sheetBg = Color(hex: 0x1E1F26)
     static let sheetRadius: CGFloat = 24
     /// PWA --sheet-edge: the curtain's 1px outline on its top curve and sides (border2).
     static let sheetEdge = border2
-    static let bg3 = Color(hex: 0x1E1E26)         // --bg3  (inputs)
-    static let bg4 = Color(hex: 0x292932)         // --bg4
-    static let border = Color(hex: 0x26262F)      // --border
-    static let border2 = Color(hex: 0x363642)     // --border2
-    static let accent = Color(hex: 0x20D3C2)      // --accent (teal)
-    static let accent2 = Color(hex: 0x14A99B)     // --accent2 (pressed)
+    static let bg3 = Tokens.bg3         // --bg3  (inputs)
+    static let bg4 = Tokens.bg4         // --bg4
+    static let border = Tokens.border      // --border
+    static let border2 = Tokens.border2     // --border2
+    static let accent = Tokens.accent      // --accent (teal)
+    static let accent2 = Tokens.accent2     // --accent2 (pressed)
     static let accentBright = accent              // merged into accent (type and color standard 12/16)
-    static let onAccent = Color(hex: 0x04140A)    // --on-accent
-    static let red = Color(hex: 0xFF5D6C)         // --red
-    static let green = Color(hex: 0x3DDC97)       // --green
-    static let blue = Color(hex: 0x5AA9FF)        // --blue
-    static let orange = Color(hex: 0xFF9F4D)      // --orange
-    static let muted = Color(hex: 0x70707F)       // --muted
-    static let text = Color(hex: 0xF3F3F8)        // --text
-    static let text2 = Color(hex: 0xA4A4B4)       // --text2
+    static let onAccent = Tokens.onAccent    // --on-accent
+    static let red = Tokens.red         // --red
+    static let green = Tokens.green       // --green
+    static let blue = Tokens.blue        // --blue
+    static let orange = Tokens.orange      // --orange
+    static let muted = Tokens.muted       // --muted
+    static let text = Tokens.text        // --text
+    static let text2 = Tokens.text2       // --text2
 
     // Extra colours the PWA hard-codes in its CSS (one name each, so screens stop retyping hex).
     static let gold = Color(hex: 0xFFD700)        // PR stars, crown, Jacked badge, gold tier
@@ -62,8 +62,8 @@ enum Theme {
     // Corner radii. One scale; screens use these names, not bare numbers.
     static let radiusXS: CGFloat = 6              // calendar day cell, segmented-control inner pill
     static let radiusSM: CGFloat = 8              // .ic / small pills, set boxes, thumbnails
-    static let radius: CGFloat = 12               // --r  (buttons, inputs, inner cards)
-    static let radiusLarge: CGFloat = 18          // --rl (legacy: outlined sub-panels)
+    static let radius: CGFloat = Tokens.radius_r               // --r  (buttons, inputs, inner cards)
+    static let radiusLarge: CGFloat = Tokens.radius_rl          // --rl (legacy: outlined sub-panels)
     static let radiusTile: CGFloat = 14           // THE tile radius (every gray box inside a card or sheet)
     /// ONE TILE LOOK (Mr. Roni 12/19 "ONE tile design everywhere"): every inner gray box is a flat bg3 fill,
     /// 14 radius, no edge, no shadow, 12 padding. Size may vary, style may not. PWA twin: --tile-* in index.html.
