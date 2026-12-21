@@ -6406,13 +6406,19 @@ const SUG_EPS=0.05;
 const W_EPS=0.01;
 function sameW(a,b){ return Math.abs(a-b)<W_EPS; }
 function beatsW(w,reps,pw,pReps){ return sameW(w,pw)?reps>pReps:w>pw; }
+// A set that moved no load on a weight lift (0 kg and not a bodyweight lift) never documents a PR: "0 x reps" is not a
+// record, not even when there is no record yet (Mr. Roni, 2026-12-20, watch BOARD item 5). Bodyweight lifts are told
+// apart the way effWeight does (bwCapable / isBodyweightEx): they load body weight and keep counting even at 0 kg (no
+// body weight entered yet). Used by prWeightStep (commitPRs + prReplay, so enforceDocumentedPRs and repairs) and by
+// prReplay's import rule, so an old 0 kg set is never replayed back into a record. Mirrored by WorkoutMath.noLoadSet.
+function noLoadSet(ex,w){ return !(w>0)&&!(bwCapable(ex)||isBodyweightEx(ex)); }
 function prWeightStep(ex, prev, sug){
   const pw=(prev&&prev.weight)||0, pwReps=(prev&&prev.reps)||0, se=prE1rm(sug);
   let heavy=null, est=null;
   (ex.sets||[]).forEach((s,si)=>{
     if(!(s.done&&(s.weight>0||s.reps>0))) return;
     const w=effWeight(ex,s), reps=s.reps||0; if(!(reps>0)) return;
-    if(!heavy||beatsW(w,reps,heavy.weight,heavy.reps)) heavy={si,weight:w,reps};
+    if(!noLoadSet(ex,w)&&(!heavy||beatsW(w,reps,heavy.weight,heavy.reps))) heavy={si,weight:w,reps};
     if(!est||e1rm(w,reps)>e1rm(est.weight,est.reps)) est={si,weight:w,reps};
   });
   // Same weight as the documented PR but strictly more reps is directly proven better
@@ -6522,7 +6528,8 @@ function prReplay(){
         const prev=rec.get(kId)||{weight:0,reps:0}, lp=leg.get(kId)||{weight:0,reps:0};
         if(imported){   // Strong/Hevy import: its own raw rule, never suggested (importWorkoutCsv)
           isPR=beatsW(b.weight,b.reps,prev.weight,prev.reps);
-          if(isPR){ rec.set(kId,{weight:b.weight,reps:b.reps,wid:w.id}); if(!sugStands(sugR.get(kId),rec.get(kId))) sugR.delete(kId); }
+          // A 0 kg set on a weight lift keeps the star the importer counted (prCount) but never becomes the record.
+          if(isPR&&!noLoadSet(ex,b.weight)){ rec.set(kId,{weight:b.weight,reps:b.reps,wid:w.id}); if(!sugStands(sugR.get(kId),rec.get(kId))) sugR.delete(kId); }
           if(beatsW(b.weight,b.reps,lp.weight,lp.reps)) leg.set(kId,{weight:b.weight,reps:b.reps});
         } else {
           const st=prWeightStep(ex,prev,sugR.get(kId));

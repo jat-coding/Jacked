@@ -76,7 +76,8 @@ enum PRReplay {
                     let prev = rec[kId] ?? (0, 0), lp = leg[kId] ?? (0, 0)
                     if imported {
                         isPR = WorkoutMath.beatsW(b.weight, b.reps, prev.weight, prev.reps)
-                        if isPR {
+                        // A 0 kg set on a weight lift keeps the star the importer counted but never becomes the record.
+                        if isPR && !WorkoutMath.noLoadSet(ex, b.weight) {
                             rec[kId] = (b.weight, b.reps); recW[kId] = w["id"]
                             // sugStands(sugR, rec)
                             if !(sugR[kId] != nil && e1(sugR[kId]) > b.weight + WorkoutMath.sugEps) { sugR[kId] = nil }
