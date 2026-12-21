@@ -9,6 +9,7 @@ SRC="${1:?usage: jacked-ios-mac-build.sh <ios dir>}"
 [ -f "$SRC/Jacked.xcodeproj/project.pbxproj" ] || { echo "not an ios dir: $SRC" >&2; exit 2; }
 KEY="$HOME/.ssh/id_ed25519_mac"; HOST=sire@jacostas-macbook-pro.tail2df36b.ts.net
 SSH="ssh -i $KEY -o BatchMode=yes -o ConnectTimeout=10 -o IdentitiesOnly=yes"
+node "$HERE/gen-swift-tokens.mjs" || exit 1
 "$HERE/broker/mac-ssh" "rm -rf /tmp/agent-jacked-src && mkdir -p /tmp/agent-jacked-src"
 tar -C "$SRC" --exclude=xcuserdata -czf - . | $SSH "$HOST" -- "tar -C /tmp/agent-jacked-src -xzf -"
 "$HERE/broker/mac-ssh" "export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer; cd /tmp/agent-jacked-src && xcodebuild -project Jacked.xcodeproj -scheme Jacked -sdk iphonesimulator -configuration Debug -derivedDataPath /tmp/agent-jacked-build CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E 'error:|warning: unre|BUILD SUCCEEDED|BUILD FAILED' | head -60"

@@ -1,28 +1,28 @@
 import SwiftUI
 
 /// The PWA's palette and type, from the :root block at the top of jacked-pwa/index.html.
-/// Change colors there and here together.
+/// Values come from Tokens.generated.swift (generated from that block on every build). Never hand-edit colors here.
 enum Theme {
-    static let bg = Color(hex: 0x000000)          // --bg
-    static let bg2 = Color(hex: 0x16161C)         // --bg2
-    static let bg3 = Color(hex: 0x1E1E26)         // --bg3  (inputs)
-    static let bg4 = Color(hex: 0x292932)         // --bg4
-    static let border = Color(hex: 0x26262F)      // --border
-    static let border2 = Color(hex: 0x363642)     // --border2
-    static let accent = Color(hex: 0x20D3C2)      // --accent (teal)
-    static let accent2 = Color(hex: 0x14A99B)     // --accent2 (pressed)
-    static let accentBright = Color(hex: 0x5CE9DA) // --accent-bright
-    static let onAccent = Color(hex: 0x04140A)    // --on-accent
-    static let red = Color(hex: 0xFF5D6C)         // --red
-    static let green = Color(hex: 0x3DDC97)       // --green
-    static let blue = Color(hex: 0x5AA9FF)        // --blue
-    static let orange = Color(hex: 0xFF9F4D)      // --orange
-    static let muted = Color(hex: 0x70707F)       // --muted
-    static let text = Color(hex: 0xF3F3F8)        // --text
-    static let text2 = Color(hex: 0xA4A4B4)       // --text2
+    static let bg = Tokens.bg          // --bg
+    static let bg2 = Tokens.bg2         // --bg2
+    static let bg3 = Tokens.bg3         // --bg3  (inputs)
+    static let bg4 = Tokens.bg4         // --bg4
+    static let border = Tokens.border      // --border
+    static let border2 = Tokens.border2     // --border2
+    static let accent = Tokens.accent      // --accent (teal)
+    static let accent2 = Tokens.accent2     // --accent2 (pressed)
+    static let accentBright = Tokens.accentBright // --accent-bright
+    static let onAccent = Tokens.onAccent    // --on-accent
+    static let red = Tokens.red         // --red
+    static let green = Tokens.green       // --green
+    static let blue = Tokens.blue        // --blue
+    static let orange = Tokens.orange      // --orange
+    static let muted = Tokens.muted       // --muted
+    static let text = Tokens.text        // --text
+    static let text2 = Tokens.text2       // --text2
 
-    static let radius: CGFloat = 12               // --r
-    static let radiusLarge: CGFloat = 18          // --rl
+    static let radius: CGFloat = Tokens.radius_r               // --r
+    static let radiusLarge: CGFloat = Tokens.radius_rl          // --rl
 
     /// --fh: Barlow Condensed (bundled, OFL). Falls back to the system font if missing.
     static func heading(_ size: CGFloat, _ weight: HeadingWeight = .bold) -> Font {
