@@ -10,10 +10,12 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="$(dirname "$(dirname
 export PW_EXE="${PW_EXE:-$(ls /home/roni/.cache/ms-playwright/chromium-*/chrome-linux64/chrome 2>/dev/null | tail -1)}"
 MODE="${1:-all}"; OUT="${2:-/tmp/jacked-parity}"; WIDTHS="${WIDTHS:-375 393 402 430 440}"
 H() { case "$1" in 375) echo 812;; 393) echo 852;; 402) echo 874;; 430) echo 932;; 440) echo 956;; esac; }
-pwa() { mkdir -p "$OUT/pwa"
-  while IFS=$'\t' read -r name arg; do [ -z "$name" ] || [[ "$name" == \#* ]] && continue
-    for w in $WIDTHS; do PW_W=$w PW_H=$(H $w) node "$ROOT/ios/Tools/pwa-shot.mjs" "$OUT/pwa/$name@$w.png" "$arg" >/dev/null && echo "pwa $name@$w"; done
-  done < "$HERE/screens.txt"; }
+pwa() { mkdir -p "$OUT/pwa"; local i=0
+  for w in $WIDTHS; do i=$((i+1))
+    ( while IFS=$'\t' read -r name arg; do [ -z "$name" ] || [[ "$name" == \#* ]] && continue
+        PW_PORT=$((8800+i)) PW_W=$w PW_H=$(H $w) node "$ROOT/ios/Tools/pwa-shot.mjs" "$OUT/pwa/$name@$w.png" "$arg" >/dev/null && echo "pwa $name@$w"
+      done < "$HERE/screens.txt" ) &
+  done; wait; }
 case "$MODE" in
   pwa) pwa;;
   diff) python3 "$HERE/diff.py" "$OUT/pwa" "$OUT/sim" "$OUT/diff";;
