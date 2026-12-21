@@ -186,8 +186,8 @@ struct TrustedPrograms: View {
         if !allGone {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                SFIcon("star.fill").foregroundStyle(Theme.gold)
-                Text("TRUSTED PROGRAMS").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
+                SFIcon("star.fill", 18).foregroundStyle(Theme.gold)
+                Text("TRUSTED PROGRAMS").font(Theme.heading(Theme.fs24, .extraBold)).tracking(0.6).foregroundStyle(Theme.text)
                 Spacer(minLength: 0)
                 Button("Close") { onHide() }.buttonStyle(HeaderPillStyle())
                     .accessibilityLabel("Close Trusted Programs")
@@ -240,7 +240,7 @@ struct TrustedPrograms: View {
                 }
             }
         }
-        .padding(14).card()
+        .padding(Theme.cardPad).card()
         }
         }
         .task {
@@ -1052,7 +1052,7 @@ struct StartWorkoutSheet: View {
                     }.buttonStyle(MGTileStyle())
                 }
                 Button { open("pick") } label: {
-                    tile(SFIcon("plus", 22).foregroundStyle(Theme.accent).frame(width: 30, height: 30), "Add group", "Cardio, more, or your own")
+                    tile(SFIcon("plus", 30).foregroundStyle(Theme.accent).frame(width: 30, height: 30), "Add group", "Cardio, more, or your own")
                 }.buttonStyle(MGTileStyle(outlined: false))
             }
             Button { open("all") } label: {
@@ -1064,7 +1064,7 @@ struct StartWorkoutSheet: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(.vertical, 16).padding(.horizontal, 14)
+                .padding(.vertical, 16).padding(.horizontal, 12)
             }.buttonStyle(MGTileStyle()).padding(.top, 10)
         }
     }
