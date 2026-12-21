@@ -17,11 +17,14 @@ const b = await chromium.launch({ executablePath: process.env.PW_EXE || chromium
 try {
   const ctx = await b.newContext({ viewport: { width: +(process.env.PW_W || 393), height: +(process.env.PW_H || 852) }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, timezoneId: 'America/Denver', serviceWorkers: 'block' });
   const p = await ctx.newPage();
+  { const W = +(process.env.PW_W || 393); const top = { 375: 50, 393: 59, 402: 62, 430: 59, 440: 62 }[W] ?? 59;
+    const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, bottom: 34, left: 0, right: 0 } }); }
   await p.goto(`http://127.0.0.1:${PORT}/index.html`);
   await p.waitForSelector('#loginUser', { state: 'visible', timeout: 15000 });
   await p.fill('#loginUser', '@' + acct.username); await p.fill('#loginPass', acct.password);
   await p.click('#ob0 button[type=submit]');
-  await p.waitForFunction(() => (JSON.parse(localStorage.getItem('jk_hist') || '[]')).length > 0, null, { timeout: 20000 });
+  p.on('console', m => process.env.PWDBG && console.log('C', m.text().slice(0,150)));
+  await p.waitForFunction(() => (JSON.parse(localStorage.getItem('jk_hist') || '[]')).length > 0, null, { timeout: 45000 });
   await p.waitForTimeout(2500);
   await p.evaluate(() => { document.querySelectorAll('.modal.open,.mo.open').forEach(m => m.classList.remove('open')); });
   if (open.startsWith('day:')) await p.evaluate(d => openDay(d), open.slice(4));
@@ -68,6 +71,6 @@ try {
     return JSON.stringify({ name: profName.value, rest: setRest.value, sex: segVal('setSexTog'), birthday: profBirthday.value, age: profAgeReadout.textContent }); }, open === 'profbody'));
   await p.waitForTimeout(800);
   if (open === 'home') console.log(await p.evaluate(() => document.getElementById('suggestCard').innerText.replace(/\s*\n\s*/g, ' | ')));
-  await p.screenshot({ path: out, fullPage: open === 'metrics' || open === 'home' });
+  await p.screenshot({ path: out, fullPage: false });
   console.log(out, await p.evaluate(() => JSON.parse(localStorage.getItem('jk_hist')).length + ' workouts'));
 } finally { await b.close(); srv.kill(); }
