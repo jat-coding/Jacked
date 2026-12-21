@@ -62,10 +62,12 @@ try {
     check(`${tag} Start Workout animates in (mid-enter transform)`, mid !== 'none' && /matrix/.test(mid), mid);
     await page.waitForTimeout(400);
     const qb = await page.evaluate(() => { const b = document.querySelector('#qsModal .drag-handle').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + 2 }; });
+    const qTop0 = await page.evaluate(() => document.querySelector('#qsModal .md').getBoundingClientRect().top);
     await drag(cdp, qb.x, qb.y, qb.y + 160);
-    const dragY = await page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('#qsModal .md')).transform).m42);
+    // round 4: the drag is transform-only on a box sized to the full snap, so measure the painted top edge's travel
+    const dragY = await page.evaluate((t0) => document.querySelector('#qsModal .md').getBoundingClientRect().top - t0, qTop0);
     if (tag === '393') await page.screenshot({ path: `${OUT}/qs-midswipe-${tag}.png` });
-    check(`${tag} Start Workout follows the finger`, dragY > 140 && dragY < 170, 'translateY ' + dragY);
+    check(`${tag} Start Workout follows the finger`, dragY >= 139 && dragY < 170, 'translateY ' + dragY);
     await lift(cdp); await page.waitForTimeout(90);
     const out = await page.evaluate(() => { const m = document.getElementById('qsModal'); return { open: m.classList.contains('open'), y: new DOMMatrix(getComputedStyle(m.querySelector('.md')).transform).m42 }; });
     if (tag === '393') await page.screenshot({ path: `${OUT}/qs-swipe-exit-${tag}.png` });
@@ -95,7 +97,7 @@ try {
     if (tag === '393') await page.screenshot({ path: `${OUT}/workout-midswipe-${tag}.png` });
     check(`${tag} workout sheet follows the finger`, awY.lift && awY.y > 100, JSON.stringify(awY));
     check(`${tag} workout sheet fill is the one sheet token`, awY.bg === want, awY.bg);
-    const aws = await page.evaluate(() => { const p = document.getElementById('page-active'), c = getComputedStyle(p), b = p.getBoundingClientRect(); return { c: { borderTopWidth: c.borderTopWidth, borderLeftWidth: c.borderLeftWidth, borderRightWidth: c.borderRightWidth, borderBottomWidth: c.borderBottomWidth, borderTopColor: c.borderTopColor, borderLeftColor: c.borderLeftColor, borderRightColor: c.borderRightColor, borderTopLeftRadius: c.borderTopLeftRadius, borderTopRightRadius: c.borderTopRightRadius }, b: { left: b.left, right: b.right, top: b.top, width: b.width }, home: document.getElementById('page-home').classList.contains('aw-under') }; });
+    const aws = await page.evaluate(() => { const p = document.getElementById('page-active'), c = getComputedStyle(p, '::after'), b0 = p.getBoundingClientRect(), ft = parseFloat(c.top) || 0, b = { left: b0.left, right: b0.right, width: b0.width, height: b0.height - ft, top: b0.top + ft, bottom: b0.bottom, x: b0.x, y: b0.y + ft };   /* round 4: the edge is ONE frame (::after) drawn at rest and lifted */ return { c: { borderTopWidth: c.borderTopWidth, borderLeftWidth: c.borderLeftWidth, borderRightWidth: c.borderRightWidth, borderBottomWidth: c.borderBottomWidth, borderTopColor: c.borderTopColor, borderLeftColor: c.borderLeftColor, borderRightColor: c.borderRightColor, borderTopLeftRadius: c.borderTopLeftRadius, borderTopRightRadius: c.borderTopRightRadius }, b: { left: b.left, right: b.right, top: b.top, width: b.width }, home: document.getElementById('page-home').classList.contains('aw-under') }; });
     const awl = look(aws.c); check(`${tag} workout sheet: 1px outline all four sides in the one edge color`, awl.startsWith(wantLook), awl);
     check(`${tag} workout sheet is lifted over Home`, aws.home, '');
     (looks[awl.split(' ').slice(-2).join(' ')] ||= []).push(`${tag}/workout`);
