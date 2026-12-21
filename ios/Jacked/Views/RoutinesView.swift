@@ -1301,7 +1301,7 @@ struct MyRoutinesTiles: View {
                             .buttonStyle(MGTileStyle(outlined: false))
                     }
                     Button { open("pick") } label: {
-                        MGTileLabel(icon: SFIcon("plus", 22).foregroundStyle(Theme.accent).frame(width: 30, height: 30), name: "Add group", sub: "Cardio, more, or your own")
+                        MGTileLabel(icon: SFIcon("plus", 30).foregroundStyle(Theme.accent).frame(width: 30, height: 30), name: "Add group", sub: "Cardio, more, or your own")
                     }.buttonStyle(MGTileStyle(outlined: false))
                 }
                 Button { open("all") } label: {
@@ -1313,7 +1313,7 @@ struct MyRoutinesTiles: View {
                         }
                         Spacer(minLength: 0)
                     }
-                    .padding(.vertical, 16).padding(.horizontal, 14)
+                    .padding(.vertical, 16).padding(.horizontal, 12)
                 }.buttonStyle(MGTileStyle(outlined: false)).padding(.top, 10)
             } else if sel == "pick" {
                 let empty = groups.filter { g in !of.contains(g.id) }
