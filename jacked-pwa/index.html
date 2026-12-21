@@ -1069,9 +1069,11 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
    .card = the block on every tab and sheet (flat --card-bg, no edge, no shadow); .tile = every box inside a card or sheet
    (flat --tile-bg, 14 corner, 12 pad, no edge, no shadow). Content-agnostic. iOS twin: Theme cardFill and tileFill tokens with the .card() and .tile() modifiers.
    tests/e2e/one-tile-system.mjs fails if any card or tile differs. */
-:root{--card-bg:var(--bg2);--card-r:20px;--card-pad:18px;--tile-bg:var(--bg3);--tile-r:14px;--tile-pad:12px}
-.card,.card-dark,.eb,#suggestCard,.rc.mgc{background:var(--card-bg)!important;border:0!important;border-radius:var(--card-r)!important;box-shadow:none!important}
-.tile{background:var(--tile-bg)!important;border:0!important;border-radius:var(--tile-r)!important;box-shadow:none!important;padding:var(--tile-pad)}
+/* 12/20 5:06 PM (Mr. Roni: tiles sit on a lighter card so "their outline cannot be seen"): every card and tile carries the
+   curtain's always-on 1px edge (--sheet-edge = border2), drawn inset so it adds no layout. iOS twin: Theme.tileEdge. */
+:root{--card-bg:var(--bg2);--card-r:20px;--card-pad:18px;--tile-bg:var(--bg3);--tile-r:14px;--tile-pad:12px;--tile-edge:var(--sheet-edge)}
+.card,.card-dark,.eb,#suggestCard,.rc.mgc{background:var(--card-bg)!important;border:0!important;border-radius:var(--card-r)!important;box-shadow:inset 0 0 0 1px var(--tile-edge)!important}
+.tile{background:var(--tile-bg)!important;border:0!important;border-radius:var(--tile-r)!important;box-shadow:inset 0 0 0 1px var(--tile-edge)!important;padding:var(--tile-pad)}
 :is(.eli,.wli,.fc,.lbi).tile+.tile{margin-top:8px}
 /* Flag f1797756939 (Mr. Roni 12/20): Friends tab row spacing came back even, same as the iPhone (FriendsView RowBox):
    leaderboard rows are tiles (12 pad, 8 apart), your own row keeps its teal ring at the same size; Close Buddies and
@@ -4943,7 +4945,7 @@ function mgRender(c){
     // Only groups that hold at least one routine show (Mr. Roni 12/17 10:23 PM); the rest wait behind Add group.
     html=`<div class="blk-t">Pick a muscle group</div><div class="mgg">`+groups.map(g=>({g,n:rs.filter(r=>of.get(r)===g.id).length})).filter(x=>x.n>0).map(({g,n})=>
       `<button class="mgt tile" onclick="mgOpen('${c}','${g.id}')">${mgIcon(g)}<div class="gn">${esc(g.name)}</div><div class="gc">${mgCnt(n)}</div></button>`).join('')
-      +`<button class="mgt add tile" onclick="mgOpen('${c}','pick')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><div class="gn">Add group</div><div class="gc">Cardio or your own</div></button>`
+      +`<button class="mgt add tile" onclick="mgOpen('${c}','pick')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><div class="gn">Add group</div><div class="gc">Cardio, more, or your own</div></button>`
       +`<button class="mgt all tile" onclick="mgOpen('${c}','all')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><div><div class="gn">All routines</div><div class="gc">${mgCnt(rs.length)}</div></div></button></div>`;
   } else if(m.sel==='pick'){
     // Add group: every group with no routines yet (unused presets like Cardio, empty custom groups), then make your own.

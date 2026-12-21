@@ -67,6 +67,9 @@ enum Theme {
     static let tileFill = bg3
     static let tilePad: CGFloat = 12
     static var tileShape: RoundedRectangle { RoundedRectangle(cornerRadius: radiusTile) }
+    /// 12/20 5:06 PM (Mr. Roni: tiles on the lighter card "their outline cannot be seen"): every tile and card carries the
+    /// curtain's always-on 1px edge (border2, the PWA --sheet-edge / --tile-edge). PWA twin: .tile/.card inset 1px edge.
+    static let tileEdge = border2
     static let radiusCard: CGFloat = 20           // .cw / .sec: the one card radius
 
     /// Card inner padding (.cw padding:18) and the gap between two blocks (22).
@@ -375,5 +378,14 @@ struct ConfirmCard<Buttons: View>: View {
             .padding(.horizontal, 28)
         }
         .transition(.opacity)
+    }
+}
+
+/// THE tile surface: flat bg3 fill, 14 radius, and the always-on 1px tileEdge drawn inside the shape under the content
+/// (PWA .tile: box-shadow inset 0 0 0 1px var(--tile-edge)). Use as .background(TileSurface()).
+struct TileSurface: View {
+    var body: some View {
+        Theme.tileShape.fill(Theme.tileFill)
+            .overlay(Theme.tileShape.strokeBorder(Theme.tileEdge, lineWidth: 1))
     }
 }

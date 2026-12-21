@@ -254,7 +254,7 @@ struct FriendsView: View {
             nameBlock(p, sub: p.username + (note.map { " \u{00B7} " + $0 } ?? ""))
             HStack(spacing: 6) { buttons() }
         }
-        .padding(12).background(Theme.tileFill, in: Theme.tileShape)
+        .padding(12).background(TileSurface())
         .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.accent.opacity(0.25), lineWidth: 1)).padding(.bottom, 8)
     }
 
@@ -424,7 +424,7 @@ struct AddFriendSheet: View {
                         .buttonStyle(SmallPill(fill: Theme.bg4, fg: Theme.text))
                 }
             }
-            .padding(14).frame(maxWidth: .infinity).background(Theme.tileFill, in: Theme.tileShape)
+            .padding(14).frame(maxWidth: .infinity).background(TileSurface())
             Text("Or add by username").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2)
             TextField("@username", text: $prefill)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()

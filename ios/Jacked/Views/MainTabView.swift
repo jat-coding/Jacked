@@ -425,14 +425,14 @@ struct CardBackground: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: radius)
         if fill != nil {
             // ONE TILE LOOK 12/19: any flat inner card is the shared tile (bg3, 14 radius, no edge), whatever fill was asked.
-            content.background(Theme.tileFill, in: Theme.tileShape)
+            content.background(TileSurface())
         } else {
             content
                 .background(
                     shape.fill(LinearGradient(colors: [Theme.bg3, Theme.bg2], startPoint: .top, endPoint: .bottom))
                         .shadow(color: .black.opacity(0.55), radius: 15, x: 0, y: 12)
                 )
-                .overlay(shape.strokeBorder(LinearGradient(colors: [Color.white.opacity(0.05), .clear], startPoint: .top, endPoint: .center), lineWidth: 1))
+                .overlay(shape.strokeBorder(Theme.tileEdge, lineWidth: 1))   // always-on card edge (12/20 5:06 PM), PWA .card inset 1px --tile-edge
                 // :root[data-jacked] .sec/.cw/...: gold outline inside the radius, adds no layout.
                 .overlay { if gold.held { shape.strokeBorder(Theme.gold.opacity(0.5), lineWidth: 1.5) } }
         }
@@ -444,9 +444,9 @@ extension View {
     func card(fill: Color? = nil, radius: CGFloat? = nil) -> some View {
         modifier(CardBackground(fill: fill, radius: radius ?? (fill == nil ? Theme.radiusCard : Theme.radius)))
     }
-    /// The one tile look: flat bg3, 14 radius, no edge or shadow. `pad: false` when the caller sets its own padding.
+    /// The one tile look: flat bg3, 14 radius, always-on 1px tileEdge, no shadow. `pad: false` when the caller sets its own padding.
     func tile(pad: Bool = true) -> some View {
-        padding(pad ? Theme.tilePad : 0).background(Theme.tileFill, in: Theme.tileShape)
+        padding(pad ? Theme.tilePad : 0).background(TileSurface())
     }
     /// The standard top-level card: `.cw` padding (18) + the card background.
     func cwCard() -> some View { padding(Theme.cardPad).card() }

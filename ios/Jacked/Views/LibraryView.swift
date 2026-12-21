@@ -344,7 +344,7 @@ struct ExerciseInfoSheet: View {
                      + ". Lift \(s) and it becomes your PR.")
                     .font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
             }
-            .padding(12).background(Theme.tileFill, in: Theme.tileShape)
+            .padding(12).background(TileSurface())
         }
     }
 

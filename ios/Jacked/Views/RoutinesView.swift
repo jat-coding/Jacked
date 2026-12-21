@@ -234,7 +234,7 @@ struct TrustedPrograms: View {
                             .disabled(added == p.name)
                         }
                         .frame(width: 210, alignment: .leading).frame(minHeight: 150)
-                        .padding(Theme.tilePad).background(Theme.tileFill, in: Theme.tileShape)   // ONE TILE LOOK 12/19 (was an outlined 18-radius box)
+                        .padding(Theme.tilePad).background(TileSurface())   // ONE TILE LOOK 12/19 (was an outlined 18-radius box)
                         .transition(.scale(scale: 0.9).combined(with: .opacity))
                     }
                 }
@@ -1421,7 +1421,7 @@ struct MGTileStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             // ONE TILE LOOK 12/19: the shared tile (bg3, 14 radius, no edge on any tab); Add group is solid too (flag f1797756910 12/20).
-            .background(dashed ? Color.clear : Theme.tileFill, in: Theme.tileShape)
+            .background { if dashed { Color.clear } else { TileSurface() } }
             .overlay(Theme.tileShape
                 .stroke(configuration.isPressed ? Theme.accent : (dashed ? Theme.border : Color.clear), style: StrokeStyle(lineWidth: 1, dash: dashed ? [4, 3] : [])))
             .contentShape(Theme.tileShape)
