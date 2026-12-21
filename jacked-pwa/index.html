@@ -9822,7 +9822,9 @@ async function syncMe() {
 // (suggested PRs, jk_prSug, compare the 1RM they imply).
 // `repairs` ({exId:ISO}, jk_prRepair): for a repaired exercise, a record dated before the repair that is not
 // itself a repaired record is a stale copy and loses, even when heavier (Dad's 325 lb back extension, v1.10.56).
-const prHeavier=(n,c)=>{ const nw=(n&&n.weight)||0, cw=(c&&c.weight)||0; return nw>cw||(nw===cw&&((n&&n.reps)||0)>((c&&c.reps)||0)); };
+// Weights within W_EPS count as the same weight (beatsW, the rule commitPRs uses), so a 2-decimal rounded copy never
+// outranks the same lift with more reps.
+const prHeavier=(n,c)=>beatsW((n&&n.weight)||0,(n&&n.reps)||0,(c&&c.weight)||0,(c&&c.reps)||0);
 const prImpliesMore=(n,c)=>prE1rm(n)>prE1rm(c);
 function mergePRs(a,b,repairs,better=prHeavier){
   a=(a&&typeof a==='object')?a:{}; b=(b&&typeof b==='object')?b:{};
