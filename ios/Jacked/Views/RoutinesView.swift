@@ -992,7 +992,7 @@ struct StartWorkoutSheet: View {
                     // Editing a group is not starting a workout: no Empty Workout button (flag f1797667868, 12/19).
                     // Flag f1797713649 12/19: only on the first sheet; drilled into a group (or All / Add group) it hides too.
                     if edit == nil && sel == nil {
-                        Button { dismiss(); session.startEmpty() } label: { Label("Empty Workout", systemImage: "plus").font(Theme.body(Theme.fs16, .semibold)) }
+                        Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { session.startEmpty() } } label: { Label("Empty Workout", systemImage: "plus").font(Theme.body(Theme.fs16, .semibold)) }
                             .buttonStyle(AccentButtonStyle())
                     }
                     VStack(alignment: .leading, spacing: 0) {
@@ -1243,7 +1243,9 @@ struct StartWorkoutSheet: View {
 
     private func routineButton(_ r: [String: JSONValue], raw: [String: JSONValue], reserve: Bool = false) -> some View {
         Button {
-            dismiss(); session.start(routine: r, catalog: catalog, raw: raw)
+            dismiss()   // open the workout curtain only after this sheet is gone: started mid-dismiss it stacked under the sheet and left a black band above the curtain (Mr. Roni 12/21)
+            let (session, catalog) = (session, catalog)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { session.start(routine: r, catalog: catalog, raw: raw) }
         } label: {
             card(r["name"]?.string ?? "Routine", r["desc"]?.string ?? "", ids: (r["exercises"]?.array ?? []).compactMap(\.string), raw: raw, accent: false, reserve: reserve)
         }
