@@ -288,6 +288,9 @@ extension MainTabView {
             }
             DevHooks.log("dev workout started: \(session.active?.exercises.count ?? 0) exercises")
         }
+        #if DEBUG
+        await runLAStress()
+        #endif
         if let n = DevHooks.restDemo, session.active != nil { session.startRest(n); DevHooks.log("dev rest started: \(n)s, live activities \(RestLiveActivity.liveCount)") }
         if let out = DevHooks.shareCardOut {
             let card = WorkoutShareCard(name: "Push Day", dateLabel: Date().formatted(.dateTime.month(.abbreviated).day().year()),
@@ -636,3 +639,77 @@ struct NavBackdropBlur: UIViewRepresentable {
         }
     }
 }
+
+#if DEBUG
+import ActivityKit
+/// DEBUG test hook (12/20 lock screen duplicate-set check): JACKED_DEV_LASTRESS=<from>-<to> completes those sets of
+/// exercise 1 (4 sets) through a different real path each, racing the app's own card refresh against it, and logs
+/// "[lastress] ... count=N" (live Activity count) after each. Paths: set 1 in-app check, set 2 Lock Screen button
+/// handler, set 3 CompleteSetIntent.perform(), set 4 watch relay (adoptRemote). JACKED_DEV_LAORPHAN=1 first requests a
+/// stray card (a leftover from a killed launch). JACKED_DEV_LAPAUSE=<s> waits after set 1 (lock screen shot).
+/// JACKED_DEV_LAFINISH=1 finishes the workout through the real save path and logs the count after.
+extension MainTabView {
+    func runLAStress() async {
+        let env = ProcessInfo.processInfo.environment
+        func count() -> Int { Activity<RestActivityAttributes>.activities.filter { $0.activityState == .active }.count }
+        func say(_ s: String) { DevHooks.log("[lastress] \(s) count=\(count()) all=\(RestLiveActivity.liveCount)") }
+        if env["JACKED_DEV_LAORPHAN"] == "1" {
+            let st = RestActivityAttributes.ContentState(endsAt: nil, exercise: "Stale", setNo: 9, setCount: 9, weightText: "1 lb",
+                repsText: "1", canWeight: true, canReps: true, weightStep: "5", allDone: false, setsDone: 8)
+            _ = try? Activity.request(attributes: RestActivityAttributes(workoutName: "Stale"), content: ActivityContent(state: st, staleDate: nil), pushType: nil)
+            say("orphan requested")
+        }
+        guard let spec = env["JACKED_DEV_LASTRESS"] else { return }
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+        say("launch active=\(session.active != nil)")
+        let raw = store.backup.raw, settings = store.backup.settings
+        if session.active == nil {
+            session.startEmpty()
+            if let c = catalog.all(custom: raw).first(where: { $0.tracking == "weight_reps" && !$0.custom }) { session.add(c, raw: raw) }
+            session.presented = true
+        }
+        while (session.active?.exercises.first?.sets.count ?? 4) < 4 { session.addSet(0) }
+        for si in 0..<4 where session.active?.exercises[0].sets[si].done == false { session.set(0, si, weight: 60, reps: 8) }
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+        say("workout ready")
+        let parts = spec.split(separator: "-").compactMap { Int($0) }
+        let from = parts.first ?? 1, to = parts.last ?? 4
+        if from >= 1 {
+        for n in from...to {
+            let echo = { RestLiveActivity.sync(self.session.active) }
+            switch n {
+            case 1:   // in-app check, plus a rest-expiry style syncNow landing at the same moment
+                session.toggle(0, 0, raw: raw, settings: settings)
+                async let x: Void = RestLiveActivity.syncNow(session.active, raw: raw)
+                echo(); await x
+            case 2:   // Lock Screen check button (LiveActivityBridge handler) racing the app echo
+                async let x: Void = LiveActivityControls.handle("done")
+                echo(); await x; echo()
+            case 3:   // the AppIntent itself, as iOS runs it
+                async let x: Void = { _ = try? await CompleteSetIntent().perform() }()
+                echo(); await x; echo()
+            default:  // watch relay: the watch's done set arrives as a remote change
+                if var a = session.active, a.exercises[0].sets.count > n - 1 {
+                    a.exercises[0].sets[n - 1].done = true
+                    session.adoptRemote(a, touch: Double(WorkoutSession.nowMs), orderChanged: false)
+                    async let x: Void = RestLiveActivity.syncNow(session.active, raw: raw)
+                    echo(); await x
+                }
+            }
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            let done = session.active?.exercises[0].sets.filter(\.done).count ?? -1
+            say("set \(n) complete (done sets \(done), card set \(RestLiveActivity.cardState()?.setNo ?? -1) of \(RestLiveActivity.cardState()?.setCount ?? -1))")
+            if n == 1, let p = env["JACKED_DEV_LAPAUSE"].flatMap(Double.init) {
+                say("pause \(Int(p))s"); try? await Task.sleep(nanoseconds: UInt64(p * 1e9)); say("pause over")
+            }
+        }
+        }
+        if env["JACKED_DEV_LAFINISH"] == "1", session.active != nil {
+            await session.finish(store: store, auth: auth)
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            say("finished active=\(session.active != nil)")
+        }
+        say("done")
+    }
+}
+#endif
