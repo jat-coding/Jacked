@@ -1,0 +1,11 @@
+home	home
+routines	routines
+library	lib
+friends	friends
+metrics	metrics
+profile	prof
+profile-body	profbody
+badges	ach
+workout-detail	workout:0
+start-workout	active:
+exercise-info	exinfo:bench-press

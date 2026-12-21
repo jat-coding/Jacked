@@ -1,0 +1,379 @@
+{
+  "generatedFrom": "jacked-pwa/index.html :root",
+  "colors": {
+    "wk": "#0a0a0b",
+    "bg": "#000",
+    "bg2": "#16161c",
+    "bg3": "#1e1e26",
+    "bg4": "#292932",
+    "border": "#26262f",
+    "border2": "#363642",
+    "accent": "#20d3c2",
+    "accent2": "#14a99b",
+    "accent-bright": "#5ce9da",
+    "on-accent": "#04140a",
+    "red": "#ff5d6c",
+    "green": "#3ddc97",
+    "blue": "#5aa9ff",
+    "orange": "#ff9f4d",
+    "purple": "#b07cff",
+    "muted": "#70707f",
+    "text": "#f3f3f8",
+    "text2": "#a4a4b4"
+  },
+  "radii": {
+    "r": "12px",
+    "rl": "18px"
+  },
+  "shadows": {
+    "shadow": "0 10px 28px -12px rgba(0,0,0,.6)"
+  },
+  "fonts": {
+    "fh": "'Barlow Condensed',sans-serif",
+    "fb": "'DM Sans',sans-serif"
+  },
+  "otherVars": {
+    "title-gap": "16px",
+    "sat": "env(safe-area-inset-top)",
+    "sab": "env(safe-area-inset-bottom)",
+    "standaloneGap": "0px",
+    "fixedBottom": "calc(0px - var(--standaloneGap))",
+    "ah": "calc(100vh + var(--standaloneGap))"
+  },
+  "observed": {
+    "borderRadius": [
+      {
+        "value": "8px",
+        "uses": 10
+      },
+      {
+        "value": "20px",
+        "uses": 7
+      },
+      {
+        "value": "12px",
+        "uses": 5
+      },
+      {
+        "value": "14px",
+        "uses": 5
+      },
+      {
+        "value": "6px",
+        "uses": 5
+      },
+      {
+        "value": "9px",
+        "uses": 4
+      },
+      {
+        "value": "24px",
+        "uses": 3
+      },
+      {
+        "value": "7px",
+        "uses": 3
+      },
+      {
+        "value": "16px",
+        "uses": 3
+      },
+      {
+        "value": "2px",
+        "uses": 2
+      },
+      {
+        "value": "10px",
+        "uses": 2
+      },
+      {
+        "value": "3px",
+        "uses": 2
+      }
+    ],
+    "fontSize": [
+      {
+        "value": "11px",
+        "uses": 14
+      },
+      {
+        "value": "12px",
+        "uses": 10
+      },
+      {
+        "value": "13px",
+        "uses": 9
+      },
+      {
+        "value": "10px",
+        "uses": 8
+      },
+      {
+        "value": "14px",
+        "uses": 6
+      },
+      {
+        "value": "15px",
+        "uses": 6
+      },
+      {
+        "value": "22px",
+        "uses": 6
+      },
+      {
+        "value": "16px",
+        "uses": 5
+      },
+      {
+        "value": "9px",
+        "uses": 4
+      },
+      {
+        "value": "20px",
+        "uses": 3
+      },
+      {
+        "value": "24px",
+        "uses": 3
+      },
+      {
+        "value": "26px",
+        "uses": 3
+      },
+      {
+        "value": "18px",
+        "uses": 2
+      },
+      {
+        "value": "30px",
+        "uses": 2
+      },
+      {
+        "value": "32px",
+        "uses": 2
+      },
+      {
+        "value": "36px",
+        "uses": 1
+      },
+      {
+        "value": "38px",
+        "uses": 1
+      },
+      {
+        "value": "19px",
+        "uses": 1
+      },
+      {
+        "value": "9.5px",
+        "uses": 1
+      },
+      {
+        "value": "10.5px",
+        "uses": 1
+      }
+    ],
+    "fontWeight": [
+      {
+        "value": "800",
+        "uses": 24
+      },
+      {
+        "value": "600",
+        "uses": 19
+      },
+      {
+        "value": "700",
+        "uses": 17
+      },
+      {
+        "value": "900",
+        "uses": 5
+      },
+      {
+        "value": "500",
+        "uses": 1
+      }
+    ],
+    "boxShadow": [
+      {
+        "value": "none",
+        "uses": 3
+      },
+      {
+        "value": "0 0 18px -4px rgba(255,215,0,.55),inset 0 1px 0 rgba(255,246,194,.25)",
+        "uses": 1
+      },
+      {
+        "value": "inset 0 0 26px 1px rgba(255,215,0,.26),inset 0 0 64px 4px rgba(255,180,0,.09)",
+        "uses": 1
+      },
+      {
+        "value": "inset 0 0 0 1px rgba(255,215,0,.5)",
+        "uses": 1
+      },
+      {
+        "value": "0 0 0 1px rgba(255,215,0,.25),0 0 16px -2px rgba(255,215,0,.45)!important",
+        "uses": 1
+      },
+      {
+        "value": "0 0 0 2px var(--bg),0 0 0 3.5px var(--accent)",
+        "uses": 1
+      },
+      {
+        "value": "inset 0 3px 0 var(--accent)",
+        "uses": 1
+      },
+      {
+        "value": "0 4px 6px -4px var(--bg2)",
+        "uses": 1
+      }
+    ],
+    "easing": [
+      {
+        "value": "cubic-bezier(.3,.8,.25,1)",
+        "uses": 2
+      }
+    ],
+    "gap": [
+      {
+        "value": "10px",
+        "uses": 13
+      },
+      {
+        "value": "6px",
+        "uses": 11
+      },
+      {
+        "value": "12px",
+        "uses": 9
+      },
+      {
+        "value": "8px",
+        "uses": 6
+      },
+      {
+        "value": "5px",
+        "uses": 5
+      },
+      {
+        "value": "3px",
+        "uses": 3
+      },
+      {
+        "value": "4px",
+        "uses": 3
+      },
+      {
+        "value": "16px",
+        "uses": 2
+      },
+      {
+        "value": "2px",
+        "uses": 2
+      },
+      {
+        "value": "22px",
+        "uses": 1
+      },
+      {
+        "value": "14px",
+        "uses": 1
+      }
+    ],
+    "padding": [
+      {
+        "value": "0",
+        "uses": 6
+      },
+      {
+        "value": "14px",
+        "uses": 5
+      },
+      {
+        "value": "12px",
+        "uses": 5
+      },
+      {
+        "value": "16px",
+        "uses": 3
+      },
+      {
+        "value": "7px 14px",
+        "uses": 2
+      },
+      {
+        "value": "4px 10px",
+        "uses": 2
+      },
+      {
+        "value": "6px 4px",
+        "uses": 2
+      },
+      {
+        "value": "0 4px",
+        "uses": 2
+      },
+      {
+        "value": "10px",
+        "uses": 2
+      },
+      {
+        "value": "18px",
+        "uses": 2
+      },
+      {
+        "value": "0 20px",
+        "uses": 2
+      },
+      {
+        "value": "5px",
+        "uses": 1
+      }
+    ],
+    "svgSize": [
+      {
+        "value": "20px",
+        "uses": 1
+      }
+    ],
+    "transitionDuration": [
+      {
+        "value": ".2s",
+        "uses": 9
+      },
+      {
+        "value": ".15s",
+        "uses": 2
+      },
+      {
+        "value": ".18s",
+        "uses": 1
+      },
+      {
+        "value": ".12s",
+        "uses": 1
+      },
+      {
+        "value": ".7s",
+        "uses": 1
+      },
+      {
+        "value": ".3s",
+        "uses": 1
+      },
+      {
+        "value": ".8s",
+        "uses": 1
+      },
+      {
+        "value": ".38s",
+        "uses": 1
+      },
+      {
+        "value": ".16s",
+        "uses": 1
+      }
+    ]
+  }
+}
