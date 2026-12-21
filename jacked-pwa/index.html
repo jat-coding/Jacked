@@ -351,6 +351,14 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
    active workout sheet (#page-active, a page that becomes a sheet while lifted over a tab) take it from this ONE rule;
    no other rule may set a curtain's fill, edge or radius. Test: tests/e2e/sheets-one-component.mjs. */
 .md,#page-active.aw-lift{background:var(--sheet-bg);border:1px solid var(--sheet-edge);border-radius:var(--sheet-radius) var(--sheet-radius) 0 0;box-sizing:border-box}
+/* Round 4 (Mr. Roni 12/20 1:15 PM voice memo: "only has the outline when you're dragging it ... should always have their
+   outlines"). The workout sheet used to get its edge only while lifted (.aw-lift), and even then its top edge sat at y=0
+   behind the status bar. Now ONE edge frame is drawn at rest, mid-drag and full: the same 1px --sheet-edge, 24px top
+   corners, top at the full-screen snap (just under the status bar, exactly where a full .md sheet's top sits, the
+   grabber 14px below it). It is a fixed overlay, so at rest it frames the screen and while lifted (the page has a
+   transform) it rides with the page. Above the edge it paints the backdrop black, like a full .md sheet. */
+#page-active.aw-lift{border:0}   /* the edge frame below draws it; a border here shifted the content 1px when a drag began */
+#page-active.active::after{content:'';position:fixed;left:0;right:0;top:max(var(--sat),1px);bottom:-60px;border:1px solid var(--sheet-edge);border-radius:var(--sheet-radius) var(--sheet-radius) 0 0;box-shadow:0 0 0 200vmax var(--bg);clip-path:inset(calc(-1 * max(var(--sat),1px)) 0 0 0);pointer-events:none;z-index:96}
 .md{width:100%;max-width:640px;max-height:calc(var(--ah)*.92);overflow-y:auto;padding:6px 20px calc(40px + var(--navTop));overscroll-behavior:contain}
 .mo.ctr .md{border-radius:20px;max-width:400px;padding:24px;max-height:calc(var(--ah)*.92 - var(--sat))}
 /* #profModal is tall/scrollable (Body Metrics, Data & Backup, Feedback, Account) and its last
@@ -11093,18 +11101,32 @@ const SheetPhysics={
   }
 };
 const SHEET_EASE='cubic-bezier(.2,.9,.25,1)';
-let _satPx=null; function _sheetSat(){ if(_satPx===null){ const d=document.createElement('div'); d.style.cssText='position:fixed;height:var(--sat,0px);visibility:hidden'; document.body.append(d); _satPx=d.offsetHeight||0; d.remove(); } return _satPx; }
-function _sheetReset(md){ if(!md) return; md.classList.remove('sw-drag','sheet-full','sheet-settled'); ['transform','transition','height','maxHeight'].forEach(k=>md.style[k]=''); md._nat=0; }
+let _satPx=null; function _sheetSat(){ if(_satPx===null){ const d=document.createElement('div'); d.style.cssText='position:fixed;height:max(var(--sat,0px),1px);visibility:hidden'; document.body.append(d); _satPx=d.offsetHeight||0; d.remove(); } return _satPx; }
+function _sheetReset(md){ if(!md) return; md.classList.remove('sw-drag','sheet-full','sheet-settled'); ['transform','transition','height','maxHeight'].forEach(k=>md.style[k]=''); md._nat=0; _sheetAlign(md); }
+// Round 4 (12/20 voice memo "only has the outline when you're dragging it"): a resting sheet's top often fell on a half
+// pixel (content height like 498.5 px), so WebKit smeared its 1px edge over two rows at half strength and it read as
+// no outline; mid-drag it landed on whole pixels and showed. Every resting curtain now sits on a whole pixel (a tiny
+// negative bottom margin, under the screen edge), re-done whenever its size changes.
+function _sheetAlign(md){
+  if(!md||md.style.height||md.classList.contains('sw-drag')||!md.parentElement||md.parentElement.classList.contains('ctr')) return;
+  const mo=md.parentElement, cur=parseFloat(md.style.marginBottom)||0, h=md.getBoundingClientRect().height;
+  if(!h) return; const top0=mo.getBoundingClientRect().top+mo.clientHeight-h, want=-(Math.ceil(top0-0.001)-top0);
+  if(Math.abs(want-cur)>0.01) md.style.marginBottom=Math.abs(want)<0.01?'':want.toFixed(3)+'px';
+}
+const _sheetRO=typeof ResizeObserver==='function'?new ResizeObserver(es=>es.forEach(e=>_sheetAlign(e.target))):null;
+if(_sheetRO) document.querySelectorAll('.mo>.md').forEach(md=>_sheetRO.observe(md));
 document.addEventListener('animationend',e=>{ const md=e.target; if(md.classList&&md.classList.contains('md')&&/^sheet(In|Pop)$/.test(e.animationName)) md.classList.add('sheet-settled'); },true);
 (function(){
   let g=null;   // the live gesture
   const geo=(md)=>{ const mo=md.parentElement, mb=mo.getBoundingClientRect(), bottom=mb.top+mo.clientHeight;
-    if(!md._nat) md._nat=md.offsetHeight;   // default height, measured while not expanded
+    if(!md._nat) md._nat=md.getBoundingClientRect().height+(parseFloat(md.style.marginBottom)||0);   // visible default height (exact, incl. the whole-pixel margin), measured while not expanded
     const canFull=!mo.classList.contains('ctr');
     const pDef=bottom-md._nat, pFull=canFull?Math.min(pDef,mb.top+_sheetSat()):pDef;
     return {bottom,pDef,pFull,nat:md._nat}; };
-  const place=(md,G,p)=>{ if(p<=G.pDef){ md.style.maxHeight='none'; md.style.height=(G.bottom-p)+'px'; md.style.transform='translateY(0px)'; }
-    else { md.style.height=G.nat+'px'; md.style.maxHeight='none'; md.style.transform=`translateY(${p-G.pDef}px)`; } };
+  // Round 4: transform-only. At engage the sheet is given its full-snap height ONCE with its top left where it is, so
+  // the drag itself never changes height or layout (per-frame height changes jittered on iPhone WebKit).
+  const size=(md,G)=>{ md.style.marginBottom=''; md.style.maxHeight='none'; md.style.height=(G.bottom-G.pFull)+'px'; };
+  const place=(md,G,p)=>{ md.style.transform=`translateY(${Math.round(Math.max(p,G.pFull)-G.pFull)}px)`; };   // whole pixels: the 1px edge stays crisp every frame
   document.addEventListener('touchstart',e=>{
     g=null; if(e.touches.length!==1) return;
     const md=e.target.closest&&e.target.closest('.mo.open:not(.pop):not(.sheet-out)>.md'); if(!md||!md.querySelector('.drag-handle')) return;
@@ -11121,11 +11143,11 @@ document.addEventListener('animationend',e=>{ const md=e.target; if(md.classList
       // engage: freeze wherever the sheet is right now (even mid-animation), transitions off, follow from HERE
       const top=md.getBoundingClientRect().top;
       md.classList.add('sw-drag','sheet-settled'); md.style.transition='none';
-      g.G=geo(md); g.p0=top; g.y0=y; g.on=true; place(md,g.G,top);
+      g.G=geo(md); g.p0=top; g.y0=y; g.on=true; size(md,g.G); place(md,g.G,top);
       if(document.activeElement&&document.activeElement.blur&&md.contains(document.activeElement)) document.activeElement.blur();
     }
     SheetPhysics.push(g.tr,y);
-    let p=g.p0+(y-g.y0); if(p<g.G.pFull) p=g.G.pFull-Math.min(24,(g.G.pFull-p)*0.15);   // gentle resistance past full
+    let p=Math.max(g.G.pFull,g.p0+(y-g.y0));   // stops at full: no gap opening under the sheet
     g.p=p; place(md,g.G,p); if(e.cancelable) e.preventDefault();
   },{passive:false,capture:true});
   const end=()=>{
@@ -11137,13 +11159,14 @@ document.addEventListener('animationend',e=>{ const md=e.target; if(md.classList
       if(cb) cb.click(); else sheetHide(mo);
       if(mo.classList.contains('open')&&!mo.classList.contains('sheet-out')) sheetHide(mo);   // the X kept it open: still animate it away
       return; }
-    const full=to==='full', H=full?G.bottom-G.pFull:G.nat;
-    md.style.transition=`height .3s ${SHEET_EASE}, transform .3s ${SHEET_EASE}`;
-    md.style.height=H+'px'; md.style.transform='translateY(0px)';
+    const full=to==='full';
+    md.style.transition=`transform .3s ${SHEET_EASE}`;
+    md.style.transform=`translateY(${full?0:Math.round(G.pDef-G.pFull)}px)`;
     md.classList.toggle('sheet-full',full);
     const tok=md._snapTok=(md._snapTok||0)+1;
+    // back at default: swap the tall box for the natural one in one frame (same top, same pixels on screen)
     setTimeout(()=>{ if(md._snapTok!==tok||md.classList.contains('sw-drag')) return; md.style.transition='';
-      if(!full){ md.style.height=''; md.style.maxHeight=''; md.style.transform=''; } },320);
+      if(!full){ md.style.height=''; md.style.maxHeight=''; md.style.transform=''; _sheetAlign(md); } },320);
   };
   document.addEventListener('touchend',end,{capture:true}); document.addEventListener('touchcancel',end,{capture:true});
   function _inScrolled(t,stop){ for(let el=t; el&&el!==stop; el=el.parentElement){ if(el.scrollTop>0) return true; } return false; }
@@ -11182,7 +11205,8 @@ function _awSettle(){
     if(typeof moveNavInd==='function') moveNavInd();
   },210);
 }
-function _awClear(pg){ pg.classList.remove('aw-lift','aw-anim'); pg.style.transform=''; ['--aw-off','--aw-dur','--aw-ease'].forEach(v=>pg.style.removeProperty(v)); }
+function _awClear(pg){ pg.style.animation='none';   /* round 4: dropping .aw-lift (animation:none) replayed pageIn = the re-animation he saw; sp() clears this on the next tab switch */
+  pg.classList.remove('aw-lift','aw-anim'); pg.style.transform=''; ['--aw-off','--aw-dur','--aw-ease'].forEach(v=>pg.style.removeProperty(v)); }
 // Slide fully off, then land on the tab underneath (already painted, so no fade-in), workout still running.
 function _awDismiss(dur){
   const a=_aw; if(!a) return; const pg=a.pg;
