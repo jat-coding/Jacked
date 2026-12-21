@@ -220,9 +220,13 @@ enum BackupMerge {
         guard let pr, pr.truthy else { return 0 }
         return e1rm(jsNum(pr["weight"]), jsNum(pr["reps"]))
     }
+    /// Same value as WorkoutMath.wEps (PWA W_EPS). Kept here too because the merge parity run compiles this file alone.
+    static let wEps = 0.01
+    /// Weights within wEps count as the same weight (WorkoutMath.beatsW, the rule commitPRs uses), so a 2-decimal
+    /// rounded copy never outranks the same lift with more reps.
     static func prHeavier(_ n: JSONValue?, _ c: JSONValue?) -> Bool {
         let nw = jsNum(n?["weight"]), cw = jsNum(c?["weight"])
-        return nw > cw || (nw == cw && jsNum(n?["reps"]) > jsNum(c?["reps"]))
+        return abs(nw - cw) < wEps ? jsNum(n?["reps"]) > jsNum(c?["reps"]) : nw > cw
     }
     static func prImpliesMore(_ n: JSONValue?, _ c: JSONValue?) -> Bool { prE1rm(n) > prE1rm(c) }
 

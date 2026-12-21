@@ -20,7 +20,7 @@ function extract(name) {
   return m[0];
 }
 const names = ['e1rm', 'prE1rm', 'histInsert', 'mileEquiv', 'SUG_EPS', 'sugStands', 'pruneSug', 'dropPreReset', '_prDate',
-  'mergePRReset', 'prOkAfterRepair', 'prHeavier', 'prImpliesMore', 'mergePRs', 'mergePRRepair', '_chT', 'chRepairedWinner',
+  'mergePRReset', 'prOkAfterRepair', 'W_EPS', 'sameW', 'beatsW', 'prHeavier', 'prImpliesMore', 'mergePRs', 'mergePRRepair', '_chT', 'chRepairedWinner',
   'mergeHoldPRs', 'mergeCardioPRs', 'EXNOTES_PENDING_KEY', 'getExNotesPending', 'markExNotePending', 'EXNOTES_BOOT_KEY',
   'bootstrapExNotesPending', 'mergeExNotes', 'EMPTY_LOCAL_YIELDS', 'isEmptyish', '_rT', 'mergeRoutines', 'mergeBackup', 'mergeBWlog'];
 const src = names.map(extract).join('\n');
@@ -89,6 +89,8 @@ const cases = [
   ['notes: pending overlay and delete', { jk_exNotes: { bench: 'cloud', squat: 'cloud2' } }, { jk_exNotes: { bench: 'local', row: 'new' } }, ['bench', 'squat']],
   ['notes: nothing pending follows cloud', { jk_exNotes: { bench: 'watch note' } }, { jk_exNotes: { bench: 'old phone' } }, []],
   ['PR heavier wins, never downgrade', { jk_prs: { bench: { weight: 100, reps: 5, date: '2026-09-01T00:00:00.000Z' } } }, { jk_prs: { bench: { weight: 90, reps: 10, date: '2026-10-01T00:00:00.000Z' } } }, []],
+  ['PR within W_EPS: more reps wins over rounded copy', { jk_prs: { bench: { weight: 102.06, reps: 5, date: '2026-09-01T00:00:00.000Z' } } }, { jk_prs: { bench: { weight: 102.0584, reps: 8, date: '2026-10-01T00:00:00.000Z' } } }, []],
+  ['PR within W_EPS: fewer reps never wins on a hair more weight', { jk_prs: { bench: { weight: 102.0584, reps: 8, date: '2026-09-01T00:00:00.000Z' } } }, { jk_prs: { bench: { weight: 102.06, reps: 5, date: '2026-10-01T00:00:00.000Z' } } }, []],
   ['PR repair drops stale heavier', { jk_prs: { bench: { weight: 147, reps: 1, date: '2026-09-01T00:00:00.000Z' } }, jk_prRepair: { bench: '2026-10-01T00:00:00.000Z' } }, { jk_prs: { bench: { weight: 100, reps: 1, date: '2026-09-02T00:00:00.000Z', repaired: '2026-10-01T00:00:00.000Z' } } }, []],
   ['PR reset drops pre-reset records', { jk_prs: { bench: { weight: 200, reps: 1, date: '2026-09-01T00:00:00.000Z' } } }, { jk_prs: { bench: { weight: 100, reps: 1, date: '2026-10-05T00:00:00.000Z' } }, jk_prReset: { bench: '2026-10-01T00:00:00.000Z' } }, []],
   ['bodyweight log union, jk_bw derived', { jk_bwlog: [{ d: '2026-11-03', kg: 81 }], jk_bw: 81 }, { jk_bwlog: [{ d: '2026-11-01', kg: 80 }], jk_bw: 80 }, []],
