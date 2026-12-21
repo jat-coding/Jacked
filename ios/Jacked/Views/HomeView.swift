@@ -131,6 +131,7 @@ struct StreakBanner: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("\(streak) day\(streak == 1 ? "" : "s")")
                             .font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
+                            .frame(height: Theme.fs24, alignment: .center)
                         Text("CURRENT \u{2014} KEEP IT ALIVE").font(Theme.body(Theme.fs11, .semibold)).tracking(0.8).foregroundStyle(Theme.muted)
                     }
                     Spacer(minLength: 0)
