@@ -10,7 +10,9 @@ import { fileURLToPath } from 'url';
 import zlib from 'zlib';
 import { readFile } from 'fs/promises';
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PW || 'playwright');
+const { chromium, webkit } = require(process.env.PW || 'playwright');
+// JK_ENGINE=webkit runs the same suites in WebKit (the engine iPhone Safari and the installed PWA use).
+const ENGINE = process.env.JK_ENGINE === 'webkit' ? webkit : chromium;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const APP_DIR = path.resolve(HERE, '../../jacked-pwa');
 export const PORT = Number(process.env.JK_PORT || 8765);
@@ -58,7 +60,7 @@ export async function startServer() {
 export function stopServer() { if (server) server.kill(); }
 
 let browser;
-export async function launch() { browser = await chromium.launch(); return browser; }
+export async function launch() { browser = await ENGINE.launch(); return browser; }
 export async function close() { if (browser) await browser.close(); }
 
 // A phone-shaped page. seed = { key: value } written as jk_<key> (JSON) before boot.
