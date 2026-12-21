@@ -26,7 +26,7 @@ function extract(name) {
   return html.slice(at, i) + ';';
 }
 const names = ['S', 'gBW', 'gBWlog', 'gProf', 'dayKey', 'histClean', 'gH', 'gPR', 'gPRSug', 'gCardioPR', 'gHoldPR', 'isHold', 'isCardio', 'isWT', 'e1rm', 'prE1rm', 'mileEquiv', 'SUG_EPS', 'NOT_BW_IDS',
-  'isBodyweightEx', 'bwMode', 'bwCapable', 'effWeight', 'SINGLE_DEFAULT_IDS', 'SINGLE_BOTH_IDS', 'DOUBLE_VOL_IDS', 'setSingle', 'IMPORTED_ID',
+  'isBodyweightEx', 'bwMode', 'bwCapable', 'bwFraction', 'W_EPS', 'sameW', 'beatsW', 'noLoadSet', 'effWeight', 'SINGLE_DEFAULT_IDS', 'SINGLE_BOTH_IDS', 'DOUBLE_VOL_IDS', 'setSingle', 'IMPORTED_ID',
   'importBest', 'prBest', 'exSingleUI', 'vParts', 'vKey', 'vId', 'prWeightStep', 'sugStands', 'pruneSug', 'prImpliesMore', 'NO_PRS', 'prReplay', 'replayRecord', 'setRepairedPR', 'chHistBest',
   'setRepairedCardioPR', 'setRepairedHoldPR', 'commitHistRepair', 'BACKEXT_REPAIR_FLAG', 'wasBWAdded', 'bwOnDay', 'oldRulePRs', 'repairBackExtBW',
   'prOkAfterRepair', 'enforcePRRepairs', 'dropPreReset', 'clearPRsBefore', 'enforcePRResets', 'enforceDocumentedPRs', 'CH_REPAIR_FLAG', 'chEq', 'chStaleIds',

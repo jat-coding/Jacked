@@ -187,6 +187,10 @@ enum WorkoutMath {
     static func beatsW(_ w: Double, _ reps: Double, _ pw: Double, _ pReps: Double) -> Bool {
         sameW(w, pw) ? reps > pReps : w > pw
     }
+    /// noLoadSet (PWA noLoadSet): a 0 kg set on a weight lift never documents a PR, not even with no record yet
+    /// (Mr. Roni, 2026-12-20, watch BOARD item 5). Bodyweight lifts (bwCapable / isBodyweightEx, as effWeight tells them
+    /// apart) keep counting at 0 kg. Used by prWeightStep and PRReplay's import rule.
+    static func noLoadSet(_ e: LogExercise, _ w: Double) -> Bool { !(w > 0) && !(bwCapable(e) || isBodyweightEx(e)) }
 
     static func isBodyweightEx(_ e: LogExercise) -> Bool {
         if e.assist || PWATables.NOT_BW_IDS.contains(e.exId) { return false }
@@ -288,7 +292,7 @@ enum WorkoutMath {
         for (si, s) in e.sets.enumerated() where s.done && (s.weight > 0 || s.reps > 0) {
             let w = effWeight(e, s, bw: bw), reps = s.reps
             guard reps > 0 else { continue }
-            if heavy == nil || beatsW(w, reps, heavy!.weight, heavy!.reps) { heavy = Best(si: si, weight: w, reps: reps) }
+            if !noLoadSet(e, w) && (heavy == nil || beatsW(w, reps, heavy!.weight, heavy!.reps)) { heavy = Best(si: si, weight: w, reps: reps) }
             if est == nil || e1rm(w, reps) > e1rm(est!.weight, est!.reps) { est = Best(si: si, weight: w, reps: reps) }
         }
         let doc = heavy.flatMap { beatsW($0.weight, $0.reps, pw, pwReps) ? $0 : nil }

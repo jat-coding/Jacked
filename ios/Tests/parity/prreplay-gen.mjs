@@ -25,7 +25,7 @@ function extract(name) {
   return html.slice(at, i) + ';';
 }
 const names = ['S', 'gBW', 'histClean', 'gH', 'isHold', 'isCardio', 'isWT', 'e1rm', 'prE1rm', 'mileEquiv', 'SUG_EPS', 'NOT_BW_IDS',
-  'isBodyweightEx', 'bwMode', 'bwCapable', 'effWeight', 'SINGLE_DEFAULT_IDS', 'SINGLE_BOTH_IDS', 'DOUBLE_VOL_IDS', 'setSingle', 'IMPORTED_ID',
+  'isBodyweightEx', 'bwMode', 'bwCapable', 'bwFraction', 'W_EPS', 'sameW', 'beatsW', 'noLoadSet', 'effWeight', 'SINGLE_DEFAULT_IDS', 'SINGLE_BOTH_IDS', 'DOUBLE_VOL_IDS', 'setSingle', 'IMPORTED_ID',
   'importBest', 'prBest', 'prWeightStep', 'sugStands', 'NO_PRS', 'exSingleUI', 'vParts', 'vKey', 'vId', 'prReplay'];
 const store = {};
 const ctx = { localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
