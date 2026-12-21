@@ -8,6 +8,7 @@ struct JackedApp: App {
 
     init() {
         #if DEBUG
+        TouchOverlay.install()
         if DevHooks.hangWatch { DispatchQueue.main.async { HangWatch.start() } }
         #endif
         // No "Undo Typing" popup when the phone shakes between sets.

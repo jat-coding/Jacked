@@ -102,6 +102,7 @@
 		D8611E44EFD0AE896AD31A74 /* JackedWidgetKit in Frameworks */ = {isa = PBXBuildFile; productRef = EE1600B738E0BF6317483C87 /* JackedWidgetKit */; };
 		A190D4B0C65F1CDC2DC9EB3B /* ReelMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE2FBFD7CE3F966FAF8E4F9B /* ReelMotion.swift */; };
 		49DB496582DDD475176E8C3E /* ReleaseNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BD08DE52FBFE1D725CE4B90 /* ReleaseNotes.swift */; };
+		02CBDF51B50490A124829179 /* TouchOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D7ED9038E99EE28DD5C5365 /* TouchOverlay.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -264,6 +265,7 @@
 		B72551B4338E74881DC29C17 /* JackedWatchWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = JackedWatchWidget.entitlements; sourceTree = "<group>"; };
 		DE2FBFD7CE3F966FAF8E4F9B /* ReelMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelMotion.swift; sourceTree = "<group>"; };
 		7BD08DE52FBFE1D725CE4B90 /* ReleaseNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseNotes.swift; sourceTree = "<group>"; };
+		6D7ED9038E99EE28DD5C5365 /* TouchOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchOverlay.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -472,6 +474,7 @@
 		8ADCA1107C17DEAE4CA2C43F /* App */ = {
 			isa = PBXGroup;
 			children = (
+				6D7ED9038E99EE28DD5C5365 /* TouchOverlay.swift */,
 				D2D3087738D22635CB92ACC7 /* DevHooks.swift */,
 				FB4D14EBA2DD238DE7CEFEA9 /* JackedApp.swift */,
 			);
@@ -740,6 +743,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				02CBDF51B50490A124829179 /* TouchOverlay.swift in Sources */,
 				49DB496582DDD475176E8C3E /* ReleaseNotes.swift in Sources */,
 				A190D4B0C65F1CDC2DC9EB3B /* ReelMotion.swift in Sources */,
 				CFB9B0A82C625177F7EC31AD /* Haptics.swift in Sources */,
