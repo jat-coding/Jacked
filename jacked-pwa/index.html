@@ -1505,11 +1505,11 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 </div>
 
 <!-- Reorder exercises -->
-<div class="mo" id="reorderModal">
+<!-- Flag 12/21 (and 12/19): a static centred window, not a pull-down sheet, so dragging a grip never moves the window itself -->
+<div class="mo ctr" id="reorderModal">
   <div class="md">
-    <div class="drag-handle"></div>
-    <div class="mh"><div class="mt">Reorder Exercises</div><button class="cb" onclick="cm('reorderModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div style="font-size:var(--fs-13);color:var(--muted);margin-bottom:10px">Drag the grip to set the order. Tap a hidden section to add it back.</div>
+    <div class="mh"><div class="mt">Reorder Exercises</div></div>
+    <div style="font-size:var(--fs-13);color:var(--muted);margin-bottom:10px">Drag the grip to set the order.</div>
     <div id="reorderList"></div>
     <button class="btn ba wf" onclick="cm('reorderModal')" style="margin-top:10px">Done</button>
   </div>
