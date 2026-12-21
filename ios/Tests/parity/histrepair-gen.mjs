@@ -26,7 +26,7 @@ function extract(name) {
   return html.slice(at, i) + ';';
 }
 const names = ['S', 'gBW', 'histClean', 'gH', 'gPR', 'gPRSug', 'gCardioPR', 'gHoldPR', 'isHold', 'isCardio', 'isWT', 'e1rm', 'prE1rm', 'mileEquiv', 'SUG_EPS', 'NOT_BW_IDS',
-  'isBodyweightEx', 'bwMode', 'bwCapable', 'effWeight', 'SINGLE_DEFAULT_IDS', 'SINGLE_BOTH_IDS', 'DOUBLE_VOL_IDS', 'setSingle', 'IMPORTED_ID',
+  'isBodyweightEx', 'bwMode', 'bwCapable', 'bwFraction', 'W_EPS', 'sameW', 'beatsW', 'noLoadSet', 'histFillTimes', 'effWeight', 'SINGLE_DEFAULT_IDS', 'SINGLE_BOTH_IDS', 'DOUBLE_VOL_IDS', 'setSingle', 'IMPORTED_ID',
   'importBest', 'prBest', 'exSingleUI', 'vParts', 'vKey', 'vId', 'prWeightStep', 'sugStands', 'NO_PRS', 'prReplay', 'replayRecord', 'setRepairedPR', 'chHistBest',
   'setRepairedCardioPR', 'setRepairedHoldPR', 'chTouched', 'commitHistRepair', 'histInsert', 'volWeight', 'saveWE'];
 const AT = '2026-11-07T15:30:00.000Z';
