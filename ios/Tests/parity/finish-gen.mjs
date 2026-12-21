@@ -25,7 +25,7 @@ function extract(name) {
   return html.slice(at, i) + ';';
 }
 const names = ['S', 'gPR', 'gPRSug', 'gCardioPR', 'gHoldPR', 'gBW', 'gExNotes', 'exNote', 'isHold', 'isCardio', 'isWT', 'e1rm', 'prE1rm',
-  'mileEquiv', 'pacePerMile', 'fmtPace', 'fmtHold', 'SUG_EPS', 'NOT_BW_IDS', 'isBodyweightEx', 'bwMode', 'bwCapable', 'effWeight',
+  'mileEquiv', 'pacePerMile', 'fmtPace', 'fmtHold', 'SUG_EPS', 'NOT_BW_IDS', 'isBodyweightEx', 'bwMode', 'bwCapable', 'bwFraction', 'W_EPS', 'sameW', 'beatsW', 'noLoadSet', 'effWeight',
   'SINGLE_DEFAULT_IDS', 'SINGLE_BOTH_IDS', 'DOUBLE_VOL_IDS', 'setSingle', 'stampSingle', 'IMPORTED_ID', 'volWeight', 'prBest',
   'exSingleUI', 'vParts', 'vKey', 'vId', 'prWeightStep', 'commitPRs', 'autoNameWorkout', 'liveHistExercises', 'buildFinishRec'];
 const store = {};
