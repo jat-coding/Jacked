@@ -36,10 +36,11 @@ private func bigStep(_ symbol: String, action: String, inWidget: Bool) -> some V
     // Otherwise (hold, distance) it goes through the app as before. Same look either way.
     let label = Image(systemName: symbol).font(.system(size: FS.fs24, weight: .heavy)).foregroundStyle(C.accent)
         .frame(width: 48, height: 34).background(C.bg3, in: RoundedRectangle(cornerRadius: 11))
-    return Group {
-        if inWidget { Button(intent: CardStepIntent(action: action)) { label }.buttonStyle(.plain) }
-        else { Button(intent: AdjustSetIntent(action: action)) { label }.buttonStyle(.plain) }
-    }
+    // 12/21: ALWAYS the app-side LiveActivityIntent. The widget-process CardStepIntent (12/19) found no activity from
+    // inside the extension (Activity.activities is empty there), so a real press changed nothing. The app process owns
+    // the activity and updates it with the new ContentState. `inWidget` is kept only so call sites do not change.
+    _ = inWidget
+    return Button(intent: AdjustSetIntent(action: action)) { label }.buttonStyle(.plain)
 }
 
 /// The step lines: big minus far left, big plus far right, and between them the numbers in ONE column
