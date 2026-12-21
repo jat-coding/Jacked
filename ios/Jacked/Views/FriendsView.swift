@@ -99,7 +99,7 @@ struct FriendsView: View {
             .toolbar(.hidden, for: .navigationBar)
         }.blackNavBar()
         .overlay(alignment: .top) { ToastView(text: $friends.toast) }
-        .sheet(isPresented: $showAdd) { AddFriendSheet(code: auth.session?.code ?? "", prefill: invitePrefill.isEmpty ? (DevHooks.addFriend ?? "") : invitePrefill).popup() }
+        .curtain(isPresented: $showAdd) { AddFriendSheet(code: auth.session?.code ?? "", prefill: invitePrefill.isEmpty ? (DevHooks.addFriend ?? "") : invitePrefill) }
         .onChange(of: invite.pending, initial: true) { _, c in
             // handleInviteLink: your own link does nothing; anyone else's opens Add Friend filled in, never auto-adds.
             guard let c else { return }

@@ -77,14 +77,14 @@ struct RoutinesView: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         .sheet(item: $editing) { RoutineEditorSheet(draft: $0) }
-        .sheet(item: $groupEdit) { StartWorkoutSheet(initialEdit: $0.id).presentationDetents([.large]).popup() }
+        .curtain(item: $groupEdit) { StartWorkoutSheet(initialEdit: $0.id) }
         .alert("Rename section", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Section name", text: $renameDraft)
             Button("Save") { if let b = renaming { rename(b.id, renameDraft) }; renaming = nil }
             Button("Cancel", role: .cancel) { renaming = nil }
         }
         .overlay(alignment: .top) { ToastView(text: $toast) }
-        .sheet(isPresented: $showOrder) { RoutineOrderSheet().popup() }
+        .curtain(isPresented: $showOrder) { RoutineOrderSheet() }
         .task {
             #if DEBUG
             if let spec = DevHooks.section {
@@ -698,7 +698,7 @@ struct RoutineEditorSheet: View {
                 Button("Add") { Task { await findOrCreateSection(newSectionName) } }
             }
             .popup(dirty: initial != nil && initial != draft && !saving)
-            .sheet(item: $infoEx) { ExerciseInfoSheet(ex: $0).popup() }
+            .curtain(item: $infoEx) { ExerciseInfoSheet(ex: $0) }
             .sheet(item: Binding(get: { picking.map { PickSlot(i: $0) } }, set: { picking = $0?.i })) { slot in
                 ExercisePickerSheet(multi: slot.i < 0, already: draft.exercises,
                                     pickMany: { ids in draft.exercises.append(contentsOf: ids.filter { !draft.exercises.contains($0) }) }) { id in

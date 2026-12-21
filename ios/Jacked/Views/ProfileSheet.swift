@@ -184,7 +184,7 @@ struct ProfileSheet: View {
             }
         }
         .presentationDetents([.large])
-        .sheet(isPresented: $showDelete) { DeleteAccountSheet().popup() }
+        .curtain(isPresented: $showDelete) { DeleteAccountSheet() }
         .photosPicker(isPresented: $pickingPhoto, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) { _, item in
             guard let item else { return }

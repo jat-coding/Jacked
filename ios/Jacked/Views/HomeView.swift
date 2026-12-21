@@ -94,11 +94,11 @@ struct HomeView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { session.startEmpty(on: d.id) }
             }).popup()
         }
-        .sheet(item: $workout) { WorkoutDetailSheet(workout: $0, settings: settings).popup() }
-        .sheet(isPresented: $showAccount) { ProfileSheet().popup() }
+        .curtain(item: $workout) { WorkoutDetailSheet(workout: $0, settings: settings) }
+        .curtain(isPresented: $showAccount) { ProfileSheet() }
         .onChange(of: showGymYears) { _, v in if v { Haptics.light() } }
-        .sheet(isPresented: $showGymYears) { GymYearsView(who: "You", days: Set(h.map(\.dayKey).filter { !$0.isEmpty })).popup() }
-        .sheet(isPresented: $showStartNote) { StartWorkoutSheet().presentationDetents([.medium, .large]).popup() }
+        .curtain(isPresented: $showGymYears) { GymYearsView(who: "You", days: Set(h.map(\.dayKey).filter { !$0.isEmpty })) }
+        .curtain(isPresented: $showStartNote) { StartWorkoutSheet() }
     }
 
     @ViewBuilder private var syncLine: some View {

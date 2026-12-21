@@ -56,7 +56,7 @@ struct RootView: View {
             case .signedOut:
                 AuthView().transition(.opacity)
             case .signedIn:
-                MainTabView().transition(.opacity)
+                MainTabView().transition(.opacity).curtainHost()
             }
         }
         .animation(.easeOut(duration: 0.25), value: auth.phase)

@@ -63,7 +63,7 @@ struct LibraryView: View {
             .background(Theme.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
         }.blackNavBar()
-        .sheet(item: $info) { ExerciseInfoSheet(ex: $0).popup() }
+        .curtain(item: $info) { ExerciseInfoSheet(ex: $0) }
         .sheet(isPresented: $showCreate) { CreateExerciseSheet() }
         .task {
             let wasLoading = !loaded && catalog.all(custom: store.backup.raw).count <= PWATables.builtIns.count

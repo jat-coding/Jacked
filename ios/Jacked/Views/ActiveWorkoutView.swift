@@ -129,8 +129,8 @@ struct ActiveWorkoutView: View {
         }
         .padding(.top, 14)   // room between the sheet grabber and the title
         .background(Theme.navBar.ignoresSafeArea())
-        .sheet(isPresented: $showAdd) { AddExerciseSheet().presentationDetents([.fraction(0.9), .large]).popup() }
-        .sheet(isPresented: $showPlates) { PlateCalcSheet(settings: settings, target: plateTarget).presentationDetents([.large]).popup() }
+        .curtain(isPresented: $showAdd) { AddExerciseSheet().presentationDetents([.fraction(0.9), .large]) }
+        .curtain(isPresented: $showPlates) { PlateCalcSheet(settings: settings, target: plateTarget) }
         .onAppear { Haptics.warm() }
         #if DEBUG
         .task { if ReelDev.mode.hasPrefix("finish") { try? await Task.sleep(nanoseconds: 3_000_000_000); finishPhase = ReelDev.mode == "finish2" ? 2 : 1 } }
@@ -440,7 +440,7 @@ struct ExerciseCard: View, Equatable {
                     .accessibilityLabel("Unlink superset").accessibilityAddTraits(.isButton)
             }
         }
-        .sheet(isPresented: $showReorder) { ReorderSheet(live: session.live).popup() }
+        .curtain(isPresented: $showReorder) { ReorderSheet(live: session.live) }
         #if DEBUG
         .task { await DevHooks.driveSetButtons(ei: ei, add: tapAddSet, remove: tapRemoveSet) }
         #endif
@@ -448,12 +448,12 @@ struct ExerciseCard: View, Equatable {
         .alert(info ?? "", isPresented: Binding(get: { info != nil }, set: { if !$0 { info = nil } })) {
             Button("Got it", role: .cancel) {}
         }
-        .sheet(isPresented: $showSwitch) { AddExerciseSheet(replacing: ei).presentationDetents([.fraction(0.9), .large]).popup() }
+        .curtain(isPresented: $showSwitch) { AddExerciseSheet(replacing: ei).presentationDetents([.fraction(0.9), .large]) }
         #if DEBUG
         .task { if DevHooks.picker == "switch" && ei == 0 { try? await Task.sleep(nanoseconds: 1_200_000_000); showSwitch = true } }
         .task { if DevHooks.picker == "reorder" && ei == 0 { try? await Task.sleep(nanoseconds: 1_200_000_000); showReorder = true } }
         #endif
-        .sheet(item: $infoEx) { ExerciseInfoSheet(ex: $0).popup() }
+        .curtain(item: $infoEx) { ExerciseInfoSheet(ex: $0) }
         .sheet(item: $liveTierInfo) { t in
             LiveTierSheet(tier: t, exName: ex.name, m: MetricsMath(raw: store.backup.raw, lib: ExLib(db: catalog.db, raw: store.backup.raw)))
                 .presentationDetents([.height(330)]).popup()

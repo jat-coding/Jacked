@@ -44,8 +44,8 @@ struct FriendProfileSheet: View {
         .background(Theme.sheetBg.ignoresSafeArea())
         .sheet(isPresented: $lightbox) { AvatarLightbox(url: URL(string: p.avatarUrl)).presentationDragIndicator(.visible) }
         .overlay(alignment: .top) { ToastView(text: $friends.toast) }
-        .sheet(isPresented: $showBadges) { FriendBadgesSheet(p: p, m: m).popup() }
-        .sheet(isPresented: $showGymYears) { GymYearsView(who: p.isYou ? "You" : p.name, days: Set(p.days)).popup() }
+        .curtain(isPresented: $showBadges) { FriendBadgesSheet(p: p, m: m) }
+        .curtain(isPresented: $showGymYears) { GymYearsView(who: p.isYou ? "You" : p.name, days: Set(p.days)) }
         .alert("Name this routine:", isPresented: Binding(get: { copying != nil }, set: { if !$0 { copying = nil } })) {
             TextField("Name", text: $copyName)
             Button("Cancel", role: .cancel) { copying = nil }

@@ -357,7 +357,7 @@ struct EditWorkoutSheet: View {
                 .buttonStyle(AccentButtonStyle()).disabled(saving).padding(.top, 6)
         }
         .popup(dirty: dirty)
-        .sheet(isPresented: $adding) { ExercisePickerSheet { addExercise($0) }.popup() }
+        .curtain(isPresented: $adding) { ExercisePickerSheet { addExercise($0) } }
         .holdConfirm("Remove this exercise from the workout?", button: "Hold to remove", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) { if let ei = removing { mutateExercises { $0.remove(at: ei) } }; removing = nil }
         .task {
             #if DEBUG
