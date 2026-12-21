@@ -10,7 +10,7 @@ import { createRequire } from 'module'; import { spawn } from 'child_process'; i
 const require = createRequire('/home/roni/agent/projects/Jacked/tests/e2e/');
 const { chromium } = require('playwright');
 const acct = JSON.parse(fs.readFileSync('/home/roni/agent/config/jacked-ios-dev-test-account.json'));
-const PORT = 8791, out = process.argv[2], open = process.argv[3] || '';
+const PORT = +(process.env.PW_PORT || 8791), out = process.argv[2], open = process.argv[3] || '';
 const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '--directory', '/home/roni/agent/projects/Jacked/jacked-pwa'], { stdio: 'ignore' });
 await new Promise(r => setTimeout(r, 800));
 const b = await chromium.launch({ executablePath: process.env.PW_EXE || chromium.executablePath(), args: ['--no-sandbox'] });

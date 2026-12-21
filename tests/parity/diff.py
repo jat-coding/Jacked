@@ -20,6 +20,8 @@ for pf in sorted(glob.glob(os.path.join(pwa, '*.png'))):
     if not os.path.exists(sf): rows.append((name, None, 'NO NATIVE SHOT')); continue
     A = Image.open(pf).convert('RGB'); B = Image.open(sf).convert('RGB')
     note = ''
+    if A.size[0] == B.size[0] and A.size[1] > B.size[1]:
+        A = A.crop((0, 0, B.size[0], B.size[1])); note = 'pwa full page cropped to native viewport'
     if A.size != B.size:
         note = f'resized native {B.size}->{A.size}'; B = B.resize(A.size, Image.LANCZOS)
     a_, b_ = np.asarray(A).astype(int), np.asarray(B).astype(int)
