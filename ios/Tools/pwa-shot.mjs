@@ -15,7 +15,7 @@ const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.
 await new Promise(r => setTimeout(r, 800));
 const b = await chromium.launch({ executablePath: process.env.PW_EXE || chromium.executablePath(), args: ['--no-sandbox'] });
 try {
-  const SF = '/tmp/jk-state-' + (process.env.PW_W || 393) + '.json'; const have = fs.existsSync(SF);
+  const SF = '/tmp/jk-state-' + (process.env.PW_W || 393) + '.json'; const have = process.env.PW_STATE === '1' && fs.existsSync(SF);
   const ctx = await b.newContext({ ...(have ? { storageState: SF } : {}), viewport: { width: +(process.env.PW_W || 393), height: +(process.env.PW_H || 852) }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, timezoneId: 'America/Denver', serviceWorkers: 'block' });
   const p = await ctx.newPage();
   { const W = +(process.env.PW_W || 393); const top = { 375: 50, 393: 59, 402: 62, 430: 59, 440: 62 }[W] ?? 59;

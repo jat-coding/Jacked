@@ -24,6 +24,7 @@ final class AuthStore: ObservableObject {
     /// App launch: reuse the Keychain session, refreshing it if it is about to expire.
     /// A network failure keeps the session (offline is not signed out, AUTH_HANDOFF.md 3d).
     func restore() async {
+        if let dev = DevHooks.session, !dev.needsRefresh { phase = .signedIn(dev); return }
         if let dev = DevHooks.login {
             // Reuse a saved session that is already the test account: a fresh sign-in on every scripted
             // launch trips account_status's rate limit after a dozen runs.
