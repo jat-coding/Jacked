@@ -657,7 +657,7 @@ struct SheetScaffold<Content: View>: View {
                 }
             }
             .frame(minHeight: SheetSpec.titleRow)
-            .padding(.horizontal, 20).padding(.top, SheetSpec.titleTop).padding(.bottom, 0)   // one sheet header spec (flag 12/19)
+            .padding(.horizontal, 20).padding(.top, plain ? SheetSpec.titleTop - 12 : SheetSpec.titleTop).padding(.bottom, plain ? 12 : 0)   // one sheet header spec (flag 12/19); the web profile modal has no grabber, title 12pt higher
             .zIndex(1)   // a title-row menu opens down over the list, never under it
             ScrollView {
                 VStack(spacing: 10) { content() }.padding(.horizontal, 20).padding(.bottom, fit ? SheetSpec.fitBottom : 24)
