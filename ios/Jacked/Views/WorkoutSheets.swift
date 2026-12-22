@@ -779,6 +779,7 @@ private struct JKSheetHost<C: View>: View {
             let maxH = (geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom) * 0.92   // 92% of the full screen like the PWA .md
             ZStack(alignment: .bottom) {
                 Color.black.opacity(shown ? 0.55 * Double(max(0, 1 - drag / 500)) : 0).ignoresSafeArea()
+                    .background(.ultraThinMaterial.opacity(shown ? 0.5 : 0).blendMode(.normal), ignoresSafeAreaEdges: .all)   // PWA .mo blur(8px)
                     .onTapGesture { close() }
                 content
                     .environment(\.jkHosted, true)
@@ -786,6 +787,8 @@ private struct JKSheetHost<C: View>: View {
                     .frame(height: fit.map { min($0, maxH) } ?? maxH)
                     .background(Theme.sheetBg.ignoresSafeArea(edges: .bottom))
                     .clipShape(UnevenRoundedRectangle(topLeadingRadius: Theme.sheetRadius, topTrailingRadius: Theme.sheetRadius))
+                    .overlay(UnevenRoundedRectangle(topLeadingRadius: Theme.sheetRadius, topTrailingRadius: Theme.sheetRadius)
+                        .strokeBorder(Theme.border, lineWidth: 1).allowsHitTesting(false))
                     .overlay(alignment: .top) {
                         Capsule().fill(Color.white.opacity(0.3)).frame(width: 36, height: 5).padding(.top, 17).allowsHitTesting(false)
                     }
