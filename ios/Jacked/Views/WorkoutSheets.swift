@@ -751,7 +751,7 @@ extension View {
         .background(Theme.sheetBg.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .tint(Theme.accent)
-        .sheetChrome()
+        .modifier(ChromeIf(on: true))
     }
     /// A List/Form on the sheet page: transparent system background, hairline-free, page inset like a card column.
     func sheetList() -> some View {
@@ -795,7 +795,7 @@ private struct JKSheetHost<C: View>: View {
     @State private var fit: CGFloat? = nil
     var body: some View {
         GeometryReader { geo in
-            let maxH = geo.size.height * 0.92
+            let maxH = (geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom) * 0.92   // 92% of the full screen like the PWA .md
             ZStack(alignment: .bottom) {
                 Color.black.opacity(shown ? 0.55 * Double(max(0, 1 - drag / 500)) : 0).ignoresSafeArea()
                     .onTapGesture { close() }

@@ -218,7 +218,7 @@ struct ExerciseInfoSheet: View {
         let fav = (raw["jk_favEx"]?.array ?? []).contains(.string(ex.id))
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 10) {
                     photos
                     if ![ex.muscle, ex.equip, ex.category].allSatisfy(\.isEmpty) {
                     Text([ex.muscle, ex.equip, ex.category].filter { !$0.isEmpty }.map(LibraryMath.capW).joined(separator: " · "))
@@ -228,16 +228,16 @@ struct ExerciseInfoSheet: View {
                         Button { Task { await toggleFav() } } label: {
                             Text(fav ? "★ Favorited" : "☆ Favorite")
                         }
-                        .buttonStyle(GhostButtonStyle())
+                        .buttonStyle(OutlinedButtonStyle(fontSize: Theme.fs13, vertical: 7))
                         Button { editing = true } label: { Text("Edit") }
-                            .buttonStyle(GhostButtonStyle())
+                            .buttonStyle(OutlinedButtonStyle(fontSize: Theme.fs13, vertical: 7))
                     }
                     sugBlock(raw: raw, settings: settings)
                     if let txt = Self.storedPRText(ex.id, raw: raw, settings: settings) {
                         Button { resetText = txt } label: { Text("Reset PR (\(txt))") }
-                            .buttonStyle(GhostButtonStyle())
+                            .buttonStyle(OutlinedButtonStyle(fontSize: Theme.fs13, vertical: 7))
                     }
-                    chart(raw: raw, settings: settings)
+                    chart(raw: raw, settings: settings).padding(.top, 15)   // PWA gap above the chart title
                     if !savedNote.isEmpty {
                         BlockTitle(text: "Notes").padding(.top, 6)
                         Text(savedNote).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
@@ -256,15 +256,15 @@ struct ExerciseInfoSheet: View {
                         }
                     }
                 }
-                .padding(16)
+                .padding(.horizontal, 20).padding(.top, 6).padding(.bottom, 16)   // PWA .md side padding 20
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { infoH = $0 }
             }
-            .preference(key: SheetFitHeightKey.self, value: infoH > 0 ? infoH + SheetSpec.titleTop + SheetSpec.titleRow - 16 + SheetSpec.fitBottom : nil)
+            .preference(key: SheetFitHeightKey.self, value: infoH > 0 ? infoH + SheetSpec.titleTop + SheetSpec.titleRow - 24 + SheetSpec.fitBottom : nil)
             .sheetScreen(ex.name) {
                 if hasMoreMenu {   // no Close and no X on this page: swipe down (standing rule 11/30)
                     OriginMenu(items: moreItems) {
                         SFIcon("ellipsis").foregroundStyle(Theme.text2)
-                            .frame(width: 32, height: 32).background(Theme.bg4, in: Circle()).tapTarget(Circle(), width: 32, height: 32)
+                            .frame(width: 32, height: 32).tapTarget(Circle(), width: 32, height: 32)   // PWA .rc-more: no circle fill
                     }
                     .accessibilityLabel("More options")
                 }
@@ -349,7 +349,7 @@ struct ExerciseInfoSheet: View {
                      + ". Lift \(s) and it becomes your PR.")
                     .font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
             }
-            .padding(12).background(TileSurface())
+            .padding(.horizontal, 12).padding(.vertical, 9).background(TileSurface())
         }
     }
 
