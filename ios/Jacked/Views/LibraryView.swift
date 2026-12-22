@@ -132,7 +132,7 @@ struct LibraryRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            LogThumb(url: (e.custom ? ExPhotoStore.url(e.id) : nil) ?? e.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: e.muscle, size: 52)
+            ExPhoto(url: (e.custom ? ExPhotoStore.url(e.id) : nil) ?? e.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: e.muscle, size: 52, iconPt: 11)
             VStack(alignment: .leading, spacing: 2) {
                 (Text(fav ? "★ " : "").foregroundColor(Theme.gold) + Text(e.name))
                     .font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(2)

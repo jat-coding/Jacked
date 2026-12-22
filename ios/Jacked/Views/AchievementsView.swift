@@ -31,7 +31,7 @@ enum BadgeUI {
     static func rank(_ tier: String?) -> Int { TIER_RANK_UI[tier ?? ""] ?? 0 }
     static let TIER_RANK_UI = ["bronze": 1, "silver": 2, "gold": 3]
     /// desc line with the ladder numbers ("185 / 225 / 315") coloured by whether each rung is earned.
-    static func ladderText(_ text: String, ladder: [Rung], base: Color) -> AttributedString {
+    static func ladderText(_ text: String, ladder: [Rung], base: Color, flat: Bool = false) -> AttributedString {
         var a = AttributedString(text); a.foregroundColor = base
         guard ladder.count == 3 else { return a }
         let rank = ladder.filter(\.reached).count
@@ -39,8 +39,8 @@ enum BadgeUI {
         for (i, r) in ladder.enumerated() {
             guard let rg = text.range(of: r.label, range: from..<text.endIndex),
                   let lo = AttributedString.Index(rg.lowerBound, within: a), let hi = AttributedString.Index(rg.upperBound, within: a) else { return a }
-            a[lo..<hi].foregroundColor = rungColor(i + 1, rank: rank)
-            a[lo..<hi].font = Theme.body(Theme.fs13, .semibold)
+            if flat { if i + 1 <= rank { a[lo..<hi].foregroundColor = Theme.accent; a[lo..<hi].font = Theme.body(Theme.fs13, .bold) } }   // web list row: reached rungs bold accent
+            else { a[lo..<hi].foregroundColor = rungColor(i + 1, rank: rank); a[lo..<hi].font = Theme.body(Theme.fs13, .semibold) }
             from = rg.upperBound
         }
         return a
@@ -89,6 +89,7 @@ struct BadgesCardRow: View {
                 Text("\(list.filter(\.earned).count) / \(list.count)").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.muted)
                 Text("\u{203A}").font(Theme.body(24)).foregroundStyle(Theme.muted).frame(height: 18)
             }
+            .padding(.top, 2).padding(.bottom, 1.7)   // web .agrow sits ~3.7pt taller than the bare row
             .contentShape(Rectangle())
         }
         .buttonStyle(.hapticPlain)
@@ -162,12 +163,12 @@ struct AchievementsSheet: View {
                 BadgeUI.icon(b, size: 26)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(b.name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
-                    Text(BadgeUI.ladderText(b.desc, ladder: b.ladder, base: Theme.muted)).font(Theme.body(Theme.fs13)).fixedSize(horizontal: false, vertical: true)
+                    Text(BadgeUI.ladderText(b.desc, ladder: b.ladder, base: Theme.muted, flat: true)).font(Theme.body(Theme.fs13)).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .opacity(b.earned ? 1 : 0.55)
+            .opacity(b.earned ? 1 : 0.45)
             Spacer(minLength: 6)
-            status(b)
+            status(b).opacity(b.earned ? 1 : 0.45)   // web dims the whole locked row, pill included
         }
         .padding(.vertical, 10).contentShape(Rectangle())
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) }
