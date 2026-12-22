@@ -4771,7 +4771,7 @@ function autoFinishStale(synced) {
   aw.exercises.forEach(e=>e.sets.forEach(s=>{ if(!s.done&&(s.weight>0||s.reps>0)&&(!shared||!s.ud||s.ud===me)) s.done=true; }));
   const ts=aw.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
   if(ts>0){ finishW(true); if(!aw||_finLock) toast('Workout auto-finished after inactivity','ok'); }
-  else { liveDiscard(aw.id); clearAW(); aw=null; sp('home'); toast('Inactive workout discarded','ok'); }
+  else { liveDiscard(aw.id); clearAW(); _awSlideShut(()=>{ aw=null; sp('home'); }); toast('Inactive workout discarded','ok'); }
 }
 
 function maybeResumeAW() {
@@ -7303,8 +7303,8 @@ function _commitFinish(endTs,rev) {
   aw=null; _liveShadow=null;
   let unlocks=[]; try{ unlocks=summaryUnlocks(hPre,h); }catch(e){ unlocks=[]; }   // a badge-math error must never hide the summary
   // Home first, THEN the summary: sp() closes every open popup, so the other order closed the summary it had just opened.
-  sp('home');
-  showFinishSummary({started:startedLabel(rec),name:rec.name,dur,ts,vol:summaryVol,prList,sugList,rid,rname,ids,progressNotes,unlocks});
+  _awSlideShut(()=>{ sp('home');   // the workout slides away whole first, then Home (no fade) and the summary (12/21 9:30 PM)
+    showFinishSummary({started:startedLabel(rec),name:rec.name,dur,ts,vol:summaryVol,prList,sugList,rid,rname,ids,progressNotes,unlocks}); });
 }
 
 // Finish summary "Achievement unlocked" (Mr. Roni 12/12): the Maxing tiers this workout lifted = badge tier with the
@@ -7391,7 +7391,8 @@ function _cfSnapShut(){ const el=document.getElementById('confirmModal'); if(!el
 function cancelW() {
   showConfirm('Cancel workout? All progress will be lost.').then(ok=>{ if(!ok) return; _cfSnapShut();
     if(aw) liveDiscard(aw.id);   // Discard ends it on every device (Mr. Roni's #3)
-    clearInterval(wt); skipRest(); clearAW(); aw=null; _liveShadow=null; sp('home');
+    clearInterval(wt); skipRest(); clearAW();
+    _awSlideShut(()=>{ aw=null; _liveShadow=null; sp('home'); });   // content stays drawn while it slides (12/21 9:30 PM)
   });
 }
 
@@ -11253,6 +11254,27 @@ function _awDismiss(dur){
     if(a.under) a.under.classList.remove('aw-under');
     const r=document.getElementById('jkRoot'); if(r) r.scrollTop=0; window.scrollTo(0,0);
   },Math.round((dur||.22)*1000)+20);
+}
+// Mr. Roni 12/21 9:30 PM recording ("closes twice"): ending the workout cut the page to Home while Home faded in
+// from black (a blank frame), then the next thing moved. Cancel, Finish and the idle auto-finish now slide the workout
+// sheet away WITH its content still drawn (the swipe-down's own slide, landing on Home), and only then clear the workout
+// and land on Home with no fade: one close, one animation. iOS twin: ActiveWorkoutView keeps lastShown until gone.
+let _awShutting=false;
+function _awSlideShut(then){
+  const land=()=>{ then(); const h=document.getElementById('page-home'); if(h) h.style.animation='none'; };
+  const pg=document.getElementById('page-active');
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(_awShutting) return;
+  if(still||!pg||!pg.classList.contains('active')||_aw){ if(_aw){ const a=_aw; _aw=null; _awClear(a.pg); if(a.under) a.under.classList.remove('aw-under'); } land(); return; }
+  _awPrevTab='home'; const a=awLift(); if(!a){ land(); return; }
+  _awShutting=true; pg.style.pointerEvents='none';
+  pg.offsetHeight;
+  pg.classList.add('aw-anim'); pg.style.setProperty('--aw-dur','.26s'); pg.style.setProperty('--aw-ease','cubic-bezier(.2,.7,.3,1)');
+  pg.style.transform=`translateY(${window.innerHeight+40}px)`;
+  setTimeout(()=>{ _aw=null; _awShutting=false; pg.style.pointerEvents='';
+    _awClear(pg); if(a.under) a.under.classList.remove('aw-under');
+    land(); const r=document.getElementById('jkRoot'); if(r) r.scrollTop=0; window.scrollTo(0,0);
+  },280);
 }
 // The workout screen is a sheet (flag 12/19, same as the iPhone's swipe-down sheet): it scrolls as content, and a
 // downward drag from the header, or from anywhere once the list is at its top, slides it away to the tabs. The workout
