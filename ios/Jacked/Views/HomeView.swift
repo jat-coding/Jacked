@@ -25,15 +25,15 @@ struct HomeView: View {
             VStack(spacing: 0) {
                 syncLine
                 HomeRecapCard()
-                StreakBanner(history: h).padding(.bottom, Theme.blockGap)
+                StreakBanner(history: h).padding(.bottom, Theme.tileGap)
                 CalendarCard(history: h, liveToday: liveToday, month: $month, onTitle: { showGymYears = true }) { dayKey = DayKey(id: $0) }
-                    .padding(.bottom, Theme.blockGap)
+                    .padding(.bottom, Theme.tileGap)
                 Button { if session.active != nil { session.presented = true } else { showStartNote = true } } label: {
                     HStack(spacing: 6) { JIcon("play", 15); Text("Start Workout") }.font(Theme.body(Theme.fs16, .semibold))
                 }
                 .buttonStyle(AccentButtonStyle())
                 .zoomSource("start", in: zoomNS)
-                .padding(.bottom, Theme.blockGap)
+                .padding(.bottom, Theme.tileGap)
                 SuggestCard().id("suggest")
                 RecentWorkouts(history: h, settings: settings) { workout = $0 }
                 // homeVersion: the build number at the bottom of Home.
@@ -44,7 +44,9 @@ struct HomeView: View {
             }
             // Spacing rule (Mr. Roni 12/19, decided): title to first card is equal on every tab, 8 + 14 like Library,
             // Metrics and Friends.
-            .padding(.horizontal, 16).padding(.top, 14)
+            // Flag f1797908771 (12/21): the version line sat under the floating tab bar at the bottom of Home. Same 30pt
+            // bottom room as Routines, Library, Metrics and Friends, so the last line clears the nav bar.
+            .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 30)
         }
         .scrollIndicators(.hidden)
         .pinnedPageHeader("JACKED", accentDot: true) {

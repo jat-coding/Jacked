@@ -2,7 +2,7 @@
 // Version notes tool. Source of truth: release-notes.json at the repo root.
 //   node ios/Tools/release-notes.mjs sync    write the notes into jacked-pwa/index.html and ios/Jacked/Data/ReleaseNotes.swift
 //   node ios/Tools/release-notes.mjs check   exit 1 unless (a) both copies match the json, (b) the PWA BUILD and the iOS
-//                                            MARKETING_VERSION each have an entry with 3 to 6 plain bullets, (c) no dashes or semicolons
+//                                            MARKETING_VERSION each have an entry with 2 or 3 short plain lines (Mr. Roni 12/21: high level, simple), (c) no dashes or semicolons
 //   node ios/Tools/release-notes.mjs draft   print a draft entry for the current versions from commits since the last noted one
 import fs from 'fs'; import path from 'path'; import { execSync } from 'child_process';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
@@ -25,7 +25,12 @@ if (cmd === 'sync') {
   for (const [app, v, key] of [['PWA', build, 'pwa'], ['iPhone app', ios, 'ios']]) {
     const e = data.entries.find(x => x[key] === v);
     if (!e) bad.push(`${app} version ${v} has NO entry in release-notes.json (run: node ios/Tools/release-notes.mjs draft)`);
-    else if (e.notes.length < 3 || e.notes.length > 6) bad.push(`${app} version ${v}: needs 3 to 6 bullets, has ${e.notes.length}`);
+  }
+  // Mr. Roni flag 12/21: version notes are high level and simple, 2 or 3 short plain lines per version, past ones too.
+  for (const e of data.entries) {
+    const v = e.ios || e.pwa;
+    if (e.notes.length < 2 || e.notes.length > 3) bad.push(`version ${v}: needs 2 or 3 short lines, has ${e.notes.length}`);
+    for (const n of e.notes) if (n.length > 60) bad.push(`version ${v}: line over 60 characters, keep it short: ${n.slice(0, 50)}`);
   }
   for (const e of data.entries) for (const n of e.notes) if (/[—–;`]/.test(n)) bad.push(`dash, semicolon or code mark in a note: ${n.slice(0, 50)}`);
   if (!html.includes(jsBlock)) bad.push('index.html copy is out of sync (run: node ios/Tools/release-notes.mjs sync)');
@@ -36,6 +41,6 @@ if (cmd === 'sync') {
   const last = data.entries[0].date;
   const log = execSync(`git -C ${root} log --since=${last} --no-merges --format=%s`).toString().split('\n').filter(Boolean)
     .filter(s => !/^auto: snapshot|\[docs only\]|^board:|^BOARD/.test(s));
-  console.log(JSON.stringify({ date: new Date().toISOString().slice(0, 10), pwa: build, ios, notes: ['DRAFT, rewrite each line in plain words for the user:', ...log.slice(0, 6).map(s => s.replace(/\(PWA \+ iOS.*?\)|PARITY.*$|, test.*$/g, '').slice(0, 160))] }, null, 2));
+  console.log(JSON.stringify({ date: new Date().toISOString().slice(0, 10), pwa: build, ios, notes: ['DRAFT, rewrite as 2 or 3 short high level lines (60 characters max) for the user:', ...log.slice(0, 6).map(s => s.replace(/\(PWA \+ iOS.*?\)|PARITY.*$|, test.*$/g, '').slice(0, 160))] }, null, 2));
   console.log('\nAdd this at the top of "entries" in release-notes.json, rewrite the bullets, then run sync.');
 } else { console.error('usage: sync | check | draft'); process.exit(2); }

@@ -129,6 +129,10 @@ struct ActiveWorkoutView: View {
         }
         .padding(.top, 14)   // room between the sheet grabber and the title
         .background(Theme.navBar.ignoresSafeArea())
+        // Flag f1797908473 (12/21): finishing or closing sets session.active to nil a beat before the sheet slides
+        // away, and that last frame drew an empty "Workout" page (clock from start 0 = 499418:59:36, Add Exercise,
+        // Cancel Workout). With no workout the sheet is now a blank panel in the same colour, so nothing flashes.
+        .overlay { if session.active == nil { Theme.navBar.ignoresSafeArea().allowsHitTesting(true) } }
         .sheet(isPresented: $showAdd) { AddExerciseSheet().presentationDetents([.fraction(0.9), .large]).popup() }
         .sheet(isPresented: $showPlates) { PlateCalcSheet(settings: settings, target: plateTarget).presentationDetents([.large]).popup() }
         .onAppear { Haptics.warm() }

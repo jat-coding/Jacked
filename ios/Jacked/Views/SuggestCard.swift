@@ -59,8 +59,9 @@ struct SuggestCard: View {
                 }
             }
             .cwCard()
-            .overlay(RoundedRectangle(cornerRadius: Theme.radiusCard).stroke(Theme.blue.opacity(0.3), lineWidth: 1))
-            .padding(.bottom, Theme.blockGap)
+            // Flag f1797908573 (12/21): no extra blue-grey outline; the card keeps the one shared card edge like the
+            // calendar and every other card (PWA #suggestCard gets the same --tile-edge).
+            .padding(.bottom, Theme.tileGap)
             .task(id: "\(today)|\(store.loadedCode ?? "")|\(store.freshThisLaunch)") {
                 // todaysCuratedPick caches the pick per day in the synced blob, like the web app.
                 // Only after this launch's server read: a pick made from an old disk copy could disagree with
