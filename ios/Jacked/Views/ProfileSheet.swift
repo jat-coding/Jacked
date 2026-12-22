@@ -62,14 +62,14 @@ struct ProfileSheet: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-        SheetScaffold(title: "My Profile") {
+        SheetScaffold(title: "My Profile", showClose: true) {
             VStack(alignment: .leading, spacing: 22) {
                 // Photo header (Friends can see this).
                 HStack(spacing: 14) {
                     // renderAvPrev: the photo, else initials on the name's colour (avHTML), like the web app.
                     ZStack {
                         Circle().fill(Color(hex: FriendsMath.avc(name)))
-                        Text(FriendsMath.avi(name)).font(Theme.body(Theme.fs24, .semibold)).foregroundStyle(Theme.onAccent)
+                        Text(FriendsMath.avi(name)).font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.onAccent)
                         if let u = store.backup.avatarURL {
                             CachedImage(url: u) { Color.clear }.clipShape(Circle())
                         }
@@ -77,11 +77,11 @@ struct ProfileSheet: View {
                     .frame(width: 58, height: 58)
                     VStack(alignment: .leading, spacing: 6) {
                         // One "Edit Photo" button with a photo (Edit / Delete behind it), the plain picker without.
-                        Button(photoBusy ? "Uploading\u{2026}" : store.backup.avatarURL == nil ? "Add Photo" : "Edit Photo") {
+                        Button(photoBusy ? "Uploading\u{2026}" : store.backup.avatarURL == nil ? "Change Photo" : "Edit Photo") {
                             if store.backup.avatarURL == nil { pickingPhoto = true } else { withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { photoMenu.toggle() } }
                         }
-                        .font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2).padding(.horizontal, 14).padding(.vertical, 7)
-                        .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border2, lineWidth: 1))
+                        .font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.text2).padding(.horizontal, 9).padding(.vertical, 4)
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border2, lineWidth: 1))
                         .disabled(photoBusy)
                         .originPopover(isPresented: $photoMenu, items: [
                             OriginMenuItem(title: "Edit", image: "ic-pencil") { pickingPhoto = true },
@@ -92,17 +92,45 @@ struct ProfileSheet: View {
                     Spacer(minLength: 0)
                 }
 
-                Seg(options: [("main", "Profile"), ("body", "Body Metrics")], selection: $tab)
-
-                if tab == "main" { mainTab } else { bodyTab }
-
-                // Save Profile covers everything on the two tabs above.
-                VStack(alignment: .leading, spacing: 12) {
-                    if let m = message {
-                        Text(m.text).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(m.ok ? Theme.green : Theme.red)
+                VStack(alignment: .leading, spacing: 14) {
+                    field("Display Name") { TextField("", text: $name).textInputAutocapitalization(.words) }
+                    VStack(alignment: .leading, spacing: 4) {
+                        field("Username (unique handle)") { TextField("", text: $username).textInputAutocapitalization(.never).autocorrectionDisabled() }
+                        Text("This is your friend handle and the key for all your data.").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
                     }
-                    Button(saving ? "Saving\u{2026}" : "Save Profile") { Task { await save() } }
-                        .buttonStyle(AccentButtonStyle()).disabled(saving)
+                }
+                Rectangle().fill(Theme.border).frame(height: 1)
+
+                // .ptabs: the active tab and its fields are one connected "folder" card, Save Profile inside it.
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .bottom, spacing: 6) {
+                        ForEach([("main", "Profile"), ("body", "Body Metrics")], id: \.0) { v, t in
+                            let on = tab == v
+                            Button { tab = v } label: {
+                                Text(t).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(on ? Theme.text : Theme.muted)
+                                    .frame(maxWidth: .infinity).padding(.top, on ? 14 : 11).padding(.bottom, on ? 11 : 10)
+                                    .background(on ? Tokens.wk : Theme.bg2, in: UnevenRoundedRectangle(topLeadingRadius: 14, topTrailingRadius: 14))
+                                    .overlay(alignment: .top) { if on { UnevenRoundedRectangle(topLeadingRadius: 14, topTrailingRadius: 14).fill(Theme.accent).frame(height: 3).mask(alignment: .top) { Rectangle().frame(height: 3) } } }
+                                    .overlay(UnevenRoundedRectangle(topLeadingRadius: 14, topTrailingRadius: 14).stroke(on ? Theme.border2 : .clear, lineWidth: 1))
+                                    .opacity(on ? 1 : 0.55)
+                                    .padding(.top, on ? 0 : 9).padding(.bottom, on ? -1 : 0)
+                            }
+                            .buttonStyle(.hapticPlain).zIndex(on ? 1 : 0)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 14) {
+                        if tab == "main" { mainTab } else { bodyTab }
+                        VStack(alignment: .leading, spacing: 12) {
+                            if let m = message {
+                                Text(m.text).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(m.ok ? Theme.green : Theme.red)
+                            }
+                            Button(saving ? "Saving\u{2026}" : "Save Profile") { Task { await save() } }
+                                .buttonStyle(AccentButtonStyle()).disabled(saving)
+                        }
+                    }
+                    .padding(18)
+                    .background(Tokens.wk, in: UnevenRoundedRectangle(topLeadingRadius: tab == "main" ? 0 : 18, bottomLeadingRadius: 18, bottomTrailingRadius: 18, topTrailingRadius: tab == "body" ? 0 : 18))
+                    .overlay(UnevenRoundedRectangle(topLeadingRadius: tab == "main" ? 0 : 18, bottomLeadingRadius: 18, bottomTrailingRadius: 18, topTrailingRadius: tab == "body" ? 0 : 18).stroke(Theme.border2, lineWidth: 1))
                 }
 
                 section("Health", footer: "Applies right away and belongs to this phone only. It is not part of your synced backup.") {
@@ -159,6 +187,8 @@ struct ProfileSheet: View {
                     .padding(14)
                 }
                 .id("feedback")
+
+                section("Account", footer: "Lets you log in with your email as well as your username.") { emailBlock }
 
                 // Sign out and delete last, set apart from everything else.
                 VStack(alignment: .leading, spacing: 12) {
@@ -224,86 +254,84 @@ struct ProfileSheet: View {
     // MARK: Tabs
 
     @ViewBuilder private var mainTab: some View {
-        section("Account", footer: "Your username is your friend handle and the key for all your data. Share it so friends can add you.") {
-            VStack(spacing: 0) {
-                row("Display Name") { TextField("", text: $name).textInputAutocapitalization(.words).multilineTextAlignment(.trailing) }
-                rowDivider
-                row("Username") {
-                    TextField("@username", text: $username).textInputAutocapitalization(.never).autocorrectionDisabled().multilineTextAlignment(.trailing)
-                }
-                rowDivider
-                row("Share username") {
-                    HStack(spacing: 10) {
-                        Text(auth.session?.code ?? "\u{2014}").font(Theme.body(Theme.fs16, .semibold)).foregroundStyle(Theme.accent).textSelection(.enabled)
-                            .lineLimit(1).minimumScaleFactor(0.6)
-                        smallButton("Copy") { UIPasteboard.general.string = auth.session?.code; message = ("Username copied", true) }
-                    }
-                }
-                rowDivider
-                emailBlock
+        VStack(alignment: .leading, spacing: 14) {
+            blkTitle("Preferences")
+            VStack(alignment: .leading, spacing: 5) {
+                FieldLabel("Units")
+                UnitSeg(options: [("lb", "lb / in"), ("kg", "kg / cm")], selection: $unit)
             }
-        }
-        section("Preferences", footer: "Every set at or above Max for 3 workouts in a row shows \"Ready to go up\"; a workout where no set reaches Min shows \"Consider lighter\" right away. Default 5 to 12.") {
-            VStack(spacing: 0) {
-                row("Units") { UnitsPicker(options: [("lb", "lb / in"), ("kg", "kg / cm")], selection: $unit).frame(width: 200) }
-                rowDivider
-                row("Default Rest (sec)") { TextField("90", text: $rest).keyboardType(.numberPad).multilineTextAlignment(.trailing) }
-                rowDivider
-                row("Progress badge rep range") {
-                    HStack(spacing: 8) {
-                        TextField("5", text: $repMin).keyboardType(.numberPad).multilineTextAlignment(.center).frame(width: 44)
-                        Text("to").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
-                        TextField("12", text: $repMax).keyboardType(.numberPad).multilineTextAlignment(.center).frame(width: 44)
+            field("Default Rest (sec)") { TextField("90", text: $rest).keyboardType(.numberPad) }
+            VStack(alignment: .leading, spacing: 5) {
+                FieldLabel("Progress badge rep range")
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Min").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
+                        boxField { TextField("5", text: $repMin).keyboardType(.numberPad) }
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Max").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
+                        boxField { TextField("12", text: $repMax).keyboardType(.numberPad) }
                     }
                 }
-                rowDivider
-                toggleRow("Auto rest timer", "Start a rest countdown after each completed set", isOn: $autoRest)
-                    // toggleAutoRest: saved the moment it flips, no Save Profile needed.
-                    .onChange(of: autoRest) { _, on in
-                        guard on != store.backup.settings.autoRest else { return }
-                        Task {
-                            _ = await store.edit(auth: auth) { raw in
-                                var st = raw["jk_settings"]?.object ?? [:]; st["autoRest"] = .bool(on); raw["jk_settings"] = .object(st)
-                            }
+                Text("Every set at your top weight at or above Max in your last workout shows \"Go up\" with the next weight; a workout where no set reaches Min shows \"Consider lighter\" right away. Default 5 to 12.")
+                    .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 1)
+            }
+            toggleRow("Auto rest timer", "Start a rest countdown after each completed set", isOn: $autoRest)
+                .padding(.horizontal, -14).padding(.vertical, -2)
+                // toggleAutoRest: saved the moment it flips, no Save Profile needed.
+                .onChange(of: autoRest) { _, on in
+                    guard on != store.backup.settings.autoRest else { return }
+                    Task {
+                        _ = await store.edit(auth: auth) { raw in
+                            var st = raw["jk_settings"]?.object ?? [:]; st["autoRest"] = .bool(on); raw["jk_settings"] = .object(st)
                         }
                     }
-                // Shake to flag: toggle hidden 2026-12-04 (screenshot is the one trigger); module kept, off by default.
-                if false, !FlagShake.shared.jatbot.isEmpty {
-                    rowDivider
-                    toggleRow("Shake to flag", "Shake the phone inside Jacked to flag what you see", isOn: $shakeFlag)
-                        .onChange(of: shakeFlag) { _, on in FlagShake.enabled = on }
                 }
+            // Shake to flag: toggle hidden 2026-12-04 (screenshot is the one trigger); module kept, off by default.
+            if false, !FlagShake.shared.jatbot.isEmpty {
+                toggleRow("Shake to flag", "Shake the phone inside Jacked to flag what you see", isOn: $shakeFlag)
+                    .onChange(of: shakeFlag) { _, on in FlagShake.enabled = on }
             }
+            Rectangle().fill(Theme.border).frame(height: 1)
+            blkTitle("Your Username")
+            VStack(spacing: 6) {
+                Text("Share this so friends can add you").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, alignment: .leading)
+                Text(auth.session?.code ?? "\u{2014}").font(Theme.heading(Theme.fs24, .extraBold)).tracking(1).foregroundStyle(Theme.accent).textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button("Copy Username") { UIPasteboard.general.string = auth.session?.code; message = ("Username copied", true) }
+                    .buttonStyle(GhostButtonStyle())
+            }
+            .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+            .background(TileSurface())
+            .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
         }
     }
 
     @ViewBuilder private var bodyTab: some View {
-        section("Body Metrics", footer: "Used for strength-based rankings on the Metrics tab and your achievement badges.") {
-            VStack(spacing: 0) {
-                row("Body") { Seg(options: [("male", "Male"), ("female", "Female")], selection: $sex).frame(width: 190) }
-                rowDivider
-                row("Body Weight (\(unit == "kg" ? "kg" : "lb"))") {
-                    TextField(unit == "kg" ? "80" : "175", text: $bw).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
-                        .focused($bwFocused)
-                        // saveBWField: a weigh-in saves the moment the box is left, no Save Profile needed.
-                        .onChange(of: bwFocused) { _, f in if !f { Task { await saveBWField() } } }
-                }
-                rowDivider
-                row("Birthday") {
-                    if hasBirthday {
-                        DatePicker("", selection: $birthday, in: ...Date(), displayedComponents: .date).labelsHidden().tint(Theme.accent)
-                    } else {
-                        smallButton("Set birthday") { hasBirthday = true }
-                    }
-                }
+        VStack(alignment: .leading, spacing: 14) {
+            blkTitle("Body Metrics")
+            note("Used for strength-based rankings on the Metrics tab and your achievement badges.")
+            VStack(alignment: .leading, spacing: 5) {
+                FieldLabel("Body")
+                UnitSeg(options: [("male", "Male"), ("female", "Female")], selection: $sex)
+            }
+            field("Body Weight (\(unit == "kg" ? "kg" : "lb"))") {
+                TextField(unit == "kg" ? "80" : "175", text: $bw).keyboardType(.decimalPad)
+                    .focused($bwFocused)
+                    // saveBWField: a weigh-in saves the moment the box is left, no Save Profile needed.
+                    .onChange(of: bwFocused) { _, f in if !f { Task { await saveBWField() } } }
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                FieldLabel("Birthday")
                 if hasBirthday {
-                    rowDivider
-                    row("Age") {
-                        HStack(spacing: 10) {
-                            if let a = Self.age(birthday) { Text("\(a)").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2) }
-                            smallButton("Clear birthday") { hasBirthday = false }
-                        }
+                    HStack(spacing: 10) {
+                        DatePicker("", selection: $birthday, in: ...Date(), displayedComponents: .date).labelsHidden().tint(Theme.accent)
+                        if let a = Self.age(birthday) { Text("\(a)").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2) }
+                        Spacer(minLength: 0)
+                        smallButton("Clear birthday") { hasBirthday = false }
                     }
+                } else {
+                    boxField { Button("Set birthday") { hasBirthday = true }.foregroundStyle(Theme.muted) }
                 }
             }
         }
@@ -745,17 +773,41 @@ struct ProfileSheet: View {
         Button(t, action: a).font(Theme.body(Theme.fs13, .semibold)).lineLimit(1).fixedSize().foregroundStyle(Theme.text2).padding(.horizontal, 12).padding(.vertical, 6)
             .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border2, lineWidth: 1))
     }
+    private func blkTitle(_ t: String) -> some View {
+        Text(t.uppercased()).font(Theme.heading(Theme.fs24, .extraBold)).tracking(0.6).foregroundStyle(Theme.text)
+    }
+    private func boxField<C: View>(@ViewBuilder _ c: () -> C) -> some View {
+        c().font(Theme.body(Theme.fs16)).foregroundStyle(Theme.text).tint(Theme.accent).padding(.horizontal, 13).padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+            .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
+    }
     private func sep() -> some View { Rectangle().fill(Theme.border).frame(height: 1).padding(.vertical, 6) }
     /// The PWA's <label>: small, bold, uppercase, muted.
     private func label(_ t: String) -> some View { Text(t.uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(0.6).foregroundStyle(Theme.text2) }
     private func note(_ t: String) -> some View { Text(t).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true) }
     private func field<C: View>(_ l: String, @ViewBuilder _ c: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            label(l)
-            c().font(Theme.body(Theme.fs16)).foregroundStyle(Theme.text).padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
-                .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border2, lineWidth: 1))
+        VStack(alignment: .leading, spacing: 5) { FieldLabel(l); boxField(c) }
+    }
+}
+
+/// .unit-tog exactly: bg4 track, 3pt padding and gap, 8pt radius, picked button solid accent with 6pt radius.
+struct UnitSeg: View {
+    let options: [(String, String)]
+    @Binding var selection: String
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(options, id: \.0) { v, t in
+                Button { selection = v } label: {
+                    Text(t).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(selection == v ? Theme.onAccent : Theme.muted)
+                        .frame(maxWidth: .infinity).padding(.vertical, 7)
+                        .background(selection == v ? Theme.accent : .clear, in: RoundedRectangle(cornerRadius: 6))
+                        .contentShape(RoundedRectangle(cornerRadius: 6))
+                }
+                .buttonStyle(.hapticPlain)
+            }
         }
+        .padding(3).background(Theme.bg4, in: RoundedRectangle(cornerRadius: 8))
     }
 }
 
