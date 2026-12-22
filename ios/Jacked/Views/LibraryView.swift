@@ -203,6 +203,7 @@ struct ExerciseInfoSheet: View {
     @State private var editing = false
     @State private var photoTick = 0
     @State private var toast: String?
+    @State private var infoH: CGFloat = 0
 
     /// The note Edit saves: the custom entry's "notes" (jk_cex), else the built-in override layer (jk_exOverride).
     private var savedNote: String {
@@ -219,8 +220,10 @@ struct ExerciseInfoSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     photos
+                    if ![ex.muscle, ex.equip, ex.category].allSatisfy(\.isEmpty) {
                     Text([ex.muscle, ex.equip, ex.category].filter { !$0.isEmpty }.map(LibraryMath.capW).joined(separator: " · "))
                         .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
+                    }
                     HStack(spacing: 8) {   // D073: Favorite and Edit side by side
                         Button { Task { await toggleFav() } } label: {
                             Text(fav ? "★ Favorited" : "☆ Favorite")
@@ -254,7 +257,9 @@ struct ExerciseInfoSheet: View {
                     }
                 }
                 .padding(16)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { infoH = $0 }
             }
+            .preference(key: SheetFitHeightKey.self, value: infoH > 0 ? infoH + SheetSpec.titleTop + SheetSpec.titleRow - 16 + SheetSpec.fitBottom : nil)
             .sheetScreen(ex.name) {
                 if hasMoreMenu {   // no Close and no X on this page: swipe down (standing rule 11/30)
                     OriginMenu(items: moreItems) {
