@@ -262,10 +262,11 @@ struct FriendsView: View {
 
     private func nameBlock(_ p: Person, sub: String, medal: Bool = false, crown: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 5) {
+            HStack(alignment: .firstTextBaseline, spacing: 5) {   // web name + (You) flow and wrap inline (r36, 375)
                 if crown { JIcon("crown", 12).foregroundStyle(Theme.gold) }
-                Text(p.name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
-                if p.isYou { Text("(You)").font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.accent) }
+                (Text(p.name).font(Theme.body(Theme.fs13, .semibold)).foregroundColor(Theme.text)
+                    + Text(p.isYou ? " (You)" : "").font(Theme.body(Theme.fs11, .semibold)).foregroundColor(Theme.accent))
+                    .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 3) {
                 Text(sub).lineLimit(1)

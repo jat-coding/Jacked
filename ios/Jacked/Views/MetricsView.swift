@@ -265,7 +265,7 @@ extension EnvironmentValues {
 private struct Insight: View {
     let icon: String; let color: Color; let text: Text
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: 9) {
             SFIcon(icon, 16).foregroundStyle(color).frame(width: 24, height: 28.4)
             text.font(Theme.body(Theme.fs13)).foregroundStyle(color).lineSpacing(2.9).frame(maxWidth: .infinity, alignment: .leading)
         }

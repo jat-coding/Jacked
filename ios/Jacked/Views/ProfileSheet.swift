@@ -65,7 +65,8 @@ struct ProfileSheet: View {
         case 874: return 101   // 402 wide
         case 932: return 100   // 430 wide
         case 956: return 104   // 440 wide
-        default: return 98     // 375, 393
+        case 812: return 88    // 375 wide (r36, measured 10pt higher on web)
+        default: return 98     // 393
         }
     }
 
