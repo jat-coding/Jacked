@@ -198,10 +198,12 @@ private struct CheckToggleStyle: ToggleStyle {
                 .animation(on ? .easeOut(duration: 0.12) : .easeOut(duration: SetDoneFX.unfill), value: on)
                 .scaleEffect(on ? 1.25 : 1)
                 .animation(.spring(response: SetDoneFX.checkPop, dampingFraction: 0.45), value: on)
-                .id("check|" + s.fxKey)
-                .transition(.asymmetric(insertion: AnyTransition.scale(scale: CGFloat(SetDoneFX.checkPopFrom)).combined(with: .opacity),
-                                        removal: .opacity))
-                .animation(.spring(response: SetDoneFX.checkPop, dampingFraction: 0.6), value: s.fxKey)
+                // 12/22 2:05 PM (round 3, Mr. Roni's phone recording of build 63): the glyph used to be keyed to the set
+                // (.id(fxKey)) with its own pop-in transition. fxKey only changes when the APP's update lands, which on
+                // his phone was 785 ms after the touch (fill at 1.933 s, dot leaving at 1.967 s, check torn down and
+                // popped back in 2.717 to 3.133 s), so the check animated well after the dot. The check now has ONE
+                // animation, the crossfade + pop above, driven by the Toggle's isOn on the same touch tick as the fill,
+                // the ripple and the dot. Never key it to fxKey (or any app-side state) again.
             }
             .frame(width: g.size.width, height: g.size.height)
             .clipShape(shape)
@@ -298,9 +300,9 @@ private struct ProgressDots: View {
                         // Scale first, offset last (combined applies the second one outermost), so the
                         // offset is not multiplied by the 1.6x and the dot starts dead on the check's centre.
                         Circle().fill(C.accent)
-                            // 12/22: the check's Toggle already flew a dot here on touch; the logged dot fills in place.
-                            .transition(.asymmetric(insertion: AnyTransition.scale(scale: 1.6).combined(with: .opacity),
-                                                    removal: .opacity))
+                            // 12/22: the check's Toggle already flew a dot here on touch; the logged dot (app update, ~0.8 s
+                            // later on his phone) only crossfades with it in place: no second pop at the slot (round 3).
+                            .transition(.opacity)
                     }
                 }
                 .frame(width: dot, height: dot)
