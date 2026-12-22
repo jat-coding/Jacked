@@ -537,3 +537,14 @@ whole set-done animation (~2 s) before returning. Fix: no invalidatableContent o
 number on the card first thing after the haptic (RestLiveActivity.paintStep, from the card's own state, same maths as
 the app, checked equal by the logic test); the check's unlock wait runs outside the intent under a background task,
 lock and 6 s safety cap unchanged. PWA: no Lock Screen card, nothing to mirror.
+
+## Live Activity: buzz at the press (2026-12-21, build 50)
+
+Mr. Roni 12/21 8:52 PM on Jacked Dev build 50: "There should be no delay. The buzz should be immediate when you press."
+The buzz was still called first in the app's press, but only after the intent hopped to the main actor, which on a
+background wake waits for the app's launch work; with the number now painted right after it, the buzz no longer led.
+Fix: PressHaptic.press (Shared/LiveActivityIntents.swift) is the first line of every app-side intent's perform(), off the
+main actor, never awaits; sound service warmed at launch; check repeats stay silent while CheckLock holds (mirrored).
+Timing: os_log "[haptic] timing <action>: press->buzz X ms, press->number Y ms". Order check:
+ios/Tests/liveactivity-haptic-order.sh. A widget-process buzz is not possible: a LiveActivityIntent always runs in the
+app, and a plain widget intent cannot reach the activity (12/20). PWA: no Lock Screen card, nothing to mirror.

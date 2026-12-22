@@ -62,6 +62,59 @@ enum CardStep {
     }
 }
 
+/// Press buzz for every Lock Screen / Dynamic Island button (Mr. Roni 12/21 8:52 PM, build 50: "There should be no
+/// delay. The buzz should be immediate when you press."). Fired as the FIRST line of each intent's perform(), on the
+/// intent's own thread, before the hop to the main actor where the app's state, disk and card work runs. On a
+/// background wake the main thread can still be busy with launch work for a while; the buzz no longer waits for it.
+/// The widget itself cannot buzz (its buttons are archived views, no code runs at tap time), and a widget-process
+/// intent cannot reach the Live Activity (12/20: Activity.activities is empty there), so the app process is the
+/// earliest code that sees the press. 1519 is the Taptic "peek" system sound: haptic only, no audio, works with the
+/// app in the background (UIKit feedback generators are silent there). Thread safe, never awaits.
+enum PressHaptic {
+    private static let l = NSLock()
+    private static var lockedUntil = 0.0      // epoch s: check presses until then are dropped by the app, so stay silent
+    private static var pressAt: UInt64 = 0    // uptime ns of the newest press (perform() entry)
+    private static var hapticNs: UInt64 = 0   // perform() entry to the buzz call returning
+
+    static func press(_ action: String) {
+        let t0 = DispatchTime.now().uptimeNanoseconds
+        l.lock()
+        if action == "done" {
+            // One press per set: a repeat while the check is locked buzzes nothing (the app drops it too). A taken press
+            // holds the lock at once, here, so two presses that land together can never both buzz.
+            let now = Date().timeIntervalSince1970
+            if now < lockedUntil { l.unlock(); return }
+            lockedUntil = now + 6   // CheckLock.cap; the app narrows / clears it (setCheckLock)
+        }
+        l.unlock()
+        AudioServicesPlaySystemSound(1519)
+        let t1 = DispatchTime.now().uptimeNanoseconds
+        l.lock(); pressAt = t0; hapticNs = t1 &- t0; l.unlock()
+        os_log("[haptic] press %{public}@ buzz issued %.2f ms after perform()", log: liveActivityLog, type: .info,
+               action, Double(t1 &- t0) / 1_000_000)
+    }
+
+    /// The app's CheckLock, mirrored here so the off-main check above agrees with it. nil = unlocked.
+    static func setCheckLock(_ until: Date?) {
+        l.lock(); lockedUntil = until?.timeIntervalSince1970 ?? 0; l.unlock()
+    }
+
+    /// ms from the newest press to now, and press-to-buzz ms, for the timing log ("press->number").
+    static func sincePress() -> (ms: Double, hapticMs: Double)? {
+        l.lock(); defer { l.unlock() }
+        guard pressAt != 0 else { return nil }
+        return (Double(DispatchTime.now().uptimeNanoseconds &- pressAt) / 1_000_000, Double(hapticNs) / 1_000_000)
+    }
+
+    /// Opens the system sound connection at launch, so the first buzz after a wake does not pay for setting it up.
+    static func warm() {
+        var id: SystemSoundID = 1519
+        var isUI: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        _ = AudioServicesGetProperty(kAudioServicesPropertyIsUISound, UInt32(MemoryLayout<SystemSoundID>.size), &id, &size, &isUI)
+    }
+}
+
 /// Check mark: completes the current set (same path as the check in the workout screen) and moves on.
 /// One press per set (Mr. Roni 12/21): the app takes the first press and drops repeats until the next set is on the card
 /// and the set-done animation has finished (LiveActivityControls.handle, CheckLock); the card draws the check disabled
@@ -71,6 +124,7 @@ struct CompleteSetIntent: LiveActivityIntent {
     static var description = IntentDescription("Marks the current set done and starts the rest timer.")
     init() {}
     func perform() async throws -> some IntentResult {
+        PressHaptic.press("done")   // buzz first, before anything else (12/21)
         await LiveActivityBridge.run("done")
         return .result()
     }
@@ -84,6 +138,7 @@ struct AdjustSetIntent: LiveActivityIntent {
     init() { action = "" }
     init(action: String) { self.action = action }
     func perform() async throws -> some IntentResult {
+        PressHaptic.press(action)   // buzz first, before anything else (12/21)
         await LiveActivityBridge.run(action)
         return .result()
     }
@@ -97,6 +152,7 @@ struct FinishWorkoutIntent: LiveActivityIntent {
     static var openAppWhenRun: Bool = true
     init() {}
     func perform() async throws -> some IntentResult {
+        PressHaptic.press("finish")   // buzz first, before anything else (12/21)
         await LiveActivityBridge.run("finish")
         return .result()
     }

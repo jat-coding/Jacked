@@ -19,6 +19,7 @@ enum LiveActivityControls {
     /// Called once at app launch: from here on a button press finds its way in.
     static func install() {
         LiveActivityBridge.handler = { action in await LiveActivityControls.handle(action) }
+        PressHaptic.warm()   // the first Lock Screen buzz after a wake skips the sound-service setup
         // +/- presses now run in the widget (CardStepIntent) and do not wake the app. Take them in as soon as the app
         // can: at once when it is running (Darwin ping from the widget), and every time it comes to the front.
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), nil, { _, _, _, _, _ in
@@ -89,16 +90,15 @@ enum LiveActivityControls {
         UserDefaults.standard.data(forKey: ctxKey).flatMap { try? JSONDecoder().decode(Ctx.self, from: $0) }
     }
 
-    /// A tick for every Lock Screen / Dynamic Island button press (Mr. Roni 12/16: haptics for the lock screen
-    /// live workout buttons). The widget itself cannot buzz: its buttons are archived views with no code running at
-    /// tap time, so .sensoryFeedback and feedback generators there do nothing. The press reaches the app here, so the
-    /// buzz comes from here, first thing, before any await. With the app in front a feedback generator ticks; in the
-    /// background (the usual case: phone locked, or another app open) UIKit generators are silent, so the Taptic
-    /// "peek" system sound (1519, a short tick, no audio) is played instead. Both follow the System Haptics setting.
-    private static let tick = UIImpactFeedbackGenerator(style: .light)
+    /// Lock Screen / Dynamic Island press feedback (Mr. Roni 12/16, 12/21). The buzz itself is no longer here: it fires in
+    /// the intent's perform() (PressHaptic.press, Shared/LiveActivityIntents.swift) before the hop to this main-actor
+    /// code, so it never waits for the app's launch or main-thread work (build 50: "the haptic buzz is now DELAYED").
+    /// This only logs when the press reached the main actor.
     private static func pressFeedback() {
-        if UIApplication.shared.applicationState == .active { tick.impactOccurred(); tick.prepare() }
-        else { AudioServicesPlaySystemSound(1519) }
+        if let p = PressHaptic.sincePress() {
+            os_log("[haptic] press reached the app's main thread %.1f ms after perform() (buzz was %.2f ms)",
+                   log: liveActivityLog, type: .info, p.ms, p.hapticMs)
+        }
         #if DEBUG
         DevHooks.log("[haptic] t=\(Date().timeIntervalSince1970) liveActivityPress state=\(UIApplication.shared.applicationState.rawValue)")
         #endif
@@ -115,18 +115,22 @@ enum LiveActivityControls {
             os_log("check press ignored: locked until the set-done animation ends", log: liveActivityLog, type: .info)
             return
         }
+        PressHaptic.setCheckLock(checkLock.until)
         await run(action)   // card shows the next set (drawn locked), then the commit
         // Hold the lock for the whole animation that the update just started, then put the check back. 12/21 (build 48
         // video): this wait used to run INSIDE the intent, so the press stayed "in flight" for ~2 s after the next set
         // was already on the card. The unlock now runs on its own (kept alive by a background task) and the press
         // returns as soon as the card shows the next set. If iOS suspends the app anyway, the card's staleDate (lock cap)
         // draws the check live again, so the safety timeout is unchanged.
-        guard let end = checkLock.landed(t, Date()) else { return }
+        guard let end = checkLock.landed(t, Date()) else { PressHaptic.setCheckLock(checkLockedUntil); return }
+        PressHaptic.setCheckLock(end)
         beginUnlockBg()
         Task { @MainActor in
             let wait = end.timeIntervalSinceNow
             if wait > 0 { try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000)) }
-            if checkLock.release(t), let (a, raw) = workoutNow() { await RestLiveActivity.syncNow(a, raw: raw) }
+            let freed = checkLock.release(t)
+            PressHaptic.setCheckLock(checkLockedUntil)
+            if freed, let (a, raw) = workoutNow() { await RestLiveActivity.syncNow(a, raw: raw) }
             endUnlockBg()
         }
     }

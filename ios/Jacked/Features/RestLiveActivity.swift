@@ -1,4 +1,5 @@
 import ActivityKit
+import os
 import Foundation
 
 /// The workout's Live Activity: one card for the whole workout (current exercise, set N of M, weight x reps,
@@ -62,6 +63,11 @@ enum RestLiveActivity {
             }
             guard let c = current, c.activityState == .active else { return }
             await c.update(ActivityContent(state: next, staleDate: c.content.staleDate))
+            // Timing check (12/21): press->buzz and press->number, both from the intent's perform() entry.
+            if let p = PressHaptic.sincePress() {
+                os_log("[haptic] timing %{public}@: press->buzz %.2f ms, press->number %.1f ms", log: liveActivityLog,
+                       type: .info, action, p.hapticMs, p.ms)
+            }
         }
         gate = me
         await me.value

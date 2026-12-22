@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Press-path order check for the Lock Screen buttons (Mr. Roni 12/21, build 50: "The buzz should be immediate when you press.").
+# Asserts on the source: every app-side Live Activity intent buzzes as the very first line of perform(), before the hop
+# to the app's main actor; the buzz path never awaits; the +/- number paint is the first await of the app's press.
+# Device timing comes from the os_log lines "[haptic] timing <action>: press->buzz X ms, press->number Y ms"
+# (Console.app, subsystem com.inclineinstitute.jacked, category liveactivity).   ios/Tests/liveactivity-haptic-order.sh
+set -uo pipefail
+here="$(cd "$(dirname "$0")/.." && pwd)"; I="$here/Shared/LiveActivityIntents.swift"; C="$here/Jacked/Features/LiveActivityControls.swift"
+fail=0; ok() { echo "PASS  $1"; }; bad() { echo "FAIL  $1"; fail=1; }
+for intent in CompleteSetIntent AdjustSetIntent FinishWorkoutIntent; do
+  first=$(awk -v n="struct $intent" 'index($0,n){f=1} f&&/func perform\(\)/{getline; print; exit}' "$I")
+  case "$first" in *PressHaptic.press*) ok "$intent: buzz is the first line of perform()";; *) bad "$intent: first line is '$first'";; esac
+done
+body=$(awk '/^enum PressHaptic/{f=1} f{print} f&&/^}/{exit}' "$I")
+echo "$body" | grep -q "await" && bad "PressHaptic awaits" || ok "PressHaptic never awaits"
+echo "$body" | grep -q "AudioServicesPlaySystemSound(1519)" && ok "PressHaptic plays the 1519 haptic tick" || bad "no 1519 in PressHaptic"
+echo "$body" | grep -q 'action == "done"' && ok "check repeats stay silent while locked (one press per set)" || bad "no check-lock gate in PressHaptic"
+grep -q "PressHaptic.setCheckLock" "$C" && ok "app mirrors its CheckLock into the buzz gate" || bad "CheckLock not mirrored"
+run=$(awk '/private static func run\(_ action: String\) async/{f=1} f{print} f&&/^    }/{exit}' "$C")
+firstawait=$(echo "$run" | grep -m1 "await")
+case "$firstawait" in *paintStep*) ok "number paint is the first await of the app press";; *) bad "first await is '$firstawait'";; esac
+echo "$run" | grep -q "AudioServicesPlaySystemSound\|impactOccurred" && bad "app press still buzzes a second time" || ok "no second buzz in the app press"
+[ $fail = 0 ] && echo "ALL PASS" || echo "SOME FAILED"; exit $fail
