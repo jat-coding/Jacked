@@ -59,12 +59,18 @@ enum RestLiveActivity {
         lastActive = a
         expiry?.cancel(); expiry = nil
         guard let a, a.exercises.contains(where: { !$0.sets.isEmpty }) else { shown = nil; await end(); return }
-        let state = LiveActivityOps.state(for: a, raw: raw)
+        var state = LiveActivityOps.state(for: a, raw: raw)
+        // Check locked by a Lock Screen press (Mr. Roni 12/21): draw it disabled until the set-done animation is over.
+        let lockEnd = LiveActivityControls.checkLockedUntil
+        if lockEnd != nil { state.checkLocked = true }
         if state != shown || current == nil {
             shown = state
             // staleDate = rest end: iOS redraws the card by itself when the rest is over, even with the app asleep
             // (the expiry Task below cannot run while the app is suspended, so the card used to sit on 0:00).
-            let content = ActivityContent(state: state, staleDate: state.endsAt)
+            // While the check is locked, stale no later than the lock's safety cap: if the app dies before its unlock
+            // update, the widget sees isStale and draws the check live again (restEnd ignores isStale before the rest end).
+            let stale = lockEnd.map { l in state.endsAt.map { min($0, l) } ?? l } ?? state.endsAt
+            let content = ActivityContent(state: state, staleDate: stale)
             if current == nil || current?.activityState != .active {
                 current = Activity<RestActivityAttributes>.activities.first(where: { $0.activityState == .active })
             }

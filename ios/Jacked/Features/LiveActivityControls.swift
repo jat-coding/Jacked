@@ -1,6 +1,7 @@
 import AudioToolbox
 import Foundation
 import UIKit
+import os
 
 /// Lets the Live Activity's buttons reach the workout. In the running app they go through the live
 /// WorkoutSession (so the open screen, the watch handoff and the save all see the change); in a background
@@ -103,7 +104,27 @@ enum LiveActivityControls {
         #endif
     }
 
+    /// The check's one-press lock (Mr. Roni 12/21). RestLiveActivity stamps it onto the card so the check draws disabled.
+    private static var checkLock = CheckLock()
+    static var checkLockedUntil: Date? { checkLock.isLocked(Date()) ? checkLock.until : nil }
+
     static func handle(_ action: String) async {
+        guard action == "done" else { await run(action); return }
+        // Taken or dropped before any await, so two presses that arrive together can never both get through.
+        guard let t = checkLock.press(Date()) else {
+            os_log("check press ignored: locked until the set-done animation ends", log: liveActivityLog, type: .info)
+            return
+        }
+        await run(action)   // card shows the next set (drawn locked), then the commit
+        // Hold the lock for the whole animation that the update just started, then put the check back.
+        if let end = checkLock.landed(t, Date()), end.timeIntervalSinceNow > 0 {
+            try? await Task.sleep(nanoseconds: UInt64(end.timeIntervalSinceNow * 1_000_000_000))
+        }
+        guard checkLock.release(t) else { return }
+        if let (a, raw) = workoutNow() { await RestLiveActivity.syncNow(a, raw: raw) }
+    }
+
+    private static func run(_ action: String) async {
         pressFeedback()
         // The card may hold +/- steps made in the widget: take them in first so this press builds on what the card shows.
         if pending == nil { await adoptCardEdit() }

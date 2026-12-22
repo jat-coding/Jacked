@@ -128,3 +128,42 @@ enum LiveActivityOps {
         return true
     }
 }
+
+/// The card's check is a one-shot per set (Mr. Roni 12/21 voice memo: "the lock-in button must not be pressable multiple
+/// times"). A press locks it; it stays locked until the next set is on the card AND the whole set-done animation
+/// (SetDoneFX.sweep) has played, then it unlocks. Presses while locked are dropped. Safety: the lock never outlives
+/// `cap` from the press, whatever happens (slow wake, a failed card update), so the check can never stay dead.
+/// Pure value with an injected clock so the logic test can check it on any machine.
+struct CheckLock {
+    /// Longest the check can ever be locked, counted from the press.
+    static let cap: Double = 6
+    /// How long the check stays locked after the next set lands on the card: the whole animation plus a small margin.
+    static var hold: Double { SetDoneFX.sweep + 0.2 }
+    private(set) var until: Date? = nil
+    private(set) var token = 0
+
+    func isLocked(_ now: Date) -> Bool { until.map { now < $0 } ?? false }
+
+    /// A check press. Returns its token when taken, nil when the check is still locked (press ignored).
+    mutating func press(_ now: Date) -> Int? {
+        guard !isLocked(now) else { return nil }
+        token &+= 1
+        until = now.addingTimeInterval(Self.cap)
+        return token
+    }
+
+    /// The next set is on the card: keep the lock for the animation (never past the cap). Returns when it unlocks.
+    mutating func landed(_ t: Int, _ now: Date) -> Date? {
+        guard t == token, let u = until else { return nil }
+        let end = min(u, now.addingTimeInterval(Self.hold))
+        until = end
+        return end
+    }
+
+    /// Unlock after the animation. false = a newer press owns the lock now (leave it alone).
+    mutating func release(_ t: Int) -> Bool {
+        guard t == token else { return false }
+        until = nil
+        return true
+    }
+}

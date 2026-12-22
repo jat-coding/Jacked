@@ -170,6 +170,30 @@ func rawFor(_ unit: String) -> [String: JSONValue] { ["jk_settings": .object(["w
         _ = LiveActivityOps.apply("done", to: &fx, raw: lb); _ = LiveActivityOps.apply("done", to: &fx, raw: lb)
         let k3 = LiveActivityOps.state(for: fx, raw: lb)
         check(k3.fxKey != k1 && k3.exercise != "Bench Press", "set-done animation: logging the last set of an exercise plays it too")
+        // Check lock (Mr. Roni 12/21): one press per set, locked until the next set landed + the whole animation, capped.
+        var lk = CheckLock(); let t0 = Date(timeIntervalSince1970: 1_000_000)
+        let tok = lk.press(t0)
+        check(tok != nil, "check lock: first press is taken")
+        check(lk.press(t0.addingTimeInterval(0.1)) == nil && lk.press(t0.addingTimeInterval(0.5)) == nil, "check lock: repeat presses before the next set lands are ignored")
+        let landAt = t0.addingTimeInterval(0.7)
+        let unlockAt = lk.landed(tok!, landAt)
+        check(unlockAt.map { near($0.timeIntervalSince(landAt), SetDoneFX.sweep + 0.2) } == true && CheckLock.hold >= SetDoneFX.sweep,
+              "check lock: stays locked for the whole set-done animation after the next set lands")
+        check(lk.press(landAt.addingTimeInterval(SetDoneFX.sweep - 0.1)) == nil, "check lock: a press during the animation is ignored")
+        check(lk.release(tok!) && !lk.isLocked(landAt.addingTimeInterval(SetDoneFX.sweep + 0.2)), "check lock: unlocks after the animation")
+        let tok2 = lk.press(landAt.addingTimeInterval(SetDoneFX.sweep + 0.3))
+        check(tok2 != nil && tok2 != tok, "check lock: pressable again for the next set")
+        check(!lk.release(tok!) && lk.isLocked(landAt.addingTimeInterval(SetDoneFX.sweep + 0.4)), "check lock: an older press cannot unlock a newer one")
+        var stuck = CheckLock(); _ = stuck.press(t0)   // card update never lands, no release
+        check(stuck.isLocked(t0.addingTimeInterval(CheckLock.cap - 0.1)) && !stuck.isLocked(t0.addingTimeInterval(CheckLock.cap)) && stuck.press(t0.addingTimeInterval(CheckLock.cap)) != nil,
+              "check lock: safety cap, never locked longer than \(CheckLock.cap) s even with no unlock")
+        var slow = CheckLock(); let ts = slow.press(t0)!
+        check(slow.landed(ts, t0.addingTimeInterval(CheckLock.cap - 0.5)).map { $0 <= t0.addingTimeInterval(CheckLock.cap) } == true, "check lock: a slow landing never pushes the lock past the cap")
+        var lockedState = LiveActivityOps.state(for: workout(), raw: lb); lockedState.checkLocked = true
+        let lockedDec = try! JSONDecoder().decode(RestActivityAttributes.ContentState.self, from: try! JSONEncoder().encode(lockedState))
+        check(lockedDec.checkLocked == true && lockedState != LiveActivityOps.state(for: workout(), raw: lb) && lockedState.fxKey == LiveActivityOps.state(for: workout(), raw: lb).fxKey,
+              "check lock: card flag round-trips, unlock is a real card update, and it does not replay the animation")
+        check(lockedState.stepped("w+")?.checkLocked == true, "check lock: a +/- on the card while locked keeps the check locked")
         // Measured: time for the press maths in each process (no ActivityKit / wake, that needs a phone).
         let iters = 20_000
         var t = DispatchTime.now().uptimeNanoseconds

@@ -63,6 +63,9 @@ enum CardStep {
 }
 
 /// Check mark: completes the current set (same path as the check in the workout screen) and moves on.
+/// One press per set (Mr. Roni 12/21): the app takes the first press and drops repeats until the next set is on the card
+/// and the set-done animation has finished (LiveActivityControls.handle, CheckLock); the card draws the check disabled
+/// meanwhile (ContentState.checkLocked). The lock always expires within CheckLock.cap seconds.
 struct CompleteSetIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Complete set"
     static var description = IntentDescription("Marks the current set done and starts the rest timer.")

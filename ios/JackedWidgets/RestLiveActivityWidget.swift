@@ -91,6 +91,9 @@ private struct StepGrid: View {
 /// 375 pt screen) still leaves ~200 pt between the buttons. Keep it under 160 when changing anything here.
 private struct Controls: View {
     let s: S
+    /// Check locked after a press until the next set landed and its animation played (Mr. Roni 12/21). isStale = the
+    /// lock's safety cap passed with no unlock update from the app: draw it live again.
+    let locked: Bool
     var body: some View {
         if s.allDone {
             Button(intent: FinishWorkoutIntent()) {
@@ -108,7 +111,8 @@ private struct Controls: View {
                     Text([s.weightText, s.repsText].filter { !$0.isEmpty }.joined(separator: " \u{00D7} "))
                         .font(.system(size: FS.fs24, weight: .heavy).monospacedDigit()).foregroundStyle(C.text)
                 }
-                Button(intent: CompleteSetIntent()) { CheckBox(s: s) }.buttonStyle(.plain)
+                Button(intent: CompleteSetIntent()) { CheckBox(s: s, locked: locked) }.buttonStyle(.plain)
+                    .disabled(locked)
             }
         }
     }
@@ -121,9 +125,13 @@ private struct Controls: View {
 /// change with the same update, the fill is drawn on top of them.
 private struct CheckBox: View {
     let s: S
+    let locked: Bool
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 11)
+        // Locked: only the check glyph dims (it is under the teal fill for most of the animation anyway), so the
+        // approved set-done look is untouched; it comes back to full teal when the app unlocks the check.
         Image(systemName: "checkmark").font(.system(size: FS.fs16, weight: .bold)).foregroundStyle(C.accent)
+            .opacity(locked ? 0.3 : 1)
             .frame(maxWidth: .infinity).frame(height: Lock.checkH)
             .background(Color.black, in: shape)
             .overlay { GeometryReader { g in SetDoneFill(key: s.fxKey, size: g.size) } }
@@ -292,7 +300,7 @@ struct RestLiveActivityWidget: Widget {
                 }
                 .frame(height: Lock.headerH)
                 .zIndex(1)   // the flying dot starts on the check: draw it above the check box, not under it
-                Controls(s: ctx.state)
+                Controls(s: ctx.state, locked: ctx.state.checkLocked == true && !ctx.isStale)
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
             .activityBackgroundTint(C.bg2)
@@ -303,7 +311,7 @@ struct RestLiveActivityWidget: Widget {
                 DynamicIslandExpandedRegion(.trailing) {
                     if let end = restEnd(ctx) { restBlock(end, size: FS.fs24).padding(.trailing, 4) }
                 }
-                DynamicIslandExpandedRegion(.bottom) { Controls(s: ctx.state) }
+                DynamicIslandExpandedRegion(.bottom) { Controls(s: ctx.state, locked: ctx.state.checkLocked == true && !ctx.isStale) }
             } compactLeading: {
                 Text(ctx.state.allDone ? "DONE" : "\(ctx.state.setNo)/\(ctx.state.setCount)")
                     .font(.system(size: FS.fs13, weight: .semibold).monospacedDigit()).foregroundStyle(C.accent)
