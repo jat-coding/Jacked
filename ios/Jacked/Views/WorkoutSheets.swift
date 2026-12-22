@@ -706,12 +706,14 @@ extension View {
             .environment(\.defaultMinListHeaderHeight, 0)
     }
     /// Row card for a List/Form row: bg3 fill, 1px border, the shared 12pt radius. Apply to a Section's content.
+    /// Flag 12/21 (Add Exercise rows "sit tight"): 4pt inset each side = 8pt between stacked cards, the app's usual
+    /// card-stack gap (was 2 = 4pt). Insets grow by the same 2pt so the text keeps its room inside the card.
     func sheetRowCard() -> some View {
         listRowBackground(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.bg3)
             .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
-            .padding(.vertical, 2))
+            .padding(.vertical, 4))
             .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14))
+            .listRowInsets(EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14))
     }
 }
 
