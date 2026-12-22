@@ -294,7 +294,7 @@ struct WorkoutDetailSheet: View {
     }
 
     private func stat(_ v: String, _ k: String, color: Color = Theme.accent) -> some View {
-        StatTile(v: v, l: k, size: Theme.fs24, color: color, centered: true)
+        StatTile(v: v, l: k, size: Theme.fs24, color: color, centered: false)
     }
 
     /// The compact 3-dot menu in the title row: Edit, Save as Routine, Delete.
@@ -305,7 +305,7 @@ struct WorkoutDetailSheet: View {
             OriginMenuItem(title: "Delete Workout", image: "ic-trash", destructive: true) { confirmDelete = true },
         ], forceBelow: true) {
             JIcon("dots", 14).foregroundStyle(Theme.text2)
-                .frame(width: 30, height: 30).background(Theme.bg4, in: Circle()).tapTarget(Circle(), width: 30, height: 30)
+                .frame(width: 30, height: 30).tapTarget(Circle(), width: 30, height: 30)   // PWA .rc-more has no circle fill
         }
         .disabled(rawWorkout == nil)
         .accessibilityLabel("Workout options")
