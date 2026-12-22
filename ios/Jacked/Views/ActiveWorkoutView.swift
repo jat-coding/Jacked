@@ -53,7 +53,7 @@ struct ActiveWorkoutView: View {
             }
             .coordinateSpace(name: "awScroll")
             .scrollDismissesKeyboard(.interactively)
-            .background(Theme.navBar.ignoresSafeArea())   // one colour with the header strip: no black behind the scroll
+            .background(Theme.sheetBg.ignoresSafeArea())   // one colour with the header strip: no black behind the scroll
             // wMini: once the big lifted / sets tile scrolls off the top, a slim bar keeps the two numbers in view.
             // The scroll space's origin is the top of the scroll view, which sits UNDER the nav bar, so "scrolled off"
             // means the tile's bottom passed the nav bar's bottom edge (topInset), not 0; the bar is pushed down by it too.
@@ -80,7 +80,7 @@ struct ActiveWorkoutView: View {
             // fill is drawn here instead: the system bar background is hidden and this strip (rgba(10,10,11,.96) =
             // sampled 10,10,11) covers the nav bar's height, with the 1px --border2 line at its bottom edge.
             .overlay(alignment: .top) {
-                Theme.navBar.frame(height: topInset)
+                Theme.sheetBg.frame(height: topInset)
                     .overlay(alignment: .bottom) { Rectangle().fill(Theme.border2).frame(height: 1).opacity(miniShown ? 0 : 1) }
                     .offset(y: -topInset)
                     .allowsHitTesting(false)
@@ -128,11 +128,11 @@ struct ActiveWorkoutView: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .padding(.top, 14)   // room between the sheet grabber and the title
-        .background(Theme.navBar.ignoresSafeArea())
+        .background(Theme.sheetBg.ignoresSafeArea())
         // Flag f1797908473 (12/21): finishing or closing sets session.active to nil a beat before the sheet slides
         // away, and that last frame drew an empty "Workout" page (clock from start 0 = 499418:59:36, Add Exercise,
         // Cancel Workout). With no workout the sheet is now a blank panel in the same colour, so nothing flashes.
-        .overlay { if session.active == nil { Theme.navBar.ignoresSafeArea().allowsHitTesting(true) } }
+        .overlay { if session.active == nil { Theme.sheetBg.ignoresSafeArea().allowsHitTesting(true) } }
         .sheet(isPresented: $showAdd) { AddExerciseSheet().presentationDetents([.fraction(0.9), .large]).popup() }
         .sheet(isPresented: $showPlates) { PlateCalcSheet(settings: settings, target: plateTarget).presentationDetents([.large]).popup() }
         .onAppear { Haptics.warm() }
@@ -213,7 +213,7 @@ struct LiveMiniBar: View {
             .buttonStyle(.hapticPlain).padding(.trailing, 6)
             .accessibilityLabel("Plate calculator").accessibilityHint("Opens the plate calculator for the lift in progress")
         }
-        .background(Theme.navBar)
+        .background(Theme.sheetBg)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.border2).frame(height: 1).allowsHitTesting(false) }
     }
 }
@@ -829,7 +829,7 @@ struct ReorderSheet: View {
             }
             .background(Theme.sheetBg)
             .sheetScreen("Reorder") { SheetButton(title: "Done", primary: true) { dismiss() } }
-        }.blackNavBar()
+        }.sheetNavBar()
     }
 }
 
@@ -922,7 +922,7 @@ struct AddExerciseSheet: View {
             .sheetScreen(replacing == nil ? "Add Exercise" : "Switch Exercise") { EmptyView() }   // no Close, no X: swipe down (standing rule 11/30)
             .alert("Already in workout", isPresented: $already) { Button("OK", role: .cancel) {} }
             .overlay { if all.count <= PWATables.builtIns.count { ProgressView().tint(Theme.accent) } }
-        }.blackNavBar()
+        }.sheetNavBar()
         .onAppear {
             // openAEModal: Switch opens pre-filtered to the old exercise's own muscle group.
             guard !chipSet else { return }

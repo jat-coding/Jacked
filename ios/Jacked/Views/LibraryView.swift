@@ -299,7 +299,7 @@ struct ExerciseInfoSheet: View {
             }
             .holdConfirm("Hide this exercise?", message: "Built-in exercises can't be deleted, but this removes it from all lists.", button: "Hold to hide", isPresented: $confirmHide) { Task { await hide(); dismiss() } }
             .holdConfirm("Delete this exercise?", message: "It is removed from your library and routines. Logged history is kept.", isPresented: $confirmDelete) { Task { await Self.deleteCustom(ex.id, store: store, auth: auth); dismiss() } }
-        }.blackNavBar()
+        }.sheetNavBar()
         .presentationDetents([.medium, .large])   // D072: medium-height sheet
     }
 
@@ -577,7 +577,7 @@ struct CreateExerciseSheet: View {
                 if ["barbell", "dumbbell", "ez_bar", "trap_bar"].contains(equip) { equip = "other" }
             }
             .popup(dirty: loaded && !saving && (name != baseName || muscle != baseMuscle || photo != nil || !notes.isEmpty && editing == nil))
-        }.blackNavBar()
+        }.sheetNavBar()
     }
 
     private var assistShown: Bool { bodyweight || tracking == "bodyweight_reps" || equip == "machine" }
