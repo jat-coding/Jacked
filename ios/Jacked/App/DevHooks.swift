@@ -229,6 +229,7 @@ enum DevHooks {
     static var logWeight: Double? { nil }
     static var hideCard: String? { nil }
     static var cardOrder: String? { nil }
+    static var versions: Bool { false }
     #endif
 }
 
