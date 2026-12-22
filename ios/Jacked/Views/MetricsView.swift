@@ -118,7 +118,7 @@ struct MetricsView: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
                     StatTile(v: "\(x.last7)", l: "Sessions / 7d", size: Theme.fs24); StatTile(v: "\(x.last30)", l: "Sessions / 30d", size: Theme.fs24)
                     StatTile(v: HomeMath.fmtV(s.display(x.avgVol)), l: "Avg \(s.unitLabel)/session", size: Theme.fs24); StatTile(v: "\(x.prs)", l: "Total PRs", size: Theme.fs24)
-                }
+                }.padding(.bottom, 4)
                 if x.last7 < 3 {
                     Insight(icon: "exclamationmark.triangle", color: Theme.orange, text: Text("Only \(x.last7) session\(x.last7 != 1 ? "s" : "") in 7 days \u{2014} aim for 3\u{2013}5."))
                 } else {
@@ -126,7 +126,7 @@ struct MetricsView: View {
                 }
                 if let g = x.leastTrained {
                     Insight(icon: "target", color: Theme.blue,
-                            text: Text("Least-trained group: ") + Text(MetricsMath.MGNAME[g] ?? g).bold() + Text(" \u{2014} consider a dedicated session."))
+                            text: Text("Least-trained group: ") + Text(MetricsMath.MGNAME[g] ?? g).font(Theme.body(Theme.fs13, .bold)) + Text(" \u{2014} consider a dedicated session."))
                 }
             } else {
                 Text("Log workouts to see a summary.").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
@@ -275,10 +275,10 @@ private struct Insight: View {
     let icon: String; let color: Color; let text: Text
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            SFIcon(icon, 18).foregroundStyle(color)
-            text.font(Theme.body(Theme.fs13)).foregroundStyle(color).lineSpacing(3).frame(maxWidth: .infinity, alignment: .leading)
+            SFIcon(icon, 16).foregroundStyle(color).frame(width: 24, height: 33)
+            text.font(Theme.body(Theme.fs13)).foregroundStyle(color).lineSpacing(3.5).frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(10).background(TileSurface()).padding(.top, 10)
+        .padding(12).background(TileSurface()).padding(.top, 10)
     }
 }
 

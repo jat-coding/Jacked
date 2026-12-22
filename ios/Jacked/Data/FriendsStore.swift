@@ -9,7 +9,7 @@ enum AppBadge {
         Task {
             let c = UNUserNotificationCenter.current()
             var st = await c.notificationSettings().authorizationStatus
-            if st == .notDetermined && n > 0 {
+            if st == .notDetermined && n > 0 && ProcessInfo.processInfo.environment["JACKED_DEV_USER"] == nil {
                 _ = try? await c.requestAuthorization(options: [.badge])
                 st = await c.notificationSettings().authorizationStatus
             }
