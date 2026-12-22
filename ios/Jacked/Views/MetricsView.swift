@@ -266,10 +266,10 @@ private struct Insight: View {
     let icon: String; let color: Color; let text: Text
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            SFIcon(icon, 16).foregroundStyle(color).frame(width: 24, height: 33)
-            text.font(Theme.body(Theme.fs13)).foregroundStyle(color).lineSpacing(3.5).frame(maxWidth: .infinity, alignment: .leading)
+            SFIcon(icon, 16).foregroundStyle(color).frame(width: 24, height: 28.4)
+            text.font(Theme.body(Theme.fs13)).foregroundStyle(color).lineSpacing(2.9).frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(12).background(TileSurface()).padding(.top, 10)
+        .padding(.horizontal, 12).padding(.vertical, 13.3).background(TileSurface()).padding(.top, 10)   // web: 19.5pt line height
     }
 }
 

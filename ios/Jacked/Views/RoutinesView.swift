@@ -233,7 +233,7 @@ struct TrustedPrograms: View {
                             .buttonStyle(WebRsbButtonStyle()).fixedSize()
                             .disabled(added == p.name)
                         }
-                        .frame(width: 210, alignment: .leading).frame(minHeight: 150)
+                        .frame(width: 213.5, alignment: .leading).frame(minHeight: 149.4).padding(.top, -2.7)   // web trusted card: 236pt wide, text 2.7pt higher
                         .padding(Theme.tilePad).background(TileSurface())   // ONE TILE LOOK 12/19 (was an outlined 18-radius box)
                         .transition(.scale(scale: 0.9).combined(with: .opacity))
                     }
@@ -1064,7 +1064,7 @@ struct StartWorkoutSheet: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(.vertical, 16).padding(.horizontal, 12)
+                .padding(.top, 12).padding(.bottom, 13.3).padding(.horizontal, 12)
             }.buttonStyle(MGTileStyle()).padding(.top, 10)
         }
     }

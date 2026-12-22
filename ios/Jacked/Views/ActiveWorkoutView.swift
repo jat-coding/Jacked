@@ -973,12 +973,12 @@ struct MuscleChipRow: View {
         let cats = chip.map { c in LibraryMath.chipCats.filter { $0.0 == c } + LibraryMath.chipCats.filter { $0.0 != c } } ?? LibraryMath.chipCats
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
+                HStack(spacing: 6.6) {
                     ForEach(cats, id: \.0) { c in
                         let on = chip == c.0
                         // Highlight only, no tick (flag f1797728550, 12/19): the shared ChipButtonStyle fill is the
                         // selected look; tapping it again still clears it.
-                        Button { withAnimation(.easeOut(duration: 0.2)) { chip = on ? nil : c.0 } } label: { Text(c.1) }
+                        Button { withAnimation(.easeOut(duration: 0.2)) { chip = on ? nil : c.0 } } label: { Text(c.1).padding(.horizontal, 0.7) }   // web library chip pill is ~1.4pt wider
                         .buttonStyle(ChipButtonStyle(on: on)).id(c.0)
                         .accessibilityAddTraits(on ? .isSelected : [])
                     }

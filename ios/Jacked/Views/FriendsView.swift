@@ -46,11 +46,11 @@ struct FriendsView: View {
                         BlockTitle(text: "Friends")
                         if !buddies.isEmpty {
                             subTitle(star: true, "Close buddies")
-                            ForEach(buddies) { row($0, star: true, cb: cb, crown: crownAll) }
+                            ForEach(buddies) { row($0, star: true, cb: cb, crown: crownAll, first: $0.id == buddies.first?.id) }
                         }
                         if !others.isEmpty {
                             if !buddies.isEmpty { subTitle(star: false, "Buddies").padding(.top, 10) }
-                            ForEach(others) { row($0, star: false, cb: cb, crown: crownAll) }
+                            ForEach(others) { row($0, star: false, cb: cb, crown: crownAll, first: $0.id == others.first?.id) }
                         } else if accepted.isEmpty {
                             muted(friends.loaded ? "No friends yet. Tap + Friend to add by username." : "Loading friends...")
                         }   // every friend starred: the web app hides the rest-of-friends block entirely
@@ -181,6 +181,7 @@ struct FriendsView: View {
                 if range == "month" && ranked.allSatisfy({ (val[$0.code] ?? 0) == 0 }) {
                     muted("New month, fresh board. Nobody has a \(def.label.lowercased()) number yet this month.")
                 }
+                VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(ranked.enumerated()), id: \.element.code) { i, p in
                     let v = val[p.code] ?? 0, z = v == 0
                     Button { open = p } label: {
@@ -205,6 +206,7 @@ struct FriendsView: View {
                         .contentShape(Rectangle())
                     }.buttonStyle(.hapticPlain)
                 }
+                }.padding(.bottom, -8)   // web: the last row's 8px margin does not add to the card padding
             }
         }
         .cwCard()
@@ -232,7 +234,7 @@ struct FriendsView: View {
 
     // MARK: rows
 
-    private func row(_ p: Person, star: Bool, cb: Set<String>, crown: Set<String>) -> some View {
+    private func row(_ p: Person, star: Bool, cb: Set<String>, crown: Set<String>, first: Bool = false) -> some View {
         Button { open = p } label: {
             HStack(spacing: 10) {
                 Avatar(p: p, size: 42)
@@ -240,11 +242,11 @@ struct FriendsView: View {
                 // D077: outlined square star (shared SquareIconButtonStyle), gold outline when they are a close buddy
                 let isCB = cb.contains(p.code)
                 Button { Task { await toggleCB(p.code) } } label: { Text("\u{2605}").font(.system(size: Theme.fs16)) }
-                    .buttonStyle(SquareIconButtonStyle(tint: isCB ? Theme.gold : Theme.muted, border: isCB ? Theme.gold.opacity(0.6) : Theme.border2, size: 32))
+                    .buttonStyle(SquareIconButtonStyle(tint: isCB ? Theme.gold : Theme.muted, border: Theme.border2, size: 32))
                     .accessibilityLabel("Close buddy")
             }
             .padding(.vertical, 12).contentShape(Rectangle())
-            .modifier(RowBox(gilded: p.hasJacked, plain: !p.hasJacked))
+            .modifier(RowBox(gilded: p.hasJacked, plain: !p.hasJacked, firstInList: first))
         }.buttonStyle(.hapticPlain)
     }
 
@@ -345,6 +347,7 @@ struct RowBox: ViewModifier {
     var gilded = false
     var plain = false
     var you = false
+    var firstInList = false   // web: #friendsSec .fc:first-child has a transparent top rule
     func body(content: Content) -> some View {
         if gilded {
             content.padding(.horizontal, plain ? 0 : 0)
@@ -352,7 +355,7 @@ struct RowBox: ViewModifier {
                             in: RoundedRectangle(cornerRadius: Theme.radius))
                 .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.gold.opacity(0.55), lineWidth: 1)).padding(.bottom, 8)
         } else if plain {
-            content.overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1) }
+            content.overlay(alignment: .top) { Rectangle().fill(firstInList ? Color.clear : Theme.hairline).frame(height: 1) }
         } else if you {   // .lbyou
             content.background(Theme.accent.opacity(0.06), in: RoundedRectangle(cornerRadius: Theme.radius))
                 .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.accent, lineWidth: 1)).padding(.bottom, 8)
