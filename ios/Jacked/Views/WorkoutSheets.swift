@@ -158,7 +158,7 @@ struct WorkoutDetailSheet: View {
     private var workout: Workout { store.backup.history.first { $0.rawId == opened.rawId && $0.id == opened.id } ?? opened }
 
     var body: some View {
-        SheetScaffold(title: workout.name, showClose: false, trailing: AnyView(optionsMenu), detents: [.large]) {
+        SheetScaffold(title: workout.name, showClose: false, trailing: AnyView(optionsMenu), detents: [.large], fit: true) {
             if let saveNote {
                 Text(saveNote).font(Theme.body(Theme.fs13)).foregroundStyle(store.dirty ? Theme.orange : Theme.muted)
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -170,6 +170,7 @@ struct WorkoutDetailSheet: View {
             Text(JackedDate.short(workout.date) + (workout.duration.isEmpty ? "" : "  \u{00B7}  " + workout.duration)
                  + (JackedDate.startedLabel(workout.startedAt).map { "  \u{00B7}  " + $0 } ?? ""))
                 .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)   // PWA .wd meta line is left aligned under the title
             HStack(spacing: 8) {
                 stat("\(workout.sets)", "Sets")
                 if workout.totalVolume > 0 || workout.distance <= 0 {
@@ -619,8 +620,16 @@ struct SheetScaffold<Content: View>: View {
     var detents: Set<PresentationDetent> = [.medium, .large]
     /// true: the caller owns the container (Profile draws its own offset modal); no sheet fill, grabber or background here.
     var plain = false
+    /// true: the sheet is exactly as tall as its content, bottom-anchored, capped at 92% of the screen like the PWA's `.md` popup.
+    var fit = false
+    @State private var contentH: CGFloat = 0
     @ViewBuilder var content: () -> Content
     @Environment(\.dismiss) private var dismiss
+    private var fitDetents: Set<PresentationDetent> {
+        guard fit, contentH > 0 else { return detents }
+        let chrome = SheetSpec.titleTop + SheetSpec.titleRow + 12 + 24
+        return [.height(min(contentH + chrome, UIScreen.main.bounds.height * 0.92))]
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -641,10 +650,12 @@ struct SheetScaffold<Content: View>: View {
             .zIndex(1)   // a title-row menu opens down over the list, never under it
             ScrollView {
                 VStack(spacing: 10) { content() }.padding(.horizontal, 18).padding(.bottom, 24)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height - 24 } action: { contentH = $0 }
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
         .background { if !plain { Theme.sheetBg.ignoresSafeArea() } }
-        .presentationDetents(detents)
+        .presentationDetents(fitDetents)
         .modifier(ChromeIf(on: !plain))
     }
 }
