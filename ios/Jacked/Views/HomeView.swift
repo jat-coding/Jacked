@@ -100,7 +100,7 @@ struct HomeView: View {
         .sheet(isPresented: $showAccount) { ProfileSheet().popup() }
         .onChange(of: showGymYears) { _, v in if v { Haptics.light() } }
         .sheet(isPresented: $showGymYears) { GymYearsView(who: "You", days: Set(h.map(\.dayKey).filter { !$0.isEmpty })).popup() }
-        .sheet(isPresented: $showStartNote) { StartWorkoutSheet().presentationDetents([.medium, .large]).popup() }
+        .sheet(isPresented: $showStartNote) { StartWorkoutSheet().presentationDetents([.large]).popup() }
     }
 
     @ViewBuilder private var syncLine: some View {

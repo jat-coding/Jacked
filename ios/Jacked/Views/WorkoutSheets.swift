@@ -294,7 +294,7 @@ struct WorkoutDetailSheet: View {
             OriginMenuItem(title: "Edit Workout", image: "ic-pencil") { editing = true },
             OriginMenuItem(title: "Save as Routine", image: "ic-clipboard") { routineName = workout.name; savingRoutine = true },
             OriginMenuItem(title: "Delete Workout", image: "ic-trash", destructive: true) { confirmDelete = true },
-        ], forceBelow: true) {
+        ], devKey: "wk", forceBelow: true) {
             JIcon("dots", 14).foregroundStyle(Theme.text2)
                 .frame(width: 30, height: 30).background(Theme.bg4, in: Circle()).tapTarget(Circle(), width: 30, height: 30)
         }
@@ -616,7 +616,7 @@ struct SheetScaffold<Content: View>: View {
     /// Compact actions in the title row (the 3-dot menu), left of the X when there is one.
     var trailing: AnyView? = nil
     /// Sheet heights. Long read-only lists (a workout's sets) pass [.large] so nothing runs off the bottom.
-    var detents: Set<PresentationDetent> = [.medium, .large]
+    var detents: Set<PresentationDetent> = [.large]
     @ViewBuilder var content: () -> Content
     @Environment(\.dismiss) private var dismiss
 

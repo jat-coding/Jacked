@@ -133,7 +133,7 @@ struct ActiveWorkoutView: View {
         // away, and that last frame drew an empty "Workout" page (clock from start 0 = 499418:59:36, Add Exercise,
         // Cancel Workout). With no workout the sheet is now a blank panel in the same colour, so nothing flashes.
         .overlay { if session.active == nil { Theme.sheetBg.ignoresSafeArea().allowsHitTesting(true) } }
-        .sheet(isPresented: $showAdd) { AddExerciseSheet().presentationDetents([.fraction(0.9), .large]).popup() }
+        .sheet(isPresented: $showAdd) { AddExerciseSheet().presentationDetents([.large]).popup() }
         .sheet(isPresented: $showPlates) { PlateCalcSheet(settings: settings, target: plateTarget).presentationDetents([.large]).popup() }
         .onAppear { Haptics.warm() }
         #if DEBUG
@@ -452,7 +452,7 @@ struct ExerciseCard: View, Equatable {
         .alert(info ?? "", isPresented: Binding(get: { info != nil }, set: { if !$0 { info = nil } })) {
             Button("Got it", role: .cancel) {}
         }
-        .sheet(isPresented: $showSwitch) { AddExerciseSheet(replacing: ei).presentationDetents([.fraction(0.9), .large]).popup() }
+        .sheet(isPresented: $showSwitch) { AddExerciseSheet(replacing: ei).presentationDetents([.large]).popup() }
         #if DEBUG
         .task { if DevHooks.picker == "switch" && ei == 0 { try? await Task.sleep(nanoseconds: 1_200_000_000); showSwitch = true } }
         .task { if DevHooks.picker == "reorder" && ei == 0 { try? await Task.sleep(nanoseconds: 1_200_000_000); showReorder = true } }
