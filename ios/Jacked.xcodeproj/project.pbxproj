@@ -103,6 +103,7 @@
 		A190D4B0C65F1CDC2DC9EB3B /* ReelMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE2FBFD7CE3F966FAF8E4F9B /* ReelMotion.swift */; };
 		49DB496582DDD475176E8C3E /* ReleaseNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BD08DE52FBFE1D725CE4B90 /* ReleaseNotes.swift */; };
 		10182AC21B1571A533B34E8F /* Tokens.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ACB7DB274A86C431CF77DE5 /* Tokens.generated.swift */; };
+		3BF07C92E09F6E3F4833B690 /* GreedyTitle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B027AD0B6EA2565D43DA16B /* GreedyTitle.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -266,6 +267,7 @@
 		DE2FBFD7CE3F966FAF8E4F9B /* ReelMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelMotion.swift; sourceTree = "<group>"; };
 		7BD08DE52FBFE1D725CE4B90 /* ReleaseNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseNotes.swift; sourceTree = "<group>"; };
 		5ACB7DB274A86C431CF77DE5 /* Tokens.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tokens.generated.swift; sourceTree = "<group>"; };
+		0B027AD0B6EA2565D43DA16B /* GreedyTitle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GreedyTitle.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -375,6 +377,7 @@
 		4BE43130E63E6223C39B0FA6 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				0B027AD0B6EA2565D43DA16B /* GreedyTitle.swift */,
 				D226DB47C0EFF500E11B22CE /* ProfileSheet.swift */,
 				6F4C709E0264039E5608B927 /* BodyFigure.swift */,
 				03B37106CEAD7C8ECA99D38E /* SuggestCard.swift */,
@@ -743,6 +746,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3BF07C92E09F6E3F4833B690 /* GreedyTitle.swift in Sources */,
 				10182AC21B1571A533B34E8F /* Tokens.generated.swift in Sources */,
 				49DB496582DDD475176E8C3E /* ReleaseNotes.swift in Sources */,
 				A190D4B0C65F1CDC2DC9EB3B /* ReelMotion.swift in Sources */,

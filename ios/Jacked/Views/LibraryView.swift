@@ -134,8 +134,7 @@ struct LibraryRow: View {
         HStack(spacing: 10) {
             ExPhoto(url: (e.custom ? ExPhotoStore.url(e.id) : nil) ?? e.image.map { URL(string: ExerciseImages.base + $0) } ?? nil, muscle: e.muscle, size: 52, iconPt: 11)
             VStack(alignment: .leading, spacing: 2) {
-                (Text(fav ? "★ " : "").foregroundColor(Theme.gold) + Text(e.name))
-                    .font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(2)
+                GreedyTitle(prefix: fav ? "★ " : "", text: e.name, size: Theme.fs13)
                 Text(meta).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
