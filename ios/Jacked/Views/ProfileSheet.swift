@@ -711,6 +711,7 @@ struct ProfileSheet: View {
         .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
         .id("versionNotes")
         .sheet(isPresented: $showVersionHistory) { VersionHistorySheet().popup() }
+        .task { if DevHooks.versions { try? await Task.sleep(nanoseconds: 1_200_000_000); showVersionHistory = true } }
     }
     private func section<C: View>(_ title: String, footer: String? = nil, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 8) {
