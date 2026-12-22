@@ -7,5 +7,5 @@ profile	prof
 profile-body	profbody
 badges	ach
 workout-detail	workout:0
-start-workout	active:
+start-workout	active:bench-press=135x8,135x8
 exercise-info	exinfo:bench-press

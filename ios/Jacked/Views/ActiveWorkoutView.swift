@@ -45,9 +45,7 @@ struct ActiveWorkoutView: View {
                     }
                     Button { showAdd = true } label: { Label("Add Exercise", systemImage: "plus") }
                         .buttonStyle(GhostButtonStyle())
-                    Button { confirmCancel = true } label: { Text("Cancel Workout") }
-                        .buttonStyle(DestructiveGhostButtonStyle())
-                        .padding(.bottom, 120)
+                    Color.clear.frame(height: 120)   // web has no bottom Cancel button; the header X cancels
                 }
                 .padding(.horizontal, 16).padding(.top, 8 + LiveMiniBar.height)   // first card starts below the pinned strip
             }
