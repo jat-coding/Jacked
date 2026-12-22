@@ -145,7 +145,7 @@ struct ActiveWorkoutView: View {
             Button("OK", role: .cancel) {}
         }
         .choiceConfirm(finishPrompt, cancel: "Keep going", isPresented: $confirmFinish, choices: [ChoiceButton(title: "Finish and save") { runFinish() }])
-        .holdConfirm("Cancel workout?", message: "All progress will be lost.", button: "Hold to cancel workout", isPresented: $confirmCancel) { Haptics.warning(); session.cancel() }
+        .holdConfirm("Cancel workout?", message: "All progress will be lost.", button: "Hold to cancel workout", endsHost: true, isPresented: $confirmCancel) { Haptics.warning(); session.cancel() }
     }
 
     /// Reel: the Finish pill fills as a bar, shrinks to a green tick, then the save commits.
