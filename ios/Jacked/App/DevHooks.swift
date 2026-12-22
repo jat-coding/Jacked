@@ -73,6 +73,25 @@ enum DevHooks {
         guard let u = env["JACKED_DEV_USER"], let p = env["JACKED_DEV_PASS"], !u.isEmpty, !p.isEmpty else { return nil }
         return (u, p)
     }
+<<<<<<< HEAD
+=======
+    /// JACKED_DEV_SESSION=<AuthSession JSON>: a ready session (access token valid ~1 h) used instead of a password sign-in.
+    /// Unsigned simulator builds cannot keep the Keychain session between launches, so every scripted launch signed in
+    /// again and tripped the login throttle (parity r6).
+    static var session: AuthSession? {
+        if let j = env["JACKED_DEV_SESSION"], let d = j.data(using: .utf8), let s = try? JSONDecoder().decode(AuthSession.self, from: d) { return s }
+        guard let p = sessionFile, let d = try? Data(contentsOf: URL(fileURLWithPath: p)) else { return nil }
+        return try? JSONDecoder().decode(AuthSession.self, from: d)
+    }
+    /// JACKED_DEV_SESSION_FILE=<path on the Mac>: a cached session JSON (0600). When its access token has expired the app
+    /// refreshes it (refresh grant, never the password login) and writes the rotated session back to the same file.
+    static var sessionFile: String? { env["JACKED_DEV_SESSION_FILE"].flatMap { $0.isEmpty ? nil : $0 } }
+    static func saveSession(_ s: AuthSession) {
+        guard let p = sessionFile, let d = try? JSONEncoder().encode(s) else { return }
+        try? d.write(to: URL(fileURLWithPath: p), options: .atomic)
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: p)
+    }
+>>>>>>> 9c92d0f (iOS DEBUG hook JACKED_DEV_SESSION_FILE: start signed in from a cached session file (refresh grant, rotated token written back), never the login endpoint)
     static var tab: String? { env["JACKED_DEV_TAB"] }
     /// SIMCTL_CHILD_JACKED_DEV_SCROLL=<points>: a few seconds after launch, scroll the visible tab's scroll view down that far.
     static var scroll: CGFloat? { env["JACKED_DEV_SCROLL"].flatMap { Double($0) }.map { CGFloat($0) } }
@@ -179,6 +198,12 @@ enum DevHooks {
     static var casDelay: Double { 0 }
     static func log(_ s: String) {}
     static var login: (user: String, pass: String)? { nil }
+<<<<<<< HEAD
+=======
+    static var session: AuthSession? { nil }
+    static func saveSession(_ s: AuthSession) {}
+    static var sessionFile: String? { nil }
+>>>>>>> 9c92d0f (iOS DEBUG hook JACKED_DEV_SESSION_FILE: start signed in from a cached session file (refresh grant, rotated token written back), never the login endpoint)
     static var tab: String? { nil }
     static var scroll: CGFloat? { nil }
     static var fakeBadge: Int? { nil }

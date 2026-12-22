@@ -37,6 +37,7 @@ final class DemoUITests: XCTestCase {
         app = XCUIApplication(bundleIdentifier: env["JDEMO_BUNDLE"] ?? "com.inclineinstitute.jacked")
         app.launchEnvironment["JACKED_DEV_USER"] = env["JDEMO_USER"]
         app.launchEnvironment["JACKED_DEV_PASS"] = env["JDEMO_PASS"]
+        if let f = env["JDEMO_SESSION_FILE"], !f.isEmpty { app.launchEnvironment["JACKED_DEV_SESSION_FILE"] = f; app.launchEnvironment.removeValue(forKey: "JACKED_DEV_USER"); app.launchEnvironment.removeValue(forKey: "JACKED_DEV_PASS") }  // cached session: no sign-in
         app.launchEnvironment["JACKED_DEV_CANCEL"] = "1"
         app.launchEnvironment["JACKED_DEMO_TOUCHES"] = "1"
         try? FileManager.default.removeItem(atPath: "/tmp/jdemo-dump.txt")
