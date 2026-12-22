@@ -126,6 +126,15 @@ func rawFor(_ unit: String) -> [String: JSONValue] { ["jk_settings": .object(["w
                 check(got?.weightText == want.weightText && got?.repsText == want.repsText, "\(unit) \(seq): app takes the card edit in -> \(got?.weightText ?? "nil") x \(got?.repsText ?? "nil")")
             }
         }
+        // 12/21 optimistic paint (build 48 video): the app steps the card's own state first thing, with the haptic. It must
+        // land on exactly the state the full press would draw (so that draw is skipped, not flashed) and carry no edit mark.
+        for raw in [lb, kg] {
+            for seq in [["w+"], ["w+", "w+", "w+"], ["w-"], ["r+", "r+"], ["w+", "r-", "w-", "r+"]] {
+                var app = workout(); var card: RestActivityAttributes.ContentState? = LiveActivityOps.state(for: app, raw: raw)
+                for act in seq { _ = LiveActivityOps.apply(act, to: &app, raw: raw); card = card?.stepped(act, mark: false) }
+                check(card == LiveActivityOps.state(for: app, raw: raw), "optimistic paint \(seq) (\(raw == lb ? "lb" : "kg")): painted card == app's full state, no edit mark")
+            }
+        }
         var floor0 = LiveActivityOps.state(for: workout(), raw: lb)
         for _ in 0..<40 { floor0 = floor0.stepped("w-") ?? floor0 }
         check(floor0.weightText == "0 lb" && floor0.wDisp == 0, "card weight never goes below 0")

@@ -44,6 +44,30 @@ enum RestLiveActivity {
     }
     private static var gate: Task<Void, Never>?
 
+    /// Optimistic +/- (Mr. Roni video 12/21, build 48: the haptic came at once but the number changed late). Steps the
+    /// number on what the card shows right now and puts it on the card straight away, before the press touches the
+    /// workout (adopt, apply, state, save). Called first thing in the press, right after the haptic, so the number moves
+    /// with the buzz. `shown` is set before the await, so quick taps (+ + +) each build on the one before. Returns false
+    /// when the card cannot step it itself (hold, distance, a widget edit not taken in yet): the normal path draws it.
+    static func paintStep(_ action: String) async -> Bool {
+        guard let base = shown ?? cardState(), base.cardEdit != true,
+              let next = base.stepped(action, mark: false) else { return false }
+        shown = next
+        seq &+= 1   // an app refresh queued before this press is older than this number
+        let prev = gate
+        let me = Task { @MainActor in
+            await prev?.value
+            if current == nil || current?.activityState != .active {
+                current = Activity<RestActivityAttributes>.activities.first(where: { $0.activityState == .active })
+            }
+            guard let c = current, c.activityState == .active else { return }
+            await c.update(ActivityContent(state: next, staleDate: c.content.staleDate))
+        }
+        gate = me
+        await me.value
+        return true
+    }
+
     private static func syncBody(_ a: ActiveWorkout?, raw: [String: JSONValue], force: Bool) async {
         var a = a
         // The card holds +/- steps made in the widget that the app has not taken in yet: never draw over them with

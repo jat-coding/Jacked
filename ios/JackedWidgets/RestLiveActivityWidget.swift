@@ -62,12 +62,12 @@ private struct StepGrid: View {
                 GridRow {
                     bigStep("minus", action: r.key + "-", inWidget: r.inWidget)
                     Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
-                    // Reacts on the tap itself: invalidatableContent makes iOS dim/shimmer the number the moment a
-                    // button is pressed, before the app has even woken up, and numericText rolls the digits to the
-                    // new value when it lands. The wake-up + redraw wait is iOS's; this is what the card can show meanwhile.
+                    // numericText rolls the digits to the new value the moment the app's update lands (it paints the
+                    // stepped number first thing, with the haptic). 12/21 (Mr. Roni video, build 48): NO
+                    // .invalidatableContent() here any more. It made iOS dim the number from the tap until the intent's
+                    // perform() returned, so every press showed a grey number that changed late. Never put it back.
                     Text(r.value).font(.system(size: FS.fs24, weight: .heavy).monospacedDigit()).foregroundColor(C.text)
                         .contentTransition(.numericText())
-                        .invalidatableContent()
                         .lineLimit(1).minimumScaleFactor(0.6)
                         .gridColumnAlignment(.trailing)
                     // The invisible 22 pt zero-width space gives the unit cell the number's line height, so the
@@ -180,7 +180,7 @@ private func headerSub(_ s: S) -> some View {
     Text(s.allDone ? "Workout complete" : "Set \(s.setNo) of \(s.setCount)")
         .font(.system(size: FS.fs13, weight: .semibold)).foregroundStyle(C.muted).lineLimit(1)
         .contentTransition(.numericText(value: Double(s.setNo)))
-        .invalidatableContent()
+        // No .invalidatableContent() (12/21): it greyed "Set N of M" for as long as the check press was in flight.
         .animation(.easeOut(duration: 0.35), value: s.setNo)
 }
 

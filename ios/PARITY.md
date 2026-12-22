@@ -527,3 +527,13 @@ Dynamic Island). Safety: the lock never lasts more than CheckLock.cap (6 s) from
 staleDate is no later than that, so if the app dies before unlocking the widget sees isStale and draws the check live.
 +/- presses are not locked. PWA: no equivalent (no Lock Screen card or notification action buttons), nothing to mirror.
 Logic test: ios/Tests/liveactivity-run.sh (11 check-lock checks).
+
+## Live Activity: numbers change with the haptic (2026-12-21, build 48 video)
+
+Mr. Roni video 12/21 7:30 PM on Jacked Dev build 48: pressing +/- or the check gave the haptic at once but the numbers
+dimmed and changed late. Root cause in code: the step numbers and "Set N of M" carried `.invalidatableContent()`, which
+makes iOS grey them from the tap until the intent's perform() returns; the check's perform() also slept through the
+whole set-done animation (~2 s) before returning. Fix: no invalidatableContent on the card; +/- paint the stepped
+number on the card first thing after the haptic (RestLiveActivity.paintStep, from the card's own state, same maths as
+the app, checked equal by the logic test); the check's unlock wait runs outside the intent under a background task,
+lock and 6 s safety cap unchanged. PWA: no Lock Screen card, nothing to mirror.

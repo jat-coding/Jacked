@@ -116,16 +116,39 @@ enum LiveActivityControls {
             return
         }
         await run(action)   // card shows the next set (drawn locked), then the commit
-        // Hold the lock for the whole animation that the update just started, then put the check back.
-        if let end = checkLock.landed(t, Date()), end.timeIntervalSinceNow > 0 {
-            try? await Task.sleep(nanoseconds: UInt64(end.timeIntervalSinceNow * 1_000_000_000))
+        // Hold the lock for the whole animation that the update just started, then put the check back. 12/21 (build 48
+        // video): this wait used to run INSIDE the intent, so the press stayed "in flight" for ~2 s after the next set
+        // was already on the card. The unlock now runs on its own (kept alive by a background task) and the press
+        // returns as soon as the card shows the next set. If iOS suspends the app anyway, the card's staleDate (lock cap)
+        // draws the check live again, so the safety timeout is unchanged.
+        guard let end = checkLock.landed(t, Date()) else { return }
+        beginUnlockBg()
+        Task { @MainActor in
+            let wait = end.timeIntervalSinceNow
+            if wait > 0 { try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000)) }
+            if checkLock.release(t), let (a, raw) = workoutNow() { await RestLiveActivity.syncNow(a, raw: raw) }
+            endUnlockBg()
         }
-        guard checkLock.release(t) else { return }
-        if let (a, raw) = workoutNow() { await RestLiveActivity.syncNow(a, raw: raw) }
+    }
+
+    private static var unlockBg: UIBackgroundTaskIdentifier = .invalid
+    private static func beginUnlockBg() {
+        endUnlockBg()
+        unlockBg = UIApplication.shared.beginBackgroundTask(withName: "jk.checkUnlock") {
+            MainActor.assumeIsolated { LiveActivityControls.endUnlockBg() }
+        }
+    }
+    private static func endUnlockBg() {
+        guard unlockBg != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(unlockBg)
+        unlockBg = .invalid
     }
 
     private static func run(_ action: String) async {
         pressFeedback()
+        // Optimistic +/- (12/21): the new number goes on the card now, with the haptic. The press below still does the
+        // real edit; its own card update is skipped when this one already drew it.
+        let painted = action != "done" && action != "finish" ? await RestLiveActivity.paintStep(action) : false
         // The card may hold +/- steps made in the widget: take them in first so this press builds on what the card shows.
         if pending == nil { await adoptCardEdit() }
         // Finish opens the app. From a cold launch the intent can run before the workout screen has registered,
@@ -149,7 +172,7 @@ enum LiveActivityControls {
             // Card first: the number on the Lock Screen changes before the session's save / watch / share work
             // runs. The session's own refresh after that finds the card already showing this state and skips it.
             let raw = st.backup.raw
-            await press(action, base: a, raw: raw) { live.active = $0 }
+            await press(action, base: a, raw: raw, painted: painted) { live.active = $0 }
             return
         }
         // Background launch, no screen yet: work on the saved file. Finish needs the signed-in app (the intent opens
@@ -158,7 +181,7 @@ enum LiveActivityControls {
         guard let ctx = loadCtx() else { return }
         let url = WorkoutSession.fileURL(ctx.code)
         guard let d = try? Data(contentsOf: url), let a = try? JSONDecoder().decode(ActiveWorkout.self, from: d) else { return }
-        await press(action, base: a, raw: ctx.raw) { next in
+        await press(action, base: a, raw: ctx.raw, painted: painted) { next in
                 guard let out = try? JSONEncoder().encode(next) else { return }
                 try? out.write(to: url, options: .atomic)
                 UserDefaults.standard.set(Double(WorkoutSession.nowMs), forKey: WorkoutSession.touchKey(ctx.code))
@@ -166,14 +189,16 @@ enum LiveActivityControls {
     }
 
     /// One press: build on the newest uncommitted press (or `base`), show it on the card, then commit it.
-    private static func press(_ action: String, base: ActiveWorkout, raw: [String: JSONValue],
+    private static func press(_ action: String, base: ActiveWorkout, raw: [String: JSONValue], painted: Bool = false,
                               commit: (ActiveWorkout) -> Void) async {
         inFlight += 1
         defer { inFlight -= 1 }
         _ = await LiveActivityOps.applyCardFirst(action, to: pending ?? base, raw: raw,
             card: { next in
                 pending = next   // set before the first await: the next tap sees it at once
-                await RestLiveActivity.syncNow(next, raw: raw)
+                // Already on the card from paintStep: drawing it again here could put an older tap's number over a
+                // newer tap's paint. The app's own refresh after the commit checks the card against the workout.
+                if !painted { await RestLiveActivity.syncNow(next, raw: raw) }
             },
             commit: { next in
                 // Only the newest press commits last; an older one landing here still commits (it is a step on the way).

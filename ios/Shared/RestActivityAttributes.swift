@@ -89,21 +89,22 @@ extension RestActivityAttributes.ContentState {
 
     /// One +/- press done on the card itself, the same maths as LiveActivityOps.apply: weight steps 5 lb / 2.5 kg on the
     /// number as shown (never below 0), reps step 1. nil when this press needs the app (no raw numbers, all done).
-    func stepped(_ action: String) -> Self? {
+    /// mark false = the app's optimistic paint (12/21): same numbers, but no card-edit mark, since the app itself commits them.
+    func stepped(_ action: String, mark: Bool = true) -> Self? {
         guard !allDone else { return nil }
         let dir = action.hasSuffix("+") ? 1.0 : action.hasSuffix("-") ? -1.0 : 0
         guard dir != 0 else { return nil }
         var s = self
         if action.hasPrefix("w") {
             guard canWeight, let w = wDisp, let u = unit else { return nil }
-            let next = max(0, (w * 10).rounded() / 10 + dir * (u == "lb" ? 5 : 2.5))
+            let next = max(0, ((w * 10).rounded() + dir * (u == "lb" ? 50 : 25)) / 10)   // in tenths: same double as the app's rounding
             s.wDisp = next; s.weightText = Self.num(next) + " " + u
         } else if action.hasPrefix("r") {
             guard canReps, let r = reps else { return nil }
             let next = max(0, r + dir)
             s.reps = next; s.repsText = Self.num(next)
         } else { return nil }
-        s.cardEdit = true
+        if mark { s.cardEdit = true }
         return s
     }
 }
