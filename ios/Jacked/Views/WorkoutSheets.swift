@@ -182,22 +182,24 @@ struct WorkoutDetailSheet: View {
                 stat("\(workout.exercises.count)", "Exercises")
                 if prN > 0 { stat("\(prN)", "PRs", color: Self.gold) }
             }
+            .padding(.bottom, 4)   // PWA .stats-g margin-bottom 14 (stack gap is 10)
             ForEach(Array(workout.exercises.enumerated()), id: \.element.id) { ei, e in
                 let done = e.sets.filter(\.done)
                 let shown = done.isEmpty ? e.sets : done   // only ticked sets, all of them if none were ticked
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {   // PWA .card-dark: header margin-bottom 10, rows touch
                     HStack(spacing: 10) {
-                        ExerciseThumb(exercise: e, size: 38)
+                        ExerciseThumb(exercise: e, size: 44)
                         VStack(alignment: .leading, spacing: 2) {
                             (Text(e.name).font(Theme.heading(Theme.fs16, .extraBold)).foregroundStyle(Theme.accent)
                                 + Text(e.cable.map { " \u{00B7} \($0)" } ?? "").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted))
                             if e.tracking == "distance" { Text(runLine(shown)).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.accent) }
                         }
                     }
+                    .padding(.bottom, 14)   // measured against the PWA shot: 10 margin plus the web row line box
                     if !e.note.isEmpty {
                         Text(e.note).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2)
                             .padding(.horizontal, 9).padding(.vertical, 7).frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusSM))
+                            .background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusSM)).padding(.bottom, 8)
                     }
                     ForEach(Array(shown.enumerated()), id: \.element.id) { i, s in
                         let si = e.sets.firstIndex { $0.id == s.id } ?? i
@@ -224,7 +226,7 @@ struct WorkoutDetailSheet: View {
                     }
                     if shown.isEmpty { Text("No sets logged").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted) }
                 }
-                .padding(12)
+                .padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 20)
                 .card(fill: Theme.bg3, radius: Theme.radius)
             }
             // PWA #wdModal: .sep, then Edit Workout (.btn.ba.sm) and Save as Routine (.btn.bg.sm) under the sets.
@@ -670,9 +672,14 @@ struct SheetScaffold<Content: View>: View {
     }
 }
 
+private struct JKHostedKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues { var jkHosted: Bool { get { self[JKHostedKey.self] } set { self[JKHostedKey.self] = newValue } } }
+
 private struct ChromeIf: ViewModifier {
     let on: Bool
-    func body(content: Content) -> some View { if on { content.sheetChrome() } else { content } }
+    @Environment(\.jkHosted) private var hosted
+    /// Inside the custom sheet host the host draws the fill, radius and grabber; the system chrome would add a second, inset card behind it.
+    func body(content: Content) -> some View { if on && !hosted { content.sheetChrome() } else { content } }
 }
 
 // MARK: - Shared sheet chrome for NavigationStack-hosted screens (lists, forms, pickers)
@@ -793,6 +800,7 @@ private struct JKSheetHost<C: View>: View {
                 Color.black.opacity(shown ? 0.55 * Double(max(0, 1 - drag / 500)) : 0).ignoresSafeArea()
                     .onTapGesture { close() }
                 content
+                    .environment(\.jkHosted, true)
                     .frame(maxWidth: .infinity)
                     .frame(height: fit.map { min($0, maxH) } ?? maxH)
                     .background(Theme.sheetBg.ignoresSafeArea(edges: .bottom))
