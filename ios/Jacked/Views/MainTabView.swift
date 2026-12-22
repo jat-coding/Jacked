@@ -93,7 +93,7 @@ struct MainTabView: View {
         .ignoresSafeArea(.keyboard)
         .overlay { GoldEdgeGlow(bottom: max(0, stackH - bottomSafe)) }   // PWA: the glow stops above the tab bar
         // While the workout sheet is up, everything around it (status strip, island, bottom bars) is the header colour.
-        .overlay { Theme.navBar.ignoresSafeArea().opacity(session.presented ? 1 : 0).allowsHitTesting(false).animation(.easeInOut(duration: 0.25), value: session.presented) }
+        .overlay { Theme.sheetBg.ignoresSafeArea().opacity(session.presented ? 1 : 0).allowsHitTesting(false).animation(.easeInOut(duration: 0.25), value: session.presented) }
         .overlay(alignment: .top) { ToastView(text: $session.toast) }
         .fullScreenCover(item: Binding(get: { welcomeCode.map(WelcomeID.init) }, set: { welcomeCode = $0?.id })) { w in
             WelcomeStep(code: w.id) { welcomeCode = nil }

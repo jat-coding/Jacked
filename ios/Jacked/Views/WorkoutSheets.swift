@@ -576,6 +576,12 @@ extension View {
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
     }
+    /// A curtain's own nav bar: the sheet fill (Theme.sheetBg, grey #1e1f26), so the top of every sheet is one colour.
+    func sheetNavBar() -> some View {
+        toolbarBackground(Theme.sheetBg, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+    }
     /// Standard popup chrome: drag indicator + interactive swipe-down dismissal.
     func popup() -> some View { sheetChrome() }
     /// `.md`: the ONE curtain look. Every sheet gets Theme.sheetBg, the 24pt top radius, the grabber and the system
