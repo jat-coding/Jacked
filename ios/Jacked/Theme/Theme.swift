@@ -120,9 +120,10 @@ extension Color {
 /// .btn.ba: solid teal, dark text, darker teal and a slight shrink while pressed.
 struct AccentButtonStyle: ButtonStyle {
     var vertical: CGFloat = 13
+    var fontSize: CGFloat = Theme.fsButton
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(Theme.body(Theme.fsButton, .semibold))
+            .font(Theme.body(fontSize, .semibold))
             .foregroundStyle(Theme.onAccent)
             .frame(maxWidth: .infinity)
             .padding(.vertical, vertical)

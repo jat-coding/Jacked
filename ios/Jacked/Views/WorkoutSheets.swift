@@ -171,6 +171,7 @@ struct WorkoutDetailSheet: View {
                  + (JackedDate.startedLabel(workout.startedAt).map { "  \u{00B7}  " + $0 } ?? ""))
                 .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)   // PWA .wd meta line is left aligned under the title
+                .padding(.bottom, 8)
             HStack(spacing: 8) {
                 stat("\(workout.sets)", "Sets")
                 if workout.totalVolume > 0 || workout.distance <= 0 {
@@ -227,11 +228,11 @@ struct WorkoutDetailSheet: View {
                 .card(fill: Theme.bg3, radius: Theme.radius)
             }
             // PWA #wdModal: .sep, then Edit Workout (.btn.ba.sm) and Save as Routine (.btn.bg.sm) under the sets.
-            Rectangle().fill(Theme.border).frame(height: 1).padding(.vertical, 7)
+            Rectangle().fill(Theme.border).frame(height: 1).padding(.top, 7).padding(.bottom, 1)
             Button("Edit Workout") { editing = true }
-                .buttonStyle(AccentButtonStyle(vertical: 11)).disabled(rawWorkout == nil)
+                .buttonStyle(AccentButtonStyle(vertical: 7, fontSize: Theme.fs13)).disabled(rawWorkout == nil)
             Button("Save as Routine") { routineName = workout.name; savingRoutine = true }
-                .buttonStyle(GhostButtonStyle())
+                .buttonStyle(OutlinedButtonStyle(fontSize: Theme.fs13, vertical: 7))
         }
         .alert("Suggested PR", isPresented: $sugInfo) { Button("Got it", role: .cancel) {} } message: {
             Text("Estimated PR from a higher-rep set. It won\u{2019}t count as a real PR until you lift this exact weight for this rep count.")
@@ -572,7 +573,7 @@ private struct SheetGrabber: ViewModifier {
         content
             .presentationDragIndicator(.hidden)
             .overlay(alignment: .top) {
-                Capsule().fill(Color.white.opacity(0.3)).frame(width: 36, height: 5).padding(.top, 14)
+                Capsule().fill(Color.white.opacity(0.3)).frame(width: 36, height: 5).padding(.top, 17)
                     .allowsHitTesting(false).accessibilityHidden(true)
             }
     }
@@ -637,17 +638,17 @@ struct SheetScaffold<Content: View>: View {
                 }
             }
             .frame(minHeight: SheetSpec.titleRow)
-            .padding(.horizontal, 18).padding(.top, SheetSpec.titleTop).padding(.bottom, 12)   // one sheet header spec (flag 12/19)
+            .padding(.horizontal, 20).padding(.top, SheetSpec.titleTop).padding(.bottom, 0)   // one sheet header spec (flag 12/19)
             .zIndex(1)   // a title-row menu opens down over the list, never under it
             ScrollView {
-                VStack(spacing: 10) { content() }.padding(.horizontal, 18).padding(.bottom, 24)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height - 24 } action: { contentH = $0 }
+                VStack(spacing: 10) { content() }.padding(.horizontal, 20).padding(.bottom, fit ? SheetSpec.fitBottom : 24)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height - (fit ? SheetSpec.fitBottom : 24) } action: { contentH = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
         }
         .background { if !plain { Theme.sheetBg.ignoresSafeArea() } }
         .presentationDetents(fitDetents)
-        .preference(key: SheetFitHeightKey.self, value: fit && contentH > 0 ? contentH + SheetSpec.titleTop + SheetSpec.titleRow + 12 + 24 : nil)
+        .preference(key: SheetFitHeightKey.self, value: fit && contentH > 0 ? contentH + SheetSpec.titleTop + SheetSpec.titleRow + SheetSpec.fitBottom : nil)
         .modifier(ChromeIf(on: !plain))
     }
 }
@@ -695,8 +696,10 @@ struct SheetButton: View {
 /// every sheet shows the same system grabber, then its title row starts titleTop below the sheet's top edge and is
 /// titleRow tall whatever buttons sit in it. Start Workout, the exercise info sheet and every SheetScaffold use it.
 enum SheetSpec {
-    static let titleTop: CGFloat = 22
+    static let titleTop: CGFloat = 36
     static let titleRow: CGFloat = 32
+    /// PWA .md bottom padding: 40 + --navTop (62 nav + safe-area gap), so a fit sheet runs below its last control.
+    static let fitBottom: CGFloat = 122
 }
 
 struct SheetHeaderBar<Actions: View>: View {
@@ -776,7 +779,7 @@ private struct JKSheetHost<C: View>: View {
                     .background(Theme.sheetBg.ignoresSafeArea(edges: .bottom))
                     .clipShape(UnevenRoundedRectangle(topLeadingRadius: Theme.sheetRadius, topTrailingRadius: Theme.sheetRadius))
                     .overlay(alignment: .top) {
-                        Capsule().fill(Color.white.opacity(0.3)).frame(width: 36, height: 5).padding(.top, 14).allowsHitTesting(false)
+                        Capsule().fill(Color.white.opacity(0.3)).frame(width: 36, height: 5).padding(.top, 17).allowsHitTesting(false)
                     }
                     .onPreferenceChange(SheetFitHeightKey.self) { fit = $0 }
                     .offset(y: shown ? max(0, drag) : geo.size.height)
