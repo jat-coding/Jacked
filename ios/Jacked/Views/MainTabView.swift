@@ -487,7 +487,7 @@ struct NavCapsule: View {
                         Text(it.2.uppercased()).font(Theme.body(Theme.fs9, .semibold)).tracking(0.3).lineLimit(1)
                     }
                     .foregroundStyle(on ? hue : Theme.muted)
-                    .padding(.top, 8).padding(.bottom, 7).frame(maxWidth: .infinity)
+                    .padding(.top, 8).padding(.bottom, 9).frame(maxWidth: .infinity)
                     .background {
                         // Same as the PWA's #navInd: fills the whole button (no inset), radius 24, so the pill is as wide
                         // and as tall as the tab. Teal .16 fill with a .28 teal inner border.
@@ -522,7 +522,7 @@ struct NavCapsule: View {
         .environment(\.colorScheme, .dark)
         .overlay(Capsule().strokeBorder(gold.held ? Theme.gold.opacity(0.5) : Theme.glassBorder, lineWidth: 1))
         .shadow(color: .black.opacity(0.6), radius: 15, x: 0, y: 10)
-        .padding(.horizontal, 12).padding(.bottom, -10)   // Mr. Roni flag 12/18: 8pt lower again (was -2); still clear of the home indicator
+        .padding(.horizontal, 12).padding(.bottom, -14)   // parity r6: web nav sits 20pt above the screen bottom, 62pt tall
     }
 }
 

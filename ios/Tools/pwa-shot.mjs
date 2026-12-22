@@ -15,17 +15,21 @@ const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.
 await new Promise(r => setTimeout(r, 800));
 const b = await chromium.launch({ executablePath: process.env.PW_EXE || chromium.executablePath(), args: ['--no-sandbox'] });
 try {
-  const ctx = await b.newContext({ viewport: { width: +(process.env.PW_W || 393), height: +(process.env.PW_H || 852) }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, timezoneId: 'America/Denver', serviceWorkers: 'block' });
+  const SF = '/tmp/jk-state-' + (process.env.PW_W || 393) + '.json'; const have = fs.existsSync(SF);
+  const ctx = await b.newContext({ ...(have ? { storageState: SF } : {}), viewport: { width: +(process.env.PW_W || 393), height: +(process.env.PW_H || 852) }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, timezoneId: 'America/Denver', serviceWorkers: 'block' });
   const p = await ctx.newPage();
   { const W = +(process.env.PW_W || 393); const top = { 375: 50, 393: 59, 402: 62, 430: 59, 440: 62 }[W] ?? 59;
     const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, bottom: 34, left: 0, right: 0 } }); }
   await p.goto(`http://127.0.0.1:${PORT}/index.html`);
+  if (!have) {
   await p.waitForSelector('#loginUser', { state: 'visible', timeout: 15000 });
   await p.fill('#loginUser', '@' + acct.username); await p.fill('#loginPass', acct.password);
   await p.click('#ob0 button[type=submit]');
+  }
   p.on('console', m => process.env.PWDBG && console.log('C', m.text().slice(0,150)));
   await p.waitForFunction(() => (JSON.parse(localStorage.getItem('jk_hist') || '[]')).length > 0, null, { timeout: 45000 });
   await p.waitForTimeout(2500);
+  if (!have) await ctx.storageState({ path: SF });
   await p.evaluate(() => { document.querySelectorAll('.modal.open,.mo.open').forEach(m => m.classList.remove('open')); });
   if (open.startsWith('day:')) await p.evaluate(d => openDay(d), open.slice(4));
   if (open.startsWith('workout:')) await p.evaluate(i => { const h = gH(); openWD(h[h.length - 1 - i].id); }, +open.slice(8));
