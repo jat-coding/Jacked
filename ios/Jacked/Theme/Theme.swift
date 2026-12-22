@@ -66,7 +66,10 @@ enum Theme {
     static let radiusTile: CGFloat = 14           // THE tile radius (every gray box inside a card or sheet)
     /// ONE TILE LOOK (Mr. Roni 12/19 "ONE tile design everywhere"): every inner gray box is a flat bg3 fill,
     /// 14 radius, no edge, no shadow, 12 padding. Size may vary, style may not. PWA twin: --tile-* in index.html.
-    static let tileFill = bg3
+    /// 12/22 Mr. Roni ("All the tiles should have this shade", Metrics screenshot): ONE card/tile fill #16161c on the #000 page,
+    /// border2 #363642 edge. Every card, tile and panel routes through cardFill; inputs and chips keep their own colors.
+    static let cardFill = bg2
+    static let tileFill = cardFill
     static let tilePad: CGFloat = 12
     static var tileShape: RoundedRectangle { RoundedRectangle(cornerRadius: radiusTile) }
     /// 12/20 5:06 PM (Mr. Roni: tiles on the lighter card "their outline cannot be seen"): every tile and card carries the
@@ -379,7 +382,7 @@ struct ConfirmCard<Buttons: View>: View {
                 VStack(spacing: 8) { buttons() }.padding(.top, 2)
             }
             .padding(22).frame(maxWidth: 320)
-            .background(Theme.bg2, in: RoundedRectangle(cornerRadius: Theme.radiusCard))
+            .background(Theme.cardFill, in: RoundedRectangle(cornerRadius: Theme.radiusCard))
             .overlay(RoundedRectangle(cornerRadius: Theme.radiusCard).stroke(Theme.border2, lineWidth: 1))
             .padding(.horizontal, 28)
         }

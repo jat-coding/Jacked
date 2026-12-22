@@ -720,8 +720,8 @@ extension View {
     /// Flag 12/21 (Add Exercise rows "sit tight"): 4pt inset each side = 8pt between stacked cards, the app's usual
     /// card-stack gap (was 2 = 4pt). Insets grow by the same 2pt so the text keeps its room inside the card.
     func sheetRowCard() -> some View {
-        listRowBackground(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.bg3)
-            .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
+        listRowBackground(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.cardFill)
+            .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.tileEdge, lineWidth: 1))
             .padding(.vertical, 4))
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14))

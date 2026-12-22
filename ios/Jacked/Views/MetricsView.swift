@@ -531,7 +531,7 @@ private struct CardOrderSheet: View {
                                 Button { Task { await MetricsView.toggleCard(id, store: store, auth: auth); reload() } } label: {
                                     Text("+ " + (MetricsMath.cardTitles[id] ?? id)).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.accent)
                                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).frame(height: 48)
-                                        .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                                        .background(TileSurface())
                                         .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
                                 }.buttonStyle(.hapticPlain)
                             }

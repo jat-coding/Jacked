@@ -442,7 +442,7 @@ struct CardBackground: ViewModifier {
         } else {
             content
                 .background(
-                    shape.fill(LinearGradient(colors: [Theme.bg3, Theme.bg2], startPoint: .top, endPoint: .bottom))
+                    shape.fill(Theme.cardFill)   // one card shade #16161c (Metrics), flat
                         .shadow(color: .black.opacity(0.55), radius: 15, x: 0, y: 12)
                 )
                 .overlay(shape.strokeBorder(Theme.tileEdge, lineWidth: 1))   // always-on card edge (12/20 5:06 PM), PWA .card inset 1px --tile-edge

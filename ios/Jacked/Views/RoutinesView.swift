@@ -331,8 +331,8 @@ struct RoutineRow: View {
         .background {
             if outlined {
                 let shape = RoundedRectangle(cornerRadius: Theme.radiusCard)
-                shape.fill(LinearGradient(colors: [Theme.bg3, Theme.bg2], startPoint: .top, endPoint: .bottom))
-                    .overlay(shape.stroke(Color(red: 0x4a/255, green: 0x4a/255, blue: 0x58/255), lineWidth: 1))
+                shape.fill(Theme.cardFill)
+                    .overlay(shape.stroke(Theme.tileEdge, lineWidth: 1))
             } else {
                 VStack(spacing: 0) { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth); Spacer(minLength: 0) }
             }

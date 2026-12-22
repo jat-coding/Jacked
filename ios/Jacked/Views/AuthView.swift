@@ -386,7 +386,7 @@ struct WelcomeStep: View {
                 Text(code).font(Theme.heading(Theme.fs24, .bold)).tracking(1).foregroundStyle(Theme.accent)
             }
             .frame(maxWidth: .infinity).padding(.vertical, 18)
-            .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+            .background(TileSurface())
             .padding(.bottom, 16)
             Button { UIPasteboard.general.string = code; copied = true } label: { Text(copied ? "Copied" : "Copy Username") }
                 .buttonStyle(OutlinedButtonStyle()).padding(.bottom, 10)
