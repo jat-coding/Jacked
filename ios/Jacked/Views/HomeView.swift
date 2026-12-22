@@ -129,12 +129,12 @@ struct StreakBanner: View {
             VStack(alignment: .leading, spacing: 0) {
                 BlockTitle(text: "Streak")
                 HStack(alignment: .center, spacing: 14) {
-                    JIcon("flame", 28).foregroundStyle(Theme.orange)
+                    JIcon("flame", 30).foregroundStyle(Theme.orange)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("\(streak) day\(streak == 1 ? "" : "s")")
                             .font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
                             .frame(height: Theme.fs24, alignment: .center)
-                        Text("CURRENT \u{2014} KEEP IT ALIVE").font(Theme.body(Theme.fs11, .semibold)).tracking(0.8).foregroundStyle(Theme.muted)
+                        Text("CURRENT \u{2014} KEEP IT ALIVE").font(Theme.body(Theme.fs11, .semibold)).tracking(0.5).foregroundStyle(Theme.muted)
                     }
                     Spacer(minLength: 0)
                     Text("Best \(best)d")
@@ -358,7 +358,7 @@ struct GymYearsView: View {
                         HStack(alignment: .firstTextBaseline) {
                             Text(String(y)).font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
                             Spacer()
-                            Text("\(n) day\(n == 1 ? "" : "s")".uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(0.8).foregroundStyle(Theme.muted)
+                            Text("\(n) day\(n == 1 ? "" : "s")".uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(0.5).foregroundStyle(Theme.muted)
                         }
                         .padding(.top, 12)
                         .overlay(alignment: .top) { Rectangle().fill(Theme.border).frame(height: 1) }

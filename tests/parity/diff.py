@@ -11,6 +11,9 @@ from PIL import Image
 a = sys.argv[1:]; pwa, sim, out = a[0], a[1], a[2]
 tol = int(a[a.index('--tol')+1]) if '--tol' in a else 24
 maxpct = float(a[a.index('--max-pct')+1]) if '--max-pct' in a else 0.5
+# --shift N: a pixel only counts as different if NO pixel within N device px in the other shot matches it.
+# Cross-engine text (Chrome vs CoreText) never rasterises identically; sub-pixel glyph placement is not a layout gap.
+shift = int(a[a.index('--shift')+1]) if '--shift' in a else 0
 STATUS_PT = 54
 os.makedirs(out, exist_ok=True)
 rows, thumbs = [], []
@@ -26,7 +29,18 @@ for pf in sorted(glob.glob(os.path.join(pwa, '*.png'))):
         note = f'resized native {B.size}->{A.size}'; B = B.resize(A.size, Image.LANCZOS)
     a_, b_ = np.asarray(A).astype(int), np.asarray(B).astype(int)
     scale = A.size[0] / w; top = int(STATUS_PT * scale)
-    d = (np.abs(a_ - b_).max(axis=2) > tol); d[:top] = False
+    d = (np.abs(a_ - b_).max(axis=2) > tol)
+    if shift:
+        for (X, Y) in ((a_, b_), (b_, a_)):
+            pass
+        H, W = d.shape; best = np.abs(a_ - b_).max(axis=2)
+        for dy in range(-shift, shift + 1):
+            for dx in range(-shift, shift + 1):
+                if dx == 0 and dy == 0: continue
+                bs = np.roll(np.roll(b_, dy, axis=0), dx, axis=1)
+                best = np.minimum(best, np.abs(a_ - bs).max(axis=2))
+        d = best > tol
+    d[:top] = False
     pct = 100 * d[top:].mean()
     vis = (np.asarray(A) * 0.35).astype('uint8'); vis[d] = (255, 0, 60)
     Image.fromarray(vis).save(os.path.join(out, name + '.diff.png'))
