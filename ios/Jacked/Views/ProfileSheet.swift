@@ -72,6 +72,7 @@ struct ProfileSheet: View {
                     .padding(.top, 0)
                     .padding(.horizontal, 7)   // web modal content inset is 25, the scaffold's is 18
                     .background(Theme.sheetBg)
+                    .frame(maxWidth: 400)   // web .mo.ctr .md max-width 400, centered on wider phones (402/430/440)
                     .clipShape(RoundedRectangle(cornerRadius: Theme.sheetRadius))
                     .overlay(RoundedRectangle(cornerRadius: Theme.sheetRadius).strokeBorder(Theme.border2, lineWidth: 1))
                 Color.clear.frame(height: 32)
