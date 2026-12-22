@@ -143,6 +143,9 @@ struct MainTabView: View {
         .environmentObject(session)
         .environmentObject(catalog)
         .environmentObject(friends)
+        .environment(\.jkWrap, { [auth, store, session, catalog, friends] v in
+            AnyView(v.environmentObject(auth).environmentObject(store).environmentObject(session).environmentObject(catalog).environmentObject(friends).preferredColorScheme(.dark))
+        })
         .task {
             #if DEBUG
             if let dy = DevHooks.scroll {

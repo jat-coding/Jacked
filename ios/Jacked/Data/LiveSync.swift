@@ -457,6 +457,9 @@ final class LiveSync: ObservableObject {
         guard let row else { return "idle" }
         if row.status == "finished" { _ = await recompute(row.doc, rev: row.rev, create: false); return "idle" }
         guard fresh(row), !hold else { return "idle" }
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["JACKED_DEV_NORESUME"] == "1" { return "idle" }  // parity shots: no resume dialog over the page
+        #endif
         let id = row.sessionId
         if row.updatedBy == device || offered.contains(id) || Self.declined.contains(id)
             || (store?.backup.history.contains { $0.id == id } ?? false) || asking { return "idle" }
