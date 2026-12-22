@@ -87,7 +87,7 @@ struct BadgesCardRow: View {
                     .frame(minWidth: 104, alignment: .leading)
                 Spacer()
                 Text("\(list.filter(\.earned).count) / \(list.count)").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.muted)
-                Text("\u{203A}").font(Theme.body(24)).foregroundStyle(Theme.muted)
+                Text("\u{203A}").font(Theme.body(24)).foregroundStyle(Theme.muted).frame(height: 18)
             }
             .contentShape(Rectangle())
         }
