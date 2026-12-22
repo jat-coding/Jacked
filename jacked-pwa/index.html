@@ -821,7 +821,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 @keyframes rgspin{0%,60%,100%{transform:rotate(0)}30%{transform:rotate(-90deg)}}
 
 /* ===== Hybrid layout (2026-09-21 test): big titles, one soft card per section, dark stat wells, hairline rows ===== */
-:root{--page-gap:22px}/* ONE gap between cards on every tab (flag f1797908953 12/21). iOS twin: Theme.tileGap */
+:root{--page-gap:14px}/* ONE gap between cards on every tab (flag f1797908953 12/21; 14 = Metrics spacing, Mr. Roni 12/21). iOS twin: Theme.tileGap */
 .sec,.metric-card,.cw{padding:18px;margin:0 0 var(--page-gap)}
 /* Active workout exercise card = the iPhone's ExerciseCard / SetRow / NoteField / SetCountButtons
    (ios/Jacked/Views/ActiveWorkoutView.swift), Mr. Roni flag 12/19: one card (.cw look), 8px between blocks,
@@ -993,8 +993,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 #weModal .we-add{margin-bottom:10px;padding:11px 18px}
 #weModal .we-save{margin-top:6px;min-height:var(--btn-lg)}
 /* Tab tops and card gaps = the iPhone: PageHeader 62 + 8 (MainTabView.swift 352-353), then each tab's own top
-   padding and VStack spacing: Home 0 / blockGap 22 (HomeView.swift), Routines 12 / 12 (RoutinesView.swift 23,71),
-   Metrics 14 / 14 (MetricsView.swift 28,44), Friends 14 / 14 (FriendsView.swift 43,83). */
+   padding. Card-to-card gap is ONE value on every tab: --page-gap 14 = Theme.tileGap (Mr. Roni 12/21, Metrics spacing). */
 /* Spacing rule (Mr. Roni 12/19, decided): title to first card is EQUAL on every tab, 22 = PageHeader 8 + 14 (the iPhone's
    Library, Metrics, Friends; Home and Routines moved to 14 top padding to match). */
 #page-home>.ph,#page-exercises>.ph{margin-bottom:22px}
@@ -1222,8 +1221,8 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
     </div>
     <div class="cg" id="calGrid"></div>
   </div>
-  <button class="btn ba wf" onclick="openQS()" style="margin:0 0 22px;font-size:var(--fs-16);padding:14px"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" style="vertical-align:-2px;margin-right:6px"><path d="M8 5v14l11-7z"/></svg>Start Workout</button>
-  <div id="suggestCard" style="display:none;background:var(--bg2);border:1px solid rgba(90,169,255,.3);border-radius:20px;padding:18px;margin-bottom:22px"></div>
+  <button class="btn ba wf" onclick="openQS()" style="margin:0 0 var(--page-gap);font-size:var(--fs-16);padding:14px"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" style="vertical-align:-2px;margin-right:6px"><path d="M8 5v14l11-7z"/></svg>Start Workout</button>
+  <div id="suggestCard" style="display:none;background:var(--bg2);border:1px solid rgba(90,169,255,.3);border-radius:20px;padding:18px;margin-bottom:var(--page-gap)"></div>
   <div class="sec card"><div class="blk-t">Recent workouts</div><div id="recentW"></div></div>
   <div id="homeVersion" style="text-align:center;font-size:var(--fs-11);color:var(--muted);padding:22px 0 6px"></div>
 </div>

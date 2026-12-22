@@ -717,7 +717,7 @@ struct HomeRecapCard: View {
             }
             .cwCard().contentShape(Rectangle())
             .onTapGesture { Haptics.light(); open = d }
-            .padding(.bottom, 20)
+            .padding(.bottom, Theme.tileGap)   // one shared tile gap (12/21)
             .sheet(item: $open) { RecapSheet(r: $0, settings: s).popup() }
         }
     }

@@ -78,8 +78,9 @@ enum Theme {
     static let cardPad: CGFloat = 18
     static let blockGap: CGFloat = 22
     /// THE gap between two cards/tiles on every tab page (flag f1797908953, 12/21: "Spacing between tiles should all be
-    /// the same"). Home used 22 while Routines used 12 and Metrics/Friends 14. Now one value. PWA twin: --page-gap.
-    static let tileGap: CGFloat = blockGap
+    /// the same"). Home used 22 while Routines used 12 and Metrics/Friends 14. Now one value: 14, the tighter Metrics
+    /// spacing (Mr. Roni 12/21 answer: Metrics 14, not Home 22). PWA twin: --page-gap.
+    static let tileGap: CGFloat = 14
     /// Title-to-first-content gap inside every card on every tab (Metrics reference: 12 title margin + 4 row inset = 16). PWA: --title-gap.
     static let cardTitleGap: CGFloat = 16
 
