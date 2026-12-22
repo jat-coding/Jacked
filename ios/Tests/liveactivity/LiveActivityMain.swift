@@ -165,7 +165,7 @@ func rawFor(_ unit: String) -> [String: JSONValue] { ["jk_settings": .object(["w
         // Set-done animation (12/19): timing fits the Live Activity limits and the beats come in the approved order.
         check(SetDoneFX.sweep <= 2.0 && SetDoneFX.splashEnd <= 2.0 && SetDoneFX.splashDelay + SetDoneFX.dotSettle <= 2.0,
               "set-done animation: every beat ends inside the 2 s Live Activity limit")
-        check(SetDoneFX.splashDelay >= SetDoneFX.fillIn - 0.001, "set-done animation: the box is full teal (check covered) before the splash")
+        check(SetDoneFX.splashDelay == 0, "set-done animation: the splash and the dot leave the check mark together, on the touch (12/22)")
         check(SetDoneFX.wipeOut >= SetDoneFX.splashEnd, "set-done animation: the box stays teal until the splash is over, then goes back to black")
         check(near(SetDoneFX.fillIn, 0.45) && near(SetDoneFX.wipeOut, 1.35), "set-done animation: 0.45 s fill, held to 1.35 s, black again at 1.8 s")
         var fx = workout(); let k0 = LiveActivityOps.state(for: fx, raw: lb).fxKey

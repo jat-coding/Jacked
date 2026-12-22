@@ -147,8 +147,9 @@ private struct Controls: View {
 /// - rest: OUTLINED in the accent teal (C.accent #20D3C2), BLACK inside, teal check mark.
 /// - tap: it FILLS with that same teal (a teal disc grows out of the check mark to the corners, the mark turns dark),
 ///   no green and no other shade.
-/// - then a ripple (two rings) leaves the check mark and runs out past the bar's ends, and the dot flies from the
-///   check mark to its slot in the set dots, top right.
+/// - AT THE SAME TIME (12/22 1:48 PM, one motion, not one after the other): a ripple (two rings) leaves the check
+///   mark and runs out past the bar's ends, and the dot flies out of the check mark to its slot in the set dots, top
+///   right. Fill, splash and dot all start on the touch (SetDoneFX.splashDelay = 0).
 /// - then, when the app unlocks it (CheckLock.hold after the next set landed), it fades back to black inside with the
 ///   teal outline. Same 11 pt continuous shape in every state, the outline never changes, nothing dark wipes across.
 /// Drawn from the Toggle's own isOn, so it plays on touch with no app round trip.
@@ -172,7 +173,7 @@ private struct CheckToggleStyle: ToggleStyle {
                     .animation(on ? .easeOut(duration: SetDoneFX.flood) : .linear(duration: 0.01).delay(SetDoneFX.unfill + 0.05), value: on)
                     .opacity(on ? 1 : 0)
                     .animation(on ? .linear(duration: 0.01) : .easeOut(duration: SetDoneFX.unfill), value: on)
-                // Ripple: rings born on the check mark once the bar is full, then out through the ends.
+                // Ripple: rings born on the check mark on the touch (with the fill and the dot), then out through the ends.
                 // (The animation sits on a wrapper that is always there, so it drives each ring's insertion.)
                 ForEach(0..<SetDoneFX.rings, id: \.self) { k in
                     ZStack {
@@ -207,16 +208,20 @@ private struct CheckToggleStyle: ToggleStyle {
             // The teal outline: the same in every state (at rest it is the button's edge, filled it melts into the fill).
             .overlay { shape.strokeBorder(C.accent, lineWidth: 1.5) }
             .overlay {
-                // The dot leaves the check mark for the top right (its slot in the dot row) after the fill. Only until
+                // The dot leaves the check mark for the top right (its slot in the dot row) on the touch, with the splash.
+                // A thin dark rim keeps it visible while it crosses the teal fill (so it reads as coming out of the
+                // check mark); on the dark header the rim disappears. Only until
                 // the app's update lands (checkLocked on the card): then the real dot fills that slot and this one fades,
                 // so it never sits on the NEXT empty slot after setsDone went up (render check 12/22).
                 if on && s.checkLocked != true && s.setCount >= 1 && s.setCount <= 10 && !s.allDone {
                     let d: CGFloat = s.setCount > 6 ? 5 : 7
                     Circle().fill(C.accent).frame(width: d, height: d)
+                        .background(Circle().fill(C.onAccent).frame(width: d + 2, height: d + 2))
                         .offset(x: to.width, y: to.height)
                         .transition(.asymmetric(
                             insertion: AnyTransition.scale(scale: 1.6).combined(with: .offset(x: -to.width, y: -to.height))
-                                .combined(with: .opacity),   // fades in as it leaves: never a teal blot on the dark check mark
+                                // fades in fast as it leaves (12/22: seen on the check mark from the first frames, with the splash)
+                                .combined(with: AnyTransition.opacity.animation(.easeOut(duration: SetDoneFX.dotFadeIn))),
                             removal: .opacity))
                 }
             }

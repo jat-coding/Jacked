@@ -72,12 +72,17 @@ enum SetDoneFX {
     static let unfill: Double = 0.3
     /// The check glyph's pop when a set is logged (spring response, s) and its start scale.
     static let checkPop: Double = 0.35, checkPopFrom: Double = 0.4
-    /// The dot leaves the check at this time.
-    static let splashDelay: Double = 0.45
+    /// The splash (rings) and the dot leave the check at this time. 0 since 12/22 1:48 PM (Mr. Roni: the splash on the
+    /// check mark must happen AT THE SAME TIME as the dot moving to the top right, one motion, not one after the other):
+    /// the fill, the ripple and the dot all start on the touch itself.
+    static let splashDelay: Double = 0
     static let ring: Double = 0.6, ringGap: Double = 0.15, rings = 2
     static var splashEnd: Double { splashDelay + Double(rings - 1) * ringGap + ring }
     /// Dot flight: spring after splashDelay (settles in about dotSettle).
     static let dotResponse: Double = 0.5, dotDamping: Double = 0.6, dotSettle: Double = 1.0
+    /// The flying dot fades in this fast, so it is seen leaving the check mark (with the splash) rather than appearing
+    /// halfway to its slot.
+    static let dotFadeIn: Double = 0.08
     /// Ring size at the start of the splash (points), it then grows past the box edges.
     static let ringStart: Double = 16, ringLine: Double = 5
 }
