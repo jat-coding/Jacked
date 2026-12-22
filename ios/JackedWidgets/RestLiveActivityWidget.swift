@@ -163,8 +163,10 @@ private struct CheckToggleStyle: ToggleStyle {
             .background(C.accent)
             .clipShape(shape)
             .overlay {
-                // The dot leaves the check mark for the top right (its slot in the dot row) on the same touch.
-                if on && s.setCount >= 1 && s.setCount <= 10 && !s.allDone {
+                // The dot leaves the check mark for the top right (its slot in the dot row) on the same touch. Only until
+                // the app's update lands (checkLocked on the card): then the real dot fills that slot and this one fades,
+                // so it never sits on the NEXT empty slot after setsDone went up (render check 12/22).
+                if on && s.checkLocked != true && s.setCount >= 1 && s.setCount <= 10 && !s.allDone {
                     let d: CGFloat = s.setCount > 6 ? 5 : 7
                     Circle().fill(C.accent).frame(width: d, height: d)
                         .offset(x: to.width, y: to.height)
