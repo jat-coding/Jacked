@@ -69,7 +69,7 @@ struct ProfileSheet: View {
             VStack(spacing: 0) {
                 Color.clear.frame(height: 98)
                 inner
-                    .padding(.top, 2)
+                    .padding(.top, 0)
                     .padding(.horizontal, 7)   // web modal content inset is 25, the scaffold's is 18
                     .background(Theme.sheetBg)
                     .clipShape(RoundedRectangle(cornerRadius: Theme.sheetRadius))
