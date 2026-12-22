@@ -24,5 +24,7 @@
 	<string>Jacked uses Face ID to unlock the app when the lock is turned on in My Profile.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>JKDevTimingURL</key>
+	<string>$(JK_DEV_TIMING_URL)</string>
 </dict>
 </plist>

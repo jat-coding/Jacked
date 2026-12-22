@@ -67,6 +67,7 @@ enum RestLiveActivity {
             if let p = PressHaptic.sincePress() {
                 os_log("[haptic] timing %{public}@: press->buzz %.2f ms, press->number %.1f ms epoch=%.3f", log: liveActivityLog,
                        type: .info, action, p.hapticMs, p.ms, Date().timeIntervalSince1970)
+                LATiming.record(action: action, buzzMs: p.hapticMs, numberMs: p.ms)
             }
         }
         gate = me
@@ -145,4 +146,51 @@ enum RestLiveActivity {
 
     /// Debug / test: how many activities the system currently holds.
     static var liveCount: Int { Activity<RestActivityAttributes>.activities.count }
+}
+
+/// Jacked Dev only (Debug builds, the OTA install on his own phone; never TestFlight or the App Store). Nightly-lessons
+/// slug 2026-12-21-livact-unmeasured (Mr. Roni "Apply it" 12/22): the lock screen card went seven rounds of fixed, then
+/// not fixed, because every round was judged on a simulator. Each real press now keeps its press->buzz and
+/// press->number times, and the newest 50 are posted quietly a few seconds later to the desktop's Jacked Dev
+/// install server (JKDevTimingURL, set only by the Dev install build). scripts/jacked-la-timing.sh reads them, and a
+/// Live Activity job cannot report Done until a row from his phone, newer than the job, looks right.
+@MainActor
+enum LATiming {
+    #if DEBUG
+    private static let key = "jk.dev.laTiming"
+    private static var pending: Task<Void, Never>?
+    #endif
+
+    static func record(action: String, buzzMs: Double, numberMs: Double) {
+        #if DEBUG
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        let row: [String: Any] = ["epoch": Date().timeIntervalSince1970, "action": action,
+                                  "buzz_ms": (buzzMs * 100).rounded() / 100, "number_ms": (numberMs * 10).rounded() / 10,
+                                  "build": build]
+        var rows = (UserDefaults.standard.array(forKey: key) as? [[String: Any]]) ?? []
+        rows.append(row)
+        if rows.count > 50 { rows.removeFirst(rows.count - 50) }
+        UserDefaults.standard.set(rows, forKey: key)
+        pending?.cancel()
+        pending = Task {
+            try? await Task.sleep(nanoseconds: 3_000_000_000)   // a burst of presses sends once
+            guard !Task.isCancelled else { return }
+            upload()
+        }
+        #endif
+    }
+
+    #if DEBUG
+    private static func upload() {
+        guard let s = Bundle.main.object(forInfoDictionaryKey: "JKDevTimingURL") as? String,
+              s.hasPrefix("https://"), let url = URL(string: s),
+              let rows = UserDefaults.standard.array(forKey: key),
+              let body = try? JSONSerialization.data(withJSONObject: ["device": "phone", "rows": rows]) else { return }
+        var r = URLRequest(url: url, timeoutInterval: 10)
+        r.httpMethod = "POST"
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        r.httpBody = body
+        URLSession.shared.dataTask(with: r) { _, _, _ in }.resume()
+    }
+    #endif
 }
