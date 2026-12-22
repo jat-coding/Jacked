@@ -175,18 +175,18 @@ private struct CheckToggleStyle: ToggleStyle {
                     .animation(on ? .linear(duration: 0.01) : .easeOut(duration: SetDoneFX.unfill), value: on)
                 // Ripple: rings born on the check mark on the touch (with the fill and the dot), then out through the ends.
                 // (The animation sits on a wrapper that is always there, so it drives each ring's insertion.)
+                // Round 3 (12/22, his phone recording of build 63): the rings were a scale TRANSITION, which scales the
+                // stroke too, so each ring started 0.1 pt thin and was still under 1 pt while it crossed the bar: no
+                // splash showed on his phone at all. Now the ring's SIZE animates (like the fill disc, which does
+                // play on his phone) on the same isOn flip, so the line stays a solid 2.5 pt from the check mark out.
+                // Going back to rest it vanishes at once (no animation), so it never shrinks back across the bar.
                 ForEach(0..<SetDoneFX.rings, id: \.self) { k in
-                    ZStack {
-                        if on {
-                            Circle().strokeBorder(C.ripple.opacity(0.85), lineWidth: CGFloat(SetDoneFX.ringLine) / 2)
-                                .frame(width: ringD, height: ringD)
-                                .transition(.asymmetric(
-                                    insertion: AnyTransition.scale(scale: CGFloat(SetDoneFX.ringStart) / ringD),
-                                    removal: .identity))
-                        }
-                    }
-                    .animation(on ? .easeOut(duration: SetDoneFX.ring).delay(SetDoneFX.splashDelay + Double(k) * SetDoneFX.ringGap) : nil,
-                               value: on)
+                    let ring = on ? ringD : CGFloat(SetDoneFX.ringStart)
+                    Circle().strokeBorder(C.ripple.opacity(0.85), lineWidth: CGFloat(SetDoneFX.ringLine) / 2)
+                        .frame(width: ring, height: ring)
+                        .opacity(on ? 1 : 0)
+                        .animation(on ? .easeOut(duration: SetDoneFX.ring).delay(SetDoneFX.splashDelay + Double(k) * SetDoneFX.ringGap) : nil,
+                                   value: on)
                 }
                 ZStack {
                     // Teal mark at rest, dark mark on the teal fill: one crossfade, same glyph, same place.
