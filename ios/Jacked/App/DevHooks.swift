@@ -97,6 +97,8 @@ enum DevHooks {
     /// "add" opens the workout's Add Exercise picker, "switch" the Switch picker on exercise 0.
     static var picker: String? { env["JACKED_DEV_PICKER"].flatMap { $0.isEmpty ? nil : $0 } }
     static var open: String? { env["JACKED_DEV_OPEN"] }
+    /// JACKED_DEV_VERSIONS=1 with OPEN=profile: opens Version History from the profile sheet (sheet look checks).
+    static var versions: Bool { env["JACKED_DEV_VERSIONS"] == "1" }
     static var rename: (index: Int, name: String)? {
         guard let r = env["JACKED_DEV_RENAME"], let bar = r.firstIndex(of: "|"), let i = Int(r[..<bar]) else { return nil }
         return (i, String(r[r.index(after: bar)...]))
