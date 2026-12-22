@@ -68,8 +68,8 @@ enum BadgeUI {
     /// achView(): Coward-Maxing stays hidden until earned.
     static func visible(_ all: [Badge]) -> [Badge] { all.filter { !($0.name == "Coward-Maxing" && !$0.earned) } }
 
-    static func icon(_ b: Badge, size: CGFloat) -> some View {
-        SFIcon(symbols[b.icon] ?? "rosette", size * 0.8)
+    static func icon(_ b: Badge, size: CGFloat, web: Bool = false) -> some View {
+        Group { if web && PWAIcon.map.values.contains(b.icon) { JIcon(b.icon, size) } else { SFIcon(symbols[b.icon] ?? "rosette", size * 0.8) } }   // web: uic(icon, color, 28)
             .foregroundStyle(b.earned ? color(b.color) : lockedGrey).frame(width: size, height: size)
     }
 }
@@ -160,7 +160,7 @@ struct AchievementsSheet: View {
     private func row(_ b: Badge) -> some View {
         HStack(spacing: 12) {
             HStack(spacing: 12) {
-                BadgeUI.icon(b, size: 26)
+                BadgeUI.icon(b, size: 28, web: true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(b.name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
                     Text(BadgeUI.ladderText(b.desc, ladder: b.ladder, base: Theme.muted, flat: true)).font(Theme.body(Theme.fs13)).fixedSize(horizontal: false, vertical: true)

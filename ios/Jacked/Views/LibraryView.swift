@@ -224,6 +224,7 @@ struct ExerciseInfoSheet: View {
                     Text([ex.muscle, ex.equip, ex.category].filter { !$0.isEmpty }.map(LibraryMath.capW).joined(separator: " · "))
                         .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
                     }
+                    let noMeta = [ex.muscle, ex.equip, ex.category].allSatisfy(\.isEmpty)
                     HStack(spacing: 8) {   // D073: Favorite and Edit side by side
                         Button { Task { await toggleFav() } } label: {
                             Text(fav ? "★ Favorited" : "☆ Favorite")
@@ -232,6 +233,7 @@ struct ExerciseInfoSheet: View {
                         Button { editing = true } label: { Text("Edit") }
                             .buttonStyle(OutlinedButtonStyle(fontSize: Theme.fs13, vertical: 7))
                     }
+                    .padding(.top, noMeta ? 4.7 : 0)   // web keeps the empty meta line's space under the photo
                     sugBlock(raw: raw, settings: settings)
                     if let txt = Self.storedPRText(ex.id, raw: raw, settings: settings) {
                         Button { resetText = txt } label: { Text("Reset PR (\(txt))") }
@@ -367,6 +369,7 @@ struct ExerciseInfoSheet: View {
             Text("No logged sets for this exercise yet.").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).padding(.vertical, 6)
         } else {
             let mx = pts.map(\.v).max() ?? 1
+            VStack(alignment: .leading, spacing: 0) {   // one view, so the caller's top padding and the sheet spacing apply once (not again above the bars)
             BlockTitle(text: hold ? "Recent longest hold" : "Recent top weight (\(settings.unitLabel))").padding(.top, 6)
             HStack(alignment: .bottom, spacing: 6) {
                 ForEach(Array(pts.enumerated()), id: \.offset) { _, p in
@@ -381,6 +384,7 @@ struct ExerciseInfoSheet: View {
                 }
             }
             .frame(height: 120, alignment: .bottom)
+            }
         }
     }
 
