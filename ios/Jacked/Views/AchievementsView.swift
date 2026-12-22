@@ -152,7 +152,7 @@ struct AchievementsSheet: View {
             .padding(.horizontal, 16).padding(.top, 11).padding(.bottom, 20)
         }
         .background(Theme.bg.ignoresSafeArea())
-        .sheet(item: $openBadge) { BadgeDetailSheet(b: $0, m: m, T: result.ladders, onStart: onStart).popup() }
+        .jkSheet(item: $openBadge) { BadgeDetailSheet(b: $0, m: m, T: result.ladders, onStart: onStart).popup() }
     }
 
     /// D084: tight one-line rows; only the icon and text dim while locked, so the Locked pill stays readable.

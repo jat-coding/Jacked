@@ -85,7 +85,7 @@ struct HomeView: View {
                 let rec = Array(h.reversed()); if rec.indices.contains(i) { workout = rec[i] }
             }
         }
-        .sheet(item: $dayKey) { d in
+        .jkSheet(item: $dayKey) { d in
             DaySheet(dayKey: d.id, workouts: h.filter { $0.dayKey == d.id }, settings: settings, replay: PRReplay.map(raw: store.backup.raw), onOpen: { w in
                 dayKey = nil
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { workout = w }
@@ -94,11 +94,11 @@ struct HomeView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { session.startEmpty(on: d.id) }
             }).popup()
         }
-        .sheet(item: $workout) { WorkoutDetailSheet(workout: $0, settings: settings).popup() }
+        .jkSheet(item: $workout) { WorkoutDetailSheet(workout: $0, settings: settings).popup() }
         .fullScreenCover(isPresented: $showAccount) { ProfileSheet() }
         .onChange(of: showGymYears) { _, v in if v { Haptics.light() } }
-        .sheet(isPresented: $showGymYears) { GymYearsView(who: "You", days: Set(h.map(\.dayKey).filter { !$0.isEmpty })).popup() }
-        .sheet(isPresented: $showStartNote) { StartWorkoutSheet().presentationDetents([.medium, .large]).popup() }
+        .jkSheet(isPresented: $showGymYears) { GymYearsView(who: "You", days: Set(h.map(\.dayKey).filter { !$0.isEmpty })).popup() }
+        .jkSheet(isPresented: $showStartNote) { StartWorkoutSheet().presentationDetents([.medium, .large]).popup() }
     }
 
     @ViewBuilder private var syncLine: some View {
