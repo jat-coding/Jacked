@@ -213,7 +213,7 @@ label{font-size:var(--fs-13);font-weight:var(--fw-semi);color:var(--text2);margi
 @media (prefers-reduced-motion:reduce){.mo .md,.mo.open,.mo.pop .rmenu-row,.sk-reveal,.tog.sqA::after{animation:none!important}}
 
 /* MODAL */
-:root{--sheet-bg:var(--wk);--sheet-radius:24px;--sheet-edge:var(--border2);--sheet-backdrop:rgba(0,0,0,.82);--sheet-in:.34s cubic-bezier(.2,.9,.25,1);--sheet-out:.26s cubic-bezier(.4,0,.9,.6)}
+:root{--sheet-bg:#1e1f26;--sheet-radius:24px;--sheet-edge:var(--border2);--sheet-backdrop:rgba(0,0,0,.82);--sheet-in:.34s cubic-bezier(.2,.9,.25,1);--sheet-out:.26s cubic-bezier(.4,0,.9,.6)}
 /* ONE curtain component (Mr. Roni 12/20: "every curtain the same layout and function"). Every .mo/.md sheet, the
    workout sheet (#page-active) included, takes its fill, corners, edge, backdrop and motion from the tokens above.
    Enter: slides up (fill only backwards, so a drag's inline translateY is never pinned by the animation).
@@ -724,7 +724,7 @@ body.resting #resumeBar{bottom:calc(var(--navTop) + 56px);z-index:98}
 html,body{background:var(--bg)}
 body{background-image:none}
 /* Active workout: one colour for status strip, header, page and bottom area (iOS Theme.navBar) */
-html:has(#page-active.active:not(.aw-lift)),body:has(#page-active.active:not(.aw-lift)){background:var(--wk)}
+html:has(#page-active.active:not(.aw-lift)),body:has(#page-active.active:not(.aw-lift)){background:var(--sheet-bg)}
 .ph{height:calc(var(--sat) + 62px);box-sizing:border-box;padding:var(--sat) 0 0;margin-bottom:0;background:var(--bg)}
 .page>.ph:not(:has(+.sticky-sub)){margin-bottom:12px}   /* 12px under every page header, even when the first block is hidden (Home's recap card) */
 .sticky-sub{background:var(--bg);padding-top:4px}
@@ -946,11 +946,13 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 .mg-photo.on{border:2px solid var(--accent);overflow:hidden}.mg-photo img{width:100%;height:100%;object-fit:cover;display:block}
 #exLoadState{font-size:var(--fs-11);font-weight:var(--fw-semi);color:var(--muted);white-space:nowrap}
 #qsModal.qs-editing #qsEmpty,#qsModal.qs-editing #qsEmptySep{display:none}
+#qsModal.qs-group-edit .md>.mh{display:none}   /* Edit Group: no START WORKOUT title (Mr. Roni 12/21) */
 
 /* Flags 12/19 (batch follow-up). Header: title and timer on one axis, centred on the screen. */
 .aw-ti>.aw-nm,.aw-ti>#awTimer,.aw-ti>#awLive{display:block;text-align:center;width:100%}
 /* Every curtain sheet: same 24px top corners (the .md radius), the workout sheet included. */
 #page-active .ab.aw-hd{border-radius:var(--sheet-radius) var(--sheet-radius) 0 0}
+#page-active .ab.aw-hd,#page-active .wmini{background:var(--sheet-bg)}   /* grey curtain (Mr. Roni 12/22): the workout sheet's header strip and mini bar are the sheet fill, not --wk */
 /* The workout sheet sits in front of the tab bar and covers it on every tab. */
 html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.active) .install-banner{display:none!important}
 /* Roomier cards (approved 12/19 mockup): one card look, 20 corners, 18 padding, soft fill, an edge only on routine cards. */
@@ -4935,6 +4937,7 @@ function mgRender(c){
   // Editing a group is not starting a workout: hide Empty Workout + its separator (flag f1797667868, 12/19).
   // Flag f1797713649 12/19: Empty Workout only on the first sheet; drilled into a group (or All routines / Add group) it hides too.
   if(c==='qs') document.getElementById('qsModal').classList.toggle('qs-editing',!!(m.edit||m.sel));
+  if(c==='qs') document.getElementById('qsModal').classList.toggle('qs-group-edit',!!m.edit);   // Edit Group: no Start Workout title (Mr. Roni 12/21)
   const back=`<button class="mg-back" onclick="mgBack('${c}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></svg>${m.edit&&m.sel?'Back':'Muscle groups'}</button>`;
   const muted=t=>`<div style="color:var(--muted);font-size:var(--fs-13);padding:8px 0">${t}</div>`;
   let html='';
@@ -4943,8 +4946,8 @@ function mgRender(c){
     // Slim Edit group (Mr. Roni flag 12/19, decided): one title row with Back and Save, the name field, 5 picture tiles
     // (more slide sideways, the chosen one first) plus a Choose-from-photos tile; Reset/Delete lives in the small ... menu.
     const icons=dr.img?MG_ICONS:[dr.icon,...MG_ICONS.filter(x=>x!==dr.icon)];
-    const bk=`<button class="mg-back" onclick="mgBack('${c}')" aria-label="Back"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></svg>Back</button>`;
-    html=`<div class="mg-ed-hd">${bk}<div class="blk-t">${isNew?'New group':'Edit group'}</div>`
+    // Edit Group (Mr. Roni 12/21): no Back button; the sheet closes with its swipe down / X like every curtain.
+    html=`<div class="mg-ed-hd"><div class="blk-t">${isNew?'New group':'Edit group'}</div>`
       +(isNew?'':`<button class="mg-more" aria-label="More options" onclick="document.getElementById('mgMenu-${c}').classList.toggle('open')"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`)
       +`<button class="btn ba sm" onclick="mgEditSave('${c}')">${isNew?'Add':'Save'}</button></div>`
       +(isNew?'':`<div class="mg-menu" id="mgMenu-${c}"><button onclick="mgEditDrop('${c}')">${pre?'Reset name and picture':'Delete group'}</button></div>`)

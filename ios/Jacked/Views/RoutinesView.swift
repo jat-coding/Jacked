@@ -711,7 +711,7 @@ struct RoutineEditorSheet: View {
                     if slot.i < 0 { draft.exercises.append(id) } else if draft.exercises.indices.contains(slot.i) { draft.exercises[slot.i] = id }
                 }.popup()
             }
-        }.blackNavBar()
+        }.sheetNavBar()
         .task { await catalog.load() }
     }
 
@@ -846,7 +846,7 @@ struct ExercisePickerSheet: View {
                 ChoiceButton(title: "Add \(selected.count) to routine") { pickMany(selected); dismiss() },
                 ChoiceButton(title: "Discard", destructive: true) { dismiss() }])
             .interactiveDismissDisabled(!selected.isEmpty)
-        }.blackNavBar()
+        }.sheetNavBar()
         .sheet(isPresented: $showCreate) {
             CreateExerciseSheet(onCreated: { id in
                 Task { @MainActor in pickMany(selected + [id]); dismiss() }
@@ -993,8 +993,13 @@ struct StartWorkoutSheet: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 12) {
-                    Text("START WORKOUT").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
-                        .frame(maxWidth: .infinity, minHeight: SheetSpec.titleRow, alignment: .leading).padding(.top, SheetSpec.titleTop).id("top")
+                    // Edit Group (Mr. Roni 12/21): no START WORKOUT title on top of the group editor; "Edit group" is its title.
+                    if edit == nil {
+                        Text("START WORKOUT").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
+                            .frame(maxWidth: .infinity, minHeight: SheetSpec.titleRow, alignment: .leading).padding(.top, SheetSpec.titleTop).id("top")
+                    } else {
+                        Color.clear.frame(height: 0).padding(.top, SheetSpec.titleTop).id("top")
+                    }
                     // Editing a group is not starting a workout: no Empty Workout button (flag f1797667868, 12/19).
                     // Flag f1797713649 12/19: only on the first sheet; drilled into a group (or All / Add group) it hides too.
                     if edit == nil && sel == nil {
@@ -1163,7 +1168,7 @@ struct StartWorkoutSheet: View {
     @ViewBuilder
     private func editor(_ id: String) -> some View {
         let isNew = id == "new", pre = MGMath.icons.contains(id)
-        back
+        // Edit Group (Mr. Roni 12/21): no Back button; the sheet closes with its swipe down like every curtain.
         BlockTitle(text: isNew ? "New group" : "Edit group").padding(.bottom, 12)
         Text("Group name").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2).padding(.bottom, 6)
         TextField("e.g. Upper body", text: $draftName)
@@ -1511,7 +1516,7 @@ struct RoutineOrderSheet: View {
                 Button("Add") { let n = newName; Task { await RoutineMath.addSection(n, store: store, auth: auth) } }
                 Button("Cancel", role: .cancel) {}
             }
-        }.blackNavBar()
+        }.sheetNavBar()
         .tint(Theme.accent)
         .preferredColorScheme(.dark)
     }
