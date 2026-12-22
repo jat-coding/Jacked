@@ -60,12 +60,12 @@ struct MetricsView: View {
             .background(Theme.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
         }.blackNavBar()
-        .sheet(isPresented: $showOrder) { CardOrderSheet().popup() }
+        .jkSheet(isPresented: $showOrder) { CardOrderSheet().popup() }
         #if DEBUG
         .task { if ReelDev.mode == "tilt" { try? await Task.sleep(nanoseconds: 1_500_000_000); showOrder = true } }
         #endif
-        .sheet(item: $recap) { RecapSheet(r: $0, settings: store.backup.settings).popup() }
-        .sheet(isPresented: $showScoring) { MuscleScoringSheet(sex: m.sex).popup() }
+        .jkSheet(item: $recap) { RecapSheet(r: $0, settings: store.backup.settings).popup() }
+        .jkSheet(isPresented: $showScoring) { MuscleScoringSheet(sex: m.sex).popup() }
         .onChange(of: showAch) { _, v in if v { Haptics.light() } }
         .fullScreenCover(isPresented: $showAch) { AchievementsSheet(result: m.computeBadges(), m: m, openBadge: devBadge, onStart: badgeStart) }
         .task(id: "\(store.loadedCode ?? "")|\(catalog.db.count)|\(store.backup.history.count)") {
@@ -718,7 +718,7 @@ struct HomeRecapCard: View {
             .cwCard().contentShape(Rectangle())
             .onTapGesture { Haptics.light(); open = d }
             .padding(.bottom, Theme.tileGap)   // one shared tile gap (12/21)
-            .sheet(item: $open) { RecapSheet(r: $0, settings: s).popup() }
+            .jkSheet(item: $open) { RecapSheet(r: $0, settings: s).popup() }
         }
     }
 }

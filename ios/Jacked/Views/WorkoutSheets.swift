@@ -664,6 +664,7 @@ struct SheetScaffold<Content: View>: View {
         }
         .background { if !plain { Theme.sheetBg.ignoresSafeArea() } }
         .presentationDetents(fitDetents)
+        .preference(key: SheetFitHeightKey.self, value: fit && contentH > 0 ? contentH + SheetSpec.titleTop + SheetSpec.titleRow + 12 + 24 : nil)
         .modifier(ChromeIf(on: !plain))
     }
 }
@@ -765,5 +766,75 @@ struct SheetSectionTitle: View {
     let text: String
     var body: some View {
         Text(text.uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(0.4).foregroundStyle(Theme.muted).textCase(nil)
+    }
+}
+
+// MARK: - Custom full-width bottom sheet (parity r17)
+// The iOS 26 system sheet floats with side and bottom margins; the PWA popup runs edge to edge to the bottom.
+// jkSheet presents a clear full-screen cover and draws the sheet itself: dim backdrop, 24pt top radius, grabber, drag-down close.
+struct SheetFitHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat? = nil
+    static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) { value = nextValue() ?? value }
+}
+
+private struct JKSheetHost<C: View>: View {
+    let content: C
+    @Environment(\.dismiss) private var dismiss
+    @State private var shown = false
+    @State private var drag: CGFloat = 0
+    @State private var fit: CGFloat? = nil
+    var body: some View {
+        GeometryReader { geo in
+            let maxH = geo.size.height * 0.92
+            ZStack(alignment: .bottom) {
+                Color.black.opacity(shown ? 0.55 * Double(max(0, 1 - drag / 500)) : 0).ignoresSafeArea()
+                    .onTapGesture { close() }
+                content
+                    .frame(maxWidth: .infinity)
+                    .frame(height: fit.map { min($0, maxH) } ?? maxH)
+                    .background(Theme.sheetBg.ignoresSafeArea(edges: .bottom))
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: Theme.sheetRadius, topTrailingRadius: Theme.sheetRadius))
+                    .overlay(alignment: .top) {
+                        Capsule().fill(Color.white.opacity(0.3)).frame(width: 36, height: 5).padding(.top, 14).allowsHitTesting(false)
+                    }
+                    .onPreferenceChange(SheetFitHeightKey.self) { fit = $0 }
+                    .offset(y: shown ? max(0, drag) : geo.size.height)
+                    .simultaneousGesture(DragGesture(minimumDistance: 12)
+                        .onChanged { drag = max(0, $0.translation.height) }
+                        .onEnded { v in
+                            if v.translation.height > 120 || v.predictedEndTranslation.height > 300 { close() }
+                            else { withAnimation(.easeOut(duration: 0.2)) { drag = 0 } }
+                        })
+            }
+            .ignoresSafeArea(edges: .bottom)
+        }
+        .presentationBackground(.clear)
+        .background(ClearCoverBackground())
+        .onAppear { withAnimation(.easeOut(duration: 0.28)) { shown = true } }
+    }
+    private func close() {
+        withAnimation(.easeIn(duration: 0.2)) { shown = false; drag = 0 }
+        var t = Transaction(); t.disablesAnimations = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { withTransaction(t) { dismiss() } }
+    }
+}
+
+extension View {
+    func jkSheet<C: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> C) -> some View {
+        fullScreenCover(isPresented: isPresented) { JKSheetHost(content: content()) }
+    }
+    func jkSheet<I: Identifiable, C: View>(item: Binding<I?>, @ViewBuilder content: @escaping (I) -> C) -> some View {
+        fullScreenCover(item: item) { JKSheetHost(content: content($0)) }
+    }
+}
+
+/// Makes the hosting full-screen cover see-through so the page shows dimmed behind the sheet.
+private struct ClearCoverBackground: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView { let v = UIView(); v.isUserInteractionEnabled = false; return v }
+    func updateUIView(_ v: UIView, context: Context) {
+        DispatchQueue.main.async {
+            var s = v.superview
+            while let x = s { x.backgroundColor = .clear; s = x.superview }
+        }
     }
 }
