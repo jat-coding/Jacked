@@ -16,6 +16,8 @@ private enum C {
     /// Locked check glyph (12/21 9:17 PM, build 52 "Still not right"): the FILL never changes, only the dark check eases
     /// a little lighter (onAccent at 70% over accent, flattened opaque #0C4D41). Same shape, same teal, same size.
     static let onAccentLocked = Color(red: 0x0C / 255, green: 0x4D / 255, blue: 0x41 / 255)
+    /// PWA --green (#3DDC97): the set-done green (PWA .fin-morph.tick, .sd.done). The check floods to it on press (12/22).
+    static let green = Color(red: 0x3D / 255, green: 0xDC / 255, blue: 0x97 / 255)
 }
 
 /// Type tokens, same scale as Theme.swift (the widget target does not link the app's Theme).
@@ -114,37 +116,78 @@ private struct Controls: View {
                     Text([s.weightText, s.repsText].filter { !$0.isEmpty }.joined(separator: " \u{00D7} "))
                         .font(.system(size: FS.fs24, weight: .heavy).monospacedDigit()).foregroundStyle(C.text)
                 }
-                // No .disabled (build 52): iOS drew a disabled button ~40% darker. The one-press lock lives in the app
-                // (CheckLock + PressHaptic gate drop and silence repeats), so the button can stay full teal.
-                Button(intent: CompleteSetIntent()) { CheckBox(s: s, locked: locked) }.buttonStyle(.plain)
+                // 12/22 (build 57, "not immediate", "no animation"): the check is a Toggle, not a Button. iOS flips an
+                // interactive widget Toggle's isOn the moment it is touched, in the card itself, before the intent runs and
+                // without waiting for the app to wake. So the green flood, the splash and the dot flight play on touch.
+                // isOn = the app's one-press lock (checkLocked): it stays green while locked and goes back to teal when the
+                // app unlocks it (or the lock cap makes the card stale). Still no .disabled and no dark sweep (builds 52-54).
+                Toggle(isOn: locked, intent: CompleteSetIntent()) { Text("Log set") }
+                    .toggleStyle(CheckToggleStyle(s: s))
             }
         }
     }
 }
 
-/// The check box. ONE solid Jacked teal shape (PWA .btn.ba: solid --accent, dark --on-accent glyph), and since build 52
-/// (Mr. Roni 12/21 9:17 PM, "Still not right": the locked check went darker and a dark block wiped in from the left)
-/// the fill is C.accent in EVERY state: resting, pressed, locked. No overlay, no sweep, no inner border, one 11 pt
-/// continuous shape, glyph centred by the full-width frame.
-/// - pressed: the system's press highlight dims the whole label evenly.
-/// - locked (one press per set): fill unchanged, the check glyph just eases slightly lighter (C.onAccentLocked).
-/// - set logged (fxKey changes): the check glyph swaps in with a short pop, in place; the dot leaves for its slot.
-private struct CheckBox: View {
+/// The check (PWA .btn.ba: solid --accent, dark --on-accent glyph, one 11 pt continuous shape, no inner border).
+/// 12/22 (Mr. Roni, build 57): "on press the check fills green and splashes out from the check mark while the dot goes
+/// to the top right". Drawn from the Toggle's own isOn, so it plays on touch with no app round trip:
+/// - off: plain teal bar, dark check glyph (unchanged from build 52).
+/// - on (pressed / locked): a green disc grows out of the check mark and floods the whole bar (the splash, clipped to
+///   the bar so nothing dark ever wipes across it), the glyph pops, and a dot leaves the check mark and flies to its
+///   slot in the header's dot row, top right. When the app's update lands, that slot's real dot fills in place.
+/// No overlay sweep, no .disabled, no dimming.
+private struct CheckToggleStyle: ToggleStyle {
     let s: S
-    let locked: Bool
-    var body: some View {
+    func makeBody(configuration: Configuration) -> some View {
+        let on = configuration.isOn
         let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
-        ZStack {
-            Image(systemName: "checkmark").font(.system(size: FS.fs16, weight: .heavy))
-                .foregroundStyle(locked ? C.onAccentLocked : C.onAccent)
-                .id("check|" + s.fxKey)
-                .transition(.asymmetric(insertion: AnyTransition.scale(scale: CGFloat(SetDoneFX.checkPopFrom)).combined(with: .opacity),
-                                        removal: .opacity))
+        return GeometryReader { g in
+            let to = dotTarget(rowWidth: g.size.width)
+            ZStack {
+                // Splash: green disc from the glyph's centre out past the bar's corners (28 pt start covers the glyph).
+                Circle().fill(C.green)
+                    .frame(width: 28, height: 28)
+                    .scaleEffect(on ? max(2, g.size.width / 14) : 0.01)
+                    .opacity(on ? 1 : 0)
+                    .animation(.easeOut(duration: SetDoneFX.flood), value: on)
+                Image(systemName: "checkmark").font(.system(size: FS.fs16, weight: .heavy))
+                    .foregroundStyle(C.onAccent)
+                    .scaleEffect(on ? 1.25 : 1)
+                    .animation(.spring(response: SetDoneFX.checkPop, dampingFraction: 0.45), value: on)
+                    .id("check|" + s.fxKey)
+                    .transition(.asymmetric(insertion: AnyTransition.scale(scale: CGFloat(SetDoneFX.checkPopFrom)).combined(with: .opacity),
+                                            removal: .opacity))
+                    .animation(.spring(response: SetDoneFX.checkPop, dampingFraction: 0.6), value: s.fxKey)
+            }
+            .frame(width: g.size.width, height: g.size.height)
+            .background(C.accent)
+            .clipShape(shape)
+            .overlay {
+                // The dot leaves the check mark for the top right (its slot in the dot row) on the same touch.
+                if on && s.setCount >= 1 && s.setCount <= 10 && !s.allDone {
+                    let d: CGFloat = s.setCount > 6 ? 5 : 7
+                    Circle().fill(C.accent).frame(width: d, height: d)
+                        .offset(x: to.width, y: to.height)
+                        .transition(.asymmetric(
+                            insertion: AnyTransition.scale(scale: 1.6).combined(with: .offset(x: -to.width, y: -to.height)),
+                            removal: .opacity))
+                }
+            }
+            .animation(.spring(response: SetDoneFX.dotResponse, dampingFraction: SetDoneFX.dotDamping)
+                .delay(SetDoneFX.flood * 0.5), value: on)
         }
-        .animation(.spring(response: SetDoneFX.checkPop, dampingFraction: 0.6), value: s.fxKey)
         .frame(maxWidth: .infinity).frame(height: Lock.checkH)
-        .background(C.accent, in: shape)
         .contentShape(shape)
+    }
+
+    /// From the check's centre to the slot the newly logged dot takes in the header (dot index setsDone). The check bar
+    /// is as wide as the header row, so its width is the row width ProgressDots measures.
+    private func dotTarget(rowWidth: CGFloat) -> CGSize {
+        let count = s.setCount, dot: CGFloat = count > 6 ? 5 : 7, gap: CGFloat = count > 6 ? 3 : 5
+        let i = min(max(s.setsDone, 0), max(count - 1, 0))
+        let dotMidX = -(CGFloat(count - 1 - i) * (dot + gap) + dot / 2)
+        let fromEnd = checkFromDotsEnd(s, rowWidth: rowWidth)
+        return CGSize(width: dotMidX - fromEnd.width, height: -fromEnd.height)
     }
 }
 
@@ -203,18 +246,15 @@ private struct ProgressDots: View {
                         // Scale first, offset last (combined applies the second one outermost), so the
                         // offset is not multiplied by the 1.6x and the dot starts dead on the check's centre.
                         Circle().fill(C.accent)
-                            .transition(.asymmetric(
-                                insertion: AnyTransition.scale(scale: 1.6)
-                                    .combined(with: .offset(x: flyStart(i).width, y: flyStart(i).height))
-                                    .combined(with: .opacity),   // unseen on the check until it leaves with the splash
-                                removal: .opacity))
+                            // 12/22: the check's Toggle already flew a dot here on touch; the logged dot fills in place.
+                            .transition(.asymmetric(insertion: AnyTransition.scale(scale: 1.6).combined(with: .opacity),
+                                                    removal: .opacity))
                     }
                 }
                 .frame(width: dot, height: dot)
             }
         }
-        .animation(.spring(response: SetDoneFX.dotResponse, dampingFraction: SetDoneFX.dotDamping)
-            .delay(SetDoneFX.splashDelay), value: done)   // leaves the check with the splash (12/19)
+        .animation(.spring(response: SetDoneFX.dotResponse, dampingFraction: SetDoneFX.dotDamping), value: done)
         .fixedSize()
     }
 }
@@ -273,8 +313,8 @@ struct RestLiveActivityWidget: Widget {
                     .frame(width: g.size.width, height: Lock.headerH)
                 }
                 .frame(height: Lock.headerH)
-                .zIndex(1)   // the flying dot starts on the check: draw it above the check box, not under it
                 Controls(s: ctx.state, locked: ctx.state.checkLocked == true && !ctx.isStale)
+                    .zIndex(1)   // the check's flying dot crosses the header: draw it on top
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
             .activityBackgroundTint(C.bg2)

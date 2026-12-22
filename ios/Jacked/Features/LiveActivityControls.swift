@@ -116,6 +116,9 @@ enum LiveActivityControls {
             return
         }
         PressHaptic.setCheckLock(checkLock.until)
+        // 12/22: next set number + rest countdown on the card first, before the press touches the workout.
+        let settings = Settings(currentRaw()["jk_settings"]?.object ?? [:])
+        await RestLiveActivity.paintDone(restSec: settings.autoRest ? settings.restDefault : nil)
         await run(action)   // card shows the next set (drawn locked), then the commit
         // Hold the lock for the whole animation that the update just started, then put the check back. 12/21 (build 48
         // video): this wait used to run INSIDE the intent, so the press stayed "in flight" for ~2 s after the next set

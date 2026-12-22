@@ -286,7 +286,8 @@ enum HangWatch {
 /// SIMCTL_CHILD_JACKED_DEV_LADEMO=rest|norest|long: start the REAL workout Live Activity with a sample set, no
 /// sign-in needed, so a simulator can show the real lock-screen card for screenshots on every iPhone size.
 /// rest = Bench Press 135 lb x 8, set 2 of 4, 90 s rest running; norest = same, no countdown;
-/// long = worst case widths (long exercise name, 227.5 lb x 12, set 10 of 12, rest running). DEBUG only.
+/// long = worst case widths (long exercise name, 227.5 lb x 12, set 10 of 12, rest running); pressed = norest with the
+/// check pressed (green flood, dot at its slot). DEBUG only.
 extension DevHooks {
     @MainActor static func startLiveActivityDemoIfAsked() async {
         #if DEBUG
@@ -294,11 +295,12 @@ extension DevHooks {
         for a in Activity<RestActivityAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }
         let long = mode == "long"
         let state = RestActivityAttributes.ContentState(
-            endsAt: mode == "norest" ? nil : Date().addingTimeInterval(long ? 150 : 90),
+            endsAt: mode == "norest" || mode == "pressed" ? nil : Date().addingTimeInterval(long ? 150 : 90),
             exercise: long ? "Incline Dumbbell Bench Press" : "Bench Press",
             setNo: long ? 10 : 2, setCount: long ? 12 : 4,
             weightText: long ? "227.5 lb" : "135 lb", repsText: long ? "12" : "8",
-            canWeight: true, canReps: true, weightStep: "5", allDone: false, setsDone: long ? 9 : 1)
+            canWeight: true, canReps: true, weightStep: "5", allDone: false, setsDone: long ? 9 : 1,
+            checkLocked: mode == "pressed" ? true : nil)   // pressed (12/22) = the check's pressed/locked look, no rest
         do {
             _ = try Activity.request(attributes: RestActivityAttributes(workoutName: long ? "Upper Body Hypertrophy" : "Push"),
                                      content: ActivityContent(state: state, staleDate: nil), pushType: nil)

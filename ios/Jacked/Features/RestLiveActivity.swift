@@ -75,6 +75,38 @@ enum RestLiveActivity {
         return true
     }
 
+    /// Optimistic check (12/22, build 57: "the set number does not change immediately", "the rest timer number must pop
+    /// up in between sets"). First thing on an accepted check press, before the press reads the workout (adopt, file
+    /// load on a background wake, apply, save): the card moves to the next set number, fills the next dot, starts the
+    /// rest countdown and shows the check locked. The full update (next set's numbers) follows from the normal path.
+    static func paintDone(restSec: Int?) async {
+        guard let base = shown ?? cardState(), !base.allDone else { return }
+        var next = base
+        next.setsDone = min(base.setsDone + 1, base.setCount)
+        if base.setNo < base.setCount { next.setNo = base.setNo + 1 }
+        if let r = restSec, r > 0 { next.endsAt = Date().addingTimeInterval(Double(r)) }
+        next.checkLocked = true
+        shown = next
+        seq &+= 1
+        let prev = gate
+        let me = Task { @MainActor in
+            await prev?.value
+            if current == nil || current?.activityState != .active {
+                current = Activity<RestActivityAttributes>.activities.first(where: { $0.activityState == .active })
+            }
+            guard let c = current, c.activityState == .active else { return }
+            let cap = Date().addingTimeInterval(CheckLock.cap)
+            await c.update(ActivityContent(state: next, staleDate: next.endsAt.map { min($0, cap) } ?? cap))
+            if let p = PressHaptic.sincePress() {
+                os_log("[haptic] timing done (paint): press->buzz %.2f ms, press->number %.1f ms epoch=%.3f", log: liveActivityLog,
+                       type: .info, p.hapticMs, p.ms, Date().timeIntervalSince1970)
+                LATiming.record(action: "done", buzzMs: p.hapticMs, numberMs: p.ms)
+            }
+        }
+        gate = me
+        await me.value
+    }
+
     private static func syncBody(_ a: ActiveWorkout?, raw: [String: JSONValue], force: Bool) async {
         var a = a
         // The card holds +/- steps made in the widget that the app has not taken in yet: never draw over them with
