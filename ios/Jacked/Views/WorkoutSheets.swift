@@ -218,12 +218,20 @@ struct WorkoutDetailSheet: View {
                             Text(SetText.describe(s, exercise: e, settings: settings))
                                 .font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(isPR ? Self.gold : Theme.text2)
                         }
+                        .padding(.vertical, 5).padding(.horizontal, 2)
+                        .overlay(alignment: .bottom) { Rectangle().fill(Theme.border).frame(height: 1) }   // PWA set row border-bottom
                     }
                     if shown.isEmpty { Text("No sets logged").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted) }
                 }
                 .padding(12)
                 .card(fill: Theme.bg3, radius: Theme.radius)
             }
+            // PWA #wdModal: .sep, then Edit Workout (.btn.ba.sm) and Save as Routine (.btn.bg.sm) under the sets.
+            Rectangle().fill(Theme.border).frame(height: 1).padding(.vertical, 7)
+            Button("Edit Workout") { editing = true }
+                .buttonStyle(AccentButtonStyle(vertical: 11)).disabled(rawWorkout == nil)
+            Button("Save as Routine") { routineName = workout.name; savingRoutine = true }
+                .buttonStyle(GhostButtonStyle())
         }
         .alert("Suggested PR", isPresented: $sugInfo) { Button("Got it", role: .cancel) {} } message: {
             Text("Estimated PR from a higher-rep set. It won\u{2019}t count as a real PR until you lift this exact weight for this rep count.")
@@ -515,7 +523,7 @@ enum SetText {
             }
         case "reps_only": return "\(reps) reps"
         case "bodyweight_reps": return (s.weight > 0 ? "BW + " + w(s.weight) : "BW") + " \u{00D7} \(reps)"
-        default: return w(s.weight) + " \u{00D7} \(reps)"
+        default: return w(s.weight).replacingOccurrences(of: " ", with: "") + " \u{00D7} \(reps) reps"   // PWA setStr: "132.3lb × 8 reps"
         }
     }
 }
