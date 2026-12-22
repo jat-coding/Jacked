@@ -82,7 +82,7 @@ const maxJump = (f) => { const fy = lastFy, lo = Math.min(...f.filter(v => v !==
   return Math.round((WEBKIT ? (e <= 1.5 ? e : 99 + e) : m) * 10) / 10; };   // WebKit: worst per-frame sheet-vs-finger mismatch (over 1.5 px reads as 99+ = fail)
     const monotonic = (f, dir) => { f = f.filter(v => v !== null); for (let i = 1; i < f.length; i++) if ((f[i] - f[i - 1]) * dir < -0.75) return false; return true; };
     const ids = await page.evaluate(() => [...document.querySelectorAll('.mo[id]:not(.pop):not(.ctr)')].map(m => m.id));
-    check(`${tag}: curtains found`, ids.length >= 13, ids.join(','));
+    check(`${tag}: curtains found`, ids.length >= 12, ids.join(','));   // 12, not 13: Reorder Exercises is a centred window, not a curtain (flag 12/21)
     for (const id of ids) {
       const sel = `#${id}>.md`;
       const shared = await page.evaluate((id) => { const m = document.getElementById(id); return !!(m.querySelector(':scope>.md') && m.querySelector(':scope>.md .drag-handle')); }, id);
