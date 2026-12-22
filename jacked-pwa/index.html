@@ -7109,6 +7109,7 @@ function finishW(auto) {
     if(!ok) return;
     await maybeUpdateRoutine();
     await finMorph();
+    _cfSnapShut();   // a confirm still leaving (no morph: reduced motion) goes with the page, not after it
     _finishWContinue(auto,ts);
   });
 }
@@ -7378,8 +7379,14 @@ function saveAsNewRoutine(idsCsv){
   });
 }
 
+// Mr. Roni 12/21 "The window closes twice when you cancel a workout": the confirm card played its exit while the workout
+// page under it had already cut to Home, so he saw the page close and then the card close. A confirm that ends the
+// workout leaves at once with the page (one close); every other confirm keeps its exit. iOS twin: holdConfirm/choiceConfirm
+// run the action only after their cover is gone.
+function _cfSnapShut(){ const el=document.getElementById('confirmModal'); if(!el||!el.classList.contains('open')) return;
+  el._sheetTok=(el._sheetTok||0)+1; el.classList.remove('open','sheet-out'); _sheetReset(el.querySelector(':scope>.md')); }
 function cancelW() {
-  showConfirm('Cancel workout? All progress will be lost.').then(ok=>{ if(!ok) return;
+  showConfirm('Cancel workout? All progress will be lost.').then(ok=>{ if(!ok) return; _cfSnapShut();
     if(aw) liveDiscard(aw.id);   // Discard ends it on every device (Mr. Roni's #3)
     clearInterval(wt); skipRest(); clearAW(); aw=null; _liveShadow=null; sp('home');
   });

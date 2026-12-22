@@ -78,13 +78,18 @@ private struct HoldConfirmModifier: ViewModifier {
     @Binding var isPresented: Bool
     let title: String; let message: String?; let button: String; let action: () -> Void
     @State private var cover = false
+    /// The confirmed action runs once the card's cover is gone (onDismiss), never in the same beat as its dismissal:
+    /// Cancel workout / Finish close the sheet UNDER the cover, and doing both at once stacked two dismissals
+    /// (Mr. Roni 12/21 "The window closes twice when you cancel a workout"). The cover leaves without animation, so the
+    /// action is not visibly later.
+    @State private var pending: (() -> Void)?
     private func set(_ v: Bool) { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { cover = v } }
     func body(content: Content) -> some View {
         content
             .onChange(of: isPresented) { _, v in if v != cover { set(v) } }
-            .fullScreenCover(isPresented: $cover, onDismiss: { isPresented = false }) {
+            .fullScreenCover(isPresented: $cover, onDismiss: { isPresented = false; let p = pending; pending = nil; p?() }) {
                 HoldConfirmCard(title: title, message: message, button: button,
-                                confirm: { set(false); action() }, cancel: { set(false) })
+                                confirm: { pending = action; set(false) }, cancel: { set(false) })
                     .presentationBackground(.clear)
             }
             #if DEBUG
@@ -129,13 +134,14 @@ private struct ChoiceConfirmModifier: ViewModifier {
     @Binding var isPresented: Bool
     let title: String; let message: String?; let choices: [ChoiceButton]; let cancelTitle: String
     @State private var cover = false
+    @State private var pending: (() -> Void)?   // same as HoldConfirmModifier: the pick runs after the cover is gone
     private func set(_ v: Bool) { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { cover = v } }
     func body(content: Content) -> some View {
         content
             .onChange(of: isPresented) { _, v in if v != cover { set(v) } }
-            .fullScreenCover(isPresented: $cover, onDismiss: { isPresented = false }) {
+            .fullScreenCover(isPresented: $cover, onDismiss: { isPresented = false; let p = pending; pending = nil; p?() }) {
                 ChoiceConfirmCard(title: title, message: message, choices: choices, cancelTitle: cancelTitle,
-                                  pick: { c in set(false); c.action() }, cancel: { set(false) })
+                                  pick: { c in pending = c.action; set(false) }, cancel: { set(false) })
                     .presentationBackground(.clear)
             }
     }
