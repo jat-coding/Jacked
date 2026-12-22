@@ -876,7 +876,7 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 .fs-ach .fa-r .fa-rn{font-size:var(--fs-13);font-weight:var(--fw-semi);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(prefers-reduced-motion:reduce){.fs-ach .fa-list,.fs-ach .fa-more svg{transition:none}}
 .mgg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
-.mgt{cursor:pointer;text-align:left;color:var(--text);font-family:var(--fb);transition:transform .12s,border-color .2s;min-width:0;-webkit-appearance:none}
+.mgt{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer;text-align:left;color:var(--text);font-family:var(--fb);transition:transform .12s,border-color .2s;min-width:0;-webkit-appearance:none}
 .mgt:active{transform:scale(.96);border-color:var(--accent)}
 .mgt .mgi{width:30px;height:30px;display:block;margin-bottom:10px;border-radius:7px;object-fit:cover;color:var(--accent)}
 /* Flag 12/19 (Add group lettering cut off, all tiles): title line tall enough for g/p descenders, subtitle wraps inside the tile, never past its edge */
@@ -4896,6 +4896,17 @@ function mgFillSel(rid){ const d=mgData(), a=rid?d.assign[rid]:null, el=document
 function mgSetFor(rid,gid){ if(!rid) return; const d=mgData(); if(gid) d.assign[rid]=gid; else delete d.assign[rid]; mgSave(d); }
 function mgOpen(c,id){ const m=MGS[c]; m.sel=id; m.edit=null; m.add=false; mgRender(c); mgTop(c); }
 function mgBack(c){ const m=MGS[c]; if(m.edit&&m.sel){ m.edit=null; mgRender(c); mgTop(c); } else mgOpen(c,null); }
+// Flag f1797909089 12/21: press and hold a muscle-group tile (450 ms) to edit the group; a plain tap still opens it.
+// mgHeld: 1 while the finger that fired a hold is still down, then a 350 ms window after it lifts, so only that
+// release's click is swallowed and the next tap always opens the group.
+let mgHoldT=null, mgHeld=0, mgHoldXY=null;
+function mgTileTap(e,c,id){ if(mgHeld===1||Date.now()<mgHeld){ mgHeld=0; e.preventDefault(); return; } mgOpen(c,id); }
+document.addEventListener('pointerdown',e=>{ if(mgHeld===1) mgHeld=0; /* a new touch: the held finger is up even if its pointerup was lost */ const t=e.target.closest&&e.target.closest('.mgt[data-mgg]'); if(!t) return;
+  clearTimeout(mgHoldT); mgHoldXY=[e.clientX,e.clientY];
+  mgHoldT=setTimeout(()=>{ mgHoldT=null; mgHeld=1; try{navigator.vibrate&&navigator.vibrate(12)}catch(_){} mgEditOpen(t.dataset.mgc,t.dataset.mgg); },450); },{passive:true});
+document.addEventListener('pointermove',e=>{ if(mgHoldT&&mgHoldXY&&Math.hypot(e.clientX-mgHoldXY[0],e.clientY-mgHoldXY[1])>10){ clearTimeout(mgHoldT); mgHoldT=null; } },{passive:true});
+['pointerup','pointercancel','scroll'].forEach(ev=>document.addEventListener(ev,()=>{ if(mgHoldT){ clearTimeout(mgHoldT); mgHoldT=null; } if(ev!=='scroll'&&mgHeld===1) mgHeld=Date.now()+350; },{passive:true,capture:true}));
+document.addEventListener('contextmenu',e=>{ if(e.target.closest&&e.target.closest('.mgt[data-mgg]')) e.preventDefault(); });
 function mgToggleAdd(c){ MGS[c].add=!MGS[c].add; mgRender(c); }
 function mgEditOpen(c,id){ const m=MGS[c], g=id==='new'?null:mgGroups().find(x=>x.id===id);
   if(id==='new'&&!m.sel) m.sel='pick';
@@ -4944,21 +4955,21 @@ function mgRender(c){
   } else if(!m.sel){
     // Only groups that hold at least one routine show (Mr. Roni 12/17 10:23 PM); the rest wait behind Add group.
     html=`<div class="blk-t">Pick a muscle group</div><div class="mgg">`+groups.map(g=>({g,n:rs.filter(r=>of.get(r)===g.id).length})).filter(x=>x.n>0).map(({g,n})=>
-      `<button class="mgt tile" onclick="mgOpen('${c}','${g.id}')">${mgIcon(g)}<div class="gn">${esc(g.name)}</div><div class="gc">${mgCnt(n)}</div></button>`).join('')
+      `<button class="mgt tile" data-mgc="${c}" data-mgg="${g.id}" onclick="mgTileTap(event,'${c}','${g.id}')">${mgIcon(g)}<div class="gn">${esc(g.name)}</div><div class="gc">${mgCnt(n)}</div></button>`).join('')
       +`<button class="mgt add tile" onclick="mgOpen('${c}','pick')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><div class="gn">Add group</div><div class="gc">Cardio, more, or your own</div></button>`
       +`<button class="mgt all tile" onclick="mgOpen('${c}','all')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><div><div class="gn">All routines</div><div class="gc">${mgCnt(rs.length)}</div></div></button></div>`;
   } else if(m.sel==='pick'){
     // Add group: every group with no routines yet (unused presets like Cardio, empty custom groups), then make your own.
     const empty=groups.filter(g=>!rs.some(r=>of.get(r)===g.id));
     html=back+`<div class="blk-t">Add a group</div>`+(empty.length?`<div class="mgg">`+empty.map(g=>
-      `<button class="mgt tile" onclick="mgOpen('${c}','${g.id}')">${mgIcon(g)}<div class="gn">${esc(g.name)}</div><div class="gc">Tap to add routines</div></button>`).join('')+`</div>`
+      `<button class="mgt tile" data-mgc="${c}" data-mgg="${g.id}" onclick="mgTileTap(event,'${c}','${g.id}')">${mgIcon(g)}<div class="gn">${esc(g.name)}</div><div class="gc">Tap to add routines</div></button>`).join('')+`</div>`
       :'<div style="color:var(--muted);font-size:var(--fs-13);padding:8px 0 12px">Every group already has routines.</div>')
       +`<button class="btn ba wf" style="margin-top:6px" onclick="mgEditOpen('${c}','new')">Create your own group</button>`;
   } else if(m.sel==='all'){
     html=back+`<div class="blk-t">All routines</div>`+(rs.map(mgCard).join('')||muted('No routines yet. Create one first.'));
   } else {
     const g=groups.find(x=>x.id===m.sel);
-    html=back+`<div class="mg-hd"><div class="blk-t">${esc(g.name)}</div><button class="btn bg sm" onclick="mgEditOpen('${c}','${g.id}')">Edit</button></div>`;
+    html=back+`<div class="mg-hd"><div class="blk-t">${esc(g.name)}</div></div>`; // flag f1797909089 12/21: no Edit button, hold the group's tile to edit
     // No auto Quick <group> Workout card here (Mr. Roni flag 12/19: no pre-set quick workouts per muscle group).
     const mine=rs.filter(r=>of.get(r)===g.id);
     html+=mine.map(mgCard).join('')||muted(`No routines in ${esc(g.name)} yet.`);

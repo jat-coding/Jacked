@@ -23,7 +23,7 @@ try {
     const SEL = { rt: '#routinesList', qs: '#qsRoutines' };
     const snap = (c) => page.evaluate((s) => {
       const el = document.querySelector(s);
-      const html = el.innerHTML.replace(/'(qs|rt)'/g, "'C'").replace(/-(qs|rt)\b/g, '-C');
+      const html = el.innerHTML.replace(/'(qs|rt)'/g, "'C'").replace(/"(qs|rt)"/g, '"C"').replace(/-(qs|rt)\b/g, '-C');
       const boxes = [...el.querySelectorAll('.mgt,.rc,.btn,.mg-back,.blk-t,.rc-more,.mg-more')].map(e => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return [e.className, e.classList.contains('rc') ? 'h' : Math.round(r.height),   /* routine card height follows its text wrap in the inset tab card */ cs.fontSize, cs.padding, cs.borderRadius, cs.backgroundColor].join(':')   /* width, edge and x left out: flag 12/19 insets the tab card like Trusted Programs, the sheet stays full width */; });
       return { html, boxes };
     }, SEL[c]);
@@ -36,8 +36,13 @@ try {
       ['pick', ['.mgt.add']],
       ['cardio', ['.mgt.add', '.mgt:has(.gn:text-is("Cardio"))']],
       ['new-group', ['.mgt.add', 'button:text-is("Create your own group")']],
-      ['edit-legs', ['.mgt:has(.gn:text-is("Legs"))', 'button:text-is("Edit")']],
+      ['edit-legs', ['HOLD .mgt:has(.gn:text-is("Legs"))']],   // flag f1797909089 12/21: hold the tile, no Edit pill
     ];
+    // Flag f1797909089 12/21: the group Edit pill is gone; press and hold the group's tile instead.
+    const hold = async (sel) => { await page.click(sel, { delay: 650 }); await page.waitForTimeout(150); };
+    const holdGroup = async (c, name, viaPick) => { await page.evaluate((c) => mgOpen(c, null), c); await page.waitForTimeout(100);
+      if (viaPick) { await page.click(`${SEL[c]} .mgt.add`); await page.waitForTimeout(100); }
+      await hold(`${SEL[c]} .mgt:has(.gn:text-is("${name}"))`); };
     const reset = async (c) => {
       if (c === 'qs') { await page.evaluate(() => { cm('qsModal'); openQS(); }); }
       else { await page.evaluate(() => { cm('qsModal'); Object.assign(MGS.rt, { sel: null, edit: null, add: false }); renderRoutines(); }); }
@@ -47,7 +52,7 @@ try {
       const got = {};
       for (const c of ['rt', 'qs']) {
         await reset(c);
-        for (const k of clicks) { await page.click(`${SEL[c]} ${k}`); await page.waitForTimeout(120); }
+        for (const k of clicks) { if (k.startsWith('HOLD ')) await hold(`${SEL[c]} ${k.slice(5)}`); else await page.click(`${SEL[c]} ${k}`); await page.waitForTimeout(120); }
         got[c] = await snap(c);
         if (tag === '393' || tag === '375') await page.screenshot({ path: `${OUT}/f1219f-${name}-${c}-${tag}.png` });
       }
@@ -74,19 +79,19 @@ try {
       await page.click(`${SEL[c]} .mg-ed-hd button:text-is("Add")`); await page.waitForTimeout(150);
       const made = await page.evaluate((s) => ({ hd: document.querySelector(s + ' .mg-hd .blk-t')?.textContent, n: mgData().custom.length }), SEL[c]);
       check(`${tag} ${c}: Create your own group saves and opens it`, made.hd === 'Upper ' + c && made.n === 1, JSON.stringify(made));
-      await page.click(`${SEL[c]} button:text-is("Edit")`); await page.waitForTimeout(100);
+      await holdGroup(c, 'Upper ' + c, true);
       await page.fill(`${SEL[c]} .mg-name`, 'Renamed ' + c);
       await page.click(`${SEL[c]} button:text-is("Save")`); await page.waitForTimeout(150);
       check(`${tag} ${c}: rename custom group`, await page.evaluate((s) => document.querySelector(s + ' .mg-hd .blk-t')?.textContent, SEL[c]) === 'Renamed ' + c);
-      await page.click(`${SEL[c]} button:text-is("Edit")`); await page.waitForTimeout(100);
+      await holdGroup(c, 'Renamed ' + c, true);
       await page.click(`${SEL[c]} .mg-more`); await page.click(`${SEL[c]} button:text-is("Delete group")`); await page.waitForTimeout(200);
       await page.evaluate(() => _cfDone(true)); await page.waitForTimeout(200);
       check(`${tag} ${c}: delete custom group returns to tiles`, await page.evaluate((s) => mgData().custom.length === 0 && !!document.querySelector(s + ' .mgg'), SEL[c]));
       // Reset a preset's name
       await reset(c);
-      await page.click(`${SEL[c]} .mgt:has(.gn:text-is("Legs"))`); await page.click(`${SEL[c]} button:text-is("Edit")`); await page.waitForTimeout(100);
+      await holdGroup(c, 'Legs', false);
       await page.fill(`${SEL[c]} .mg-name`, 'Wheels'); await page.click(`${SEL[c]} button:text-is("Save")`); await page.waitForTimeout(120);
-      await page.click(`${SEL[c]} button:text-is("Edit")`); await page.click(`${SEL[c]} .mg-more`); await page.click(`${SEL[c]} button:text-is("Reset name and picture")`); await page.waitForTimeout(120);
+      await holdGroup(c, 'Wheels', false); await page.click(`${SEL[c]} .mg-more`); await page.click(`${SEL[c]} button:text-is("Reset name and picture")`); await page.waitForTimeout(120);
       check(`${tag} ${c}: preset rename + Reset name and picture`, await page.evaluate(() => mgGroups().find(g => g.id === 'legs').name) === 'Legs');
       // 3-dot menu opens Edit / Duplicate / Delete over either view
       await reset(c);

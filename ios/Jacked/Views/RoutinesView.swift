@@ -326,11 +326,17 @@ struct RoutineRow: View {
         .padding(.horizontal, outlined ? Theme.cardPad : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
         // Roomier cards 12/19: routine cards keep the one card look (20 corners, 18 padding, soft fill) and are the only cards with an edge.
-        .background(outlined ? AnyShapeStyle(LinearGradient(colors: [Theme.bg3, Theme.bg2], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(Color.clear), in: RoundedRectangle(cornerRadius: Theme.radiusCard))
-        .overlay {
-            if outlined { RoundedRectangle(cornerRadius: Theme.radiusCard).stroke(Color(red: 0x4a/255, green: 0x4a/255, blue: 0x58/255), lineWidth: 1) }
+        // Flag f1797909226 12/21: the card's edge and top rule are drawn BEHIND the content (fill + stroke in one background),
+        // so the open Edit / Duplicate / Delete menu sits above them instead of the outline cutting through its rows.
+        .background {
+            if outlined {
+                let shape = RoundedRectangle(cornerRadius: Theme.radiusCard)
+                shape.fill(LinearGradient(colors: [Theme.bg3, Theme.bg2], startPoint: .top, endPoint: .bottom))
+                    .overlay(shape.stroke(Color(red: 0x4a/255, green: 0x4a/255, blue: 0x58/255), lineWidth: 1))
+            } else {
+                VStack(spacing: 0) { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth); Spacer(minLength: 0) }
+            }
         }
-        .overlay(alignment: .top) { if !outlined { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) } }
         .padding(.bottom, outlined ? 8 : 0)
         .holdConfirm("Delete this routine?", isPresented: $confirmDelete) {
                 let id = r["id"]
@@ -1047,9 +1053,9 @@ struct StartWorkoutSheet: View {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 // Only groups that hold at least one routine (Mr. Roni 12/17 10:23 PM); the rest wait behind Add group.
                 ForEach(groups.filter { g in of.contains(g.id) }) { g in
-                    Button { open(g.id) } label: {
+                    MGHoldTile(tap: { open(g.id) }, hold: { openEditor(g.id, groups: groups) }) {
                         tile(MGIcon(icon: g.icon, img: g.img), g.name, MGMath.count(of.filter { $0 == g.id }.count))
-                    }.buttonStyle(MGTileStyle())
+                    }
                 }
                 Button { open("pick") } label: {
                     tile(SFIcon("plus", 30).foregroundStyle(Theme.accent).frame(width: 30, height: 30), "Add group", "Cardio, more, or your own")
@@ -1079,7 +1085,8 @@ struct StartWorkoutSheet: View {
         else {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 ForEach(empty) { g in
-                    Button { open(g.id) } label: { tile(MGIcon(icon: g.icon, img: g.img), g.name, "Tap to add routines") }.buttonStyle(MGTileStyle())
+                    // Hold edits an empty group too (its Edit pill is gone, flag f1797909089 12/21).
+                    MGHoldTile(tap: { open(g.id) }, hold: { openEditor(g.id, groups: groups) }) { tile(MGIcon(icon: g.icon, img: g.img), g.name, "Tap to add routines") }
                 }
             }
         }
@@ -1101,11 +1108,8 @@ struct StartWorkoutSheet: View {
     @ViewBuilder
     private func groupView(_ g: MGMath.Group, rs: [[String: JSONValue]], of: [String?], groups: [MGMath.Group], raw: [String: JSONValue]) -> some View {
         back
-        HStack(spacing: 10) {
-            BlockTitle(text: g.name).lineLimit(1)
-            Spacer(minLength: 0)
-            Button("Edit") { openEditor(g.id, groups: groups) }.buttonStyle(HeaderPillStyle())
-        }.padding(.bottom, 14)
+        // Flag f1797909089 12/21: no Edit pill here; press and hold the group's tile to edit it.
+        BlockTitle(text: g.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 14)
         // No auto Quick <group> Workout card (Mr. Roni flag 12/19: no pre-set quick workouts per muscle group).
         let mine = rs.indices.filter { of[$0] == g.id }
         if mine.isEmpty { emptyLine("No routines in \(g.name) yet.") }
@@ -1299,8 +1303,9 @@ struct MyRoutinesTiles: View {
             if sel == nil {
                 LazyVGrid(columns: cols, spacing: 10) {
                     ForEach(groups.filter { g in of.contains(g.id) }) { g in
-                        Button { open(g.id) } label: { MGTileLabel(icon: MGIcon(icon: g.icon, img: g.img), name: g.name, sub: MGMath.count(of.filter { $0 == g.id }.count)) }
-                            .buttonStyle(MGTileStyle(outlined: false))
+                        MGHoldTile(outlined: false, tap: { open(g.id) }, hold: { onGroupEdit(g.id) }) {
+                            MGTileLabel(icon: MGIcon(icon: g.icon, img: g.img), name: g.name, sub: MGMath.count(of.filter { $0 == g.id }.count))
+                        }
                     }
                     Button { open("pick") } label: {
                         MGTileLabel(icon: SFIcon("plus", 30).foregroundStyle(Theme.accent).frame(width: 30, height: 30), name: "Add group", sub: "Cardio, more, or your own")
@@ -1325,8 +1330,10 @@ struct MyRoutinesTiles: View {
                 else {
                     LazyVGrid(columns: cols, spacing: 10) {
                         ForEach(empty) { g in
-                            Button { open(g.id) } label: { MGTileLabel(icon: MGIcon(icon: g.icon, img: g.img), name: g.name, sub: "Tap to add routines") }
-                                .buttonStyle(MGTileStyle(outlined: false))
+                            // Hold edits an empty group too (its Edit pill is gone, flag f1797909089 12/21).
+                            MGHoldTile(outlined: false, tap: { open(g.id) }, hold: { onGroupEdit(g.id) }) {
+                                MGTileLabel(icon: MGIcon(icon: g.icon, img: g.img), name: g.name, sub: "Tap to add routines")
+                            }
                         }
                     }
                 }
@@ -1339,11 +1346,8 @@ struct MyRoutinesTiles: View {
                 }
             } else if let g = groups.first(where: { $0.id == sel }) {
                 back
-                HStack(spacing: 10) {
-                    BlockTitle(text: g.name).lineLimit(1)
-                    Spacer(minLength: 0)
-                    Button("Edit") { onGroupEdit(g.id) }.buttonStyle(HeaderPillStyle())
-                }.padding(.bottom, 4)
+                // Flag f1797909089 12/21: no Edit pill here; press and hold the group's tile to edit it.
+                BlockTitle(text: g.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 4)
                 let mine = rs.indices.filter { of[$0] == g.id }
                 if mine.isEmpty { line("No routines in \(g.name) yet.") }
                 ForEach(Array(mine.enumerated()), id: \.element) { n, i in
@@ -1412,6 +1416,40 @@ struct MGTileLabel<I: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.tilePad)   // ONE TILE LOOK 12/19: tile padding 12
+    }
+}
+
+/// A muscle-group tile: tap opens the group, press and hold (0.45 s) opens its editor (flag f1797909089 12/21, the
+/// Edit pill inside the group is gone; same as the web app's held .mgt). The hold marks itself so the release that
+/// follows does not also open the group.
+struct MGHoldTile<L: View>: View {
+    var outlined = true
+    let tap: () -> Void
+    let hold: () -> Void
+    @ViewBuilder let label: () -> L
+    /// True from the moment the hold fires until just after the finger lifts (or the touch is cancelled), so only the
+    /// release of THIS hold is ignored; the next tap always opens the group.
+    @State private var holding = false
+    @GestureState private var down = false
+    var body: some View {
+        Button {
+            if holding { holding = false } else { tap() }
+        } label: { label() }
+        .buttonStyle(MGTileStyle(outlined: outlined))
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.45)
+                .onEnded { _ in
+                    holding = true; Haptics.medium(); hold()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) { holding = false }   // safety net
+                }
+                .sequenced(before: DragGesture(minimumDistance: 0))
+                .updating($down) { v, st, _ in if case .second = v { st = true } }
+        )
+        .onChange(of: down) { _, d in
+            if !d && holding { DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { holding = false } }
+        }
+        .accessibilityAction(named: "Edit group") { hold() }
+        .accessibilityHint("Press and hold to edit this group")
     }
 }
 
