@@ -29,7 +29,7 @@ struct LibraryView: View {
                         BlockTitle(text: "Exercises")
                         Spacer()
                         if loading { EmptyView() }
-                        else { Text("\(all.count) loaded \u{2713}").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted) }   // D070: small muted caption
+                        else { Text("\(catalog.db.count) loaded \u{2713}").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted) }   // D070: small muted caption
                     }
                     // Flag f1797739827 (12/19, Mr. Roni: "Have these categories be under the title EXERCISES inside the
                     // tile"): the muscle chips sit inside the card, under its heading, 14 above the list (PWA #muscleChips).
