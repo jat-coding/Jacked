@@ -82,11 +82,12 @@ struct BadgesCardRow: View {
         let list = BadgeUI.visible(badges).filter { $0.name != "Coward-Maxing" }
         Button(action: open) {
             HStack(spacing: 10) {
-                SFIcon("medal.fill").foregroundStyle(Theme.gold)
-                Text("Badges earned").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text)
+                SFIcon("medal.fill", 20).foregroundStyle(Theme.gold)
+                Text("BADGES EARNED").font(Theme.body(Theme.fs13, .semibold)).tracking(0.8).foregroundStyle(Theme.text2)
+                    .frame(minWidth: 104, alignment: .leading)
                 Spacer()
-                Text("\(list.filter(\.earned).count) / \(list.count)").font(Theme.heading(Theme.fs16, .extraBold)).foregroundStyle(Theme.accent)
-                SFIcon("chevron.right").foregroundStyle(Theme.muted)
+                Text("\(list.filter(\.earned).count) / \(list.count)").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.muted)
+                Text("\u{203A}").font(Theme.body(24)).foregroundStyle(Theme.muted)
             }
             .contentShape(Rectangle())
         }
