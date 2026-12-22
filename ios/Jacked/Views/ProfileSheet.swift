@@ -213,7 +213,7 @@ struct ProfileSheet: View {
                 versionNotes
             }
         }
-        .presentationDetents([.large])
+        .presentationDetents([ProfileModalDetent.id])
         .sheet(isPresented: $showDelete) { DeleteAccountSheet().popup() }
         .photosPicker(isPresented: $pickingPhoto, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) { _, item in
@@ -987,3 +987,11 @@ struct VersionHistorySheet: View {
         }.blackNavBar()
     }
 }
+
+
+/// The web Profile is a modal that starts 38pt lower than a full-height sheet, with the page showing above it.
+struct ProfileModalDetent: CustomPresentationDetent {
+    static func height(in context: Context) -> CGFloat? { context.maxDetentValue - 38 }
+}
+extension PresentationDetent { static let profileModal = PresentationDetent.custom(ProfileModalDetent.self) }
+extension ProfileModalDetent { static var id: PresentationDetent { .profileModal } }
