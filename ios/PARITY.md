@@ -567,3 +567,5 @@ and `.disabled(locked)` made iOS dim the whole button about 40% more. Now the ch
 (resting, pressed, locked), no overlay and no `.disabled`; locked = the check glyph eases slightly lighter (#0C4D41);
 a logged set = the glyph pops in place. The one-press CheckLock (app drops and silences repeats, 6 s cap) is unchanged.
 The +/- tiles now use the same continuous 11 pt corner as the check. PWA: no Lock Screen card, nothing to mirror.
+
+- Live Activity check (12/22, Mr. Roni spec): rest = black inside, 1.5 pt C.accent outline, teal mark; tap = teal fill from the mark, white ripple rings, dot flies to its slot; locked = full teal, a clear CheckLockedIntent button on top swallows taps; unlock = fade back to rest. iOS-only: the PWA has no lock screen card, so no web mirror.

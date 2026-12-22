@@ -115,6 +115,16 @@ enum PressHaptic {
     }
 }
 
+/// The check while it is locked (Mr. Roni 12/22 1:32 PM: "must NOT be pressable" for the whole animation). A clear
+/// button over the check swallows the touch: this runs in the widget process, does nothing, does not buzz and never
+/// wakes the app, so the check keeps its filled look until the app unlocks it.
+struct CheckLockedIntent: AppIntent {
+    static var title: LocalizedStringResource = "Check locked"
+    static var isDiscoverable: Bool = false
+    init() {}
+    func perform() async throws -> some IntentResult { .result() }
+}
+
 /// Check mark: completes the current set (same path as the check in the workout screen) and moves on.
 /// One press per set (Mr. Roni 12/21): the app takes the first press and drops repeats until the next set is on the card
 /// and the set-done animation has finished (LiveActivityControls.handle, CheckLock); the card draws the check disabled

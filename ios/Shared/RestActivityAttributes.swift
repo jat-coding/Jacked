@@ -66,8 +66,10 @@ enum SetDoneFX {
     static var fillIn: Double { sweep / (fillSpan + 1) }
     /// Box starts going back to black at this time.
     static var wipeOut: Double { sweep * fillSpan / (fillSpan + 1) }
-    /// The green flood out of the check mark on press (12/22): the disc reaches the bar's corners in this time.
+    /// The teal fill out of the check mark on press (12/22): the disc reaches the bar's corners in this time.
     static let flood: Double = 0.35
+    /// Back to rest (black inside, teal outline) when the app unlocks the check: the fill fades out in this time.
+    static let unfill: Double = 0.3
     /// The check glyph's pop when a set is logged (spring response, s) and its start scale.
     static let checkPop: Double = 0.35, checkPopFrom: Double = 0.4
     /// The dot leaves the check at this time.

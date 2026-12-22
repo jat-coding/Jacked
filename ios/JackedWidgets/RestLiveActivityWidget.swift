@@ -16,8 +16,10 @@ private enum C {
     /// Locked check glyph (12/21 9:17 PM, build 52 "Still not right"): the FILL never changes, only the dark check eases
     /// a little lighter (onAccent at 70% over accent, flattened opaque #0C4D41). Same shape, same teal, same size.
     static let onAccentLocked = Color(red: 0x0C / 255, green: 0x4D / 255, blue: 0x41 / 255)
-    /// PWA --green (#3DDC97): the set-done green (PWA .fin-morph.tick, .sd.done). The check floods to it on press (12/22).
-    static let green = Color(red: 0x3D / 255, green: 0xDC / 255, blue: 0x97 / 255)
+    /// The check's inside at rest (Mr. Roni 12/22 1:32 PM spec): black, inside a C.accent outline.
+    static let checkInside = Color.black
+    /// The ripple rings that leave the check mark over the teal fill.
+    static let ripple = Color.white
 }
 
 /// Type tokens, same scale as Theme.swift (the widget target does not link the app's Theme).
@@ -118,24 +120,38 @@ private struct Controls: View {
                 }
                 // 12/22 (build 57, "not immediate", "no animation"): the check is a Toggle, not a Button. iOS flips an
                 // interactive widget Toggle's isOn the moment it is touched, in the card itself, before the intent runs and
-                // without waiting for the app to wake. So the green flood, the splash and the dot flight play on touch.
-                // isOn = the app's one-press lock (checkLocked): it stays green while locked and goes back to teal when the
-                // app unlocks it (or the lock cap makes the card stale). Still no .disabled and no dark sweep (builds 52-54).
-                Toggle(isOn: locked, intent: CompleteSetIntent()) { Text("Log set") }
-                    .toggleStyle(CheckToggleStyle(s: s))
+                // without waiting for the app to wake. So the teal fill, the ripple and the dot flight play on touch.
+                // isOn = the app's one-press lock (checkLocked): it stays filled while locked and goes back to the outlined
+                // rest look when the app unlocks it (or the lock cap makes the card stale). No .disabled, no dark sweep.
+                // 12/22 1:32 PM (Mr. Roni: "must NOT be pressable" during the animation): while locked, a clear button
+                // sits on top of the Toggle and swallows the touch (CheckLockedIntent does nothing), so a press while
+                // locked never flips the Toggle back to the rest look, never buzzes and never reaches the app.
+                ZStack {
+                    Toggle(isOn: locked, intent: CompleteSetIntent()) { Text("Log set") }
+                        .toggleStyle(CheckToggleStyle(s: s))
+                    if locked {
+                        Button(intent: CheckLockedIntent()) {
+                            Color.clear.frame(maxWidth: .infinity).frame(height: Lock.checkH)
+                                .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHidden(true)
+                    }
+                }
             }
         }
     }
 }
 
-/// The check (PWA .btn.ba: solid --accent, dark --on-accent glyph, one 11 pt continuous shape, no inner border).
-/// 12/22 (Mr. Roni, build 57): "on press the check fills green and splashes out from the check mark while the dot goes
-/// to the top right". Drawn from the Toggle's own isOn, so it plays on touch with no app round trip:
-/// - off: plain teal bar, dark check glyph (unchanged from build 52).
-/// - on (pressed / locked): a green disc grows out of the check mark and floods the whole bar (the splash, clipped to
-///   the bar so nothing dark ever wipes across it), the glyph pops, and a dot leaves the check mark and flies to its
-///   slot in the header's dot row, top right. When the app's update lands, that slot's real dot fills in place.
-/// No overlay sweep, no .disabled, no dimming.
+/// The check, Mr. Roni's exact spec (12/22 1:32 PM, screen recording of build 61):
+/// - rest: OUTLINED in the accent teal (C.accent #20D3C2), BLACK inside, teal check mark.
+/// - tap: it FILLS with that same teal (a teal disc grows out of the check mark to the corners, the mark turns dark),
+///   no green and no other shade.
+/// - then a ripple (two rings) leaves the check mark and runs out past the bar's ends, and the dot flies from the
+///   check mark to its slot in the set dots, top right.
+/// - then, when the app unlocks it (CheckLock.hold after the next set landed), it fades back to black inside with the
+///   teal outline. Same 11 pt continuous shape in every state, the outline never changes, nothing dark wipes across.
+/// Drawn from the Toggle's own isOn, so it plays on touch with no app round trip.
 private struct CheckToggleStyle: ToggleStyle {
     let s: S
     func makeBody(configuration: Configuration) -> some View {
@@ -143,27 +159,55 @@ private struct CheckToggleStyle: ToggleStyle {
         let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
         return GeometryReader { g in
             let to = dotTarget(rowWidth: g.size.width)
+            // Wide enough that the ring at rest size is wholly outside the bar (past the half-diagonal), so the ripple
+            // runs out through the bar's ends and is gone; drawn nowhere in the still (locked) frame.
+            let ringD = (g.size.width * g.size.width + g.size.height * g.size.height).squareRoot() + 24
             ZStack {
-                // Splash: green disc from the glyph's centre out past the bar's corners (28 pt start covers the glyph).
-                Circle().fill(C.green)
+                C.checkInside
+                // Fill: teal disc from the check mark out past the corners. Going back to rest it fades as a whole
+                // (the disc only shrinks back once it is invisible), so the black never wipes in from one side.
+                Circle().fill(C.accent)
                     .frame(width: 28, height: 28)
                     .scaleEffect(on ? max(2, g.size.width / 14) : 0.01)
+                    .animation(on ? .easeOut(duration: SetDoneFX.flood) : .linear(duration: 0.01).delay(SetDoneFX.unfill + 0.05), value: on)
                     .opacity(on ? 1 : 0)
-                    .animation(.easeOut(duration: SetDoneFX.flood), value: on)
-                Image(systemName: "checkmark").font(.system(size: FS.fs16, weight: .heavy))
-                    .foregroundStyle(C.onAccent)
-                    .scaleEffect(on ? 1.25 : 1)
-                    .animation(.spring(response: SetDoneFX.checkPop, dampingFraction: 0.45), value: on)
-                    .id("check|" + s.fxKey)
-                    .transition(.asymmetric(insertion: AnyTransition.scale(scale: CGFloat(SetDoneFX.checkPopFrom)).combined(with: .opacity),
-                                            removal: .opacity))
-                    .animation(.spring(response: SetDoneFX.checkPop, dampingFraction: 0.6), value: s.fxKey)
+                    .animation(on ? .linear(duration: 0.01) : .easeOut(duration: SetDoneFX.unfill), value: on)
+                // Ripple: rings born on the check mark once the bar is full, then out through the ends.
+                // (The animation sits on a wrapper that is always there, so it drives each ring's insertion.)
+                ForEach(0..<SetDoneFX.rings, id: \.self) { k in
+                    ZStack {
+                        if on {
+                            Circle().strokeBorder(C.ripple.opacity(0.85), lineWidth: CGFloat(SetDoneFX.ringLine) / 2)
+                                .frame(width: ringD, height: ringD)
+                                .transition(.asymmetric(
+                                    insertion: AnyTransition.scale(scale: CGFloat(SetDoneFX.ringStart) / ringD),
+                                    removal: .identity))
+                        }
+                    }
+                    .animation(on ? .easeOut(duration: SetDoneFX.ring).delay(SetDoneFX.splashDelay + Double(k) * SetDoneFX.ringGap) : nil,
+                               value: on)
+                }
+                ZStack {
+                    // Teal mark at rest, dark mark on the teal fill: one crossfade, same glyph, same place.
+                    Image(systemName: "checkmark").font(.system(size: FS.fs16, weight: .heavy))
+                        .foregroundStyle(C.accent).opacity(on ? 0 : 1)
+                    Image(systemName: "checkmark").font(.system(size: FS.fs16, weight: .heavy))
+                        .foregroundStyle(C.onAccent).opacity(on ? 1 : 0)
+                }
+                .animation(on ? .easeOut(duration: 0.12) : .easeOut(duration: SetDoneFX.unfill), value: on)
+                .scaleEffect(on ? 1.25 : 1)
+                .animation(.spring(response: SetDoneFX.checkPop, dampingFraction: 0.45), value: on)
+                .id("check|" + s.fxKey)
+                .transition(.asymmetric(insertion: AnyTransition.scale(scale: CGFloat(SetDoneFX.checkPopFrom)).combined(with: .opacity),
+                                        removal: .opacity))
+                .animation(.spring(response: SetDoneFX.checkPop, dampingFraction: 0.6), value: s.fxKey)
             }
             .frame(width: g.size.width, height: g.size.height)
-            .background(C.accent)
             .clipShape(shape)
+            // The teal outline: the same in every state (at rest it is the button's edge, filled it melts into the fill).
+            .overlay { shape.strokeBorder(C.accent, lineWidth: 1.5) }
             .overlay {
-                // The dot leaves the check mark for the top right (its slot in the dot row) on the same touch. Only until
+                // The dot leaves the check mark for the top right (its slot in the dot row) after the fill. Only until
                 // the app's update lands (checkLocked on the card): then the real dot fills that slot and this one fades,
                 // so it never sits on the NEXT empty slot after setsDone went up (render check 12/22).
                 if on && s.checkLocked != true && s.setCount >= 1 && s.setCount <= 10 && !s.allDone {
@@ -171,12 +215,13 @@ private struct CheckToggleStyle: ToggleStyle {
                     Circle().fill(C.accent).frame(width: d, height: d)
                         .offset(x: to.width, y: to.height)
                         .transition(.asymmetric(
-                            insertion: AnyTransition.scale(scale: 1.6).combined(with: .offset(x: -to.width, y: -to.height)),
+                            insertion: AnyTransition.scale(scale: 1.6).combined(with: .offset(x: -to.width, y: -to.height))
+                                .combined(with: .opacity),   // fades in as it leaves: never a teal blot on the dark check mark
                             removal: .opacity))
                 }
             }
             .animation(.spring(response: SetDoneFX.dotResponse, dampingFraction: SetDoneFX.dotDamping)
-                .delay(SetDoneFX.flood * 0.5), value: on)
+                .delay(SetDoneFX.splashDelay), value: on)
         }
         .frame(maxWidth: .infinity).frame(height: Lock.checkH)
         .contentShape(shape)
