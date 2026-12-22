@@ -541,7 +541,7 @@ private struct CardOrderSheet: View {
             }
             .background(Theme.sheetBg)
             .sheetScreen("Reorder Sections") { SheetButton(title: "Done", primary: true) { dismiss() } }
-        }.blackNavBar()
+        }.sheetNavBar()
         .onAppear(perform: reload)
     }
     private func reload() {
