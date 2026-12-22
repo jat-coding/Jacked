@@ -28,6 +28,8 @@ W="$here/JackedWidgets/RestLiveActivityWidget.swift"
 cb=$(awk '/^private struct CheckBox: View/{f=1} f{print} f&&/^}/{exit}' "$W")
 echo "$cb" | grep -q "Color.black" && bad "check button still has black inside" || ok "check button: no black inside"
 echo "$cb" | grep -q "strokeBorder\|\.stroke(" && bad "check button still has a separate outline" || ok "check button: no separate outline (fill is the shape)"
-echo "$cb" | grep -q "locked ? C.accentLocked : C.accent" && ok "check button: solid accent fill, opaque dimmed accent when locked" || bad "check fill not accent/accentLocked"
+echo "$cb" | grep -q "\.background(C.accent, in: shape)" && ok "check button: the same solid accent fill in every state" || bad "check fill is not plain C.accent"
+echo "$cb" | grep -q "accentLocked\|SetDoneFill\|\.overlay" && bad "check button still changes/overlays its fill (build 52 dark wipe)" || ok "check button: no locked fill colour, no sweep overlay"
+grep -q "disabled(locked)" "$W" && bad "check still .disabled (iOS darkens it)" || ok "check never .disabled (no system dim; the app drops repeats)"
 echo "$cb" | grep -q "C.onAccent" && ok "check glyph is the dark onAccent" || bad "check glyph not onAccent"
 [ $fail = 0 ] && echo "ALL PASS" || echo "SOME FAILED"; exit $fail

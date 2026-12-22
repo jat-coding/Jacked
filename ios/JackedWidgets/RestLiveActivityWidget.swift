@@ -13,10 +13,9 @@ private enum C {
     static let text = Color(red: 0xF3 / 255, green: 0xF3 / 255, blue: 0xF8 / 255)
     static let muted = Color(red: 0x70 / 255, green: 0x70 / 255, blue: 0x7F / 255)
     static let onAccent = Color(red: 0x04 / 255, green: 0x14 / 255, blue: 0x0A / 255)
-    /// Locked check (12/21): accent at 45% over the card's dark ground (bg2), flattened to one opaque colour (#1A6B67),
-    /// so the dimmed button is the same even shape with nothing showing through. Glyph: onAccent at 60% over it.
-    static let accentLocked = Color(red: 0x1A / 255, green: 0x6B / 255, blue: 0x67 / 255)
-    static let onAccentLocked = Color(red: 0x0D / 255, green: 0x36 / 255, blue: 0x2E / 255)
+    /// Locked check glyph (12/21 9:17 PM, build 52 "Still not right"): the FILL never changes, only the dark check eases
+    /// a little lighter (onAccent at 70% over accent, flattened opaque #0C4D41). Same shape, same teal, same size.
+    static let onAccentLocked = Color(red: 0x0C / 255, green: 0x4D / 255, blue: 0x41 / 255)
 }
 
 /// Type tokens, same scale as Theme.swift (the widget target does not link the app's Theme).
@@ -115,69 +114,37 @@ private struct Controls: View {
                     Text([s.weightText, s.repsText].filter { !$0.isEmpty }.joined(separator: " \u{00D7} "))
                         .font(.system(size: FS.fs24, weight: .heavy).monospacedDigit()).foregroundStyle(C.text)
                 }
+                // No .disabled (build 52): iOS drew a disabled button ~40% darker. The one-press lock lives in the app
+                // (CheckLock + PressHaptic gate drop and silence repeats), so the button can stay full teal.
                 Button(intent: CompleteSetIntent()) { CheckBox(s: s, locked: locked) }.buttonStyle(.plain)
-                    .disabled(locked)
             }
         }
     }
 }
 
-/// The check box (Mr. Roni 12/21 9:02 PM, build 51: "not even"): ONE solid Jacked teal shape, the PWA primary button
-/// (.btn.ba: solid --accent, dark --on-accent glyph). No black inside and no separate outline: the fill is the shape,
-/// so the edge, corner radius and size are identical in every state.
-/// - normal: solid accent, check in onAccent.
-/// - pressed: the system's press highlight dims the whole label evenly (same shape, darker teal).
-/// - locked (one press per set, until the set-done animation ends): same shape, opaque dimmed teal (accent at ~45%
-///   over the card's dark ground, precomputed so no wallpaper shows through), check dimmed with it.
-/// When a set is logged (fxKey changes) the approved set-done look plays on top as transitions (see SetDoneFX): the
-/// teal sweep slides in over the check (the dark check disappears into it), two rings splash out of the check spot,
-/// the dot leaves for its slot, then the sweep slides off. Nothing here waits on anything.
+/// The check box. ONE solid Jacked teal shape (PWA .btn.ba: solid --accent, dark --on-accent glyph), and since build 52
+/// (Mr. Roni 12/21 9:17 PM, "Still not right": the locked check went darker and a dark block wiped in from the left)
+/// the fill is C.accent in EVERY state: resting, pressed, locked. No overlay, no sweep, no inner border, one 11 pt
+/// continuous shape, glyph centred by the full-width frame.
+/// - pressed: the system's press highlight dims the whole label evenly.
+/// - locked (one press per set): fill unchanged, the check glyph just eases slightly lighter (C.onAccentLocked).
+/// - set logged (fxKey changes): the check glyph swaps in with a short pop, in place; the dot leaves for its slot.
 private struct CheckBox: View {
     let s: S
     let locked: Bool
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
-        Image(systemName: "checkmark").font(.system(size: FS.fs16, weight: .heavy))
-            .foregroundStyle(locked ? C.onAccentLocked : C.onAccent)
-            .frame(maxWidth: .infinity).frame(height: Lock.checkH)
-            .background(locked ? C.accentLocked : C.accent, in: shape)
-            .overlay { GeometryReader { g in SetDoneFill(key: s.fxKey, size: g.size) } }
-            .clipShape(shape)
-            .contentShape(shape)
-    }
-}
-
-private struct SetDoneFill: View {
-    let key: String, size: CGSize
-    var body: some View {
-        let w = size.width, h = size.height, span = CGFloat(SetDoneFX.fillSpan)
-        ZStack(alignment: .topLeading) {
-            // Sweep: [teal block | one clear box width], parked one box width to the right (out of the clip). It is
-            // inserted moved left by its own width, so it slides in from the left edge, covers, and slides out right.
-            HStack(spacing: 0) {
-                C.accent.frame(width: w * span)
-                Color.clear.frame(width: w)
-            }
-            .frame(width: w * (span + 1), height: h, alignment: .leading)
-            .offset(x: w)
-            .id("fill|" + key)
-            .transition(.asymmetric(insertion: .move(edge: .leading), removal: .identity))
-            .animation(.linear(duration: SetDoneFX.sweep), value: key)
-            // Splash: rings whose resting size sits outside the box (clipped away), inserted small on the check.
-            let d = (w * w + h * h).squareRoot() + 2 * CGFloat(SetDoneFX.ringLine)
-            ForEach(0..<SetDoneFX.rings, id: \.self) { i in
-                Circle().stroke(Color.white.opacity(i == 0 ? 0.85 : 0.55), lineWidth: CGFloat(SetDoneFX.ringLine))
-                    .frame(width: d, height: d)
-                    .position(x: w / 2, y: h / 2)
-                    .id("ring\(i)|" + key)
-                    .transition(.asymmetric(insertion: AnyTransition.scale(scale: CGFloat(SetDoneFX.ringStart) / d)
-                        .combined(with: .opacity), removal: .identity))
-                    .animation(.easeOut(duration: SetDoneFX.ring)
-                        .delay(SetDoneFX.splashDelay + Double(i) * SetDoneFX.ringGap), value: key)
-            }
+        ZStack {
+            Image(systemName: "checkmark").font(.system(size: FS.fs16, weight: .heavy))
+                .foregroundStyle(locked ? C.onAccentLocked : C.onAccent)
+                .id("check|" + s.fxKey)
+                .transition(.asymmetric(insertion: AnyTransition.scale(scale: CGFloat(SetDoneFX.checkPopFrom)).combined(with: .opacity),
+                                        removal: .opacity))
         }
-        .frame(width: w, height: h, alignment: .topLeading)
-        .allowsHitTesting(false)
+        .animation(.spring(response: SetDoneFX.checkPop, dampingFraction: 0.6), value: s.fxKey)
+        .frame(maxWidth: .infinity).frame(height: Lock.checkH)
+        .background(C.accent, in: shape)
+        .contentShape(shape)
     }
 }
 

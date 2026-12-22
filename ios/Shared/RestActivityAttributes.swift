@@ -50,11 +50,11 @@ struct RestActivityAttributes {
 extension RestActivityAttributes: ActivityAttributes {}
 #endif
 
-/// Set-done animation on the card's check box (Mr. Roni approved the "fill covers check" look 12/19 7:40 PM).
-/// A Live Activity cannot run its own timeline: it only animates the jump from one update to the next with system
-/// transitions, capped at about 2 s. So every beat is a transition that starts when the update with the new set lands:
-/// a teal block slides across the box (in from the left, holds over the check, out to the right), two rings grow
-/// out of the check spot while it is covered, and the new dot leaves the check for its slot at the same moment.
+/// Set-done animation (timing numbers). Build 52 (Mr. Roni 12/21 9:17 PM, "Still not right"): the teal block that slid
+/// across the check box is gone, it left the box half dark while the check was locked. The box now stays one even teal;
+/// on a logged set the check glyph pops in place (checkPop) and the new dot leaves the check for its slot (splashDelay,
+/// dot*). `sweep` stays as the length of the whole set-done beat, because the one-press lock holds for it (CheckLock.hold).
+/// A Live Activity cannot run its own timeline: every beat is a system transition started by the update that lands.
 /// Pure numbers so the logic test can check the timing on any machine.
 enum SetDoneFX {
     /// Teal block width in box widths. The moving piece is the block plus one clear box width, so the block
@@ -66,7 +66,9 @@ enum SetDoneFX {
     static var fillIn: Double { sweep / (fillSpan + 1) }
     /// Box starts going back to black at this time.
     static var wipeOut: Double { sweep * fillSpan / (fillSpan + 1) }
-    /// Splash rings and the dot leave the check once the box is full.
+    /// The check glyph's pop when a set is logged (spring response, s) and its start scale.
+    static let checkPop: Double = 0.35, checkPopFrom: Double = 0.4
+    /// The dot leaves the check at this time.
     static let splashDelay: Double = 0.45
     static let ring: Double = 0.6, ringGap: Double = 0.15, rings = 2
     static var splashEnd: Double { splashDelay + Double(rings - 1) * ringGap + ring }
