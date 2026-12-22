@@ -993,8 +993,14 @@ struct StartWorkoutSheet: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 12) {
-                    Text("START WORKOUT").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
-                        .frame(maxWidth: .infinity, minHeight: SheetSpec.titleRow, alignment: .leading).padding(.top, SheetSpec.titleTop).id("top")
+                    // Flag f1797914184 12/21: Edit group (opened by holding a group) is a sheet you drag down to close, so no
+                    // START WORKOUT title above it. The "top" anchor stays so Save still lands at the top.
+                    if edit == nil || edit == "new" {
+                        Text("START WORKOUT").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
+                            .frame(maxWidth: .infinity, minHeight: SheetSpec.titleRow, alignment: .leading).padding(.top, SheetSpec.titleTop).id("top")
+                    } else {
+                        Color.clear.frame(height: SheetSpec.titleTop).id("top")
+                    }
                     // Editing a group is not starting a workout: no Empty Workout button (flag f1797667868, 12/19).
                     // Flag f1797713649 12/19: only on the first sheet; drilled into a group (or All / Add group) it hides too.
                     if edit == nil && sel == nil {
@@ -1163,7 +1169,8 @@ struct StartWorkoutSheet: View {
     @ViewBuilder
     private func editor(_ id: String) -> some View {
         let isNew = id == "new", pre = MGMath.icons.contains(id)
-        back
+        // Flag f1797914173 12/21: no Back on Edit group (opened by holding a group), drag the sheet down to return.
+        if isNew { back }
         BlockTitle(text: isNew ? "New group" : "Edit group").padding(.bottom, 12)
         Text("Group name").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2).padding(.bottom, 6)
         TextField("e.g. Upper body", text: $draftName)

@@ -213,7 +213,7 @@ label{font-size:var(--fs-13);font-weight:var(--fw-semi);color:var(--text2);margi
 @media (prefers-reduced-motion:reduce){.mo .md,.mo.open,.mo.pop .rmenu-row,.sk-reveal,.tog.sqA::after{animation:none!important}}
 
 /* MODAL */
-:root{--sheet-bg:var(--wk);--sheet-radius:24px;--sheet-edge:var(--border2);--sheet-backdrop:rgba(0,0,0,.82);--sheet-in:.34s cubic-bezier(.2,.9,.25,1);--sheet-out:.26s cubic-bezier(.4,0,.9,.6)}
+:root{--sheet-bg:#1e1f26;--sheet-radius:24px;--sheet-edge:var(--border2);--sheet-backdrop:rgba(0,0,0,.82);--sheet-in:.34s cubic-bezier(.2,.9,.25,1);--sheet-out:.26s cubic-bezier(.4,0,.9,.6)}
 /* ONE curtain component (Mr. Roni 12/20: "every curtain the same layout and function"). Every .mo/.md sheet, the
    workout sheet (#page-active) included, takes its fill, corners, edge, backdrop and motion from the tokens above.
    Enter: slides up (fill only backwards, so a drag's inline translateY is never pinned by the animation).
@@ -674,8 +674,8 @@ html:has(#page-active.aw-lift) #restBar{z-index:130}
 .ptabs-after{margin-top:22px}
 .ptabs .ptabs-tog{background:none;padding:0;gap:6px;margin:0;align-items:flex-end;position:relative;z-index:1}
 .ptabs .ptabs-tog button{border-radius:14px 14px 0 0;padding:11px 7px 10px;background:var(--bg2);color:var(--muted);border:1px solid transparent;border-bottom:none;margin-top:9px;opacity:.55}
-.ptabs .ptabs-tog button.active{background:var(--wk);color:var(--text);border-color:var(--border2);margin-top:0;padding-top:14px;margin-bottom:-1px;padding-bottom:11px;opacity:1;box-shadow:inset 0 3px 0 var(--accent)}
-.ptabs .ptabs-panel{background:var(--wk);border:1px solid var(--border2);border-radius:18px;padding:18px}
+.ptabs .ptabs-tog button.active{background:var(--sheet-bg);color:var(--text);border-color:var(--border2);margin-top:0;padding-top:14px;margin-bottom:-1px;padding-bottom:11px;opacity:1;box-shadow:inset 0 3px 0 var(--accent)}
+.ptabs .ptabs-panel{background:var(--sheet-bg);border:1px solid var(--border2);border-radius:18px;padding:18px}
 .ptabs[data-tab=main] .ptabs-panel{border-top-left-radius:0}
 .ptabs[data-tab=body] .ptabs-panel{border-top-right-radius:0}
 :root[data-jacked] .ptabs :is(.ptabs-panel,.ptabs-tog button.active){border-color:rgba(255,215,0,.5)}
@@ -690,7 +690,7 @@ html:has(#page-active.aw-lift) #restBar{z-index:130}
    so .ae-list -- not the shared .md rule -- is this sheet's real bottom reserve; the audit
    measured the last exercise row landing under the nav's reserved zone with the old flat 10px. */
 .ae-list{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(10px + var(--navClear))}
-.ae-grp{font-family:var(--fh);font-size:var(--fs-13);font-weight:var(--fw-bold);letter-spacing:.6px;text-transform:uppercase;color:var(--muted);padding:10px 2px 6px;position:sticky;top:0;z-index:3;background:var(--bg2);box-shadow:0 4px 6px -4px var(--bg2)}
+.ae-grp{font-family:var(--fh);font-size:var(--fs-13);font-weight:var(--fw-bold);letter-spacing:.6px;text-transform:uppercase;color:var(--muted);padding:10px 2px 6px;position:sticky;top:0;z-index:3;background:var(--sheet-bg);box-shadow:0 4px 6px -4px var(--sheet-bg)}
 /* Picker confirm bar (Grant Berry, 2026-11-11: "add button is hidden behind the routine/home tabs"):
    the bar used to sit flush at the screen bottom, i.e. inside the fixed nav's footprint, and the
    nav can paint over a sheet on a real iPhone. The bar now ends ABOVE the nav's zone (62px + navB),
@@ -724,7 +724,7 @@ body.resting #resumeBar{bottom:calc(var(--navTop) + 56px);z-index:98}
 html,body{background:var(--bg)}
 body{background-image:none}
 /* Active workout: one colour for status strip, header, page and bottom area (iOS Theme.navBar) */
-html:has(#page-active.active:not(.aw-lift)),body:has(#page-active.active:not(.aw-lift)){background:var(--wk)}
+html:has(#page-active.active:not(.aw-lift)),body:has(#page-active.active:not(.aw-lift)){background:var(--sheet-bg)}
 .ph{height:calc(var(--sat) + 62px);box-sizing:border-box;padding:var(--sat) 0 0;margin-bottom:0;background:var(--bg)}
 .page>.ph:not(:has(+.sticky-sub)){margin-bottom:12px}   /* 12px under every page header, even when the first block is hidden (Home's recap card) */
 .sticky-sub{background:var(--bg);padding-top:4px}
@@ -950,7 +950,8 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 /* Flags 12/19 (batch follow-up). Header: title and timer on one axis, centred on the screen. */
 .aw-ti>.aw-nm,.aw-ti>#awTimer,.aw-ti>#awLive{display:block;text-align:center;width:100%}
 /* Every curtain sheet: same 24px top corners (the .md radius), the workout sheet included. */
-#page-active .ab.aw-hd{border-radius:var(--sheet-radius) var(--sheet-radius) 0 0}
+#page-active .ab.aw-hd{border-radius:var(--sheet-radius) var(--sheet-radius) 0 0;background:var(--sheet-bg)}
+#page-active .wmini{background:var(--sheet-bg)}   /* Mr. Roni 12/21: every curtain, the workout sheet header included, is the one grey #1e1f26 */
 /* The workout sheet sits in front of the tab bar and covers it on every tab. */
 html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.active) .install-banner{display:none!important}
 /* Roomier cards (approved 12/19 mockup): one card look, 20 corners, 18 padding, soft fill, an edge only on routine cards. */
@@ -967,6 +968,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 #qsEmptySep{display:none}
 #qsModal #qsEmpty+#qsEmptySep+#qsRoutines{margin-top:20px}
 #qsModal.qs-editing #qsRoutines{margin-top:8px}
+#qsModal.qs-grpedit .mh{display:none}   /* flag f1797914184: no START WORKOUT title row over Edit group (its X is already hidden on sheets) */
 /* Edit Workout sheet = the iPhone's EditWorkoutSheet (WorkoutSheets.swift 309-404): VStack spacing 10; Name label 11 semi
    muted over a borderless bg3 field (16 semi, 10 pad, 8 radius) and a Date row; each exercise a bg3 card (1px border, 12
    radius, 12 pad, 6 between rows), accent 16 heading name, 30x30 bg4 trash; grid 30/1fr/1fr/40 at HStack spacing 8, header
@@ -4935,6 +4937,8 @@ function mgRender(c){
   // Editing a group is not starting a workout: hide Empty Workout + its separator (flag f1797667868, 12/19).
   // Flag f1797713649 12/19: Empty Workout only on the first sheet; drilled into a group (or All routines / Add group) it hides too.
   if(c==='qs') document.getElementById('qsModal').classList.toggle('qs-editing',!!(m.edit||m.sel));
+  // Flags f1797914173/f1797914184 12/21: Edit group (held group) drops the Back link and the START WORKOUT title, drag down closes.
+  if(c==='qs') document.getElementById('qsModal').classList.toggle('qs-grpedit',!!m.edit&&m.edit!=='new');
   const back=`<button class="mg-back" onclick="mgBack('${c}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></svg>${m.edit&&m.sel?'Back':'Muscle groups'}</button>`;
   const muted=t=>`<div style="color:var(--muted);font-size:var(--fs-13);padding:8px 0">${t}</div>`;
   let html='';
@@ -4944,7 +4948,7 @@ function mgRender(c){
     // (more slide sideways, the chosen one first) plus a Choose-from-photos tile; Reset/Delete lives in the small ... menu.
     const icons=dr.img?MG_ICONS:[dr.icon,...MG_ICONS.filter(x=>x!==dr.icon)];
     const bk=`<button class="mg-back" onclick="mgBack('${c}')" aria-label="Back"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></svg>Back</button>`;
-    html=`<div class="mg-ed-hd">${bk}<div class="blk-t">${isNew?'New group':'Edit group'}</div>`
+    html=`<div class="mg-ed-hd">${isNew||c!=='qs'?bk:''}<div class="blk-t">${isNew?'New group':'Edit group'}</div>`
       +(isNew?'':`<button class="mg-more" aria-label="More options" onclick="document.getElementById('mgMenu-${c}').classList.toggle('open')"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`)
       +`<button class="btn ba sm" onclick="mgEditSave('${c}')">${isNew?'Add':'Save'}</button></div>`
       +(isNew?'':`<div class="mg-menu" id="mgMenu-${c}"><button onclick="mgEditDrop('${c}')">${pre?'Reset name and picture':'Delete group'}</button></div>`)
