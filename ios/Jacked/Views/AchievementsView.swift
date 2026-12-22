@@ -121,7 +121,7 @@ struct AchievementsSheet: View {
                     }
                     .accessibilityLabel("Close")
                 }
-                .padding(.bottom, 20)   // r11: the web page is full screen: 36pt title, 38pt close circle, banner 20 below
+                .padding(.bottom, 21.5)   // r11: the web page is full screen: 36pt title, 38pt close circle, banner 20 below
                 if let jk {
                     // D082: plain grey border and all caps by default; gold border, gold text and the shimmer
                     // sweep only while Jacked is held (jk.earned), so the gold-look build and this coexist.
@@ -143,14 +143,14 @@ struct AchievementsSheet: View {
                     let rows = rest.filter { BadgeUI.group($0) == gi }
                     if !rows.isEmpty {
                         Text(BadgeUI.groups[gi].uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(1.5).foregroundStyle(Theme.muted)
-                            .padding(.top, 12).padding(.bottom, -2)
+                            .padding(.top, 12).padding(.bottom, 0)
                         ForEach(rows) { b in
                             Button { openBadge = b } label: { row(b).contentShape(Rectangle()) }.buttonStyle(.hapticPlain)
                         }
                     }
                 }
             }
-            .padding(.horizontal, 16).padding(.top, 11).padding(.bottom, 20)
+            .padding(.horizontal, 16).padding(.top, 9.5).padding(.bottom, 20)
         }
         .background(Theme.bg.ignoresSafeArea())
         .jkSheet(item: $openBadge) { BadgeDetailSheet(b: $0, m: m, T: result.ladders, onStart: onStart).popup() }
