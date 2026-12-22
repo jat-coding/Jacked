@@ -16,6 +16,8 @@ enum Theme {
     /// ONE curtain fill (PWA --sheet-bg = --wk): every sheet, the active workout sheet included (Mr. Roni 12/20: same shade everywhere).
     static let sheetBg = navBar
     static let sheetRadius: CGFloat = 24
+    /// PWA --sheet-edge: the curtain's 1px outline on its top curve and sides (border2).
+    static let sheetEdge = border2
     static let bg3 = Color(hex: 0x1E1E26)         // --bg3  (inputs)
     static let bg4 = Color(hex: 0x292932)         // --bg4
     static let border = Color(hex: 0x26262F)      // --border
@@ -75,6 +77,10 @@ enum Theme {
     /// Card inner padding (.cw padding:18) and the gap between two blocks (22).
     static let cardPad: CGFloat = 18
     static let blockGap: CGFloat = 22
+    /// THE gap between two cards/tiles on every tab page (flag f1797908953, 12/21: "Spacing between tiles should all be
+    /// the same"). Home used 22 while Routines used 12 and Metrics/Friends 14. Now one value: 14, the tighter Metrics
+    /// spacing (Mr. Roni 12/21 answer: Metrics 14, not Home 22). PWA twin: --page-gap.
+    static let tileGap: CGFloat = 14
     /// Title-to-first-content gap inside every card on every tab (Metrics reference: 12 title margin + 4 row inset = 16). PWA: --title-gap.
     static let cardTitleGap: CGFloat = 16
 

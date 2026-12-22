@@ -20,7 +20,7 @@ struct RoutinesView: View {
         let hasRoutines = !(raw["jk_routines"]?.array ?? []).isEmpty
         ScrollView {
             ScrollViewReader { proxy in
-            VStack(spacing: 12) {
+            VStack(spacing: Theme.tileGap) {   // one shared tile gap (flag 12/21)
                 if !trustedHidden {
                     TrustedPrograms(onHide: { setTrustedHidden(true) }).id("trusted")
                         .transition(.opacity)

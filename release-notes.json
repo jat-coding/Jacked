@@ -5,12 +5,9 @@
       "pwa": "v1.12.2",
       "ios": "0.3.2",
       "notes": [
-        "Every sheet now looks and moves the same. It follows your finger, pulls up to expand and swipes down to close.",
-        "Your active workout is a sheet you can swipe down and come back to.",
-        "The Routines tab shows the same muscle group tiles as Start Workout, and Add group is a solid tile like the rest.",
-        "Cards and tiles share one cleaner look on Home, Routines, Library, Metrics and Friends.",
-        "The lock screen workout card shows one set of controls, and plus and minus work right from the card.",
-        "Fixed a freeze when switching tabs or finishing a workout with a sheet open."
+        "Every sheet now looks and moves the same.",
+        "Your workout is a sheet you can swipe down and reopen.",
+        "Cleaner cards and tiles on every tab."
       ]
     },
     {
@@ -18,11 +15,9 @@
       "pwa": "v1.12.1",
       "ios": "0.3.1",
       "notes": [
-        "Start Workout now opens on your muscle groups. Pick a group, then its routines, and add your own groups with a name and a picture.",
-        "Buttons now come in three standard sizes, so Start Workout, Finish and Add buttons look the same everywhere.",
-        "Trusted Programs sit at the top while open. Close them and they fold into a small row at the bottom.",
-        "The PR and Suggested line under each lift opens the plate calculator.",
-        "Muscle Map tier colours can be picked on the info page, and the bottom bar is a light frosted black."
+        "Start Workout opens on your muscle groups.",
+        "Buttons share three standard sizes.",
+        "Small fixes to programs and the plate calculator."
       ]
     },
     {
@@ -30,11 +25,9 @@
       "pwa": "v1.12.0",
       "ios": "0.3.0",
       "notes": [
-        "Version notes: this section on Profile now tells you what changed in each new version.",
-        "Menus and confirmations got smoother. Deleting something now asks you to press and hold, and menus open from the button you tapped.",
-        "Lists show soft placeholders while they load, the finish bar animates, and the search box expands when you tap it.",
-        "Toggles squash a little when you flip them, and routines tilt as you drag them to reorder.",
-        "The exercise card three dot menu is now a small popover instead of a full screen sheet."
+        "Version notes now live on your Profile.",
+        "Smoother menus and confirmations.",
+        "Small animations across the app."
       ]
     },
     {
@@ -42,10 +35,9 @@
       "pwa": "v1.11.3",
       "ios": null,
       "notes": [
-        "The finish summary shows a slim Achievement card, and tapping +N more opens the rest in place.",
-        "Duplicate a routine from its three dot menu. The copy opens in the editor named with copy at the end.",
-        "Cycling counts toward Cardio Maxing, three bike miles equal one run mile.",
-        "Every finished workout now records when it started and ended, and shows the start time."
+        "Duplicate a routine from its menu.",
+        "Workouts now record their start time.",
+        "Cycling counts toward Cardio Maxing."
       ]
     },
     {
@@ -53,9 +45,8 @@
       "pwa": "v1.11.2",
       "ios": null,
       "notes": [
-        "Start Workout has muscle group chips that filter your routines, plus a quick workout for each group.",
-        "Push-ups now count half of your body weight toward max, PR and volume numbers. The listed weight stays your full body weight.",
-        "Copying a friend's workout saves it to Routines and recreates any exercises you were missing. Only a friend's last 5 workouts can be opened."
+        "Start Workout can filter routines by muscle group.",
+        "Copy a friend's workout into your routines."
       ]
     }
   ]

@@ -891,7 +891,6 @@ enum AccountDeletion {
 /// Version History (flag 12/19): opened from the Version notes row on Profile. Newest first, each version shows
 /// its date, the web and iPhone version numbers it shipped as, and every note. Mirrors the PWA's #vnModal.
 struct VersionHistorySheet: View {
-    @Environment(\.dismiss) private var dismiss
     static func vnDate(_ d: String) -> String {
         let p = d.split(separator: "-"); guard p.count == 3, let m = Int(p[1]), let day = Int(p[2]) else { return d }
         return "\(m)/\(day)/\(p[0])"
@@ -931,7 +930,8 @@ struct VersionHistorySheet: View {
                 .padding(.horizontal, 16).padding(.bottom, 24)
             }
             .background(Theme.sheetBg)
-            .sheetScreen("Version History") { SheetCloseX { dismiss() } }
+            // Flag f1797908676 (12/21): no X. Sheets close by swiping down (standing rule 11/30, 12/16).
+            .sheetScreen("Version History") { EmptyView() }
         }.blackNavBar()
     }
 }

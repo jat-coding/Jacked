@@ -582,6 +582,17 @@ extension View {
     /// swipe-down (follows the finger, animates out on drag, X, Finish and backdrop tap). Never set a sheet fill elsewhere.
     func sheetChrome() -> some View {
         presentationDragIndicator(.visible).presentationBackground(Theme.sheetBg).presentationCornerRadius(Theme.sheetRadius)
+            // Flag f1797908539 (12/21): the PWA curtain (.md) has a 1px --sheet-edge (border2) on its top and sides;
+            // iOS sheets had none. Drawn as an overlay on top of the content (content like the active workout paints
+            // its own full background, which would hide an edge in the presentation background). The bottom line is
+            // pushed off the sheet so only the top curve and the two sides show, same as the PWA.
+            .overlay {
+                UnevenRoundedRectangle(topLeadingRadius: Theme.sheetRadius, topTrailingRadius: Theme.sheetRadius)
+                    .strokeBorder(Theme.sheetEdge, lineWidth: 1)
+                    .padding(.bottom, -4)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false).accessibilityHidden(true)
+            }
     }
     /// A card that floats above the page with the page showing around it (D062): no full-height sheet, swipe down to close.
     func floatingCardSheet() -> some View {

@@ -68,7 +68,7 @@ Method: every screen enumerated from `Jacked/Views`, tokens compared with the PW
 | Five different empty states | `.es` | `EmptyState` component |
 | Hex literals retyped (gold x30, suggested gold, amber, missed red, alert red, hairline, stat well) | one CSS value each | `Theme.gold/goldSoft/amber/missed/alert/hairline/well` |
 | 37 bare corner radii (2, 6, 7, 8, 9, 10, 14, 20) | scale | `Theme.radiusXS/SM/radius/Tile/Card`; 7 and 9 folded to 8, 10 to 12 |
-| Block gaps 20 and 22 mixed on Home | 22 | `Theme.blockGap` |
+| Block gaps mixed across tabs (Home 22, Metrics 14, Routines 12) | 14 on every tab (12/21) | `Theme.tileGap` |
 | Badge colours duplicated (teal, grey) | tokens | `BadgeUI` now points at `Theme.accent` / `Theme.muted` |
 
 Not changed, on purpose: the floating nav is dark glass here, solid bg2 in the PWA (decided in e33118b). Still open: gold-while-holding-Jacked look (row 11), pinned page titles (row 32), Friends "Loading friends..." is text where Home uses a spinner. Not captured on screen after the change: the live workout, Finish summary, Add Friend, Create Exercise, Routine editor, Achievements and Recap sheets (they compile and take the same chrome).

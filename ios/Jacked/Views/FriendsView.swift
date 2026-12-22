@@ -40,7 +40,7 @@ struct FriendsView: View {
         let crownAll = m.crownCodes([you] + accepted)
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Theme.tileGap) {   // one shared tile gap (flag 12/21)
                     board(m: m, you: you, buddies: buddies)
                     VStack(alignment: .leading, spacing: 0) {
                         BlockTitle(text: "Friends")

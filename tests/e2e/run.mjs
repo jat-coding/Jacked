@@ -1521,9 +1521,9 @@ async function typeRulebook() {
     m.titles.forEach(t => styles.add(t.style));
     const off = m.titles.filter(t => (t.toContent !== null && t.toContent !== 12) || (t.fromCardTop !== null && t.fromCardTop !== 18));
     check(`rulebook: ${pg} titles sit 18px into the card and 12px above content`, off.length === 0, JSON.stringify(off));
-    // Gap between blocks per tab = the iPhone's own VStack spacing (iOS parity 12/19): Home blockGap 22 (HomeView.swift),
-    // Routines 12 (RoutinesView.swift 23), Metrics 14 (MetricsView.swift 28), Friends 14 (FriendsView.swift 43).
-    const want = { routines: 12, metrics: 14, leaderboard: 14 }[pg] ?? 22;
+    // Gap between blocks: ONE shared tile gap of 14 on every tab (Mr. Roni 12/21: the tighter Metrics spacing, not Home's 22).
+    // iOS twin: Theme.tileGap; PWA: --page-gap. Popups (profile, exercise info) keep their own sheet spacing.
+    const want = { profile: 22, 'exercise info': 22 }[pg] ?? 14;
     const g = m.gaps.filter(x => x.gap !== want); if (g.length) bad.push([pg, g]);
     check(`rulebook: ${pg} every gap between blocks is ${want}px`, g.length === 0, JSON.stringify(g));
     check(`rulebook: ${pg} every card starts with the standard block title`, m.untitled.length === 0, JSON.stringify(m.untitled));
