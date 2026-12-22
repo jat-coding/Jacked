@@ -281,40 +281,24 @@ private struct OriginPopover: ViewModifier {
     @Binding var isPresented: Bool
     let items: [OriginMenuItem]
     var leading = false
-    /// Always open downward (a sheet's title-row menu: the sheet's top edge would clip a menu opening up).
     var forceBelow = false
-    @State private var frame: CGRect = .zero
-    /// Up only when there is no room below AND there is room above (flag 12/18: a menu opened up from a
-    /// sheet header got clipped by the sheet top and covered the date line).
-    private var above: Bool {
-        if forceBelow { return false }
-        let need = CGFloat(items.count) * 46 + 90
-        return UIScreen.main.bounds.height - frame.maxY < need && frame.minY > need
-    }
-    private func close() { withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) { isPresented = false } }
+    /// Mr. Roni flag 12/22 (A): a menu opened inside a curtain was clipped by the sheet's edge (top and sides). It is now a
+    /// real system popover: it is hosted above the sheet (never clipped by it), kept fully on screen with the system margin,
+    /// and flips side by itself when there is no room. Same rows, same look; `leading` / `forceBelow` only pick the arrow edge.
     func body(content: Content) -> some View {
-        let up = above
-        content
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
-            .overlay { if isPresented { Color.clear.frame(width: 3000, height: 3000).contentShape(Rectangle()).onTapGesture { close() } } }
-            .overlay(alignment: up ? (leading ? .topLeading : .topTrailing) : (leading ? .bottomLeading : .bottomTrailing)) {
-                if isPresented {
-                    VStack(spacing: 0) {
-                        ForEach(Array(items.enumerated()), id: \.element.id) { i, it in
-                            OriginMenuRow(item: it, index: i) { close(); it.action() }
-                            if i < items.count - 1 { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) }
-                        }
-                    }
-                    .padding(.vertical, 4)
-                    .frame(width: 214)
-                    .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radiusTile))
-                    .overlay(RoundedRectangle(cornerRadius: Theme.radiusTile).stroke(Theme.border2, lineWidth: 1))
-                    .shadow(color: .black.opacity(0.5), radius: 18, y: 8)
-                    .alignmentGuide(up ? .top : .bottom) { d in up ? d[.bottom] + 8 : d[.top] - 8 }
-                    .transition(.scale(scale: 0.25, anchor: up ? (leading ? .bottomLeading : .bottomTrailing) : (leading ? .topLeading : .topTrailing)).combined(with: .opacity))
+        content.popover(isPresented: $isPresented, attachmentAnchor: .rect(.bounds), arrowEdge: forceBelow ? .top : .bottom) {
+            VStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { i, it in
+                    OriginMenuRow(item: it, index: i) { isPresented = false; it.action() }
+                    if i < items.count - 1 { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) }
                 }
             }
-            .zIndex(isPresented ? 50 : 0)
+            .padding(.vertical, 4)
+            .frame(width: 214)
+            .background(Theme.bg3)
+            .presentationCompactAdaptation(.popover)
+            .presentationBackground(Theme.bg3)
+        }
     }
 }
 

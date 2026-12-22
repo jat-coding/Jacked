@@ -307,7 +307,7 @@ struct ExerciseInfoSheet: View {
             .holdConfirm("Hide this exercise?", message: "Built-in exercises can't be deleted, but this removes it from all lists.", button: "Hold to hide", isPresented: $confirmHide) { Task { await hide(); dismiss() } }
             .holdConfirm("Delete this exercise?", message: "It is removed from your library and routines. Logged history is kept.", isPresented: $confirmDelete) { Task { await Self.deleteCustom(ex.id, store: store, auth: auth); dismiss() } }
         }.sheetNavBar()
-        .presentationDetents([.medium, .large])   // D072: medium-height sheet
+        .presentationDetents([.large])   // D072: medium-height sheet
     }
 
     /// Hide / Delete live in the 3-dot menu; Edit is a button beside Favorite now.

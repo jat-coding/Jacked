@@ -143,7 +143,7 @@ struct ActiveWorkoutView: View {
         .onChange(of: session.active, initial: true) { _, a in if let a { lastShown = a } }
         .allowsHitTesting(session.active != nil)
         .overlay { if shown == nil { Theme.sheetBg.ignoresSafeArea().allowsHitTesting(true) } }
-        .sheet(isPresented: $showAdd) { AddExerciseSheet().presentationDetents([.fraction(0.9), .large]).popup() }
+        .sheet(isPresented: $showAdd) { AddExerciseSheet().presentationDetents([.large]).popup() }
         .sheet(isPresented: $showPlates) { PlateCalcSheet(settings: settings, target: plateTarget).presentationDetents([.large]).popup() }
         .onAppear { Haptics.warm() }
         #if DEBUG
@@ -465,7 +465,7 @@ struct ExerciseCard: View, Equatable {
         .alert(info ?? "", isPresented: Binding(get: { info != nil }, set: { if !$0 { info = nil } })) {
             Button("Got it", role: .cancel) {}
         }
-        .sheet(isPresented: $showSwitch) { AddExerciseSheet(replacing: ei).presentationDetents([.fraction(0.9), .large]).popup() }
+        .sheet(isPresented: $showSwitch) { AddExerciseSheet(replacing: ei).presentationDetents([.large]).popup() }
         #if DEBUG
         .task { if DevHooks.picker == "switch" && ei == 0 { try? await Task.sleep(nanoseconds: 1_200_000_000); showSwitch = true } }
         .task { if DevHooks.picker == "reorder" && ei == 0 { try? await Task.sleep(nanoseconds: 1_200_000_000); setReorder(true) } }

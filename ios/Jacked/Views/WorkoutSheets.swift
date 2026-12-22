@@ -306,7 +306,7 @@ struct WorkoutDetailSheet: View {
             OriginMenuItem(title: "Edit Workout", image: "ic-pencil") { editing = true },
             OriginMenuItem(title: "Save as Routine", image: "ic-clipboard") { routineName = workout.name; savingRoutine = true },
             OriginMenuItem(title: "Delete Workout", image: "ic-trash", destructive: true) { confirmDelete = true },
-        ], forceBelow: true) {
+        ], devKey: "wk", forceBelow: true) {
             JIcon("dots", 14).foregroundStyle(Theme.text2)
                 .frame(width: 30, height: 30).tapTarget(Circle(), width: 30, height: 30)   // PWA .rc-more has no circle fill
         }
@@ -628,7 +628,7 @@ struct SheetScaffold<Content: View>: View {
     /// Compact actions in the title row (the 3-dot menu), left of the X when there is one.
     var trailing: AnyView? = nil
     /// Sheet heights. Long read-only lists (a workout's sets) pass [.large] so nothing runs off the bottom.
-    var detents: Set<PresentationDetent> = [.medium, .large]
+    var detents: Set<PresentationDetent> = [.large]
     /// true: the caller owns the container (Profile draws its own offset modal); no sheet fill, grabber or background here.
     var plain = false
     /// true: the sheet is exactly as tall as its content, bottom-anchored, capped at 92% of the screen like the PWA's `.md` popup.

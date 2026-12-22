@@ -448,7 +448,7 @@ struct AddFriendSheet: View {
         }
         .padding(20).background(Theme.sheetBg.ignoresSafeArea())
         .overlay(alignment: .top) { ToastView(text: $friends.toast) }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
         .task {
             #if DEBUG
             if DevHooks.addFriendSend, !prefill.isEmpty {
