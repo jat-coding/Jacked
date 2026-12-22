@@ -23,6 +23,7 @@ enum RestNotifier {
         guard secs > 1 else { return }
         Task {
             // Asks the first time a rest starts (the system remembers the answer); a no-op after that.
+            if ProcessInfo.processInfo.environment["JACKED_DEV_USER"] != nil { return }   // dev/simulator shots: never raise the system prompt
             let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
             guard granted, scheduledEnd == ms else { return }   // not allowed, or the rest changed while the prompt was up
             let c = UNMutableNotificationContent()
