@@ -77,8 +77,17 @@ enum DevHooks {
     /// Unsigned simulator builds cannot keep the Keychain session between launches, so every scripted launch signed in
     /// again and tripped the login throttle (parity r6).
     static var session: AuthSession? {
-        guard let j = env["JACKED_DEV_SESSION"], let d = j.data(using: .utf8) else { return nil }
+        if let j = env["JACKED_DEV_SESSION"], let d = j.data(using: .utf8), let s = try? JSONDecoder().decode(AuthSession.self, from: d) { return s }
+        guard let p = sessionFile, let d = try? Data(contentsOf: URL(fileURLWithPath: p)) else { return nil }
         return try? JSONDecoder().decode(AuthSession.self, from: d)
+    }
+    /// JACKED_DEV_SESSION_FILE=<path on the Mac>: a cached session JSON (0600). When its access token has expired the app
+    /// refreshes it (refresh grant, never the password login) and writes the rotated session back to the same file.
+    static var sessionFile: String? { env["JACKED_DEV_SESSION_FILE"].flatMap { $0.isEmpty ? nil : $0 } }
+    static func saveSession(_ s: AuthSession) {
+        guard let p = sessionFile, let d = try? JSONEncoder().encode(s) else { return }
+        try? d.write(to: URL(fileURLWithPath: p), options: .atomic)
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: p)
     }
     static var tab: String? { env["JACKED_DEV_TAB"] }
     /// SIMCTL_CHILD_JACKED_DEV_SCROLL=<points>: a few seconds after launch, scroll the visible tab's scroll view down that far.
@@ -187,6 +196,8 @@ enum DevHooks {
     static func log(_ s: String) {}
     static var login: (user: String, pass: String)? { nil }
     static var session: AuthSession? { nil }
+    static func saveSession(_ s: AuthSession) {}
+    static var sessionFile: String? { nil }
     static var tab: String? { nil }
     static var scroll: CGFloat? { nil }
     static var fakeBadge: Int? { nil }
