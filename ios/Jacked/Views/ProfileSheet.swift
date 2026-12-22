@@ -61,9 +61,18 @@ struct ProfileSheet: View {
     @State private var askUnit = false
 
     var body: some View {
+        // The web Profile is a modal with the page showing above it: clear sheet, own container 38pt down.
+        VStack(spacing: 0) {
+            Color.clear.frame(height: ProfileModal.topGap)
+            inner.background(Theme.sheetBg).clipShape(UnevenRoundedRectangle(topLeadingRadius: Theme.sheetRadius, topTrailingRadius: Theme.sheetRadius))
+        }
+        .presentationDetents([.large]).presentationBackground(.clear).presentationDragIndicator(.hidden)
+    }
+
+    private var inner: some View {
         ScrollViewReader { proxy in
         SheetScaffold(title: "My Profile", showClose: true) {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 20) {
                 // Photo header (Friends can see this).
                 HStack(spacing: 14) {
                     // renderAvPrev: the photo, else initials on the name's colour (avHTML), like the web app.
@@ -74,7 +83,7 @@ struct ProfileSheet: View {
                             CachedImage(url: u) { Color.clear }.clipShape(Circle())
                         }
                     }
-                    .frame(width: 58, height: 58)
+                    .frame(width: 64, height: 64)
                     VStack(alignment: .leading, spacing: 6) {
                         // One "Edit Photo" button with a photo (Edit / Delete behind it), the plain picker without.
                         Button(photoBusy ? "Uploading\u{2026}" : store.backup.avatarURL == nil ? "Change Photo" : "Edit Photo") {
@@ -213,7 +222,7 @@ struct ProfileSheet: View {
                 versionNotes
             }
         }
-        .presentationDetents([ProfileModalDetent.id])
+        .presentationDetents([.large])
         .sheet(isPresented: $showDelete) { DeleteAccountSheet().popup() }
         .photosPicker(isPresented: $pickingPhoto, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) { _, item in
@@ -787,7 +796,7 @@ struct ProfileSheet: View {
     private func label(_ t: String) -> some View { Text(t.uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(0.6).foregroundStyle(Theme.text2) }
     private func note(_ t: String) -> some View { Text(t).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true) }
     private func field<C: View>(_ l: String, @ViewBuilder _ c: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 5) { FieldLabel(l); boxField(c) }
+        VStack(alignment: .leading, spacing: 2) { FieldLabel(l); boxField(c) }
     }
 }
 
@@ -989,9 +998,4 @@ struct VersionHistorySheet: View {
 }
 
 
-/// The web Profile is a modal that starts 38pt lower than a full-height sheet, with the page showing above it.
-struct ProfileModalDetent: CustomPresentationDetent {
-    static func height(in context: Context) -> CGFloat? { context.maxDetentValue - 38 }
-}
-extension PresentationDetent { static let profileModal = PresentationDetent.custom(ProfileModalDetent.self) }
-extension ProfileModalDetent { static var id: PresentationDetent { .profileModal } }
+enum ProfileModal { static let topGap: CGFloat = 38 }
