@@ -44,7 +44,6 @@ struct LibraryView: View {
                     ForEach(Array(shown.enumerated()), id: \.element.id) { i, e in
                         VStack(spacing: 0) {
                             Button { info = e } label: { LibraryRow(e: e, fav: fav.contains(e.id)).contentShape(Rectangle()) }.buttonStyle(.hapticPlain)
-                            Divider().overlay(Theme.border)
                         }
                         .reelStagger(i, active: handoff)
                     }
@@ -139,7 +138,7 @@ struct LibraryRow: View {
                     .font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(2)
                 Text(meta).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
             pr
         }
         .padding(.vertical, 9)
