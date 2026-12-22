@@ -38,7 +38,7 @@ private func bigStep(_ symbol: String, action: String, inWidget: Bool) -> some V
     // inWidget: the card holds the raw number, so the press is stepped right here with no app wake (CardStepIntent).
     // Otherwise (hold, distance) it goes through the app as before. Same look either way.
     let label = Image(systemName: symbol).font(.system(size: FS.fs24, weight: .heavy)).foregroundStyle(C.accent)
-        .frame(width: 48, height: 34).background(C.bg3, in: RoundedRectangle(cornerRadius: 11))
+        .frame(width: 48, height: 34).background(C.bg3, in: RoundedRectangle(cornerRadius: 11, style: .continuous))   // same continuous 11 pt corner as the check (build 52 check)
     // 12/21: ALWAYS the app-side LiveActivityIntent. The widget-process CardStepIntent (12/19) found no activity from
     // inside the extension (Activity.activities is empty there), so a real press changed nothing. The app process owns
     // the activity and updates it with the new ContentState. `inWidget` is kept only so call sites do not change.

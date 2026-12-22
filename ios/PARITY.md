@@ -558,3 +558,12 @@ in an opaque dimmed teal (#1A6B67, accent 45% over bg2) with a dimmed glyph. Pre
 evenly. The three app-side Live Activity intents now declare `nonisolated perform()`, so the 1519 buzz runs on the
 intent's executor and never waits for the app's main thread; the number update is the separate main-actor step after it.
 Timing lines carry epoch stamps for tap-to-buzz / tap-to-number measurement. PWA: no Lock Screen card, nothing to mirror.
+
+## Live Activity: check stays one even teal when locked, no sweep (2026-12-21, build 52 follow-up)
+
+Mr. Roni 12/21 9:17 PM on build 52: "Still not right" (video: after a press the check went a darker, duller teal with a
+dark block wiping in from the left). Cause: the set-done teal sweep overlay slid off over the locked dim fill (#1A6B67),
+and `.disabled(locked)` made iOS dim the whole button about 40% more. Now the check fill is plain accent in every state
+(resting, pressed, locked), no overlay and no `.disabled`; locked = the check glyph eases slightly lighter (#0C4D41);
+a logged set = the glyph pops in place. The one-press CheckLock (app drops and silences repeats, 6 s cap) is unchanged.
+The +/- tiles now use the same continuous 11 pt corner as the check. PWA: no Lock Screen card, nothing to mirror.
