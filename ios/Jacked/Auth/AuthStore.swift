@@ -24,20 +24,23 @@ final class AuthStore: ObservableObject {
     /// App launch: reuse the Keychain session, refreshing it if it is about to expire.
     /// A network failure keeps the session (offline is not signed out, AUTH_HANDOFF.md 3d).
     func restore() async {
-<<<<<<< HEAD
-=======
         if let dev = DevHooks.session, !dev.needsRefresh { phase = .signedIn(dev); return }
         if let dev = DevHooks.session, DevHooks.sessionFile != nil, let fresh = try? await api.refresh(dev) {
             DevHooks.saveSession(fresh); phase = .signedIn(fresh); return
         }
         if DevHooks.session != nil, DevHooks.sessionFile != nil { phase = .signedOut; return }   // cached token dead: never fall back to a password sign-in
->>>>>>> 9c92d0f (iOS DEBUG hook JACKED_DEV_SESSION_FILE: start signed in from a cached session file (refresh grant, rotated token written back), never the login endpoint)
         if let dev = DevHooks.login {
             // Reuse a saved session that is already the test account: a fresh sign-in on every scripted
             // launch trips account_status's rate limit after a dozen runs.
             if (session ?? KeychainStore.load())?.code != Username.normalize(dev.user) {
                 KeychainStore.clear()
                 await logIn(identifier: dev.user, password: dev.pass)
+                #if DEBUG
+                // JACKED_DEV_DUMPSESSION=<path on the Mac>: save the fresh session so later launches inject it (no more sign-ins).
+                if let s = session, let path = ProcessInfo.processInfo.environment["JACKED_DEV_DUMPSESSION"], let d = try? JSONEncoder().encode(s) {
+                    try? d.write(to: URL(fileURLWithPath: path))
+                }
+                #endif
                 if session != nil { return }
             }
         }
