@@ -43,8 +43,12 @@ struct ActiveWorkoutView: View {
                                 .font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).padding(.vertical, 30)
                         }
                     }
-                    Button { showAdd = true } label: { Label("Add Exercise", systemImage: "plus") }
+                    // web: centred inline button "+ Add Exercise" (padding 10/18), not a full width bar
+                    Button { showAdd = true } label: { Text("+ Add Exercise").padding(.horizontal, 18) }
                         .buttonStyle(GhostButtonStyle())
+                        .fixedSize()
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 16).padding(.bottom, 8)
                     Color.clear.frame(height: 120)   // web has no bottom Cancel button; the header X cancels
                 }
                 .padding(.horizontal, 16).padding(.top, 8 + LiveMiniBar.height)   // first card starts below the pinned strip
