@@ -150,8 +150,9 @@ private struct Controls: View {
 /// - AT THE SAME TIME (12/22 1:48 PM, one motion, not one after the other): a ripple (two rings) leaves the check
 ///   mark and runs out past the bar's ends, and the dot flies out of the check mark to its slot in the set dots, top
 ///   right. Fill, splash and dot all start on the touch (SetDoneFX.splashDelay = 0).
-/// - then, when the app unlocks it (CheckLock.hold after the next set landed), it fades back to black inside with the
-///   teal outline. Same 11 pt continuous shape in every state, the outline never changes, nothing dark wipes across.
+/// - then, when the app unlocks it (CheckLock.hold after the next set landed), only the inside dims back to black: the
+///   teal outline and the teal check mark stay put the whole time (12/22 2:13 PM). Same 11 pt continuous shape in
+///   every state, the outline never changes, nothing dark wipes across.
 /// Drawn from the Toggle's own isOn, so it plays on touch with no app round trip.
 private struct CheckToggleStyle: ToggleStyle {
     let s: S
@@ -189,15 +190,20 @@ private struct CheckToggleStyle: ToggleStyle {
                                    value: on)
                 }
                 ZStack {
-                    // Teal mark at rest, dark mark on the teal fill: one crossfade, same glyph, same place.
+                    // Teal mark at rest, dark mark on the teal fill: one crossfade on the touch, same glyph, same place.
                     Image(systemName: "checkmark").font(.system(size: FS.fs16, weight: .heavy))
                         .foregroundStyle(C.accent).opacity(on ? 0 : 1)
                     Image(systemName: "checkmark").font(.system(size: FS.fs16, weight: .heavy))
                         .foregroundStyle(C.onAccent).opacity(on ? 1 : 0)
                 }
-                .animation(on ? .easeOut(duration: 0.12) : .easeOut(duration: SetDoneFX.unfill), value: on)
+                // Going back to rest (Mr. Roni 12/22 2:13 PM: "just have it dimmed to black and then keep the checkmark
+                // green", merged ask: "the outline of the box and check mark should remain, just the inside fades to
+                // black"): the mark turns teal at once and stays put at its rest size, so the ONLY thing that moves is
+                // the fill dimming to black under a teal mark inside the teal outline. No dark-to-teal crossfade, no
+                // shrink-back spring on the way out. The touch keeps its crossfade and pop.
+                .animation(on ? .easeOut(duration: 0.12) : nil, value: on)
                 .scaleEffect(on ? 1.25 : 1)
-                .animation(.spring(response: SetDoneFX.checkPop, dampingFraction: 0.45), value: on)
+                .animation(on ? .spring(response: SetDoneFX.checkPop, dampingFraction: 0.45) : nil, value: on)
                 // 12/22 2:05 PM (round 3, Mr. Roni's phone recording of build 63): the glyph used to be keyed to the set
                 // (.id(fxKey)) with its own pop-in transition. fxKey only changes when the APP's update lands, which on
                 // his phone was 785 ms after the touch (fill at 1.933 s, dot leaving at 1.967 s, check torn down and
