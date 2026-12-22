@@ -39,7 +39,7 @@ try {
   if (open.startsWith('exinfo:')) await p.evaluate(id => openExInfo(id), open.slice(7));
   if (open.startsWith('active:')) await p.evaluate(script => {
     startEmpty();
-    for (const part of script.split(';')) {
+    for (const part of (script||'').split(';').filter(Boolean)) {
       const [id, sets] = part.split('='); const ex = byId(id);
       aw.exercises.push({ exId: id, name: ex.name, muscle: ex.muscle || '', equip: ex.equip || '', assist: ex.assist || false,
         tracking: ex.tracking || 'weight_reps', imgUrl: imgUrl(ex) || null, sets: seedSets(id) });
