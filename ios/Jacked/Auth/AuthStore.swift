@@ -31,6 +31,12 @@ final class AuthStore: ObservableObject {
             if (session ?? KeychainStore.load())?.code != Username.normalize(dev.user) {
                 KeychainStore.clear()
                 await logIn(identifier: dev.user, password: dev.pass)
+                #if DEBUG
+                // JACKED_DEV_DUMPSESSION=<path on the Mac>: save the fresh session so later launches inject it (no more sign-ins).
+                if let s = session, let path = ProcessInfo.processInfo.environment["JACKED_DEV_DUMPSESSION"], let d = try? JSONEncoder().encode(s) {
+                    try? d.write(to: URL(fileURLWithPath: path))
+                }
+                #endif
                 if session != nil { return }
             }
         }
