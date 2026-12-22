@@ -790,7 +790,6 @@ private struct JKSheetHost<C: View>: View {
             .ignoresSafeArea(edges: .bottom)
         }
         .presentationBackground(.clear)
-        .background(ClearCoverBackground())
         .onAppear { withAnimation(.easeOut(duration: 0.28)) { shown = true } }
     }
     private func close() {
@@ -802,20 +801,53 @@ private struct JKSheetHost<C: View>: View {
 
 extension View {
     func jkSheet<C: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> C) -> some View {
-        fullScreenCover(isPresented: isPresented) { JKSheetHost(content: content()) }
+        background(JKPresenter(isPresented: isPresented, make: { AnyView(JKSheetHost(content: content())) }))
     }
     func jkSheet<I: Identifiable, C: View>(item: Binding<I?>, @ViewBuilder content: @escaping (I) -> C) -> some View {
-        fullScreenCover(item: item) { JKSheetHost(content: content($0)) }
+        background(JKPresenter(isPresented: Binding(get: { item.wrappedValue != nil }, set: { if !$0 { item.wrappedValue = nil } }),
+                               make: { item.wrappedValue.map { AnyView(JKSheetHost(content: content($0))) } ?? AnyView(EmptyView()) }))
     }
 }
 
-/// Makes the hosting full-screen cover see-through so the page shows dimmed behind the sheet.
-private struct ClearCoverBackground: UIViewRepresentable {
-    func makeUIView(context: Context) -> UIView { let v = UIView(); v.isUserInteractionEnabled = false; return v }
-    func updateUIView(_ v: UIView, context: Context) {
-        DispatchQueue.main.async {
-            var s = v.superview
-            while let x = s { x.backgroundColor = .clear; s = x.superview }
+/// Presents the sheet host over the full screen with a clear background (UIKit .overFullScreen), so the page stays visible under the dim.
+private final class JKHostVC: UIHostingController<AnyView> {
+    var onGone: (() -> Void)?
+    override func viewDidDisappear(_ animated: Bool) { super.viewDidDisappear(animated); if isBeingDismissed || presentingViewController == nil { onGone?() } }
+}
+private final class JKAnchorVC: UIViewController {
+    var onAppear: (() -> Void)?
+    override func viewDidAppear(_ animated: Bool) { super.viewDidAppear(animated); DispatchQueue.main.async { self.onAppear?() } }
+}
+struct JKWrapKey: EnvironmentKey { static let defaultValue: (AnyView) -> AnyView = { $0 } }
+extension EnvironmentValues { var jkWrap: (AnyView) -> AnyView { get { self[JKWrapKey.self] } set { self[JKWrapKey.self] = newValue } } }
+private struct JKPresenter: UIViewControllerRepresentable {
+    @Binding var isPresented: Bool
+    @Environment(\.jkWrap) private var wrap
+    let make: () -> AnyView
+    func makeUIViewController(context: Context) -> JKAnchorVC { let v = JKAnchorVC(); v.view.isUserInteractionEnabled = false; return v }
+    func updateUIViewController(_ vc: JKAnchorVC, context: Context) {
+        vc.onAppear = { [self] in sync(vc, context.coordinator) }
+        sync(vc, context.coordinator)
+    }
+    private func sync(_ vc: UIViewController, _ c: Coord) {
+        if isPresented, c.hosted == nil, vc.presentedViewController == nil, vc.view.window != nil {
+            let w = wrap
+            let h = JKHostVC(rootView: w(make().environment(\.jkWrap, w).asAny()))
+            h.modalPresentationStyle = .overFullScreen
+            h.view.backgroundColor = .clear
+            h.onGone = { [weak c] in c?.hosted = nil; DispatchQueue.main.async { c?.setBinding(false) } }
+            c.hosted = h
+            c.setBinding = { self.isPresented = $0 }
+            var top: UIViewController = vc
+            while let n = top.presentedViewController { top = n }
+            top.present(h, animated: false)
+        } else if !isPresented, let h = c.hosted, h.presentingViewController != nil {
+            h.dismiss(animated: false)
         }
     }
+    func makeCoordinator() -> Coord { Coord() }
+    final class Coord { var hosted: JKHostVC?; var setBinding: (Bool) -> Void = { _ in } }
 }
+
+
+private extension View { func asAny() -> AnyView { AnyView(self) } }
