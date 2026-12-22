@@ -15,7 +15,13 @@ struct ActiveWorkoutView: View {
     @State private var showPlates = false   // plate calculator, opened from the stats card (Mr. Roni flag 12/18)
     @State private var finishPhase = 0   // reel: 0 idle, 1 bar filling, 2 tick, then the save commits
     /// Option B (Mr. Roni pick 12/19): the stats strip is pinned on the header's bottom line the whole workout.
-    private var miniShown: Bool { session.active != nil }
+    private var miniShown: Bool { shown != nil }
+    /// Mr. Roni 12/21 "The window closes twice when you cancel a workout": Cancel / Finish / auto-finish set session.active
+    /// to nil a beat BEFORE the sheet slides away, so the workout emptied inside the sheet (close 1, a blank panel since
+    /// f1797908473) and then the sheet slid down (close 2). The sheet now keeps drawing the last workout it showed until
+    /// it is gone, so the only close he sees is the one slide down. Input is off once the workout has ended.
+    @State private var lastShown: ActiveWorkout?
+    private var shown: ActiveWorkout? { session.active ?? lastShown }
     @State private var plateTarget: PlateTarget?   // the lift in progress when the strip's plates button was tapped
     @State private var topInset: CGFloat = 0        // nav-bar height the scroll view extends under (0 if its frame starts below the bar)
 
@@ -25,7 +31,7 @@ struct ActiveWorkoutView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
-                    if let a = session.active {
+                    if let a = shown {
                         // No big stats card any more (option B, 12/19): the pinned strip under the header carries them.
                         // Superset picking: the card the button was pressed on, and the cards already in its superset.
                         let pickSrc = session.pairFrom.flatMap { u in a.exercises.firstIndex { $0.uid == u } }
@@ -69,7 +75,7 @@ struct ActiveWorkoutView: View {
             .overlay(alignment: .top) {
                 // PWA .wmini (mockup A): full-width strip attached directly under the header.
                 if miniShown {   // not mounted while hidden: no per-set recompute of the totals
-                    LiveMiniBar(workout: session.active, settings: settings, bw: jsNum(store.backup.raw["jk_bw"])) {
+                    LiveMiniBar(workout: shown, settings: settings, bw: jsNum(store.backup.raw["jk_bw"])) {
                         plateTarget = session.active.flatMap { PlateTarget.current($0, raw: store.backup.raw, settings: settings) }
                         showPlates = true
                     }
@@ -108,9 +114,9 @@ struct ActiveWorkoutView: View {
                     // the timer drifted apart. Now each line fills a fixed, symmetric width and centres inside it, and that
                     // width leaves room for the wider button on BOTH sides, so the bar centres the item on the screen.
                     VStack(alignment: .center, spacing: 2) {   // title yields first: it shrinks/truncates before any button does
-                        Text(session.active?.name ?? "Workout").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
+                        Text(shown?.name ?? "Workout").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
                             .lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .center)
-                        ElapsedClock(start: session.active?.startedAt ?? 0, big: true).frame(maxWidth: .infinity, alignment: .center)
+                        ElapsedClock(start: shown?.startedAt ?? 0, big: true).frame(maxWidth: .infinity, alignment: .center)
                         LiveStatsLine(live: session.share).frame(maxWidth: .infinity, alignment: .center)
                     }
                     .multilineTextAlignment(.center)
@@ -131,10 +137,12 @@ struct ActiveWorkoutView: View {
         }
         .padding(.top, 14)   // room between the sheet grabber and the title
         .background(Theme.sheetBg.ignoresSafeArea())
-        // Flag f1797908473 (12/21): finishing or closing sets session.active to nil a beat before the sheet slides
-        // away, and that last frame drew an empty "Workout" page (clock from start 0 = 499418:59:36, Add Exercise,
-        // Cancel Workout). With no workout the sheet is now a blank panel in the same colour, so nothing flashes.
-        .overlay { if session.active == nil { Theme.sheetBg.ignoresSafeArea().allowsHitTesting(true) } }
+        // Flag f1797908473 (12/21) drew a blank panel here once the workout ended, which read as a first close before the
+        // slide (12/21 9:28 PM "closes twice"). Now the last workout stays drawn (lastShown) and only taps are blocked;
+        // the blank panel is kept only for a sheet that never showed a workout at all.
+        .onChange(of: session.active, initial: true) { _, a in if let a { lastShown = a } }
+        .allowsHitTesting(session.active != nil)
+        .overlay { if shown == nil { Theme.sheetBg.ignoresSafeArea().allowsHitTesting(true) } }
         .sheet(isPresented: $showAdd) { AddExerciseSheet().presentationDetents([.fraction(0.9), .large]).popup() }
         .sheet(isPresented: $showPlates) { PlateCalcSheet(settings: settings, target: plateTarget).presentationDetents([.large]).popup() }
         .onAppear { Haptics.warm() }
@@ -168,7 +176,8 @@ struct ActiveWorkoutView: View {
                 try? await Task.sleep(nanoseconds: 260_000_000)
             }
             await session.finish(store: store, auth: auth)
-            finishing = false; finishPhase = 0
+            // Saved: the sheet is already sliding away, keep the tick (snapping the pill back mid-slide read as another change).
+            if session.active != nil { finishing = false; finishPhase = 0 }
         }
     }
 
