@@ -617,6 +617,8 @@ struct SheetScaffold<Content: View>: View {
     var trailing: AnyView? = nil
     /// Sheet heights. Long read-only lists (a workout's sets) pass [.large] so nothing runs off the bottom.
     var detents: Set<PresentationDetent> = [.medium, .large]
+    /// true: the caller owns the container (Profile draws its own offset modal); no sheet fill, grabber or background here.
+    var plain = false
     @ViewBuilder var content: () -> Content
     @Environment(\.dismiss) private var dismiss
 
@@ -641,10 +643,15 @@ struct SheetScaffold<Content: View>: View {
                 VStack(spacing: 10) { content() }.padding(.horizontal, 18).padding(.bottom, 24)
             }
         }
-        .background(Theme.sheetBg.ignoresSafeArea())
+        .background { if !plain { Theme.sheetBg.ignoresSafeArea() } }
         .presentationDetents(detents)
-        .sheetChrome()
+        .modifier(ChromeIf(on: !plain))
     }
+}
+
+private struct ChromeIf: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View { if on { content.sheetChrome() } else { content } }
 }
 
 // MARK: - Shared sheet chrome for NavigationStack-hosted screens (lists, forms, pickers)

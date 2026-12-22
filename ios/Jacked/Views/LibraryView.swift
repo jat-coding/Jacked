@@ -138,9 +138,6 @@ struct LibraryRow: View {
                 (Text(fav ? "★ " : "").foregroundColor(Theme.gold) + Text(e.name))
                     .font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(2)
                 Text(meta).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                if let sug = suggestedText {   // D071: the suggested weight sits on its own line, so the meta line is never cut
-                    Text(sug).font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(Theme.goldSoft).lineLimit(1)
-                }
             }
             Spacer(minLength: 6)
             pr
@@ -176,15 +173,19 @@ struct LibraryRow: View {
             VStack(alignment: .trailing, spacing: 0) {
                 Text("\(WorkoutMath.n((settings.display(jsNum(p["weight"])) * 10).rounded() / 10))\(settings.unitLabel)")
                     .font(Theme.heading(Theme.fs16, .bold)).foregroundStyle(Theme.accent)
-                Text("\(WorkoutMath.n(jsNum(p["reps"])))r PR").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
+                Text("\(WorkoutMath.n(jsNum(p["reps"])))r PR").font(Theme.heading(Theme.fs11, .regular)).foregroundStyle(Theme.muted)
+                if let sug = suggestedText {   // PWA twin: the suggested line is the third line of the right-hand PR column
+                    Text(sug).font(Theme.heading(Theme.fs11, .semibold)).foregroundStyle(Theme.goldSoft).lineLimit(1)
+                }
             }
+            .fixedSize(horizontal: true, vertical: false)
         }
     }
 
     private func prBox(_ v: String, _ l: String) -> some View {
         VStack(alignment: .trailing, spacing: 0) {
             Text(v).font(Theme.heading(Theme.fs16, .bold)).foregroundStyle(Theme.accent)
-            Text(l).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
+            Text(l).font(Theme.heading(Theme.fs11, .regular)).foregroundStyle(Theme.muted)
         }
     }
 }
