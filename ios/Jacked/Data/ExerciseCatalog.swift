@@ -70,7 +70,7 @@ final class ExerciseCatalog: ObservableObject {
         let warm = PWATables.builtIns.filter { $0.id.hasPrefix("wu_") }.map { e -> CatalogExercise in var e = e; e.category = "warmup"; return e }
         // allEx(): only the built-in runs carry a category ("cardio"); exercise-db rows are listed without one.
         let rest = PWATables.builtIns.filter { !$0.id.hasPrefix("wu_") }
-            .map { e -> CatalogExercise in var e = e; if e.tracking == "distance" { e.category = "cardio" }; return e }
+            .map { e -> CatalogExercise in var e = e; if e.tracking == "distance" { e.category = "cardio" } else if e.id.hasPrefix("bi_") { e.category = "strength" }; return e }
         return (cust + rest + db + warm).map(rn)
     }
 
