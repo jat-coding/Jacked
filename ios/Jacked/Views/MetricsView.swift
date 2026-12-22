@@ -116,7 +116,7 @@ struct MetricsView: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
                     StatTile(v: "\(x.last7)", l: "Sessions / 7d", size: Theme.fs24); StatTile(v: "\(x.last30)", l: "Sessions / 30d", size: Theme.fs24)
                     StatTile(v: HomeMath.fmtV(s.display(x.avgVol)), l: "Avg \(s.unitLabel)/session", size: Theme.fs24); StatTile(v: "\(x.prs)", l: "Total PRs", size: Theme.fs24)
-                }.padding(.bottom, 1)
+                }.padding(.bottom, 4.3)
                 if x.last7 < 3 {
                     Insight(icon: "exclamationmark.triangle", color: Theme.orange, text: Text("Only \(x.last7) session\(x.last7 != 1 ? "s" : "") in 7 days \u{2014} aim for 3\u{2013}5."))
                 } else {
