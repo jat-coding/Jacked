@@ -326,9 +326,9 @@ struct RoutineRow: View {
         .padding(.horizontal, outlined ? Theme.cardPad : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
         // Roomier cards 12/19: routine cards keep the one card look (20 corners, 18 padding, soft fill) and are the only cards with an edge.
-        .background(outlined ? AnyShapeStyle(LinearGradient(colors: [Theme.bg3, Theme.bg2], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(Color.clear), in: RoundedRectangle(cornerRadius: Theme.radiusCard))
+        .background(outlined ? AnyShapeStyle(Theme.cardFill) : AnyShapeStyle(Color.clear), in: RoundedRectangle(cornerRadius: Theme.radiusCard))
         .overlay {
-            if outlined { RoundedRectangle(cornerRadius: Theme.radiusCard).stroke(Color(red: 0x4a/255, green: 0x4a/255, blue: 0x58/255), lineWidth: 1) }
+            if outlined { RoundedRectangle(cornerRadius: Theme.radiusCard).stroke(Theme.tileEdge, lineWidth: 1) }
         }
         .overlay(alignment: .top) { if !outlined { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) } }
         .padding(.bottom, outlined ? 8 : 0)

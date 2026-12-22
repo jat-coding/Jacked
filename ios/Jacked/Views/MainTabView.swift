@@ -432,7 +432,7 @@ struct CardBackground: ViewModifier {
         } else {
             content
                 .background(
-                    shape.fill(Theme.bg2)   // PWA .card/.sec/.cw: flat --card-bg (bg2), no gradient, no shadow (parity r11, measured 22,22,28 on the web shot)
+                    shape.fill(Theme.cardFill)   // PWA .card/.sec/.cw: flat --card-bg (bg2), no gradient, no shadow (parity r11, measured 22,22,28 on the web shot)
                 )
                 .overlay(shape.strokeBorder(Theme.tileEdge, lineWidth: 1))   // always-on card edge (12/20 5:06 PM), PWA .card inset 1px --tile-edge
                 // :root[data-jacked] .sec/.cw/...: gold outline inside the radius, adds no layout.

@@ -744,8 +744,8 @@ extension View {
     }
     /// Row card for a List/Form row: bg3 fill, 1px border, the shared 12pt radius. Apply to a Section's content.
     func sheetRowCard() -> some View {
-        listRowBackground(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.bg3)
-            .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
+        listRowBackground(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.cardFill)
+            .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.tileEdge, lineWidth: 1))
             .padding(.vertical, 2))
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14))

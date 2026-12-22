@@ -245,7 +245,7 @@ struct BadgeDetailSheet: View {
                             }
                             ForEach(b.lifts.filter { $0.tier == k }, id: \.key) { l in liftRow(l) }
                         }
-                        .padding(12).background(on ? c.opacity(0.08) : Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                        .padding(12).background { if on { RoundedRectangle(cornerRadius: Theme.radiusTile).fill(c.opacity(0.08)) } else { TileSurface() } }
                         .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(on ? c.opacity(0.55) : .clear, lineWidth: 1))
                         .contentShape(Rectangle())
                         .onTapGesture { if reached { Haptics.light(); toggle(k) } }
@@ -267,7 +267,7 @@ struct BadgeDetailSheet: View {
                     HStack(spacing: 8) { h(s.t); if s.met { Text("\u{2713} met").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.green).padding(.top, 10) } }
                     ForEach(s.rows, id: \.0) { l, v in
                         HStack { Text(l).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text2); Spacer(); Text(v).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text) }
-                            .padding(12).background(s.met ? Theme.green.opacity(0.07) : Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
+                            .padding(12).background { if s.met { RoundedRectangle(cornerRadius: Theme.radiusTile).fill(Theme.green.opacity(0.07)) } else { TileSurface() } }
                             .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(s.met ? Theme.green.opacity(0.45) : .clear, lineWidth: 1))
                     }
                 }

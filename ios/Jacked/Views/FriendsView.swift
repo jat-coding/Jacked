@@ -361,8 +361,7 @@ struct RowBox: ViewModifier {
             content.background(Theme.accent.opacity(0.06), in: RoundedRectangle(cornerRadius: Theme.radius))
                 .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.accent, lineWidth: 1)).padding(.bottom, 8)
         } else {
-            content.background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
-                .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1)).padding(.bottom, 8)
+            content.background(TileSurface()).padding(.bottom, 8)
         }
     }
 }
