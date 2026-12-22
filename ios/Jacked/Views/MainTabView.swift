@@ -53,7 +53,6 @@ struct MainTabView: View {
         .transaction { $0.animation = nil }
         .onAppear { LiveActivityControls.register(session: session, store: store, auth: auth) }
         .onChange(of: tab, initial: true) { _, t in visited.insert(t); FlagShake.shared.route = "tab/\(t.rawValue)" }
-
         // Tab content runs full-bleed under the floating stack (like the PWA); each ScrollView's content margin
         // is the stack height minus the home-indicator inset it already clears, so the last row ends just above it.
         .contentMargins(.bottom, max(0, stackH - bottomSafe), for: .scrollContent)
@@ -210,6 +209,7 @@ struct MainTabView: View {
             Task { await friends.refresh(auth: auth) }
         }
         .task(id: auth.session?.code) {
+            Task { await prewarmTabs() }   // cancelled with nothing: it only ever inserts into `visited`
             session.share.attach(session: session, store: store, auth: auth, catalog: catalog)
             if let code = auth.session?.code {
                 session.load(code: code)
@@ -239,6 +239,19 @@ struct MainTabView: View {
                 if DevHooks.appBench { await runAppBench() }
                 #endif
             } else { session.share.shutdown() }
+        }
+    }
+}
+
+extension MainTabView {
+    /// Prewarm: a tab is built on its first open, which cost 80-370 ms on the tap (measured, Friends worst). Once the
+    /// launch has settled, mount the other tabs one per beat while the user is idle, so every tap is only the opacity flip.
+    func prewarmTabs() async {
+        guard auth.session != nil else { return }
+        try? await Task.sleep(nanoseconds: 2_500_000_000)
+        for t in [Tab.routines, .library, .metrics, .friends] where !Task.isCancelled {
+            if !visited.contains(t) { visited.insert(t) }
+            try? await Task.sleep(nanoseconds: 700_000_000)
         }
     }
 }
