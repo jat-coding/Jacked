@@ -61,17 +61,29 @@ struct ProfileSheet: View {
     @State private var askUnit = false
 
     var body: some View {
-        // The web Profile is a modal with the page showing above it: clear sheet, own container 38pt down.
-        VStack(spacing: 0) {
-            Color.clear.frame(height: ProfileModal.topGap)
-            inner.background(Theme.sheetBg).clipShape(UnevenRoundedRectangle(topLeadingRadius: Theme.sheetRadius, topTrailingRadius: Theme.sheetRadius))
+        // The web Profile is a modal card, not a sheet: full width, top at 98pt, bottom 32pt above the screen edge, the dimmed
+        // page showing above and below (measured r11 on the 393 web shot). Presented as a clear full-screen cover so the
+        // system adds no inset, scale-back or fill of its own.
+        ZStack {
+            Color.black.opacity(0.85).ignoresSafeArea()
+            VStack(spacing: 0) {
+                Color.clear.frame(height: 98)
+                inner
+                    .padding(.top, 2)
+                    .padding(.horizontal, 7)   // web modal content inset is 25, the scaffold's is 18
+                    .background(Theme.sheetBg)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.sheetRadius))
+                    .overlay(RoundedRectangle(cornerRadius: Theme.sheetRadius).strokeBorder(Theme.border2, lineWidth: 1))
+                Color.clear.frame(height: 32)
+            }
         }
-        .presentationDetents([.large]).presentationBackground(.clear).presentationDragIndicator(.hidden)
+        .ignoresSafeArea()
+        .presentationBackground(.clear)
     }
 
     private var inner: some View {
         ScrollViewReader { proxy in
-        SheetScaffold(title: "My Profile", showClose: true) {
+        SheetScaffold(title: "My Profile", showClose: true, plain: true) {
             VStack(alignment: .leading, spacing: 20) {
                 // Photo header (Friends can see this).
                 HStack(spacing: 14) {
@@ -100,14 +112,16 @@ struct ProfileSheet: View {
                     }
                     Spacer(minLength: 0)
                 }
+                .padding(.top, 6).padding(.bottom, -4)   // r11: web avatar row sits 8pt lower, its label row 4pt
 
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 15) {
                     field("Display Name") { TextField("", text: $name).textInputAutocapitalization(.words) }
                     VStack(alignment: .leading, spacing: 4) {
                         field("Username (unique handle)") { TextField("", text: $username).textInputAutocapitalization(.never).autocorrectionDisabled() }
                         Text("This is your friend handle and the key for all your data.").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
                     }
                 }
+                .padding(.bottom, -4)
                 Rectangle().fill(Theme.border).frame(height: 1)
 
                 // .ptabs: the active tab and its fields are one connected "folder" card, Save Profile inside it.
@@ -127,6 +141,7 @@ struct ProfileSheet: View {
                             .buttonStyle(.hapticPlain).zIndex(on ? 1 : 0)
                         }
                     }
+                    .padding(.top, -5)   // r11: web folder tabs start 5pt higher
                     VStack(alignment: .leading, spacing: 14) {
                         if tab == "main" { mainTab } else { bodyTab }
                         VStack(alignment: .leading, spacing: 12) {
@@ -222,7 +237,6 @@ struct ProfileSheet: View {
                 versionNotes
             }
         }
-        .presentationDetents([.large])
         .sheet(isPresented: $showDelete) { DeleteAccountSheet().popup() }
         .photosPicker(isPresented: $pickingPhoto, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) { _, item in
@@ -263,7 +277,7 @@ struct ProfileSheet: View {
     // MARK: Tabs
 
     @ViewBuilder private var mainTab: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             blkTitle("Preferences")
             VStack(alignment: .leading, spacing: 5) {
                 FieldLabel("Units")
@@ -786,7 +800,7 @@ struct ProfileSheet: View {
         Text(t.uppercased()).font(Theme.heading(Theme.fs24, .extraBold)).tracking(0.6).foregroundStyle(Theme.text)
     }
     private func boxField<C: View>(@ViewBuilder _ c: () -> C) -> some View {
-        c().font(Theme.body(Theme.fs16)).foregroundStyle(Theme.text).tint(Theme.accent).padding(.horizontal, 13).padding(.vertical, 12)
+        c().font(Theme.body(Theme.fs16)).foregroundStyle(Theme.text).tint(Theme.accent).padding(.horizontal, 13).padding(.vertical, 10.5)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
             .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
@@ -796,7 +810,7 @@ struct ProfileSheet: View {
     private func label(_ t: String) -> some View { Text(t.uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(0.6).foregroundStyle(Theme.text2) }
     private func note(_ t: String) -> some View { Text(t).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true) }
     private func field<C: View>(_ l: String, @ViewBuilder _ c: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 2) { FieldLabel(l); boxField(c) }
+        VStack(alignment: .leading, spacing: 5) { FieldLabel(l); boxField(c) }
     }
 }
 
@@ -998,4 +1012,3 @@ struct VersionHistorySheet: View {
 }
 
 
-enum ProfileModal { static let topGap: CGFloat = 38 }

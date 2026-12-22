@@ -95,7 +95,7 @@ struct HomeView: View {
             }).popup()
         }
         .sheet(item: $workout) { WorkoutDetailSheet(workout: $0, settings: settings).popup() }
-        .sheet(isPresented: $showAccount) { ProfileSheet() }
+        .fullScreenCover(isPresented: $showAccount) { ProfileSheet() }
         .onChange(of: showGymYears) { _, v in if v { Haptics.light() } }
         .sheet(isPresented: $showGymYears) { GymYearsView(who: "You", days: Set(h.map(\.dayKey).filter { !$0.isEmpty })).popup() }
         .sheet(isPresented: $showStartNote) { StartWorkoutSheet().presentationDetents([.medium, .large]).popup() }
