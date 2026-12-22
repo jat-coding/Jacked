@@ -2,7 +2,7 @@ import { createRequire } from 'module'; import { spawn } from 'child_process'; i
 const require = createRequire(import.meta.url);
 const { chromium } = require('/home/roni/agent/integrations/canvas/node_modules/playwright');
 const cfg = JSON.parse(fs.readFileSync('/home/roni/agent/config/jacked-ios-dev-test-account.json'));
-const APP = '/home/roni/agent/projects/jk-parity-fresh-2126436/jacked-pwa', PORT = 8791, OUT = '/home/roni/agent/artifacts/jacked-parity-r22/pwa';
+const APP = '/home/roni/agent/projects/jk-parity-fresh-2126436/jacked-pwa', PORT = 8791, OUT = '/home/roni/agent/artifacts/jacked-parity-r23/pwa';
 const srv = spawn('python3', ['-m','http.server',PORT,'--bind','127.0.0.1','--directory',APP],{stdio:'ignore'});
 await new Promise(r=>setTimeout(r,1000));
 const H = {375:667,393:852,402:874,430:932,440:956};
