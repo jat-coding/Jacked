@@ -65,7 +65,7 @@ struct MetricsView: View {
         .sheet(item: $recap) { RecapSheet(r: $0, settings: store.backup.settings).popup() }
         .sheet(isPresented: $showScoring) { MuscleScoringSheet(sex: m.sex).popup() }
         .onChange(of: showAch) { _, v in if v { Haptics.light() } }
-        .sheet(isPresented: $showAch) { AchievementsSheet(result: m.computeBadges(), m: m, openBadge: devBadge, onStart: badgeStart).popup() }
+        .fullScreenCover(isPresented: $showAch) { AchievementsSheet(result: m.computeBadges(), m: m, openBadge: devBadge, onStart: badgeStart) }
         .task(id: "\(store.loadedCode ?? "")|\(catalog.db.count)|\(store.backup.history.count)") {
             guard store.loadedCode != nil, store.lastSynced != nil else { return }
             let (st, au, db) = (store, auth, catalog.db)

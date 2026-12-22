@@ -112,10 +112,15 @@ struct AchievementsSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text("Achievements").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
+                    Text("Achievements").font(Theme.heading(36, .extraBold)).foregroundStyle(Theme.text)
                     Spacer()
+                    Button { dismiss() } label: {
+                        JIcon("close", 15).foregroundStyle(Theme.text2)
+                            .frame(width: 38, height: 38).background(Theme.bg4, in: Circle()).tapTarget(Circle(), width: 38, height: 38)
+                    }
+                    .accessibilityLabel("Close")
                 }
-                .padding(.bottom, 14)
+                .padding(.bottom, 20)   // r11: the web page is full screen: 36pt title, 38pt close circle, banner 20 below
                 if let jk {
                     // D082: plain grey border and all caps by default; gold border, gold text and the shimmer
                     // sweep only while Jacked is held (jk.earned), so the gold-look build and this coexist.
@@ -131,22 +136,22 @@ struct AchievementsSheet: View {
                         .goldShimmer(held)
                         .clipShape(RoundedRectangle(cornerRadius: Theme.radius))
                     }
-                    .buttonStyle(.hapticPlain).padding(.bottom, 6)
+                    .buttonStyle(.hapticPlain).padding(.bottom, 1)
                 }
                 ForEach(0..<BadgeUI.groups.count, id: \.self) { gi in
                     let rows = rest.filter { BadgeUI.group($0) == gi }
                     if !rows.isEmpty {
                         Text(BadgeUI.groups[gi].uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(1.5).foregroundStyle(Theme.muted)
-                            .padding(.top, 18).padding(.bottom, 4)
+                            .padding(.top, 12).padding(.bottom, -2)
                         ForEach(rows) { b in
                             Button { openBadge = b } label: { row(b).contentShape(Rectangle()) }.buttonStyle(.hapticPlain)
                         }
                     }
                 }
             }
-            .padding(20).padding(.top, 10)
+            .padding(.horizontal, 16).padding(.top, 11).padding(.bottom, 20)
         }
-        .background(Theme.sheetBg.ignoresSafeArea())
+        .background(Theme.bg.ignoresSafeArea())
         .sheet(item: $openBadge) { BadgeDetailSheet(b: $0, m: m, T: result.ladders, onStart: onStart).popup() }
     }
 
@@ -157,14 +162,14 @@ struct AchievementsSheet: View {
                 BadgeUI.icon(b, size: 26)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(b.name).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
-                    Text(BadgeUI.ladderText(b.desc, ladder: b.ladder, base: Theme.muted)).font(Theme.body(Theme.fs13)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(BadgeUI.ladderText(b.desc, ladder: b.ladder, base: Theme.muted)).font(Theme.body(Theme.fs13)).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .opacity(b.earned ? 1 : 0.55)
             Spacer(minLength: 6)
             status(b)
         }
-        .padding(.vertical, 7).contentShape(Rectangle())
+        .padding(.vertical, 10).contentShape(Rectangle())
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) }
     }
 
