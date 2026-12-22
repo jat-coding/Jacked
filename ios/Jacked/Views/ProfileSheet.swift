@@ -60,6 +60,15 @@ struct ProfileSheet: View {
     @State private var confirmReplace = false
     @State private var askUnit = false
 
+    private static var webTop: CGFloat {
+        switch Int(UIScreen.main.bounds.height) {
+        case 874: return 101   // 402 wide
+        case 932: return 100   // 430 wide
+        case 956: return 104   // 440 wide
+        default: return 98     // 375, 393
+        }
+    }
+
     var body: some View {
         // The web Profile is a modal card, not a sheet: full width, top at 98pt, bottom 32pt above the screen edge, the dimmed
         // page showing above and below (measured r11 on the 393 web shot). Presented as a clear full-screen cover so the
@@ -67,12 +76,12 @@ struct ProfileSheet: View {
         ZStack {
             Color.black.opacity(0.85).ignoresSafeArea()
             VStack(spacing: 0) {
-                Color.clear.frame(height: 98)
+                Color.clear.frame(height: Self.webTop)   // measured on the web Profile modal per phone height (r34)
                 inner
                     .padding(.top, 0)
                     .padding(.horizontal, 7)   // web modal content inset is 25, the scaffold's is 18
+                    .frame(maxWidth: 400)   // web .mo.ctr .md max-width 400, centered on wider phones (402/430/440); must sit before the background
                     .background(Theme.sheetBg)
-                    .frame(maxWidth: 400)   // web .mo.ctr .md max-width 400, centered on wider phones (402/430/440)
                     .clipShape(RoundedRectangle(cornerRadius: Theme.sheetRadius))
                     .overlay(RoundedRectangle(cornerRadius: Theme.sheetRadius).strokeBorder(Theme.border2, lineWidth: 1))
                 Color.clear.frame(height: 32)
