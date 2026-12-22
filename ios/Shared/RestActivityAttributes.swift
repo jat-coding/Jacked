@@ -40,6 +40,9 @@ struct RestActivityAttributes {
         var setKey: String? = nil
         /// true = the card's buttons changed wDisp / reps and the app has not taken the change in yet.
         var cardEdit: Bool? = nil
+        /// true = the check was just pressed and is locked (Mr. Roni 12/21): the card draws it disabled and the app ignores
+        /// further check presses until the next set has landed and the set-done animation has played out (CheckLock).
+        var checkLocked: Bool? = nil
     }
     var workoutName: String
 }

@@ -515,3 +515,15 @@ Routine 3-dot menu now has Duplicate between Edit and Delete (PWA rMenuDup/dupR/
 ## Active-workout header: Finish never truncates, re-applied (2026-12-13)
 
 Mr. Roni flagged "Fin..." again on 12/13. The 12/3 fix (check + Finish, fixedSize with layout priority, X and plate buttons fixedSize, title one line scaling to 0.6) had been dropped by a later merge, so the header was back to a plain Text pill the toolbar could squeeze. Re-applied unchanged, plus an accessibility label "Finish workout". If this header is touched in a merge again, keep `.fixedSize().layoutPriority(1)` on the Finish label.
+
+## Live Activity check: one press per set (2026-12-21)
+
+Mr. Roni voice memo 12/21: the Lock Screen check (lock in / complete set) could be pressed again while the set-done
+animation was still playing. Now the first press locks it: the app (LiveActivityControls.handle with the pure
+CheckLock in LiveActivityOps.swift) drops every further CompleteSetIntent until the next set is on the card and the
+whole animation (SetDoneFX.sweep 1.8 s + 0.2 s) has played, then pushes an unlock update. The card carries
+ContentState.checkLocked: the widget draws the Button(intent:) disabled with the check glyph dimmed (Lock Screen and
+Dynamic Island). Safety: the lock never lasts more than CheckLock.cap (6 s) from the press, and while locked the card's
+staleDate is no later than that, so if the app dies before unlocking the widget sees isStale and draws the check live.
++/- presses are not locked. PWA: no equivalent (no Lock Screen card or notification action buttons), nothing to mirror.
+Logic test: ios/Tests/liveactivity-run.sh (11 check-lock checks).
