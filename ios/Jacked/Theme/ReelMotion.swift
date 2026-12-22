@@ -63,10 +63,15 @@ struct HoldToConfirmButton: View {
 private struct HoldConfirmCard: View {
     let title: String; let message: String?; let button: String
     let confirm: () -> Void; let cancel: () -> Void
+    var fadeOnConfirm = false
     @State private var shown = false
     var body: some View {
         ConfirmCard(title: title, message: message) {
-            HoldToConfirmButton(title: button, onConfirm: confirm)
+            HoldToConfirmButton(title: button, onConfirm: {
+                // endsHost: the card melts away in place while the screen under it leaves, so no second screen shows between.
+                if fadeOnConfirm { withAnimation(.easeOut(duration: 0.12)) { shown = false } }
+                confirm()
+            })
             Button("Cancel", action: cancel).buttonStyle(GhostButtonStyle())
         }
         .scaleEffect(shown ? 1 : 0.92).opacity(shown ? 1 : 0)
@@ -76,7 +81,7 @@ private struct HoldConfirmCard: View {
 
 private struct HoldConfirmModifier: ViewModifier {
     @Binding var isPresented: Bool
-    let title: String; let message: String?; let button: String; let action: () -> Void
+    let title: String; let message: String?; let button: String; let endsHost: Bool; let action: () -> Void
     @State private var cover = false
     private func set(_ v: Bool) { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { cover = v } }
     func body(content: Content) -> some View {
@@ -84,7 +89,8 @@ private struct HoldConfirmModifier: ViewModifier {
             .onChange(of: isPresented) { _, v in if v != cover { set(v) } }
             .fullScreenCover(isPresented: $cover, onDismiss: { isPresented = false }) {
                 HoldConfirmCard(title: title, message: message, button: button,
-                                confirm: { set(false); action() }, cancel: { set(false) })
+                                confirm: { if endsHost { action() } else { set(false); action() } }, cancel: { set(false) },
+                                fadeOnConfirm: endsHost)
                     .presentationBackground(.clear)
             }
             #if DEBUG
@@ -96,8 +102,8 @@ private struct HoldConfirmModifier: ViewModifier {
 extension View {
     /// A destructive confirm that needs a hold. Stands in for `.confirmationDialog` + a destructive Button.
     func holdConfirm(_ title: String, message: String? = nil, button: String = "Hold to delete",
-                     isPresented: Binding<Bool>, action: @escaping () -> Void) -> some View {
-        modifier(HoldConfirmModifier(isPresented: isPresented, title: title, message: message, button: button, action: action))
+                     endsHost: Bool = false, isPresented: Binding<Bool>, action: @escaping () -> Void) -> some View {
+        modifier(HoldConfirmModifier(isPresented: isPresented, title: title, message: message, button: button, endsHost: endsHost, action: action))
     }
 }
 
