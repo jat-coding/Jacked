@@ -145,13 +145,14 @@ private struct Controls: View {
 
 /// The check, Mr. Roni's exact spec (12/22 1:32 PM, screen recording of build 61):
 /// - rest: OUTLINED in the accent teal (C.accent #20D3C2), BLACK inside, teal check mark.
-/// - tap: it FILLS with that same teal (a teal disc grows out of the check mark to the corners, the mark turns dark),
+/// - tap: it FILLS with that same teal (a teal disc grows out of the check mark to the corners; the mark stays teal, its dark rim draws it on the fill),
 ///   no green and no other shade.
 /// - AT THE SAME TIME (12/22 1:48 PM, one motion, not one after the other): a ripple (two rings) leaves the check
 ///   mark and runs out past the bar's ends, and the dot flies out of the check mark to its slot in the set dots, top
 ///   right. Fill, splash and dot all start on the touch (SetDoneFX.splashDelay = 0).
 /// - then, when the app unlocks it (CheckLock.hold after the next set landed), only the inside dims back to black: the
-///   teal outline and the teal check mark stay put the whole time (12/22 2:13 PM). Same 11 pt continuous shape in
+///   teal outline and the teal check mark stay put, fully visible, the whole time (12/22 2:13 + 2:18 PM). The mark is
+///   teal in every state (dark rim on the fill), so no color ever flips on it. Same 11 pt continuous shape in
 ///   every state, the outline never changes, nothing dark wipes across.
 /// Drawn from the Toggle's own isOn, so it plays on touch with no app round trip.
 private struct CheckToggleStyle: ToggleStyle {
@@ -189,21 +190,20 @@ private struct CheckToggleStyle: ToggleStyle {
                         .animation(on ? .easeOut(duration: SetDoneFX.ring).delay(SetDoneFX.splashDelay + Double(k) * SetDoneFX.ringGap) : nil,
                                    value: on)
                 }
-                ZStack {
-                    // Teal mark at rest, dark mark on the teal fill: one crossfade on the touch, same glyph, same place.
-                    Image(systemName: "checkmark").font(.system(size: FS.fs16, weight: .heavy))
-                        .foregroundStyle(C.accent).opacity(on ? 0 : 1)
-                    Image(systemName: "checkmark").font(.system(size: FS.fs16, weight: .heavy))
-                        .foregroundStyle(C.onAccent).opacity(on ? 1 : 0)
-                }
-                // Going back to rest (Mr. Roni 12/22 2:13 PM: "just have it dimmed to black and then keep the checkmark
-                // green", merged ask: "the outline of the box and check mark should remain, just the inside fades to
-                // black"): the mark turns teal at once and stays put at its rest size, so the ONLY thing that moves is
-                // the fill dimming to black under a teal mark inside the teal outline. No dark-to-teal crossfade, no
-                // shrink-back spring on the way out. The touch keeps its crossfade and pop.
-                .animation(on ? .easeOut(duration: 0.12) : nil, value: on)
-                .scaleEffect(on ? 1.25 : 1)
-                .animation(on ? .spring(response: SetDoneFX.checkPop, dampingFraction: 0.45) : nil, value: on)
+                // ONE teal check mark in every state (Mr. Roni 12/22 2:13 PM + 2:18 PM: "keep the check mark teal the
+                // whole time, no color flip on the check"; during the fade "only the INSIDE fill fades to black, the teal
+                // outline and the teal check mark stay fully visible and unchanged"). It used to be a dark mark on the
+                // fill that swapped to the teal one: the first swap (b56fc6f) put a teal mark on the still-teal fill, so
+                // the check vanished at the start of the fade and only reappeared as the fill dimmed. Now the mark is
+                // always teal with a thin dark rim (the same trick as the flying dot): on the teal fill the rim draws
+                // it, on the black inside the rim melts into the black. No color ever changes on the check, so the fade
+                // is the fill alone. The touch keeps its pop.
+                CheckGlyph()
+                    .scaleEffect(on ? 1.25 : 1)
+                    // Pop on the touch. Going back to rest the mark holds its size through the whole fade and only
+                    // settles once the inside is black, so nothing on the check moves while the fill dims.
+                    .animation(on ? .spring(response: SetDoneFX.checkPop, dampingFraction: 0.45)
+                                  : .easeOut(duration: 0.2).delay(SetDoneFX.unfill + 0.05), value: on)
                 // 12/22 2:05 PM (round 3, Mr. Roni's phone recording of build 63): the glyph used to be keyed to the set
                 // (.id(fxKey)) with its own pop-in transition. fxKey only changes when the APP's update lands, which on
                 // his phone was 785 ms after the touch (fill at 1.933 s, dot leaving at 1.967 s, check torn down and
@@ -348,6 +348,21 @@ private struct ProgressDots: View {
 /// The rest countdown, fixed width so Text(timerInterval:) cannot grab the whole row ("59:59" at 22 pt fits).
 private func restBlock(_ end: Date, size: CGFloat) -> some View {
     countdown(end, size: size).frame(width: size * 3.3, alignment: .trailing)
+}
+
+/// The check mark: teal, with a thin dark rim so it reads on the teal fill too (12/22 2:18 PM: the mark stays teal
+/// in every state). The rim is eight dark copies nudged 1 pt around it; on the black inside they are invisible.
+private struct CheckGlyph: View {
+    var body: some View {
+        let mark = Image(systemName: "checkmark").font(.system(size: FS.fs16, weight: .heavy))
+        ZStack {
+            ForEach(0..<8, id: \.self) { k in
+                let a = Double(k) * .pi / 4
+                mark.foregroundStyle(C.onAccent).offset(x: 1.2 * cos(a), y: 1.2 * sin(a))
+            }
+            mark.foregroundStyle(C.accent)
+        }
+    }
 }
 
 /// The rest end to draw. The app sets the card's staleDate to the rest end, so iOS redraws the card on its own
