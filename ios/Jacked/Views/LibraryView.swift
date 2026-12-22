@@ -261,7 +261,7 @@ struct ExerciseInfoSheet: View {
                 .padding(.horizontal, 20).padding(.top, 6).padding(.bottom, 16)   // PWA .md side padding 20
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { infoH = $0 }
             }
-            .preference(key: SheetFitHeightKey.self, value: infoH > 0 ? max(infoH + SheetSpec.titleTop + SheetSpec.titleRow - 24 + SheetSpec.fitBottom, 723) : nil)   // web sheet top is 723pt tall at every width even when the content is short
+            .preference(key: SheetFitHeightKey.self, value: infoH > 0 ? 723 : nil)   // web sheet top is 723pt tall at every width even when the content is short
             .sheetScreen(ex.name) {
                 if hasMoreMenu {   // no Close and no X on this page: swipe down (standing rule 11/30)
                     OriginMenu(items: moreItems) {
