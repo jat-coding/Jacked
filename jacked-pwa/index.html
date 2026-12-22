@@ -821,7 +821,8 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 @keyframes rgspin{0%,60%,100%{transform:rotate(0)}30%{transform:rotate(-90deg)}}
 
 /* ===== Hybrid layout (2026-09-21 test): big titles, one soft card per section, dark stat wells, hairline rows ===== */
-.sec,.metric-card,.cw{padding:18px;margin:0 0 22px}
+:root{--page-gap:22px}/* ONE gap between cards on every tab (flag f1797908953 12/21). iOS twin: Theme.tileGap */
+.sec,.metric-card,.cw{padding:18px;margin:0 0 var(--page-gap)}
 /* Active workout exercise card = the iPhone's ExerciseCard / SetRow / NoteField / SetCountButtons
    (ios/Jacked/Views/ActiveWorkoutView.swift), Mr. Roni flag 12/19: one card (.cw look), 8px between blocks,
    40px thumb, 16px name, filled 8px-radius boxes with no outline, teal band on a done row, solid teal check. */
@@ -997,9 +998,9 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 /* Spacing rule (Mr. Roni 12/19, decided): title to first card is EQUAL on every tab, 22 = PageHeader 8 + 14 (the iPhone's
    Library, Metrics, Friends; Home and Routines moved to 14 top padding to match). */
 #page-home>.ph,#page-exercises>.ph{margin-bottom:22px}
-#page-routines>.ph{margin-bottom:22px}#page-routines>.sec{margin-bottom:12px}
-#page-metrics>.ph{margin-bottom:22px}#metricsCards>*{margin-bottom:14px}
-#page-leaderboard>.ph{margin-bottom:22px}#page-leaderboard>.sec,#compareBoard>.metric-card{margin-bottom:14px}
+#page-routines>.ph{margin-bottom:22px}#page-routines>.sec{margin-bottom:var(--page-gap)}
+#page-metrics>.ph{margin-bottom:22px}#metricsCards>*{margin-bottom:var(--page-gap)}
+#page-leaderboard>.ph{margin-bottom:22px}#page-leaderboard>.sec,#compareBoard>.metric-card{margin-bottom:var(--page-gap)}
 /* Library header = ExpandingSearchHeader (ReelMotion.swift 352-385): a 34x34 search button, 12 radius, clear fill, border2
    edge, 15pt glass; the open field is 34 tall too. Chip row 8 under the header (frame 62 + padding 8) with 1 above and
    4 below the chips (LibraryView.swift 57-61, ActiveWorkoutView.swift 986), the card right under it. */
@@ -1683,7 +1684,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
 <div class="mo" id="vnModal" style="z-index:660" role="dialog" aria-label="Version History">
   <div class="md">
     <div class="drag-handle"></div>
-    <div class="mh"><div class="mt">Version History</div><button class="cb" onclick="cm('vnModal')" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mh"><div class="mt">Version History</div></div><!-- flag f1797908676 12/21: no X, swipe down or tap outside to close -->
     <div id="vnBody"></div>
   </div>
 </div>
@@ -8746,10 +8747,12 @@ function closeGymYears(){ document.getElementById('gymYears').classList.remove('
 function cardRecaps(){
   const n=new Date(), rows=[];
   for(let k=1;k<=12;k++){ const dt=new Date(n.getFullYear(),n.getMonth()-k,1), d=recapData(dt.getFullYear(),dt.getMonth()); if(d) rows.push(d); }
-  const html=rows.length?rows.map(d=>`<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="openRecap(${d.y},${d.m})">
+  // Flag f1797908859 (12/21): the 5 newest months show, See more reveals the rest (iOS twin: recapsAll).
+  const html=rows.length?rows.map((d,i)=>`<div class="${i>=5?'rc-more':''}" style="display:${i>=5?'none':'flex'};align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="openRecap(${d.y},${d.m})">
       <div>${uic('calendarCheck','var(--accent)',24)}</div>
       <div style="flex:1;min-width:0"><div style="font-weight:var(--fw-semi);font-size:var(--fs-13)">${d.label} ${d.y}${d.crown?' '+uic('crown','#ffd700',14):''}</div><div style="font-size:var(--fs-13);color:var(--muted)">${d.sessions} sessions · ${fmtW(d.vol)} ${uL()} · ${d.prs} PRs</div></div>
       <span style="font-size:var(--fs-24);color:var(--muted)">&#8250;</span></div>`).join('')
+      +(rows.length>5?`<button type="button" class="rc-seemore" style="display:block;width:100%;background:none;border:0;padding:12px 0;color:var(--accent);font:inherit;font-size:var(--fs-13);font-weight:var(--fw-semi);cursor:pointer" onclick="haptic();this.parentElement.querySelectorAll('.rc-more').forEach(e=>e.style.display='flex');this.remove()">See more</button>`:'')
     :'<div style="font-size:var(--fs-13);color:var(--muted);padding:6px 0">Your first recap shows up after your first full month of workouts.</div>';
   return {id:'recaps',title:'Monthly Recaps',html};
 }
@@ -11586,7 +11589,7 @@ window.addEventListener('appinstalled',()=>{document.getElementById('installBann
 // Display/build version shown at the bottom of the app. Bump on every release.
 const BUILD = 'v1.12.2';
 // Version notes data. GENERATED: edit release-notes.json then run node ios/Tools/release-notes.mjs sync.
-/*RN:BEGIN*/const RELEASE_NOTES=[{"date":"2026-12-20","pwa":"v1.12.2","ios":"0.3.2","notes":["Every sheet now looks and moves the same. It follows your finger, pulls up to expand and swipes down to close.","Your active workout is a sheet you can swipe down and come back to.","The Routines tab shows the same muscle group tiles as Start Workout, and Add group is a solid tile like the rest.","Cards and tiles share one cleaner look on Home, Routines, Library, Metrics and Friends.","The lock screen workout card shows one set of controls, and plus and minus work right from the card.","Fixed a freeze when switching tabs or finishing a workout with a sheet open."]},{"date":"2026-12-18","pwa":"v1.12.1","ios":"0.3.1","notes":["Start Workout now opens on your muscle groups. Pick a group, then its routines, and add your own groups with a name and a picture.","Buttons now come in three standard sizes, so Start Workout, Finish and Add buttons look the same everywhere.","Trusted Programs sit at the top while open. Close them and they fold into a small row at the bottom.","The PR and Suggested line under each lift opens the plate calculator.","Muscle Map tier colours can be picked on the info page, and the bottom bar is a light frosted black."]},{"date":"2026-12-16","pwa":"v1.12.0","ios":"0.3.0","notes":["Version notes: this section on Profile now tells you what changed in each new version.","Menus and confirmations got smoother. Deleting something now asks you to press and hold, and menus open from the button you tapped.","Lists show soft placeholders while they load, the finish bar animates, and the search box expands when you tap it.","Toggles squash a little when you flip them, and routines tilt as you drag them to reorder.","The exercise card three dot menu is now a small popover instead of a full screen sheet."]},{"date":"2026-12-12","pwa":"v1.11.3","ios":null,"notes":["The finish summary shows a slim Achievement card, and tapping +N more opens the rest in place.","Duplicate a routine from its three dot menu. The copy opens in the editor named with copy at the end.","Cycling counts toward Cardio Maxing, three bike miles equal one run mile.","Every finished workout now records when it started and ended, and shows the start time."]},{"date":"2026-12-10","pwa":"v1.11.2","ios":null,"notes":["Start Workout has muscle group chips that filter your routines, plus a quick workout for each group.","Push-ups now count half of your body weight toward max, PR and volume numbers. The listed weight stays your full body weight.","Copying a friend's workout saves it to Routines and recreates any exercises you were missing. Only a friend's last 5 workouts can be opened."]}];/*RN:END*/
+/*RN:BEGIN*/const RELEASE_NOTES=[{"date":"2026-12-20","pwa":"v1.12.2","ios":"0.3.2","notes":["Every sheet now looks and moves the same.","Your workout is a sheet you can swipe down and reopen.","Cleaner cards and tiles on every tab."]},{"date":"2026-12-18","pwa":"v1.12.1","ios":"0.3.1","notes":["Start Workout opens on your muscle groups.","Buttons share three standard sizes.","Small fixes to programs and the plate calculator."]},{"date":"2026-12-16","pwa":"v1.12.0","ios":"0.3.0","notes":["Version notes now live on your Profile.","Smoother menus and confirmations.","Small animations across the app."]},{"date":"2026-12-12","pwa":"v1.11.3","ios":null,"notes":["Duplicate a routine from its menu.","Workouts now record their start time.","Cycling counts toward Cardio Maxing."]},{"date":"2026-12-10","pwa":"v1.11.2","ios":null,"notes":["Start Workout can filter routines by muscle group.","Copy a friend's workout into your routines."]}];/*RN:END*/
 // ---- Version notes (bottom of Profile). Data: RELEASE_NOTES, generated from release-notes.json. ----
 function vnList(){return RELEASE_NOTES.filter(e=>e.pwa)}
 function openVN(){renderVN();const b=document.querySelector('#vnModal .md');if(b)b.scrollTop=0;om('vnModal')}

@@ -11,6 +11,8 @@ struct MetricsView: View {
     @EnvironmentObject private var session: WorkoutSession
     @State private var showOrder = false
     @State private var recap: MetricsMath.Recap?
+    /// Flag f1797908859 (12/21): Monthly Recaps shows the 5 newest months, See more reveals the rest.
+    @State private var recapsAll = false
     @State private var showScoring = false
     @State private var showAch = false
     @State private var devBadge: Badge?
@@ -25,7 +27,7 @@ struct MetricsView: View {
         NavigationStack {
           ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Theme.tileGap) {   // one shared tile gap (flag 12/21)
                     ForEach(cards, id: \.self) { id in
                         VStack(alignment: .leading, spacing: 0) {
                             HStack(alignment: .top) {
@@ -156,7 +158,7 @@ struct MetricsView: View {
             if rows.isEmpty {
                 Text("Your first recap shows up after your first full month of workouts.").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
             }
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, r in
+            ForEach(Array((recapsAll ? rows : Array(rows.prefix(5))).enumerated()), id: \.offset) { _, r in
                 Button { recap = r } label: {
                     HStack(spacing: 12) {
                         JIcon("calendarCheck", 20).foregroundStyle(Theme.accent)
@@ -176,6 +178,13 @@ struct MetricsView: View {
                 }
                 .buttonStyle(.hapticPlain)
                 Divider().overlay(Theme.border)
+            }
+            if !recapsAll && rows.count > 5 {
+                Button { withAnimation(.easeOut(duration: 0.2)) { recapsAll = true } } label: {
+                    Text("See more").font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.accent)
+                        .frame(maxWidth: .infinity).padding(.vertical, 12).contentShape(Rectangle())
+                }
+                .buttonStyle(.hapticPlain).accessibilityHint("Shows \(rows.count - 5) more months")
             }
         case "badges":
             BadgesCardRow(badges: m.computeBadges().list) { devBadge = nil; showAch = true }
