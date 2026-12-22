@@ -548,3 +548,13 @@ main actor, never awaits; sound service warmed at launch; check repeats stay sil
 Timing: os_log "[haptic] timing <action>: press->buzz X ms, press->number Y ms". Order check:
 ios/Tests/liveactivity-haptic-order.sh. A widget-process buzz is not possible: a LiveActivityIntent always runs in the
 app, and a plain widget intent cannot reach the activity (12/20). PWA: no Lock Screen card, nothing to mirror.
+
+## Live Activity: even solid check button, buzz decoupled from the main thread (2026-12-21, build 51 follow-up)
+
+Mr. Roni 12/21 9:02 PM on build 51: the check button was "not even" (black inside, teal outline drawn separately from
+the set-done fill). The Lock Screen check is now one solid Jacked teal shape like the PWA primary button (.btn.ba: solid
+--accent, dark --on-accent glyph), no outline, continuous 11 pt corners. Locked (one press per set) keeps the same shape
+in an opaque dimmed teal (#1A6B67, accent 45% over bg2) with a dimmed glyph. Pressed: the system press highlight dims it
+evenly. The three app-side Live Activity intents now declare `nonisolated perform()`, so the 1519 buzz runs on the
+intent's executor and never waits for the app's main thread; the number update is the separate main-actor step after it.
+Timing lines carry epoch stamps for tap-to-buzz / tap-to-number measurement. PWA: no Lock Screen card, nothing to mirror.

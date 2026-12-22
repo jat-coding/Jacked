@@ -202,7 +202,13 @@ enum LiveActivityControls {
                 pending = next   // set before the first await: the next tap sees it at once
                 // Already on the card from paintStep: drawing it again here could put an older tap's number over a
                 // newer tap's paint. The app's own refresh after the commit checks the card against the workout.
-                if !painted { await RestLiveActivity.syncNow(next, raw: raw) }
+                if !painted {
+                    await RestLiveActivity.syncNow(next, raw: raw)
+                    if let p = PressHaptic.sincePress() {   // timing (12/21): the check's next set is on the card
+                        os_log("[haptic] timing %{public}@: press->buzz %.2f ms, press->number %.1f ms epoch=%.3f",
+                               log: liveActivityLog, type: .info, action, p.hapticMs, p.ms, Date().timeIntervalSince1970)
+                    }
+                }
             },
             commit: { next in
                 // Only the newest press commits last; an older one landing here still commits (it is a step on the way).

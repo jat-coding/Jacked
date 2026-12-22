@@ -20,4 +20,14 @@ run=$(awk '/private static func run\(_ action: String\) async/{f=1} f{print} f&&
 firstawait=$(echo "$run" | grep -m1 "await")
 case "$firstawait" in *paintStep*) ok "number paint is the first await of the app press";; *) bad "first await is '$firstawait'";; esac
 echo "$run" | grep -q "AudioServicesPlaySystemSound\|impactOccurred" && bad "app press still buzzes a second time" || ok "no second buzz in the app press"
+for intent in CompleteSetIntent AdjustSetIntent FinishWorkoutIntent; do
+  awk -v n="struct $intent" 'index($0,n){f=1} f&&/func perform\(\)/{print; exit}' "$I" | grep -q "nonisolated func perform" \
+    && ok "$intent: perform() is nonisolated, the buzz never waits for the main thread" || bad "$intent: perform() not nonisolated"
+done
+W="$here/JackedWidgets/RestLiveActivityWidget.swift"
+cb=$(awk '/^private struct CheckBox: View/{f=1} f{print} f&&/^}/{exit}' "$W")
+echo "$cb" | grep -q "Color.black" && bad "check button still has black inside" || ok "check button: no black inside"
+echo "$cb" | grep -q "strokeBorder\|\.stroke(" && bad "check button still has a separate outline" || ok "check button: no separate outline (fill is the shape)"
+echo "$cb" | grep -q "locked ? C.accentLocked : C.accent" && ok "check button: solid accent fill, opaque dimmed accent when locked" || bad "check fill not accent/accentLocked"
+echo "$cb" | grep -q "C.onAccent" && ok "check glyph is the dark onAccent" || bad "check glyph not onAccent"
 [ $fail = 0 ] && echo "ALL PASS" || echo "SOME FAILED"; exit $fail

@@ -13,6 +13,10 @@ private enum C {
     static let text = Color(red: 0xF3 / 255, green: 0xF3 / 255, blue: 0xF8 / 255)
     static let muted = Color(red: 0x70 / 255, green: 0x70 / 255, blue: 0x7F / 255)
     static let onAccent = Color(red: 0x04 / 255, green: 0x14 / 255, blue: 0x0A / 255)
+    /// Locked check (12/21): accent at 45% over the card's dark ground (bg2), flattened to one opaque colour (#1A6B67),
+    /// so the dimmed button is the same even shape with nothing showing through. Glyph: onAccent at 60% over it.
+    static let accentLocked = Color(red: 0x1A / 255, green: 0x6B / 255, blue: 0x67 / 255)
+    static let onAccentLocked = Color(red: 0x0D / 255, green: 0x36 / 255, blue: 0x2E / 255)
 }
 
 /// Type tokens, same scale as Theme.swift (the widget target does not link the app's Theme).
@@ -98,7 +102,7 @@ private struct Controls: View {
         if s.allDone {
             Button(intent: FinishWorkoutIntent()) {
                 Text("Finish workout").font(.system(size: FS.fs16, weight: .semibold)).foregroundStyle(C.onAccent)
-                    .frame(maxWidth: .infinity).frame(height: 40).background(C.accent, in: RoundedRectangle(cornerRadius: 11))
+                    .frame(maxWidth: .infinity).frame(height: 40).background(C.accent, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
             }.buttonStyle(.plain)
         } else {
             VStack(spacing: 4) {
@@ -118,25 +122,28 @@ private struct Controls: View {
     }
 }
 
-/// The check box: black with the teal outline and a teal check at rest. When a set is logged (fxKey changes) the
-/// approved set-done look plays as transitions (see SetDoneFX): the teal fill slides in over the check (same teal,
-/// so the check disappears into it), two rings splash out of the check spot, the dot leaves for its slot, then the
-/// fill slides off and the box is black with the check again. Nothing here waits on anything: the numbers and dots
-/// change with the same update, the fill is drawn on top of them.
+/// The check box (Mr. Roni 12/21 9:02 PM, build 51: "not even"): ONE solid Jacked teal shape, the PWA primary button
+/// (.btn.ba: solid --accent, dark --on-accent glyph). No black inside and no separate outline: the fill is the shape,
+/// so the edge, corner radius and size are identical in every state.
+/// - normal: solid accent, check in onAccent.
+/// - pressed: the system's press highlight dims the whole label evenly (same shape, darker teal).
+/// - locked (one press per set, until the set-done animation ends): same shape, opaque dimmed teal (accent at ~45%
+///   over the card's dark ground, precomputed so no wallpaper shows through), check dimmed with it.
+/// When a set is logged (fxKey changes) the approved set-done look plays on top as transitions (see SetDoneFX): the
+/// teal sweep slides in over the check (the dark check disappears into it), two rings splash out of the check spot,
+/// the dot leaves for its slot, then the sweep slides off. Nothing here waits on anything.
 private struct CheckBox: View {
     let s: S
     let locked: Bool
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 11)
-        // Locked: only the check glyph dims (it is under the teal fill for most of the animation anyway), so the
-        // approved set-done look is untouched; it comes back to full teal when the app unlocks the check.
-        Image(systemName: "checkmark").font(.system(size: FS.fs16, weight: .bold)).foregroundStyle(C.accent)
-            .opacity(locked ? 0.3 : 1)
+        let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
+        Image(systemName: "checkmark").font(.system(size: FS.fs16, weight: .heavy))
+            .foregroundStyle(locked ? C.onAccentLocked : C.onAccent)
             .frame(maxWidth: .infinity).frame(height: Lock.checkH)
-            .background(Color.black, in: shape)
+            .background(locked ? C.accentLocked : C.accent, in: shape)
             .overlay { GeometryReader { g in SetDoneFill(key: s.fxKey, size: g.size) } }
             .clipShape(shape)
-            .overlay(shape.strokeBorder(C.accent, lineWidth: 1.5))
+            .contentShape(shape)
     }
 }
 
@@ -145,7 +152,7 @@ private struct SetDoneFill: View {
     var body: some View {
         let w = size.width, h = size.height, span = CGFloat(SetDoneFX.fillSpan)
         ZStack(alignment: .topLeading) {
-            // Fill: [teal block | one clear box width], parked one box width to the right (out of the clip). It is
+            // Sweep: [teal block | one clear box width], parked one box width to the right (out of the clip). It is
             // inserted moved left by its own width, so it slides in from the left edge, covers, and slides out right.
             HStack(spacing: 0) {
                 C.accent.frame(width: w * span)

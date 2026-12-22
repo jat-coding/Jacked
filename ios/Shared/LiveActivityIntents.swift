@@ -90,8 +90,8 @@ enum PressHaptic {
         AudioServicesPlaySystemSound(1519)
         let t1 = DispatchTime.now().uptimeNanoseconds
         l.lock(); pressAt = t0; hapticNs = t1 &- t0; l.unlock()
-        os_log("[haptic] press %{public}@ buzz issued %.2f ms after perform()", log: liveActivityLog, type: .info,
-               action, Double(t1 &- t0) / 1_000_000)
+        os_log("[haptic] press %{public}@ buzz issued %.2f ms after perform() main=%d epoch=%.3f", log: liveActivityLog,
+               type: .info, action, Double(t1 &- t0) / 1_000_000, Thread.isMainThread ? 1 : 0, Date().timeIntervalSince1970)
     }
 
     /// The app's CheckLock, mirrored here so the off-main check above agrees with it. nil = unlocked.
@@ -123,7 +123,10 @@ struct CompleteSetIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Complete set"
     static var description = IntentDescription("Marks the current set done and starts the rest timer.")
     init() {}
-    func perform() async throws -> some IntentResult {
+    // nonisolated (12/21 9:02 PM, build 51 follow-up): the buzz runs on the intent's own executor even if the SDK
+    // makes AppIntent.perform main-actor isolated, so it can never queue behind the app's main thread. The number
+    // update is the separate main-actor step after it (LiveActivityBridge.run) and never holds the buzz up.
+    nonisolated func perform() async throws -> some IntentResult {
         PressHaptic.press("done")   // buzz first, before anything else (12/21)
         await LiveActivityBridge.run("done")
         return .result()
@@ -137,7 +140,10 @@ struct AdjustSetIntent: LiveActivityIntent {
     @Parameter(title: "Action") var action: String
     init() { action = "" }
     init(action: String) { self.action = action }
-    func perform() async throws -> some IntentResult {
+    // nonisolated (12/21 9:02 PM, build 51 follow-up): the buzz runs on the intent's own executor even if the SDK
+    // makes AppIntent.perform main-actor isolated, so it can never queue behind the app's main thread. The number
+    // update is the separate main-actor step after it (LiveActivityBridge.run) and never holds the buzz up.
+    nonisolated func perform() async throws -> some IntentResult {
         PressHaptic.press(action)   // buzz first, before anything else (12/21)
         await LiveActivityBridge.run(action)
         return .result()
@@ -151,7 +157,10 @@ struct FinishWorkoutIntent: LiveActivityIntent {
     static var description = IntentDescription("Finishes and saves the workout, then removes the Live Activity.")
     static var openAppWhenRun: Bool = true
     init() {}
-    func perform() async throws -> some IntentResult {
+    // nonisolated (12/21 9:02 PM, build 51 follow-up): the buzz runs on the intent's own executor even if the SDK
+    // makes AppIntent.perform main-actor isolated, so it can never queue behind the app's main thread. The number
+    // update is the separate main-actor step after it (LiveActivityBridge.run) and never holds the buzz up.
+    nonisolated func perform() async throws -> some IntentResult {
         PressHaptic.press("finish")   // buzz first, before anything else (12/21)
         await LiveActivityBridge.run("finish")
         return .result()
