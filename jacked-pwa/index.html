@@ -865,23 +865,32 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 .eb .sd.done{background:var(--accent);color:var(--on-accent)}
 .eb .cardio-pace{padding:0 44px 0 0!important}
 .sub-t{font-size:var(--fs-11);font-weight:var(--fw-semi);letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:2px 0 6px}
-.fs-ach{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin:0 0 14px;padding:10px 12px 10px 15px;border-radius:14px;background:var(--gold-10);border:1px solid rgba(255,215,0,.3);overflow:hidden;text-align:left}
+.fs-ach{position:relative;display:block;margin:0 0 14px;border-radius:14px;background:var(--gold-10);border:1px solid rgba(255,215,0,.3);overflow:hidden;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .fs-ach:before{content:'';position:absolute;left:0;top:1px;bottom:1px;width:3px;border-radius:3px;background:var(--gold)}
+.fs-ach .fa-h{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 15px}
 .fs-ach .fa-ic{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid currentColor;display:flex;align-items:center;justify-content:center}
 .fs-ach .fa-tx{min-width:0;flex:1}
-.fs-ach .fa-k{font-size:var(--fs-11);font-weight:var(--fw-semi);letter-spacing:.8px;text-transform:uppercase;color:var(--gold-soft)}
+.fs-ach .fa-k{font-size:var(--fs-11);font-weight:var(--fw-semi);letter-spacing:.8px;text-transform:uppercase;color:var(--gold-soft);white-space:nowrap}
 .fs-ach .fa-n{font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-bold);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fs-ach .fa-d{font-size:var(--fs-13);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fs-ach .fa-more{flex:none;display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:var(--fs-11);font-weight:var(--fw-semi);color:var(--gold);padding:3px 9px;border-radius:20px;background:var(--gold-10);border:1px solid rgba(255,215,0,.35);cursor:pointer}
-.fs-ach .fa-more svg{transition:transform .22s ease}
-.fs-ach.open .fa-more svg{transform:rotate(180deg)}
-.fs-ach .fa-list{flex:0 0 100%;display:grid;grid-template-rows:0fr;transition:grid-template-rows .22s ease}
+.fs-ach .fa-chev{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--gold);background:var(--gold-10);border:1px solid rgba(255,215,0,.35)}
+.fs-ach .fa-chev svg{transition:transform .22s ease}
+.fs-ach.open .fa-chev svg{transform:rotate(180deg)}
+.fs-ach .fa-list{display:grid;grid-template-rows:0fr;transition:grid-template-rows .22s ease}
 .fs-ach.open .fa-list{grid-template-rows:1fr}
 .fs-ach .fa-list>div{overflow:hidden;min-height:0}
-.fs-ach .fa-r{display:flex;align-items:center;gap:10px;padding:8px 0 0;margin-top:8px;border-top:1px solid rgba(255,215,0,.15)}
-.fs-ach .fa-r .fa-ic{width:26px;height:26px;border-width:1.5px}
+.fs-ach .fa-b{padding:0 12px 12px 15px}
+.fs-ach .fa-why{font-size:var(--fs-13);color:var(--muted);line-height:1.35;padding-top:10px;border-top:1px solid rgba(255,215,0,.15)}
+.fs-ach .fa-lift{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:var(--fs-13)}
+.fs-ach .fa-lift b{font-family:var(--fh);font-size:var(--fs-16);font-weight:var(--fw-bold)}
+.fs-ach .fa-tot{display:flex;justify-content:space-between;align-items:baseline;padding-top:8px;font-size:var(--fs-11);font-weight:var(--fw-semi);letter-spacing:.8px;text-transform:uppercase;color:var(--gold-soft)}
+.fs-ach .fa-tot b{font-family:var(--fh);font-size:20px;font-weight:var(--fw-xbold);color:var(--gold);letter-spacing:0}
+.fs-ach .fa-r{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,215,0,.15)}
+.fs-ach .fa-r:last-child{padding-bottom:0}
+.fs-ach .fa-r .fa-ic{width:30px;height:30px;border-width:1.5px}
 .fs-ach .fa-r .fa-rn{font-size:var(--fs-13);font-weight:var(--fw-semi);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(prefers-reduced-motion:reduce){.fs-ach .fa-list,.fs-ach .fa-more svg{transition:none}}
+.fs-ach .fa-tier{flex:none;font-size:var(--fs-11);font-weight:var(--fw-semi);letter-spacing:.5px;text-transform:uppercase;padding:2px 8px;border-radius:20px;border:1px solid currentColor}
+@media(prefers-reduced-motion:reduce){.fs-ach .fa-list,.fs-ach .fa-chev svg{transition:none}}
 .mgg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
 .mgt{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer;text-align:left;color:var(--text);font-family:var(--fb);transition:transform .12s,border-color .2s;min-width:0;-webkit-appearance:none}
 .mgt:active{transform:scale(.96);border-color:var(--accent)}
@@ -7338,8 +7347,8 @@ function summaryUnlocks(hBefore,hAfter){
   }
   out.sort((x,y)=>TIER_RANK[y.tier]-TIER_RANK[x.tier]);
   // 1000lb Club (Mr. Roni 12/23): one-time badge, shown first when this workout is the first to cross 1000 lb.
-  const ca=bigThreeBest(badgeHist(hAfter)).bestSingle, cb=bigThreeBest(badgeHist(hBefore)).bestSingle;
-  if(ca>=1000&&cb<1000) out.unshift({key:'club',tier:'gold',value:ca});
+  const b3=bigThreeBest(badgeHist(hAfter)), ca=b3.bestSingle, cb=bigThreeBest(badgeHist(hBefore)).bestSingle;
+  if(ca>=1000&&cb<1000) out.unshift({key:'club',tier:'gold',value:ca,parts:b3.bestParts});
   // The untiered badges: earned with this workout, not without it. After runs first so a month record with no
   // Challenge group yet gets one, and before uses the same group.
   const mbA=_mbBare(S.g('monthBadges')), after=computeBadges({h:hAfter,mb:mbA,dry:true}), before=computeBadges({h:hBefore,mb:_mbBare(mbA),dry:true});
@@ -7356,19 +7365,32 @@ function achievedText(key,value,exName){
   return key==='pullup'||key==='pushup'?`${Math.round(value)} reps`:key==='cardio'?`${fmtClock(value)}/mi`:sub?`${lbTxt(value)} credited`:lbTxt(value);
 }
 function achDetail(u){ return u.d?esc(u.d):u.key==='club'?`Big 3 total · ${lbTxt(u.value)}`:`${capW(u.tier)} · ${achievedText(u.key,u.value)}`; }
+// Achievements drop-down (approved preview, Mr. Roni 12/23): one card at the top of the summary. One unlock: the card,
+// tap to open why it was earned (the 1000lb Club lists the three lifts and the total). Several: "N achievements
+// unlocked" with the first shown, tap to open the rest. No "See all achievements" link (his amendment 12/23).
+// iOS twin: AchievementUnlockedCard.
+function achWhy(u){
+  if(u.key==='club') return 'Your heaviest bench, squat and deadlift in one workout add up to 1,000 lb or more. Earned once, it stays on your profile.';
+  if(u.tier) return `This workout took ${BADGE_META[u.key].name} to ${capW(u.tier)}. Tiers follow your best of the last 3 months.`;
+  return 'Earned with this workout. It now shows on your profile.';
+}
 function achCardHtml(unlocks){
   if(!unlocks||!unlocks.length) return '';
-  const t=unlocks[0], m=BADGE_META[t.key], c=t.color||TIERC[t.tier]||m.color, rest=unlocks.slice(1);
-  const rows=rest.map(u=>{const mm=BADGE_META[u.key],cc=u.color||TIERC[u.tier]||mm.color;
-    return `<div class="fa-r"><div class="fa-ic" style="color:${cc}">${uic(mm.icon,cc,14)}</div><div class="fa-tx"><div class="fa-rn">${esc(mm.name)}</div><div class="fa-d">${achDetail(u)}</div></div></div>`}).join('');
-  return `<div class="fs-ach" id="fsAch" role="group" aria-label="Achievement unlocked">
-    <div class="fa-ic" style="color:${c}">${uic(m.icon,c,22)}</div>
-    <div class="fa-tx"><div class="fa-k">Achievement unlocked</div><div class="fa-n">${esc(m.name)}</div><div class="fa-d">${achDetail(t)}</div></div>
-    ${rest.length?`<button type="button" class="fa-more" aria-expanded="false" aria-controls="fsAchList" onclick="toggleAch(this)">+${rest.length} more<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></button>
-    <div class="fa-list" id="fsAchList"><div>${rows}</div></div>`:''}
+  const t=unlocks[0], m=BADGE_META[t.key], c=t.color||TIERC[t.tier]||m.color, n=unlocks.length;
+  const row=u=>{const mm=BADGE_META[u.key],cc=u.color||TIERC[u.tier]||mm.color;
+    return `<div class="fa-r"><div class="fa-ic" style="color:${cc}">${uic(mm.icon,cc,15)}</div><div class="fa-tx"><div class="fa-rn">${esc(mm.name)}</div><div class="fa-d">${achDetail(u)}</div></div>${u.tier&&u.key!=='club'?`<span class="fa-tier" style="color:${cc}">${capW(u.tier)}</span>`:''}</div>`};
+  const p=t.parts;
+  const body=n>1?unlocks.slice(1).map(row).join('')
+    :`<div class="fa-why">${achWhy(t)}</div>`+(t.key==='club'&&p?[['Bench press',p.bench,'bench'],['Squat',p.squat,'squat'],['Deadlift',p.dead,'dead']].map(l=>{const r=p.reps&&p.reps[l[2]]; return `<div class="fa-lift"><span>${l[0]}</span><b>${lbTxt(l[1])}${r?' × '+r:''}</b></div>`}).join('')
+      +`<div class="fa-tot"><span>Big 3 total</span><b>${lbTxt(t.value)}</b></div>`:'');
+  return `<div class="fs-ach" id="fsAch" role="button" tabindex="0" aria-expanded="false" aria-controls="fsAchList" onclick="toggleAch(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleAch(this)}">
+    <div class="fa-h"><div class="fa-ic" style="color:${c}">${uic(m.icon,c,22)}</div>
+    <div class="fa-tx"><div class="fa-k">${n>1?n+' achievements unlocked':'Achievement unlocked'}</div><div class="fa-n">${esc(m.name)}</div><div class="fa-d">${achDetail(t)}</div></div>
+    <span class="fa-chev" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5l3 3 3-3"/></svg></span></div>
+    <div class="fa-list" id="fsAchList"><div><div class="fa-b">${body}</div></div></div>
   </div>`;
 }
-function toggleAch(b){const c=b.closest('.fs-ach'),o=c.classList.toggle('open');b.setAttribute('aria-expanded',o);}
+function toggleAch(c){const o=c.classList.toggle('open');c.setAttribute('aria-expanded',o);}
 
 function showFinishSummary(o) {
   const {name,dur,ts,vol,prList,sugList=[],progressNotes=[]}=o;
@@ -7710,14 +7732,14 @@ let metricUnit='metric'; // 'metric' | 'imperial' — derived from the profile u
 function bigThreeBest(h){
   let bestSingle=0, bestParts=null;
   h.forEach(w=>{
-    let bench=0,squat=0,dead=0,benchBy=null;
+    let bench=0,squat=0,dead=0,benchBy=null,reps={bench:0,squat:0,dead:0};   // reps of each top set, for the summary drop-down
     (w.exercises||[]).forEach(ex=>{
-      const topKg=(ex.sets||[]).reduce((m,s)=>s.done?Math.max(m,s.weight||0):m,0), lb=topKg*2.20462, bv=liftVariant(ex,'bench',w);
-      if(bv){ const c=creditLb(bv,lb); if(c>bench){ bench=c; benchBy=bv; } }
-      else if(isStdEx(ex,'squat',w))  squat=Math.max(squat,lb);
-      else if(isStdEx(ex,'deadlift',w)) dead=Math.max(dead,lb);
+      const top=(ex.sets||[]).reduce((m,s)=>s.done&&(s.weight||0)>(m?m.weight||0:-1)?s:m,null), topKg=top?top.weight||0:0, lb=topKg*2.20462, r=top?+top.reps||0:0, bv=liftVariant(ex,'bench',w);
+      if(bv){ const c=creditLb(bv,lb); if(c>bench){ bench=c; benchBy=bv; reps.bench=r; } }
+      else if(isStdEx(ex,'squat',w)){ if(lb>squat){ squat=lb; reps.squat=r; } }
+      else if(isStdEx(ex,'deadlift',w)){ if(lb>dead){ dead=lb; reps.dead=r; } }
     });
-    if(bench>0&&squat>0&&dead>0){ const t=bench+squat+dead; if(t>bestSingle){ bestSingle=t; bestParts={bench,squat,dead,benchBy}; } }
+    if(bench>0&&squat>0&&dead>0){ const t=bench+squat+dead; if(t>bestSingle){ bestSingle=t; bestParts={bench,squat,dead,benchBy,reps}; } }
   });
   return {bestSingle,bestParts};
 }

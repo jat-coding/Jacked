@@ -1119,8 +1119,10 @@ struct PlateCalcSheet: View {
     }
 }
 
-/// Slim single-row "Achievement unlocked" card at the top of the finish summary (approved 12/12). Shows the highest
-/// tier unlocked; several unlocks add a small "+N more" chip. Same look as the PWA's .fs-ach.
+/// Achievements drop-down at the top of the finish summary (approved preview, Mr. Roni 12/23). One unlock: the card,
+/// tap to open why it was earned (the 1000lb Club lists the three lifts and the total). Several: "N ACHIEVEMENTS
+/// UNLOCKED" with the first shown, tap to open the rest. No "See all achievements" link (his amendment 12/23).
+/// Same look as the PWA's .fs-ach.
 struct AchievementUnlockedCard: View {
     let unlocks: [(tier: LiveTier, title: String, detail: String)]
     @State private var open = false
@@ -1128,58 +1130,84 @@ struct AchievementUnlockedCard: View {
     static let flatIcon = ["variety": "target", "pr": "flame", "consistency": "calendarCheck", "challenge": "dumbbell", "comeback": "arrowUp", "jacked": "crown"]
     static func icon(_ t: LiveTier) -> String { t.key == "cardio" ? "heart" : t.key == "club" ? "trophy" : flatIcon[t.key] ?? "dumbbell" }
     static func color(_ t: LiveTier) -> Color { t.color.map(BadgeUI.color) ?? BadgeUI.tierColor[t.tier] ?? Theme.gold }
+    private var divider: some View { Rectangle().fill(Theme.gold.opacity(0.15)).frame(height: 1) }
     var body: some View {
         if let top = unlocks.first {
-            let more = unlocks.count - 1
+            let n = unlocks.count
             let c = Self.color(top.tier)
-            VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 12) {
                     JIcon(Self.icon(top.tier), 22).foregroundStyle(c)
                         .frame(width: 40, height: 40).overlay(Circle().stroke(c, lineWidth: 2))
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("ACHIEVEMENT UNLOCKED").font(Theme.body(Theme.fs11, .semibold)).tracking(0.8).foregroundStyle(Theme.goldSoft)
+                        Text(n > 1 ? "\(n) ACHIEVEMENTS UNLOCKED" : "ACHIEVEMENT UNLOCKED").font(Theme.body(Theme.fs11, .semibold)).tracking(0.8).foregroundStyle(Theme.goldSoft).lineLimit(1)
                         Text(top.title).font(Theme.heading(Theme.fs16, .bold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.8)
                         Text(top.detail).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).lineLimit(1)
                     }
                     Spacer(minLength: 4)
-                    if more > 0 {
-                        Button { withAnimation(.easeInOut(duration: 0.22)) { open.toggle() } } label: {
-                            HStack(spacing: 4) {
-                                Text("+\(more) more").font(Theme.body(Theme.fs11, .semibold))
-                                Image(systemName: "chevron.down").font(.system(size: Theme.fs9, weight: .semibold)).rotationEffect(.degrees(open ? 180 : 0))
-                            }
-                            .foregroundStyle(Theme.gold)
-                            .padding(.horizontal, 9).padding(.vertical, 3)
-                            .background(Theme.gold.opacity(0.1), in: Capsule()).overlay(Capsule().stroke(Theme.gold.opacity(0.35), lineWidth: 1))
-                        }
-                        .buttonStyle(.hapticPlain)
-                        .accessibilityLabel("\(more) more achievements")
-                        .accessibilityValue(open ? "expanded" : "collapsed")
-                        .accessibilityHint(open ? "Collapses the list" : "Expands the list")
-                    }
+                    Image(systemName: "chevron.down").font(.system(size: Theme.fs11, weight: .semibold))
+                        .rotationEffect(.degrees(open ? 180 : 0))
+                        .foregroundStyle(Theme.gold)
+                        .frame(width: 26, height: 26)
+                        .background(Theme.gold.opacity(0.1), in: Circle()).overlay(Circle().stroke(Theme.gold.opacity(0.35), lineWidth: 1))
                 }
-                if open && more > 0 {
-                    VStack(spacing: 0) {
-                        ForEach(Array(unlocks.dropFirst().enumerated()), id: \.offset) { _, u in
-                            let rc = Self.color(u.tier)
-                            HStack(spacing: 10) {
-                                JIcon(Self.icon(u.tier), 14).foregroundStyle(rc)
-                                    .frame(width: 26, height: 26).overlay(Circle().stroke(rc, lineWidth: 1.5))
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(u.title).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
-                                    Text(u.detail).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).lineLimit(1)
+                .padding(.vertical, 10)
+                .contentShape(Rectangle())
+                .onTapGesture { Haptics.light(); withAnimation(.easeInOut(duration: 0.22)) { open.toggle() } }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityValue(open ? "expanded" : "collapsed")
+                .accessibilityHint(open ? "Collapses the details" : "Shows the details")
+                if open {
+                    VStack(alignment: .leading, spacing: 0) {
+                        if n > 1 {
+                            ForEach(Array(unlocks.dropFirst().enumerated()), id: \.offset) { _, u in
+                                let rc = Self.color(u.tier)
+                                VStack(spacing: 0) {
+                                    divider
+                                    HStack(spacing: 10) {
+                                        JIcon(Self.icon(u.tier), 15).foregroundStyle(rc)
+                                            .frame(width: 30, height: 30).overlay(Circle().stroke(rc, lineWidth: 1.5))
+                                        VStack(alignment: .leading, spacing: 1) {
+                                            Text(u.title).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                                            Text(u.detail).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).lineLimit(1)
+                                        }
+                                        Spacer(minLength: 0)
+                                        if !u.tier.tier.isEmpty && u.tier.key != "club" {
+                                            Text(u.tier.tier.uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(0.5).foregroundStyle(rc)
+                                                .padding(.horizontal, 8).padding(.vertical, 2).overlay(Capsule().stroke(rc, lineWidth: 1))
+                                        }
+                                    }
+                                    .padding(.vertical, 9)
                                 }
-                                Spacer(minLength: 0)
                             }
-                            .padding(.top, 8)
-                            .overlay(alignment: .top) { Rectangle().fill(Theme.gold.opacity(0.15)).frame(height: 1) }
-                            .padding(.top, 8)
+                        } else {
+                            divider
+                            Text(top.tier.why).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
+                                .fixedSize(horizontal: false, vertical: true).padding(.top, 10).padding(.bottom, top.tier.lines.isEmpty ? 2 : 4)
+                            ForEach(Array(top.tier.lines.enumerated()), id: \.offset) { i, l in
+                                let parts = l.components(separatedBy: "\t"), last = i == top.tier.lines.count - 1
+                                HStack(alignment: .firstTextBaseline) {
+                                    if last {
+                                        Text((parts.first ?? "").uppercased()).font(Theme.body(Theme.fs11, .semibold)).tracking(0.8).foregroundStyle(Theme.goldSoft)
+                                        Spacer()
+                                        Text((parts.last ?? "").uppercased()).font(Theme.heading(20, .extraBold)).foregroundStyle(Theme.gold)
+                                    } else {
+                                        Text(parts.first ?? "").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text)
+                                        Spacer()
+                                        Text(parts.last ?? "").font(Theme.heading(Theme.fs16, .bold)).foregroundStyle(Theme.text)
+                                    }
+                                }
+                                .padding(.vertical, 7)
+                                .overlay(alignment: .bottom) { if !last { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1) } }
+                            }
                         }
                     }
+                    .padding(.bottom, 4)
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }
-            .padding(.leading, 14).padding(.trailing, 12).padding(.vertical, 10)
+            .padding(.leading, 14).padding(.trailing, 12)
             .background(Theme.gold.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.gold.opacity(0.3), lineWidth: 1))
             .overlay(alignment: .leading) { Capsule().fill(Theme.gold).frame(width: 3).padding(.vertical, 1) }

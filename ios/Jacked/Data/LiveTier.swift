@@ -9,6 +9,9 @@ struct LiveTier: Equatable {
     let tier: String       // bronze | silver | gold ("" for the untiered badges)
     let value: Double      // lb for the weight ladders, reps for pull/push-ups, minutes per mile for cardio
     var color: String? = nil   // untiered badges: the badge's own colour (Challenge-Maxing: its muscle group's)
+    /// Finish summary drop-down only (12/23): why it was earned, and the 1000lb Club's lift rows ("Bench press\t315 lb × 3", last row the total).
+    var why: String = ""
+    var lines: [String] = []
 }
 
 extension HEx {
@@ -167,12 +170,22 @@ extension MetricsMath {
         }
         out.sort { (TIER_RANK[$0.tier] ?? 0) > (TIER_RANK[$1.tier] ?? 0) }
         // 1000lb Club (Mr. Roni 12/23): one-time badge, shown first when this workout is the first to cross 1000 lb.
-        let ca = post.bigThreeBest(badgeHist(post.hist)).total, cb = pre.bigThreeBest(badgeHist(pre.hist)).total
-        if ca >= 1000 && cb < 1000 { out.insert(LiveTier(key: "club", tier: "gold", value: ca), at: 0) }
+        let b3 = post.bigThreeBest(badgeHist(post.hist)), ca = b3.total, cb = pre.bigThreeBest(badgeHist(pre.hist)).total
+        if ca >= 1000 && cb < 1000 {
+            var lines: [String] = []
+            if let p = b3.parts {
+                let rx: (Double) -> String = { $0 > 0 ? " \u{00D7} \(Int($0))" : "" }
+                lines = ["Bench press\t" + post.lbTxt(p.bench) + rx(p.reps[0]), "Squat\t" + post.lbTxt(p.squat) + rx(p.reps[1]),
+                         "Deadlift\t" + post.lbTxt(p.dead) + rx(p.reps[2]), "Big 3 total\t" + post.lbTxt(ca)]
+            }
+            out.insert(LiveTier(key: "club", tier: "gold", value: ca, why: "Your heaviest bench, squat and deadlift in one workout add up to 1,000 lb or more. Earned once, it stays on your profile.", lines: lines), at: 0)
+        }
         var res: [(tier: LiveTier, title: String, detail: String)] = out.map { t in
             let i = post.liveTierInfo(t, exName: "")
             if t.key == "club" { return (t, i.title, "Big 3 total \u{00B7} " + i.achieved) }
-            return (t, i.title, t.tier.prefix(1).uppercased() + t.tier.dropFirst() + " \u{00B7} " + i.achieved)
+            let tn = t.tier.prefix(1).uppercased() + t.tier.dropFirst()
+            var tt = t; tt.why = "This workout took \(i.title) to \(tn). Tiers follow your best of the last 3 months."
+            return (tt, i.title, tn + " \u{00B7} " + i.achieved)
         }
         // The untiered badges: earned with this workout, not without it.
         let was = Set(pre.computeBadges().list.filter(\.earned).map(\.name))
@@ -189,7 +202,7 @@ extension MetricsMath {
             case "comeback": d = "Monthly \u{00B7} \(b.desc.components(separatedBy: " / ").first ?? "") days trained"
             default: d = "All required badges earned"
             }
-            let t = LiveTier(key: k, tier: "", value: 0, color: k == "challenge" ? (MCOL[g] ?? "accent") : b.color)
+            let t = LiveTier(key: k, tier: "", value: 0, color: k == "challenge" ? (MCOL[g] ?? "accent") : b.color, why: "Earned with this workout. It now shows on your profile.")
             if k == "jacked" { flat.insert((t, b.name, d), at: 0) } else { flat.append((t, b.name, d)) }
         }
         if let f = flat.first, f.tier.key == "jacked" { res.insert(flat.removeFirst(), at: 0) }

@@ -199,21 +199,24 @@ extension MetricsMath {
     }
     /// bigThreeBest(h): the best one-workout Big-3 total (lb) and its parts. Shared by the 1000lb Club badge and the
     /// finish summary's "Achievement unlocked" card (Mr. Roni 12/23: the club never popped there). Mirrors index.html bigThreeBest().
-    func bigThreeBest(_ h: [HWorkout]) -> (total: Double, parts: (bench: Double, squat: Double, dead: Double, by: Variant?)?) {
+    func bigThreeBest(_ h: [HWorkout]) -> (total: Double, parts: (bench: Double, squat: Double, dead: Double, by: Variant?, reps: [Double])?) {
         var bestSingle = 0.0
-        var bestParts: (bench: Double, squat: Double, dead: Double, by: Variant?)?
+        var bestParts: (bench: Double, squat: Double, dead: Double, by: Variant?, reps: [Double])?
         for w in h {
             var bench = 0.0, squat = 0.0, dead = 0.0; var by: Variant?
+            var reps = [0.0, 0.0, 0.0]   // reps of each top set (bench, squat, deadlift), for the summary drop-down
             for ex in w.exercises {
-                let lb = ex.log.sets.filter(\.done).reduce(0.0) { max($0, $1.weight) } * 2.20462
+                var top: (w: Double, r: Double)? = nil
+                for s in ex.log.sets where s.done && s.weight > (top?.w ?? -1) { top = (s.weight, s.reps) }
+                let lb = (top?.w ?? 0) * 2.20462, r = top?.r ?? 0
                 if let bv = Self.LIFT_VARIANTS["bench"]!.first(where: { isStdEx(ex, $0.key, w) }) {
-                    let c = lb * bv.mult; if c > bench { bench = c; by = bv }
-                } else if isStdEx(ex, "squat", w) { squat = max(squat, lb) }
-                else if isStdEx(ex, "deadlift", w) { dead = max(dead, lb) }
+                    let c = lb * bv.mult; if c > bench { bench = c; by = bv; reps[0] = r }
+                } else if isStdEx(ex, "squat", w) { if lb > squat { squat = lb; reps[1] = r } }
+                else if isStdEx(ex, "deadlift", w) { if lb > dead { dead = lb; reps[2] = r } }
             }
             if bench > 0 && squat > 0 && dead > 0 {
                 let t = bench + squat + dead
-                if t > bestSingle { bestSingle = t; bestParts = (bench, squat, dead, by) }
+                if t > bestSingle { bestSingle = t; bestParts = (bench, squat, dead, by, reps) }
             }
         }
         return (bestSingle, bestParts)

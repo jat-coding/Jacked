@@ -30,12 +30,13 @@ try {
       const again = { ...b3, id: 'new4' }, uC2 = summaryUnlocks(hB3, histInsert(hB3.slice(), again)).filter(x => x.key === 'club').length;
       const short = { ...b3, id: 'new5', exercises: b3.exercises.map((x, i) => i === 2 ? { ...x, sets: [set(300, 1)] } : x) };   // 980 lb
       const uS = summaryUnlocks(before, histInsert(gH().slice(), short)).filter(x => x.key === 'club').length;
-      return { u3: u3.map(x => x.key + ':' + x.tier), u0: u0.length, uH, uC: uC.map(x => x.key + ':' + Math.round(x.value)), uC2, uS };
+      return { cp: JSON.stringify(uC[0] && uC[0].parts && uC[0].parts.reps), u3: u3.map(x => x.key + ':' + x.tier), u0: u0.length, uH, uC: uC.map(x => x.key + ':' + Math.round(x.value)), uC2, uS };
     });
     check(`${width}: several unlocks found, highest tier first`, out.u3.length >= 2, JSON.stringify(out));
     check(`${width}: Hevy import never unlocks`, out.uH === 0, String(out.uH));
     check(`${width}: nothing unlocked -> none`, out.u0 === 0, String(out.u0));
     check(`${width}: 1055 lb Big 3 day unlocks the 1000lb Club, listed first`, out.uC[0] === 'club:1055', JSON.stringify(out.uC));
+    check(`${width}: real club unlock carries each lift's reps (3, 2, 1)`, out.cp === JSON.stringify({ bench: 3, squat: 2, dead: 1 }), out.cp);
     check(`${width}: 1000lb Club pops only once`, out.uC2 === 0, String(out.uC2));
     check(`${width}: 980 lb Big 3 does not unlock the 1000lb Club`, out.uS === 0, String(out.uS));
     const shot = async (label, unlocks, prs) => {
@@ -48,24 +49,33 @@ try {
     };
     const unl = [{ key: 'bench', tier: 'gold', value: 315 }, { key: 'squat', tier: 'silver', value: 405 }, { key: 'ohp', tier: 'bronze', value: 225 }];
     const many = await shot('many', unl, true);
-    check(`${width}: card shown, no overflow, +2 more chip`, many.has && !many.overflow && await page.evaluate(() => /\+2 more/.test(document.getElementById('fsAch').textContent)));
+    check(`${width}: card shown, no overflow, '3 achievements unlocked' with the first shown`, many.has && !many.overflow && await page.evaluate(() => { const c = document.getElementById('fsAch'); return /3 achievements unlocked/i.test(c.querySelector('.fa-k').textContent) && c.querySelector('.fa-n').textContent === 'Bench-Maxing' && !!c.querySelector('.fa-chev'); }));
     // tap expands in place (2 extra rows), tap again collapses
-    const st = () => page.evaluate(() => { const c = document.getElementById('fsAch'), b = c.querySelector('.fa-more'), l = c.querySelector('.fa-list');
+    const st = () => page.evaluate(() => { const c = document.getElementById('fsAch'), b = c, l = c.querySelector('.fa-list');
       return { exp: b.getAttribute('aria-expanded'), rows: c.querySelectorAll('.fa-r').length, h: Math.round(l.getBoundingClientRect().height), ov: c.getBoundingClientRect().right > innerWidth, bottom: Math.round(c.getBoundingClientRect().bottom) }; });
     const s0 = await st();
-    await page.click('#fsAch .fa-more'); await page.waitForTimeout(450);
+    await page.click('#fsAch .fa-h'); await page.waitForTimeout(450);
     const s1 = await st();
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/expanded-${width}.png` });
     check(`${width}: tap expands, lists 2 extra rows`, s0.exp === 'false' && s0.h === 0 && s1.exp === 'true' && s1.rows === 2 && s1.h > 40 && !s1.ov, JSON.stringify([s0, s1]));
-    await page.click('#fsAch .fa-more'); await page.waitForTimeout(450);
+    await page.click('#fsAch .fa-h'); await page.waitForTimeout(450);
     const s2 = await st();
     check(`${width}: tap again collapses`, s2.exp === 'false' && s2.h === 0 && s2.bottom === s0.bottom, JSON.stringify(s2));
     await page.evaluate(() => cm('fsModal'));
     const one = await shot('one', [unl[0]], true);
-    check(`${width}: single unlock has no chip`, one.has && await page.evaluate(() => !document.querySelector('#fsAch .fa-more')));
+    check(`${width}: single unlock: 'Achievement unlocked' card, closed`, one.has && await page.evaluate(() => { const c = document.getElementById('fsAch'); return c.querySelector('.fa-k').textContent === 'Achievement unlocked' && c.getAttribute('aria-expanded') === 'false' && c.querySelector('.fa-list').getBoundingClientRect().height === 0; }));
+    await page.click('#fsAch .fa-h'); await page.waitForTimeout(450);
+    check(`${width}: single unlock opens to why it was earned, no rows`, await page.evaluate(() => { const c = document.getElementById('fsAch'); return c.getAttribute('aria-expanded') === 'true' && /Gold/.test(c.querySelector('.fa-why').textContent) && c.querySelectorAll('.fa-r').length === 0 && c.querySelector('.fa-list').getBoundingClientRect().height > 20; }));
     await page.evaluate(() => cm('fsModal'));
     const club = await shot('club', [{ key: 'club', tier: 'gold', value: 1055 }, unl[2]], true);
     check(`${width}: 1000lb Club card reads "1000lb Club" / "Big 3 total · 1055 lb", no overflow`, club.has && !club.overflow && await page.evaluate(() => { const t = document.getElementById('fsAch').textContent; return /1000lb Club/.test(t) && /Big 3 total · 1055 lb/.test(t); }));
+    await page.evaluate(() => cm('fsModal'));
+    const solo = await shot('club-one', [{ key: 'club', tier: 'gold', value: 1055, parts: { bench: 315, squat: 365, dead: 375, reps: { bench: 3, squat: 2, dead: 1 } } }], true);
+    await page.click('#fsAch .fa-h'); await page.waitForTimeout(450);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/club-one-open-${width}.png` });
+    check(`${width}: 1000lb Club alone opens to the three lifts and the total`, solo.has && await page.evaluate(() => { const t = document.getElementById('fsAch').innerText.replace(/\s+/g, ' ');
+      return /Bench press 315 lb × 3/.test(t) && /Squat 365 lb × 2/.test(t) && /Deadlift 375 lb × 1/.test(t) && /Big 3 total 1055 lb/i.test(t) && document.getElementById('fsAch').getBoundingClientRect().right <= innerWidth; }));
+    check(`${width}: no 'See all achievements' anywhere in the summary (amendment 12/23)`, await page.evaluate(() => !/see all achievements/i.test(document.getElementById('fsContent').textContent)));
     await page.evaluate(() => cm('fsModal'));
     const none = await shot('none', [], true);
     check(`${width}: none -> no card`, !none.has);

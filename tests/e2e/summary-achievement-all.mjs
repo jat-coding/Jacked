@@ -41,11 +41,11 @@ try {
       { key: 'challenge', tier: null, d: 'Legs trained this month', color: '#20d3c2' }, { key: 'comeback', tier: null, d: 'Monthly · 16 days trained' }];
     await page.evaluate(u => showFinishSummary({ started: 'Started 6:42 PM', name: 'Big 3', dur: '52:14', ts: 6, vol: 4000, prList: [], sugList: [], rid: null, rname: '', ids: ['a'], progressNotes: [], unlocks: u }), all);
     await page.waitForTimeout(400);
-    await page.click('#fsAch .fa-more'); await page.waitForTimeout(450);
+    await page.click('#fsAch .fa-h'); await page.waitForTimeout(450);
     const card = await page.evaluate(() => { const c = document.getElementById('fsAch'); return { t: c.textContent, rows: c.querySelectorAll('.fa-r').length, svgs: c.querySelectorAll('.fa-ic svg').length,
       ov: [...c.querySelectorAll('.fa-r,.fa-tx')].some(x => x.getBoundingClientRect().right > innerWidth + 1), top: Math.round(c.getBoundingClientRect().top), titleTop: Math.round([...document.querySelectorAll('#fsContent div')].find(d => d.textContent === 'Big 3').getBoundingClientRect().top) }; });
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/all-kinds-${width}.png`, fullPage: true });
-    check(`${width}: card leads with Jacked, +7 more lists every kind`, /Jacked/.test(card.t) && /\+7 more/.test(card.t) && card.rows === 7 &&
+    check(`${width}: card leads with Jacked, '8 achievements unlocked' opens to every kind`, /Jacked/.test(card.t) && /8 achievements unlocked/i.test(card.t) && !/see all achievements/i.test(card.t) && card.rows === 7 &&
       ['1000lb Club', 'Bench-Maxing', 'Variety-Maxing', 'PR-Maxing', 'Consistency-Maxing', 'Challenge-Maxing', 'Comeback-Maxing'].every(n => card.t.includes(n)), JSON.stringify(card));
     check(`${width}: every row has an icon, nothing off screen`, card.svgs === 8 && !card.ov, JSON.stringify(card));
     check(`${width}: card sits at the top, above the workout title`, card.top < card.titleTop, JSON.stringify(card));
