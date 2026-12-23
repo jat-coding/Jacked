@@ -43,14 +43,6 @@ struct RestActivityAttributes {
         /// true = the check was just pressed and is locked (Mr. Roni 12/21): the card draws it disabled and the app ignores
         /// further check presses until the next set has landed and the set-done animation has played out (CheckLock).
         var checkLocked: Bool? = nil
-        #if DEBUG
-        /// PROBE (Dev builds only, 12/23): set by LiveActivityProbeIntent in the extension for a few seconds. The card's
-        /// probe label shows it instead of "probe", and the app reads it on open for the Profile probe line. Optional, so
-        /// every other update (which leaves it nil) decodes as before and puts the label back.
-        var probeNote: String? = nil
-        /// The same result kept after the label goes back: "<count>|<unix seconds>|<verdict>". Gone on the app's next update.
-        var probeSeen: String? = nil
-        #endif
     }
     var workoutName: String
 }
