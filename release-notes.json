@@ -3,6 +3,16 @@
     {
       "date": "2026-12-22",
       "pwa": null,
+      "ios": "0.3.4",
+      "notes": [
+        "Reorder Exercises stays put while you drag.",
+        "Cancelling or finishing a workout closes it just once.",
+        "The iPhone app now looks like the web app."
+      ]
+    },
+    {
+      "date": "2026-12-22",
+      "pwa": null,
       "ios": "0.3.3",
       "notes": [
         "Every pull down window is now the same soft grey.",

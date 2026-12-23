@@ -5,6 +5,7 @@ struct ReleaseNote { let date: String; let pwa: String?; let ios: String?; let n
 
 enum ReleaseNotes {
     static let all: [ReleaseNote] = [
+        ReleaseNote(date: "2026-12-22", pwa: nil, ios: "0.3.4", notes: ["Reorder Exercises stays put while you drag.", "Cancelling or finishing a workout closes it just once.", "The iPhone app now looks like the web app."]),
         ReleaseNote(date: "2026-12-22", pwa: nil, ios: "0.3.3", notes: ["Every pull down window is now the same soft grey.", "Edit Group drops the extra Back button and title.", "The rest check on your Lock Screen fades back cleanly."]),
         ReleaseNote(date: "2026-12-20", pwa: "v1.12.2", ios: "0.3.2", notes: ["Every sheet now looks and moves the same.", "Your workout is a sheet you can swipe down and reopen.", "Cleaner cards and tiles on every tab."]),
         ReleaseNote(date: "2026-12-18", pwa: "v1.12.1", ios: "0.3.1", notes: ["Start Workout opens on your muscle groups.", "Buttons share three standard sizes.", "Small fixes to programs and the plate calculator."]),
