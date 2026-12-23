@@ -5,8 +5,10 @@ import Foundation
 /// compared with saved history alone? Pure presentation over the badge math the Achievements page already uses.
 struct LiveTier: Equatable {
     let key: String        // bench | ohp | squat | pullup | pushup | cardio | club (1000lb Club, finish summary only)
-    let tier: String       // bronze | silver | gold
+                           // finish summary only, untiered: variety | pr | consistency | challenge | comeback | jacked
+    let tier: String       // bronze | silver | gold ("" for the untiered badges)
     let value: Double      // lb for the weight ladders, reps for pull/push-ups, minutes per mile for cardio
+    var color: String? = nil   // untiered badges: the badge's own colour (Challenge-Maxing: its muscle group's)
 }
 
 extension HEx {
@@ -134,12 +136,30 @@ extension MetricsMath {
 extension MetricsMath {
     /// Finish summary "Achievement unlocked" (Mr. Roni 12/12): the Maxing tiers this workout lifted, by comparing the
     /// badge tiers with the saved workout (`raw`) against the same history without it. Hevy imports never count
-    /// (badgeTierForKey already skips them). Highest tier first. Mirrors index.html summaryUnlocks().
+    /// (badgeTierForKey already skips them). Every other achievement kind too (Mr. Roni 12/23): the 1000lb Club,
+    /// Variety, PR, Consistency, Challenge, Comeback and Jacked pop when this workout is the one that earned them.
+    /// Order: Jacked, 1000lb Club, tiers (highest first), the rest. Mirrors index.html summaryUnlocks().
+    static let ACH_FLAT: [(name: String, key: String)] = [("Variety-Maxing", "variety"), ("PR-Maxing", "pr"), ("Consistency-Maxing", "consistency"),
+                                                          ("Challenge-Maxing", "challenge"), ("Comeback-Maxing", "comeback"), ("Jacked", "jacked")]
+    /// This month's stored done/comeback flags make those badges stick once earned; the compare clears them so it sees
+    /// what each history alone earns (the store may already hold the flag the new workout set). Mirrors index.html _mbBare().
+    static func mbBare(_ mb: [String: JSONValue], now: Date = Date()) -> [String: JSONValue] {
+        var m = mb
+        let c = Calendar.current.dateComponents([.year, .month], from: now), ym = String(format: "%d-%02d", c.year!, c.month!)
+        if var o = m[ym]?.object { o["done"] = nil; o["comeback"] = nil; m[ym] = .object(o) }
+        return m
+    }
     static func summaryUnlocks(raw: [String: JSONValue], excluding recId: String, db: [CatalogExercise]) -> [(tier: LiveTier, title: String, detail: String)] {
         guard !recId.isEmpty else { return [] }
-        var before = raw
+        var after = raw
+        after["jk_monthBadges"] = .object(mbBare(raw["jk_monthBadges"]?.object ?? [:]))
+        var before = after
         before["jk_hist"] = .array((raw["jk_hist"]?.array ?? []).filter { $0["id"]?.string != recId })
-        let post = MetricsMath(raw: raw, lib: ExLib(db: db, raw: raw)), pre = MetricsMath(raw: before, lib: ExLib(db: db, raw: before))
+        let post = MetricsMath(raw: after, lib: ExLib(db: db, raw: after))
+        // After runs first so a month record with no Challenge group yet gets one, and before uses the same group.
+        let postB = post.computeBadges()
+        before["jk_monthBadges"] = .object(mbBare(postB.monthBadges))
+        let pre = MetricsMath(raw: before, lib: ExLib(db: db, raw: before))
         var out: [LiveTier] = []
         for k in ["bench", "ohp", "squat", "pullup", "pushup", "cardio"] {
             let a = post.badgeTierForKey(k, post.hist), b = pre.badgeTierForKey(k, pre.hist)
@@ -149,10 +169,30 @@ extension MetricsMath {
         // 1000lb Club (Mr. Roni 12/23): one-time badge, shown first when this workout is the first to cross 1000 lb.
         let ca = post.bigThreeBest(badgeHist(post.hist)).total, cb = pre.bigThreeBest(badgeHist(pre.hist)).total
         if ca >= 1000 && cb < 1000 { out.insert(LiveTier(key: "club", tier: "gold", value: ca), at: 0) }
-        return out.map { t in
+        var res: [(tier: LiveTier, title: String, detail: String)] = out.map { t in
             let i = post.liveTierInfo(t, exName: "")
             if t.key == "club" { return (t, i.title, "Big 3 total \u{00B7} " + i.achieved) }
             return (t, i.title, t.tier.prefix(1).uppercased() + t.tier.dropFirst() + " \u{00B7} " + i.achieved)
         }
+        // The untiered badges: earned with this workout, not without it.
+        let was = Set(pre.computeBadges().list.filter(\.earned).map(\.name))
+        var flat: [(tier: LiveTier, title: String, detail: String)] = []
+        for b in postB.list where b.earned && !was.contains(b.name) {
+            guard let k = ACH_FLAT.first(where: { $0.name == b.name })?.key else { continue }
+            let g = b.group ?? ""
+            let d: String
+            switch k {
+            case "variety": d = "100 different exercises logged"
+            case "pr": d = "7 PRs in one week"
+            case "consistency": d = "7 days in a row"
+            case "challenge": d = "\(MGNAME[g] ?? "Target group") trained this month"
+            case "comeback": d = "Monthly \u{00B7} \(b.desc.components(separatedBy: " / ").first ?? "") days trained"
+            default: d = "All required badges earned"
+            }
+            let t = LiveTier(key: k, tier: "", value: 0, color: k == "challenge" ? (MCOL[g] ?? "accent") : b.color)
+            if k == "jacked" { flat.insert((t, b.name, d), at: 0) } else { flat.append((t, b.name, d)) }
+        }
+        if let f = flat.first, f.tier.key == "jacked" { res.insert(flat.removeFirst(), at: 0) }
+        return res + flat
     }
 }

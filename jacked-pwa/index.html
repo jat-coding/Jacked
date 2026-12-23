@@ -6201,6 +6201,9 @@ const BADGE_META={
   squat:{name:'Leg-Maxing',icon:'dumbbell',color:MCOL.legs}, pullup:{name:'Pull-up-Maxing',icon:'dumbbell',color:MCOL.back},
   pushup:{name:'Push-up-Maxing',icon:'dumbbell',color:MCOL.triceps}, cardio:{name:'Cardio-Maxing',icon:'heart',color:MCOL.cardio},
   club:{name:'1000lb Club',icon:'trophy',color:'#ffd700'},
+  variety:{name:'Variety-Maxing',icon:'target',color:'var(--blue)'}, pr:{name:'PR-Maxing',icon:'flame',color:'var(--orange)'},
+  consistency:{name:'Consistency-Maxing',icon:'calendarCheck',color:'var(--green)'}, challenge:{name:'Challenge-Maxing',icon:'dumbbell',color:'var(--accent)'},
+  comeback:{name:'Comeback-Maxing',icon:'arrowUp',color:'var(--green)'}, jacked:{name:'Jacked',icon:'crown',color:'#ffd700'},
 };
 const TIER_RANK={bronze:1,silver:2,gold:3};   // undefined/null keys read as 0
 function tierOfLive(v,thr){ return v>=thr[2]?'gold':v>=thr[1]?'silver':v>=thr[0]?'bronze':null; }
@@ -7319,7 +7322,14 @@ function _commitFinish(endTs,rev) {
 
 // Finish summary "Achievement unlocked" (Mr. Roni 12/12): the Maxing tiers this workout lifted = badge tier with the
 // saved workout vs the same history without it. Hevy imports never count (badgeTierForKey skips them via badgeStdId).
-// Highest tier first. iOS twin: MetricsMath.summaryUnlocks.
+// Every other achievement kind too (Mr. Roni 12/23): the 1000lb Club, Variety, PR, Consistency, Challenge, Comeback and
+// Jacked pop when this workout is the one that earned them. Order: Jacked, 1000lb Club, tiers (highest first), the rest.
+// iOS twin: MetricsMath.summaryUnlocks.
+const ACH_FLAT={'Variety-Maxing':'variety','PR-Maxing':'pr','Consistency-Maxing':'consistency','Challenge-Maxing':'challenge','Comeback-Maxing':'comeback','Jacked':'jacked'};
+// This month's stored done/comeback flags make those two badges stick once earned; the compare clears them so it sees
+// what each history alone earns (the finish's own sync may already have stored the new flag).
+function _mbBare(mb){ const m=JSON.parse(JSON.stringify(mb||{})), d=new Date(), ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  if(m[ym]&&typeof m[ym]==='object'){ delete m[ym].done; delete m[ym].comeback; } return m; }
 function summaryUnlocks(hBefore,hAfter){
   const out=[];
   for(const k of ['bench','ohp','squat','pullup','pushup','cardio']){
@@ -7330,17 +7340,26 @@ function summaryUnlocks(hBefore,hAfter){
   // 1000lb Club (Mr. Roni 12/23): one-time badge, shown first when this workout is the first to cross 1000 lb.
   const ca=bigThreeBest(badgeHist(hAfter)).bestSingle, cb=bigThreeBest(badgeHist(hBefore)).bestSingle;
   if(ca>=1000&&cb<1000) out.unshift({key:'club',tier:'gold',value:ca});
-  return out;
+  // The untiered badges: earned with this workout, not without it. After runs first so a month record with no
+  // Challenge group yet gets one, and before uses the same group.
+  const mbA=_mbBare(S.g('monthBadges')), after=computeBadges({h:hAfter,mb:mbA,dry:true}), before=computeBadges({h:hBefore,mb:_mbBare(mbA),dry:true});
+  const was=new Set(before.filter(b=>b.earned).map(b=>b.name)), flat=[];
+  after.forEach(b=>{ const k=ACH_FLAT[b.name]; if(!k||!b.earned||was.has(b.name)) return;
+    const d=k==='variety'?'100 different exercises logged':k==='pr'?'7 PRs in one week':k==='consistency'?'7 days in a row'
+      :k==='challenge'?`${MGNAME[b.group]||'Target group'} trained this month`:k==='comeback'?'Monthly · '+String(b.desc||'').replace(/ \/ .*/,'')+' days trained':'All required badges earned';
+    const u={key:k,tier:null,d,color:k==='challenge'?(MCOL[b.group]||'var(--accent)'):null}; if(k==='jacked') flat.unshift(u); else flat.push(u); });
+  if(flat[0]&&flat[0].key==='jacked') out.unshift(flat.shift());
+  return out.concat(flat);
 }
 function achievedText(key,value,exName){
   const sub=(key==='bench'||key==='ohp')&&/dumbbell|smith/i.test(exName||'');
   return key==='pullup'||key==='pushup'?`${Math.round(value)} reps`:key==='cardio'?`${fmtClock(value)}/mi`:sub?`${lbTxt(value)} credited`:lbTxt(value);
 }
-function achDetail(u){ return u.key==='club'?`Big 3 total · ${lbTxt(u.value)}`:`${capW(u.tier)} · ${achievedText(u.key,u.value)}`; }
+function achDetail(u){ return u.d?esc(u.d):u.key==='club'?`Big 3 total · ${lbTxt(u.value)}`:`${capW(u.tier)} · ${achievedText(u.key,u.value)}`; }
 function achCardHtml(unlocks){
   if(!unlocks||!unlocks.length) return '';
-  const t=unlocks[0], m=BADGE_META[t.key], c=TIERC[t.tier], rest=unlocks.slice(1);
-  const rows=rest.map(u=>{const mm=BADGE_META[u.key],cc=TIERC[u.tier];
+  const t=unlocks[0], m=BADGE_META[t.key], c=t.color||TIERC[t.tier]||m.color, rest=unlocks.slice(1);
+  const rows=rest.map(u=>{const mm=BADGE_META[u.key],cc=u.color||TIERC[u.tier]||mm.color;
     return `<div class="fa-r"><div class="fa-ic" style="color:${cc}">${uic(mm.icon,cc,14)}</div><div class="fa-tx"><div class="fa-rn">${esc(mm.name)}</div><div class="fa-d">${achDetail(u)}</div></div></div>`}).join('');
   return `<div class="fs-ach" id="fsAch" role="group" aria-label="Achievement unlocked">
     <div class="fa-ic" style="color:${c}">${uic(m.icon,c,22)}</div>
@@ -7706,8 +7725,9 @@ function bigThreeBest(h){
 // Coward-Maxing is a penalty badge that resets monthly. Jacked is LOCKED while you hold it
 // (Mr. Roni, 2026-09-24, Gold requirement dropped 2026-10-21 -- any tier counts): Jacked needs
 // every other badge earned, every tiered badge at any tier, and no Coward-Maxing.
-function computeBadges() {
-  const h=badgeHist(gH()), prs=gPR();   // imported workouts never count toward any badge (Mr. Roni, 2026-11-16)
+function computeBadges(o) {
+  o=o||{};   // {h, mb, dry}: the finish summary's before/after compare passes its own history + month record, and dry skips every write
+  const h=badgeHist(o.h||gH()), prs=gPR();   // imported workouts never count toward any badge (Mr. Roni, 2026-11-16)
   const dates=[...new Set(h.map(w=>dayKey(w.date)).filter(Boolean))].sort();
 
   // 1) Coward-Maxing: 7+ days off in a row WITHIN the current calendar month
@@ -7811,7 +7831,7 @@ function computeBadges() {
   const mAt=k=>new Date(_n.getFullYear(),_n.getMonth()+k,1);            // first of the month, k months from now
   const inMonth=(d0)=>h.filter(w=>{ const d=new Date(w.date); return d.getFullYear()===d0.getFullYear()&&d.getMonth()===d0.getMonth(); });
   const curYM=ymOf(mAt(0)), prevYM=ymOf(mAt(-1));
-  const mb=S.g('monthBadges')||{};
+  const mb=o.mb||S.g('monthBadges')||{};
   let mbDirty=false;
   // Comeback-Maxing: more sessions this month than last, when last month ran below your average of the 3 months before it.
   const nCur=inMonth(mAt(0)).length, nLast=inMonth(mAt(-1)).length;
@@ -7903,6 +7923,7 @@ function computeBadges() {
   const jm=Array.isArray(mb._jackedMonths)?mb._jackedMonths:(mb._jacked?[mb._jacked]:[]);
   if(jk.earned&&!jm.includes(curYM)){ jm.push(curYM); mb._jackedMonths=jm; mb._jacked=curYM; mbDirty=true; }
   jk.everYM=jm.length?jm[jm.length-1]:null; jk.months=jm.length;
+  if(o.dry) return list;
   if(mbDirty) S.s('monthBadges',mb);
   if(document.documentElement.hasAttribute('data-jacked')!==jk.earned){ document.documentElement.toggleAttribute('data-jacked',jk.earned); try{ localStorage.setItem('jkui_gold',jk.earned?'1':'0'); }catch(_){} }
   return list;

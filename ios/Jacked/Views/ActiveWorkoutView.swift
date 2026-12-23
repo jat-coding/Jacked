@@ -1124,13 +1124,17 @@ struct PlateCalcSheet: View {
 struct AchievementUnlockedCard: View {
     let unlocks: [(tier: LiveTier, title: String, detail: String)]
     @State private var open = false
+    /// Icon + colour per unlock: tiers use the tier colour, the untiered badges (12/23) their own icon and colour.
+    static let flatIcon = ["variety": "target", "pr": "flame", "consistency": "calendarCheck", "challenge": "dumbbell", "comeback": "arrowUp", "jacked": "crown"]
+    static func icon(_ t: LiveTier) -> String { t.key == "cardio" ? "heart" : t.key == "club" ? "trophy" : flatIcon[t.key] ?? "dumbbell" }
+    static func color(_ t: LiveTier) -> Color { t.color.map(BadgeUI.color) ?? BadgeUI.tierColor[t.tier] ?? Theme.gold }
     var body: some View {
         if let top = unlocks.first {
             let more = unlocks.count - 1
-            let c = BadgeUI.tierColor[top.tier.tier] ?? Theme.gold
+            let c = Self.color(top.tier)
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
-                    JIcon(top.tier.key == "cardio" ? "heart" : top.tier.key == "club" ? "trophy" : "dumbbell", 22).foregroundStyle(c)
+                    JIcon(Self.icon(top.tier), 22).foregroundStyle(c)
                         .frame(width: 40, height: 40).overlay(Circle().stroke(c, lineWidth: 2))
                     VStack(alignment: .leading, spacing: 1) {
                         Text("ACHIEVEMENT UNLOCKED").font(Theme.body(Theme.fs11, .semibold)).tracking(0.8).foregroundStyle(Theme.goldSoft)
@@ -1157,9 +1161,9 @@ struct AchievementUnlockedCard: View {
                 if open && more > 0 {
                     VStack(spacing: 0) {
                         ForEach(Array(unlocks.dropFirst().enumerated()), id: \.offset) { _, u in
-                            let rc = BadgeUI.tierColor[u.tier.tier] ?? Theme.gold
+                            let rc = Self.color(u.tier)
                             HStack(spacing: 10) {
-                                JIcon(u.tier.key == "cardio" ? "heart" : u.tier.key == "club" ? "trophy" : "dumbbell", 14).foregroundStyle(rc)
+                                JIcon(Self.icon(u.tier), 14).foregroundStyle(rc)
                                     .frame(width: 26, height: 26).overlay(Circle().stroke(rc, lineWidth: 1.5))
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(u.title).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
