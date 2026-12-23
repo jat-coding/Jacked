@@ -173,7 +173,7 @@ struct FinishWorkoutIntent: LiveActivityIntent {
     // update is the separate main-actor step after it (LiveActivityBridge.run) and never holds the buzz up.
     nonisolated func perform() async throws -> some IntentResult {
         PressHaptic.press("finish")   // buzz first, before anything else (12/21)
-        await LiveActivityBridge.run("finish")
+        await LiveActivityBridge.run("finish")   // returns at once: the save runs after (finishAfterReturn, 12/23)
         return .result()
     }
 }

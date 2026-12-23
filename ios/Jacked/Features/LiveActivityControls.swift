@@ -18,7 +18,14 @@ enum LiveActivityControls {
 
     /// Called once at app launch: from here on a button press finds its way in.
     static func install() {
-        LiveActivityBridge.handler = { action in await LiveActivityControls.handle(action) }
+        LiveActivityBridge.handler = { action in
+            // Finish (Mr. Roni 12/23: "running slow network calls after returning the intent result"): the save waits for
+            // the workout screen on a cold launch and then the live-share finish claim, a server round trip. The intent now
+            // returns at once and the save runs right after it in the app (which this intent opens), kept alive by a
+            // background task. The check and +/- already paint the card first and do no network work before returning.
+            if action == "finish" { LiveActivityControls.finishAfterReturn(); return }
+            await LiveActivityControls.handle(action)
+        }
         PressHaptic.warm()   // the first Lock Screen buzz after a wake skips the sound-service setup
         // +/- presses now run in the widget (CardStepIntent) and do not wake the app. Take them in as soon as the app
         // can: at once when it is running (Darwin ping from the widget), and every time it comes to the front.
@@ -136,6 +143,29 @@ enum LiveActivityControls {
             if freed, let (a, raw) = workoutNow() { await RestLiveActivity.syncNow(a, raw: raw) }
             endUnlockBg()
         }
+    }
+
+    /// Finish from the card, off the intent: the intent returns before any of this runs.
+    private static var finishBg: UIBackgroundTaskIdentifier = .invalid
+    private static var finishRunning = false
+    static func finishAfterReturn() {
+        guard !finishRunning else { return }   // a double tap on Finish: one save
+        finishRunning = true
+        if finishBg == .invalid {
+            finishBg = UIApplication.shared.beginBackgroundTask(withName: "jk.cardFinish") {
+                MainActor.assumeIsolated { LiveActivityControls.endFinishBg() }
+            }
+        }
+        Task { @MainActor in
+            await handle("finish")
+            finishRunning = false
+            endFinishBg()
+        }
+    }
+    private static func endFinishBg() {
+        guard finishBg != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(finishBg)
+        finishBg = .invalid
     }
 
     private static var unlockBg: UIBackgroundTaskIdentifier = .invalid
