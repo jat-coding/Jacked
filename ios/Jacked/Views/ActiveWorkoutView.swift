@@ -1130,7 +1130,7 @@ struct AchievementUnlockedCard: View {
             let c = BadgeUI.tierColor[top.tier.tier] ?? Theme.gold
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
-                    JIcon(top.tier.key == "cardio" ? "heart" : "dumbbell", 22).foregroundStyle(c)
+                    JIcon(top.tier.key == "cardio" ? "heart" : top.tier.key == "club" ? "trophy" : "dumbbell", 22).foregroundStyle(c)
                         .frame(width: 40, height: 40).overlay(Circle().stroke(c, lineWidth: 2))
                     VStack(alignment: .leading, spacing: 1) {
                         Text("ACHIEVEMENT UNLOCKED").font(Theme.body(Theme.fs11, .semibold)).tracking(0.8).foregroundStyle(Theme.goldSoft)
@@ -1159,7 +1159,7 @@ struct AchievementUnlockedCard: View {
                         ForEach(Array(unlocks.dropFirst().enumerated()), id: \.offset) { _, u in
                             let rc = BadgeUI.tierColor[u.tier.tier] ?? Theme.gold
                             HStack(spacing: 10) {
-                                JIcon(u.tier.key == "cardio" ? "heart" : "dumbbell", 14).foregroundStyle(rc)
+                                JIcon(u.tier.key == "cardio" ? "heart" : u.tier.key == "club" ? "trophy" : "dumbbell", 14).foregroundStyle(rc)
                                     .frame(width: 26, height: 26).overlay(Circle().stroke(rc, lineWidth: 1.5))
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(u.title).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)

@@ -22,11 +22,22 @@ try {
       const u0 = summaryUnlocks(before, histInsert(gH().slice(), tiny));
       const hev = { id: 'w1760000000_1', name: 'Hevy', date: new Date().toISOString(), exercises: big.exercises };   // Hevy import ids look like w<ms>_<n>
       const uH = summaryUnlocks(before, histInsert(gH().slice(), hev)).length;
-      return { u3: u3.map(x => x.key + ':' + x.tier), u0: u0.length, uH };
+      // 1000lb Club (Mr. Roni 12/23): his real Big 3 day, Bench 315x3 + Full Squat 365x2 + Deadlift 375x1 = 1055 lb.
+      const b3 = { id: 'new3', name: 'Big 3', date: new Date().toISOString(), exercises: [
+        e('Barbell_Bench_Press_-_Medium_Grip', 'Bench Press (barbell, med grip)', [set(315, 3)]), e('Barbell_Full_Squat', 'Full Squat (barbell)', [set(365, 2)]),
+        e('Barbell_Deadlift', 'Deadlift (barbell)', [set(375, 1)])] };
+      const hB3 = histInsert(gH().slice(), b3), uC = summaryUnlocks(before, hB3);
+      const again = { ...b3, id: 'new4' }, uC2 = summaryUnlocks(hB3, histInsert(hB3.slice(), again)).filter(x => x.key === 'club').length;
+      const short = { ...b3, id: 'new5', exercises: b3.exercises.map((x, i) => i === 2 ? { ...x, sets: [set(300, 1)] } : x) };   // 980 lb
+      const uS = summaryUnlocks(before, histInsert(gH().slice(), short)).filter(x => x.key === 'club').length;
+      return { u3: u3.map(x => x.key + ':' + x.tier), u0: u0.length, uH, uC: uC.map(x => x.key + ':' + Math.round(x.value)), uC2, uS };
     });
     check(`${width}: several unlocks found, highest tier first`, out.u3.length >= 2, JSON.stringify(out));
     check(`${width}: Hevy import never unlocks`, out.uH === 0, String(out.uH));
     check(`${width}: nothing unlocked -> none`, out.u0 === 0, String(out.u0));
+    check(`${width}: 1055 lb Big 3 day unlocks the 1000lb Club, listed first`, out.uC[0] === 'club:1055', JSON.stringify(out.uC));
+    check(`${width}: 1000lb Club pops only once`, out.uC2 === 0, String(out.uC2));
+    check(`${width}: 980 lb Big 3 does not unlock the 1000lb Club`, out.uS === 0, String(out.uS));
     const shot = async (label, unlocks, prs) => {
       await page.evaluate(([u, prs]) => { showFinishSummary({ started: 'Started 6:42 PM', name: 'Push Day', dur: '52:14', ts: 21, vol: 14820, prList: prs ? [{ name: 'Barbell Bench Press', weight: 111, reps: 3 }, { name: 'Incline Dumbbell Press', weight: 40, reps: 8 }] : [], sugList: [], rid: null, rname: '', ids: ['a'], progressNotes: [], unlocks: u }); }, [unlocks, prs]);
       await page.waitForTimeout(400);
@@ -52,6 +63,9 @@ try {
     await page.evaluate(() => cm('fsModal'));
     const one = await shot('one', [unl[0]], true);
     check(`${width}: single unlock has no chip`, one.has && await page.evaluate(() => !document.querySelector('#fsAch .fa-more')));
+    await page.evaluate(() => cm('fsModal'));
+    const club = await shot('club', [{ key: 'club', tier: 'gold', value: 1055 }, unl[2]], true);
+    check(`${width}: 1000lb Club card reads "1000lb Club" / "Big 3 total · 1055 lb", no overflow`, club.has && !club.overflow && await page.evaluate(() => { const t = document.getElementById('fsAch').textContent; return /1000lb Club/.test(t) && /Big 3 total · 1055 lb/.test(t); }));
     await page.evaluate(() => cm('fsModal'));
     const none = await shot('none', [], true);
     check(`${width}: none -> no card`, !none.has);

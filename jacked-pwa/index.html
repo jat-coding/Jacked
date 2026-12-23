@@ -6200,6 +6200,7 @@ const BADGE_META={
   bench:{name:'Bench-Maxing',icon:'dumbbell',color:MCOL.chest}, ohp:{name:'Shoulder-Maxing',icon:'dumbbell',color:MCOL.shoulders},
   squat:{name:'Leg-Maxing',icon:'dumbbell',color:MCOL.legs}, pullup:{name:'Pull-up-Maxing',icon:'dumbbell',color:MCOL.back},
   pushup:{name:'Push-up-Maxing',icon:'dumbbell',color:MCOL.triceps}, cardio:{name:'Cardio-Maxing',icon:'heart',color:MCOL.cardio},
+  club:{name:'1000lb Club',icon:'trophy',color:'#ffd700'},
 };
 const TIER_RANK={bronze:1,silver:2,gold:3};   // undefined/null keys read as 0
 function tierOfLive(v,thr){ return v>=thr[2]?'gold':v>=thr[1]?'silver':v>=thr[0]?'bronze':null; }
@@ -7325,20 +7326,25 @@ function summaryUnlocks(hBefore,hAfter){
     const a=badgeTierForKey(k,hAfter), b=badgeTierForKey(k,hBefore);
     if((TIER_RANK[a.tier]||0)>(TIER_RANK[b.tier]||0)) out.push({key:k,tier:a.tier,value:a.value});
   }
-  return out.sort((x,y)=>TIER_RANK[y.tier]-TIER_RANK[x.tier]);
+  out.sort((x,y)=>TIER_RANK[y.tier]-TIER_RANK[x.tier]);
+  // 1000lb Club (Mr. Roni 12/23): one-time badge, shown first when this workout is the first to cross 1000 lb.
+  const ca=bigThreeBest(badgeHist(hAfter)).bestSingle, cb=bigThreeBest(badgeHist(hBefore)).bestSingle;
+  if(ca>=1000&&cb<1000) out.unshift({key:'club',tier:'gold',value:ca});
+  return out;
 }
 function achievedText(key,value,exName){
   const sub=(key==='bench'||key==='ohp')&&/dumbbell|smith/i.test(exName||'');
   return key==='pullup'||key==='pushup'?`${Math.round(value)} reps`:key==='cardio'?`${fmtClock(value)}/mi`:sub?`${lbTxt(value)} credited`:lbTxt(value);
 }
+function achDetail(u){ return u.key==='club'?`Big 3 total · ${lbTxt(u.value)}`:`${capW(u.tier)} · ${achievedText(u.key,u.value)}`; }
 function achCardHtml(unlocks){
   if(!unlocks||!unlocks.length) return '';
   const t=unlocks[0], m=BADGE_META[t.key], c=TIERC[t.tier], rest=unlocks.slice(1);
   const rows=rest.map(u=>{const mm=BADGE_META[u.key],cc=TIERC[u.tier];
-    return `<div class="fa-r"><div class="fa-ic" style="color:${cc}">${uic(mm.icon,cc,14)}</div><div class="fa-tx"><div class="fa-rn">${esc(mm.name)}</div><div class="fa-d">${capW(u.tier)} · ${achievedText(u.key,u.value)}</div></div></div>`}).join('');
+    return `<div class="fa-r"><div class="fa-ic" style="color:${cc}">${uic(mm.icon,cc,14)}</div><div class="fa-tx"><div class="fa-rn">${esc(mm.name)}</div><div class="fa-d">${achDetail(u)}</div></div></div>`}).join('');
   return `<div class="fs-ach" id="fsAch" role="group" aria-label="Achievement unlocked">
     <div class="fa-ic" style="color:${c}">${uic(m.icon,c,22)}</div>
-    <div class="fa-tx"><div class="fa-k">Achievement unlocked</div><div class="fa-n">${esc(m.name)}</div><div class="fa-d">${capW(t.tier)} · ${achievedText(t.key,t.value)}</div></div>
+    <div class="fa-tx"><div class="fa-k">Achievement unlocked</div><div class="fa-n">${esc(m.name)}</div><div class="fa-d">${achDetail(t)}</div></div>
     ${rest.length?`<button type="button" class="fa-more" aria-expanded="false" aria-controls="fsAchList" onclick="toggleAch(this)">+${rest.length} more<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></button>
     <div class="fa-list" id="fsAchList"><div>${rows}</div></div>`:''}
   </div>`;
@@ -7680,6 +7686,22 @@ function saveWorkoutAsRoutine(id){
 let metricUnit='metric'; // 'metric' | 'imperial' — derived from the profile unit
 
 
+// bigThreeBest(h): the best one-workout Big-3 total (lb) and its parts. Shared by the 1000lb Club badge and the finish
+// summary's "Achievement unlocked" card (Mr. Roni 12/23: the club never popped there). iOS twin: MetricsMath.bigThreeBest.
+function bigThreeBest(h){
+  let bestSingle=0, bestParts=null;
+  h.forEach(w=>{
+    let bench=0,squat=0,dead=0,benchBy=null;
+    (w.exercises||[]).forEach(ex=>{
+      const topKg=(ex.sets||[]).reduce((m,s)=>s.done?Math.max(m,s.weight||0):m,0), lb=topKg*2.20462, bv=liftVariant(ex,'bench',w);
+      if(bv){ const c=creditLb(bv,lb); if(c>bench){ bench=c; benchBy=bv; } }
+      else if(isStdEx(ex,'squat',w))  squat=Math.max(squat,lb);
+      else if(isStdEx(ex,'deadlift',w)) dead=Math.max(dead,lb);
+    });
+    if(bench>0&&squat>0&&dead>0){ const t=bench+squat+dead; if(t>bestSingle){ bestSingle=t; bestParts={bench,squat,dead,benchBy}; } }
+  });
+  return {bestSingle,bestParts};
+}
 // ── Achievement badges (computed live from history + PRs) ──
 // Coward-Maxing is a penalty badge that resets monthly. Jacked is LOCKED while you hold it
 // (Mr. Roni, 2026-09-24, Gold requirement dropped 2026-10-21 -- any tier counts): Jacked needs
@@ -7721,17 +7743,7 @@ function computeBadges() {
   // happen in ONE workout, summing the heaviest set of each, ≥ 1000 lb. The bench leg takes the barbell, dumbbell (+15%
   // of the pair) or Smith machine (-15%) bench, whichever credits highest (Mr. Roni, 2026-10-02); squat and deadlift
   // have no variants.
-  let bestSingle=0, club=false, bestParts=null;
-  h.forEach(w=>{
-    let bench=0,squat=0,dead=0,benchBy=null;
-    (w.exercises||[]).forEach(ex=>{
-      const topKg=(ex.sets||[]).reduce((m,s)=>s.done?Math.max(m,s.weight||0):m,0), lb=topKg*2.20462, bv=liftVariant(ex,'bench',w);
-      if(bv){ const c=creditLb(bv,lb); if(c>bench){ bench=c; benchBy=bv; } }
-      else if(isStdEx(ex,'squat',w))  squat=Math.max(squat,lb);
-      else if(isStdEx(ex,'deadlift',w)) dead=Math.max(dead,lb);
-    });
-    if(bench>0&&squat>0&&dead>0){ const t=bench+squat+dead; if(t>bestSingle){ bestSingle=t; bestParts={bench,squat,dead,benchBy}; } if(t>=1000) club=true; }
-  });
+  const {bestSingle,bestParts}=bigThreeBest(h), club=bestSingle>=1000;
 
   // 4) Tiered lift badges. Best weight (lb) at >= minReps among matching lifts.
   const bestLb=(key,minReps,src=h3)=>{ let best=0; src.forEach(w=>(w.exercises||[]).forEach(ex=>{ if(!isStdEx(ex,key,w))return; (ex.sets||[]).forEach(s=>{ if(s.done&&(s.reps||0)>=minReps){ const lb=(s.weight||0)*2.20462; if(lb>best)best=lb; } }); })); return best; };

@@ -197,6 +197,27 @@ extension MetricsMath {
         }.first?.element
         return (top?.tier, top?.v ?? .infinity, lifts)
     }
+    /// bigThreeBest(h): the best one-workout Big-3 total (lb) and its parts. Shared by the 1000lb Club badge and the
+    /// finish summary's "Achievement unlocked" card (Mr. Roni 12/23: the club never popped there). Mirrors index.html bigThreeBest().
+    func bigThreeBest(_ h: [HWorkout]) -> (total: Double, parts: (bench: Double, squat: Double, dead: Double, by: Variant?)?) {
+        var bestSingle = 0.0
+        var bestParts: (bench: Double, squat: Double, dead: Double, by: Variant?)?
+        for w in h {
+            var bench = 0.0, squat = 0.0, dead = 0.0; var by: Variant?
+            for ex in w.exercises {
+                let lb = ex.log.sets.filter(\.done).reduce(0.0) { max($0, $1.weight) } * 2.20462
+                if let bv = Self.LIFT_VARIANTS["bench"]!.first(where: { isStdEx(ex, $0.key, w) }) {
+                    let c = lb * bv.mult; if c > bench { bench = c; by = bv }
+                } else if isStdEx(ex, "squat", w) { squat = max(squat, lb) }
+                else if isStdEx(ex, "deadlift", w) { dead = max(dead, lb) }
+            }
+            if bench > 0 && squat > 0 && dead > 0 {
+                let t = bench + squat + dead
+                if t > bestSingle { bestSingle = t; bestParts = (bench, squat, dead, by) }
+            }
+        }
+        return (bestSingle, bestParts)
+    }
     func bestLb(_ key: String, _ minReps: Double, _ src: [HWorkout]) -> Double {
         var best = 0.0
         for w in src { for ex in w.exercises where isStdEx(ex, key, w) { for s in ex.log.sets where s.done && s.reps >= minReps { best = max(best, s.weight * 2.20462) } } }
@@ -268,23 +289,7 @@ extension MetricsMath {
         // 2) PR-Maxing
         let prBest3 = bestWeekTotal(h3), prBestAll = bestWeekTotal(h)
         // 3) 1000lb Club
-        var bestSingle = 0.0, club = false
-        var bestParts: (bench: Double, squat: Double, dead: Double, by: Variant?)?
-        for w in h {
-            var bench = 0.0, squat = 0.0, dead = 0.0; var by: Variant?
-            for ex in w.exercises {
-                let lb = ex.log.sets.filter(\.done).reduce(0.0) { max($0, $1.weight) } * 2.20462
-                if let bv = Self.LIFT_VARIANTS["bench"]!.first(where: { isStdEx(ex, $0.key, w) }) {
-                    let c = lb * bv.mult; if c > bench { bench = c; by = bv }
-                } else if isStdEx(ex, "squat", w) { squat = max(squat, lb) }
-                else if isStdEx(ex, "deadlift", w) { dead = max(dead, lb) }
-            }
-            if bench > 0 && squat > 0 && dead > 0 {
-                let t = bench + squat + dead
-                if t > bestSingle { bestSingle = t; bestParts = (bench, squat, dead, by) }
-                if t >= 1000 { club = true }
-            }
-        }
+        let big3 = bigThreeBest(h), bestSingle = big3.total, club = bestSingle >= 1000, bestParts = big3.parts
         // 4) tiered
         let TH = badgeT(), haveBW = bw > 0
         let benchR = liftVariantsOf("bench", h3, 1, TH.bench)

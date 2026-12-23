@@ -4,7 +4,7 @@ import Foundation
 /// the mTierBadge block in renderWS). Did finishing THIS exercise's logged sets just push its tier up,
 /// compared with saved history alone? Pure presentation over the badge math the Achievements page already uses.
 struct LiveTier: Equatable {
-    let key: String        // bench | ohp | squat | pullup | pushup | cardio
+    let key: String        // bench | ohp | squat | pullup | pushup | cardio | club (1000lb Club, finish summary only)
     let tier: String       // bronze | silver | gold
     let value: Double      // lb for the weight ladders, reps for pull/push-ups, minutes per mile for cardio
 }
@@ -98,11 +98,12 @@ extension MetricsMath {
         case "ohp": rule = "Bronze / Silver / Gold \u{2014} 1-rep standing barbell overhead press: \(ladder(T.ohp)) \(u)." + (sub ? subNote : "")
         case "squat": rule = "Bronze / Silver / Gold \u{2014} 1-rep barbell back squat: \(ladder(T.squat)) \(u)."
         case "pullup": rule = "Bronze / Silver / Gold \u{2014} best set of strict pull-ups: \(T.pullup.map { String(Int($0)) }.joined(separator: " / ")) reps."
+        case "club": rule = "Barbell bench + back squat + deadlift from one workout, summed to 1000 lb or more."
         case "pushup": rule = "Bronze / Silver / Gold \u{2014} best set of standard push-ups: \(T.pushup.map { String(Int($0)) }.joined(separator: " / ")) reps."
         default: rule = "Bronze / Silver / Gold \u{2014} best running mile pace: \(T.cardio.map(Self.fmtClock).joined(separator: " / ")) /mi."
         }
         let names = ["bench": "Bench-Maxing", "ohp": "Shoulder-Maxing", "squat": "Leg-Maxing", "pullup": "Pull-up-Maxing",
-                     "pushup": "Push-up-Maxing", "cardio": "Cardio-Maxing"]
+                     "pushup": "Push-up-Maxing", "cardio": "Cardio-Maxing", "club": "1000lb Club"]
         return (names[t.key] ?? "", exName.isEmpty ? "" : "For \(exName)", achieved, rule)
     }
 }
@@ -145,8 +146,12 @@ extension MetricsMath {
             if let t = a.tier, (TIER_RANK[t] ?? 0) > (TIER_RANK[b.tier ?? ""] ?? 0) { out.append(LiveTier(key: k, tier: t, value: a.value)) }
         }
         out.sort { (TIER_RANK[$0.tier] ?? 0) > (TIER_RANK[$1.tier] ?? 0) }
+        // 1000lb Club (Mr. Roni 12/23): one-time badge, shown first when this workout is the first to cross 1000 lb.
+        let ca = post.bigThreeBest(badgeHist(post.hist)).total, cb = pre.bigThreeBest(badgeHist(pre.hist)).total
+        if ca >= 1000 && cb < 1000 { out.insert(LiveTier(key: "club", tier: "gold", value: ca), at: 0) }
         return out.map { t in
             let i = post.liveTierInfo(t, exName: "")
+            if t.key == "club" { return (t, i.title, "Big 3 total \u{00B7} " + i.achieved) }
             return (t, i.title, t.tier.prefix(1).uppercased() + t.tier.dropFirst() + " \u{00B7} " + i.achieved)
         }
     }
