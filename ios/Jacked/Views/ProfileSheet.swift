@@ -85,6 +85,8 @@ struct ProfileSheet: View {
         ScrollViewReader { proxy in
         SheetScaffold(title: "My Profile", showClose: true, plain: true) {
             VStack(alignment: .leading, spacing: 20) {
+                // Profile restyle 12/23: photo + name + username are one app tile card (web #pfIdentity).
+                VStack(alignment: .leading, spacing: 16) {
                 // Photo header (Friends can see this).
                 HStack(spacing: 14) {
                     // renderAvPrev: the photo, else initials on the name's colour (avHTML), like the web app.
@@ -112,7 +114,6 @@ struct ProfileSheet: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(.top, 6).padding(.bottom, -4)   // r11: web avatar row sits 8pt lower, its label row 4pt
 
                 VStack(alignment: .leading, spacing: 15) {
                     field("Display Name") { TextField("", text: $name).textInputAutocapitalization(.words) }
@@ -121,27 +122,14 @@ struct ProfileSheet: View {
                         Text("This is your friend handle and the key for all your data.").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted)
                     }
                 }
-                .padding(.bottom, -4)
-                Rectangle().fill(Theme.border).frame(height: 1)
+                }
+                .pfCard()
 
-                // .ptabs: the active tab and its fields are one connected "folder" card, Save Profile inside it.
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .bottom, spacing: 6) {
-                        ForEach([("main", "Profile"), ("body", "Body Metrics")], id: \.0) { v, t in
-                            let on = tab == v
-                            Button { tab = v } label: {
-                                Text(t).font(Theme.body(Theme.fs13, .semibold)).foregroundStyle(on ? Theme.text : Theme.muted)
-                                    .frame(maxWidth: .infinity).padding(.top, on ? 14 : 11).padding(.bottom, on ? 11 : 10)
-                                    .background(on ? Tokens.wk : Theme.bg2, in: UnevenRoundedRectangle(topLeadingRadius: 14, topTrailingRadius: 14))
-                                    .overlay(alignment: .top) { if on { UnevenRoundedRectangle(topLeadingRadius: 14, topTrailingRadius: 14).fill(Theme.accent).frame(height: 3).mask(alignment: .top) { Rectangle().frame(height: 3) } } }
-                                    .overlay(UnevenRoundedRectangle(topLeadingRadius: 14, topTrailingRadius: 14).stroke(on ? Theme.border2 : .clear, lineWidth: 1))
-                                    .opacity(on ? 1 : 0.55)
-                                    .padding(.top, on ? 0 : 9).padding(.bottom, on ? -1 : 0)
-                            }
-                            .buttonStyle(.hapticPlain).zIndex(on ? 1 : 0)
-                        }
-                    }
-                    .padding(.top, -5)   // r11: web folder tabs start 5pt higher
+                // Profile restyle 12/23 (first built for flag f1797729161 12/19, never merged): Profile / Body Metrics is the
+                // app's segmented pill (same as lb/in), the fields and Save Profile sit in one app tile card under it.
+                // Do NOT bring back the folder tabs (UnevenRoundedRectangle, accent bar, Tokens.wk panel) on a merge.
+                VStack(alignment: .leading, spacing: 12) {
+                    UnitSeg(options: [("main", "Profile"), ("body", "Body Metrics")], selection: $tab)
                     VStack(alignment: .leading, spacing: 14) {
                         if tab == "main" { mainTab } else { bodyTab }
                         VStack(alignment: .leading, spacing: 12) {
@@ -152,9 +140,7 @@ struct ProfileSheet: View {
                                 .buttonStyle(AccentButtonStyle()).disabled(saving)
                         }
                     }
-                    .padding(18)
-                    .background(Tokens.wk, in: UnevenRoundedRectangle(topLeadingRadius: tab == "main" ? 0 : 18, bottomLeadingRadius: 18, bottomTrailingRadius: 18, topTrailingRadius: tab == "body" ? 0 : 18))
-                    .overlay(UnevenRoundedRectangle(topLeadingRadius: tab == "main" ? 0 : 18, bottomLeadingRadius: 18, bottomTrailingRadius: 18, topTrailingRadius: tab == "body" ? 0 : 18).stroke(Theme.border2, lineWidth: 1))
+                    .pfCard()
                 }
 
                 section("Health", footer: "Applies right away and belongs to this phone only. It is not part of your synced backup.") {
@@ -216,7 +202,7 @@ struct ProfileSheet: View {
 
                 // Sign out and delete last, set apart from everything else.
                 VStack(alignment: .leading, spacing: 12) {
-                    Rectangle().fill(Theme.border).frame(height: 1)
+                    VStack(alignment: .leading, spacing: 12) {
                     note("Signing out removes this account's copy from this phone. Your workouts stay saved in your account.")
                     Button(signOutChecking ? "Syncing\u{2026}" : "Sign Out") { Task { await startSignOut() } }
                         .buttonStyle(GhostButtonStyle()).disabled(signOutChecking)
@@ -224,6 +210,8 @@ struct ProfileSheet: View {
                                        choices: [ChoiceButton(title: "Sign Out", destructive: true) { Task { dismiss(); store.signedOut(); await auth.logOut() } }])
                     Button("Delete Account") { showDelete = true }
                         .buttonStyle(DestructiveGhostButtonStyle())
+                    }
+                    .pfCard()
                     Text("Jacked for iPhone " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""))
                         .font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity).padding(.top, 4)
                         .contentShape(Rectangle())
@@ -315,7 +303,6 @@ struct ProfileSheet: View {
                 toggleRow("Shake to flag", "Shake the phone inside Jacked to flag what you see", isOn: $shakeFlag)
                     .onChange(of: shakeFlag) { _, on in FlagShake.enabled = on }
             }
-            Rectangle().fill(Theme.border).frame(height: 1)
             blkTitle("Your Username")
             VStack(spacing: 6) {
                 Text("Share this so friends can add you").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, alignment: .leading)
@@ -812,6 +799,13 @@ struct ProfileSheet: View {
     private func note(_ t: String) -> some View { Text(t).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true) }
     private func field<C: View>(_ l: String, @ViewBuilder _ c: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 5) { FieldLabel(l); boxField(c) }
+    }
+}
+
+/// Profile restyle 12/23: one Profile section card, the app's tile surface (web .tile.pf-card: 16pt padding).
+private extension View {
+    func pfCard() -> some View {
+        self.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(TileSurface())
     }
 }
 
