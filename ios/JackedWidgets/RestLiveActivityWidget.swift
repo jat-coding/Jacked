@@ -373,6 +373,19 @@ private func restEnd(_ ctx: ActivityViewContext<RestActivityAttributes>) -> Date
     return ctx.isStale && end <= Date.now ? nil : end
 }
 
+#if DEBUG
+/// PROBE (Dev only): tiny label inside the existing 26 pt header row, so the card height does not change.
+private struct ProbeButton: View {
+    var body: some View {
+        Button(intent: LiveActivityProbeIntent()) {
+            Text("probe").font(.system(size: 10, weight: .medium)).foregroundStyle(C.muted)
+                .padding(.horizontal, 6).frame(height: 18)
+                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(C.muted, lineWidth: 1))
+        }.buttonStyle(.plain)
+    }
+}
+#endif
+
 struct RestLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RestActivityAttributes.self) { ctx in
@@ -383,6 +396,9 @@ struct RestLiveActivityWidget: Widget {
                         header(ctx.state)
                         Spacer(minLength: 0)
                         progressDots(ctx.state, rowWidth: g.size.width)
+                        #if DEBUG
+                        ProbeButton()   // PROBE (Dev only)
+                        #endif
                         if let end = restEnd(ctx) { restBlock(end, size: FS.fs24) }
                     }
                     .frame(width: g.size.width, height: Lock.headerH)

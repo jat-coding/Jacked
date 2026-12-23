@@ -3,6 +3,7 @@ import AppIntents
 import AudioToolbox
 import Foundation
 import os
+import UserNotifications
 
 /// Hands a Live Activity button press to the app. LiveActivityIntent.perform() always runs in the APP's
 /// process (the system wakes the app in the background if needed), so no app group is needed: the app
@@ -176,3 +177,39 @@ struct FinishWorkoutIntent: LiveActivityIntent {
         return .result()
     }
 }
+
+#if DEBUG
+/// PROBE (Dev builds only, 12/22): answers "can the widget extension see the running Live Activity on this iOS?".
+/// A plain AppIntent, so it runs in the EXTENSION. It counts Activity.activities, tries one harmless update (same content
+/// back, no visible change) and posts a local notification with the answer. No notification permission: os_log only
+/// (subsystem com.inclineinstitute.jacked, category liveactivity). Remove: delete this block, ProbeButton in
+/// RestLiveActivityWidget.swift, and its one call site (all marked "PROBE").
+struct LiveActivityProbeIntent: AppIntent {
+    static var title: LocalizedStringResource = "Live Activity probe"
+    static var isDiscoverable: Bool = false
+    init() {}
+    func perform() async throws -> some IntentResult {
+        let all = Activity<RestActivityAttributes>.activities
+        var verdict = "update skipped (no activity)"
+        if let act = all.first {
+            await act.update(act.content)   // same content back: nothing changes on the card
+            verdict = "update ok"           // update() does not throw; it just does nothing if the process cannot reach the activity
+        }
+        let text = "Extension sees \(all.count) activities, \(verdict)"
+        os_log("PROBE %{public}@", log: liveActivityLog, type: .info, text)
+        let center = UNUserNotificationCenter.current()
+        let st = await center.notificationSettings().authorizationStatus
+        guard st == .authorized || st == .provisional || st == .ephemeral else {
+            os_log("PROBE no notification permission (status %d), result only in this log line", log: liveActivityLog, type: .info, st.rawValue)
+            return .result()
+        }
+        let c = UNMutableNotificationContent()
+        c.title = "Jacked probe"
+        c.body = text
+        c.sound = .default
+        do { try await center.add(UNNotificationRequest(identifier: "jacked.probe.\(UUID().uuidString)", content: c, trigger: nil)) }
+        catch { os_log("PROBE notification failed: %{public}@", log: liveActivityLog, type: .error, error.localizedDescription) }
+        return .result()
+    }
+}
+#endif
