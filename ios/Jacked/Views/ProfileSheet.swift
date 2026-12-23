@@ -17,6 +17,7 @@ struct ProfileSheet: View {
     @FocusState private var bwFocused: Bool
     @State private var signOutMsg: String?
     @State private var signOutChecking = false
+    @State private var probeLine: String?   // PROBE (Dev only, 12/23)
 
     @State private var syncing = false
     @State private var syncResult: (text: String, ok: Bool)?
@@ -219,6 +220,13 @@ struct ProfileSheet: View {
                             Haptics.medium(); dismiss()
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { NotificationCenter.default.post(name: .jackedDeviceBench, object: nil) }
                         }
+                    #if DEBUG
+                    // PROBE (Dev only, 12/23): what the Lock Screen probe found, readable without logs.
+                    Text(probeLine ?? "Last probe: checking\u{2026}")
+                        .font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity)
+                        .task { probeLine = await ProbeReadout.line() }
+                    #endif
                 }
                 .id("bottom")
 
