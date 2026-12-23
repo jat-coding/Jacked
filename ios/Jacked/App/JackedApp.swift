@@ -10,6 +10,9 @@ struct JackedApp: App {
         #if DEBUG
         TouchOverlay.install()
         if DevHooks.hangWatch { DispatchQueue.main.async { HangWatch.start() } }
+        // PROBE (Dev only, 12/23): ask for notification permission once, shortly after the first screen is up, so the
+        // Lock Screen probe's notification can arrive.
+        Task { try? await Task.sleep(nanoseconds: 1_500_000_000); await ProbeReadout.askOnce() }
         #endif
         // No "Undo Typing" popup when the phone shakes between sets.
         UIApplication.shared.applicationSupportsShakeToEdit = false
