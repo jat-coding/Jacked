@@ -568,16 +568,43 @@ private struct DiscardGuard: ViewModifier {
             .choiceConfirm("Discard your changes?", cancel: "Keep editing", isPresented: $ask, choices: [ChoiceButton(title: "Discard changes", destructive: true) { dismiss() }])
     }
 }
-/// Custom sheet grabber: the system .presentationDragIndicator can't be repositioned, so hide it and draw our own
-/// a little lower. Sheet content needs ~30pt of top room (grabber ends at y=19).
+/// THE pull tab (flag f1798143001, 12/24: "one pull-tab format ... one shared component"). Every curtain draws this
+/// exact view: the custom jkSheet host, every system sheet (sheetChrome hides the system indicator, whose size and
+/// position differ on iOS 26), and the active workout sheet. Spec = the exercise info sheet: 36x5, 17pt below the
+/// sheet's top edge, then SheetSpec.titleTop puts the title row 14pt under it. Never draw a grabber any other way.
+struct SheetGrabberBar: View {
+    var body: some View {
+        Capsule().fill(Color.white.opacity(0.3)).frame(width: SheetSpec.grabberW, height: SheetSpec.grabberH)
+            .padding(.top, SheetSpec.grabberTop)
+            .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
 private struct SheetGrabber: ViewModifier {
     func body(content: Content) -> some View {
+        content.presentationDragIndicator(.hidden).overlay(alignment: .top) { SheetGrabberBar() }
+    }
+}
+/// sheetChrome's body. Inside the custom host (jkHosted) the host already draws the fill edge and the pull tab.
+private struct SheetChromeMod: ViewModifier {
+    var grabber: Bool
+    @Environment(\.jkHosted) private var hosted
+    func body(content: Content) -> some View {
         content
-            .presentationDragIndicator(.hidden)
-            .overlay(alignment: .top) {
-                Capsule().fill(Color.white.opacity(0.3)).frame(width: 36, height: 5).padding(.top, 17)
-                    .allowsHitTesting(false).accessibilityHidden(true)
+            .presentationDragIndicator(.hidden).presentationBackground(Theme.sheetBg).presentationCornerRadius(Theme.sheetRadius)
+            // Flag f1797908539 (12/21): the PWA curtain (.md) has a 1px --sheet-edge (border2) on its top and sides;
+            // iOS sheets had none. Drawn as an overlay on top of the content (content like the active workout paints
+            // its own full background, which would hide an edge in the presentation background). The bottom line is
+            // pushed off the sheet so only the top curve and the two sides show, same as the PWA.
+            .overlay {
+                if !hosted {
+                    UnevenRoundedRectangle(topLeadingRadius: Theme.sheetRadius, topTrailingRadius: Theme.sheetRadius)
+                        .strokeBorder(Theme.sheetEdge, lineWidth: 1)
+                        .padding(.bottom, -4)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                }
             }
+            .overlay(alignment: .top) { if grabber && !hosted { SheetGrabberBar() } }
     }
 }
 extension View {
@@ -598,20 +625,7 @@ extension View {
     func popup() -> some View { sheetChrome() }
     /// `.md`: the ONE curtain look. Every sheet gets Theme.sheetBg, the 24pt top radius, the grabber and the system
     /// swipe-down (follows the finger, animates out on drag, X, Finish and backdrop tap). Never set a sheet fill elsewhere.
-    func sheetChrome() -> some View {
-        presentationDragIndicator(.visible).presentationBackground(Theme.sheetBg).presentationCornerRadius(Theme.sheetRadius)
-            // Flag f1797908539 (12/21): the PWA curtain (.md) has a 1px --sheet-edge (border2) on its top and sides;
-            // iOS sheets had none. Drawn as an overlay on top of the content (content like the active workout paints
-            // its own full background, which would hide an edge in the presentation background). The bottom line is
-            // pushed off the sheet so only the top curve and the two sides show, same as the PWA.
-            .overlay {
-                UnevenRoundedRectangle(topLeadingRadius: Theme.sheetRadius, topTrailingRadius: Theme.sheetRadius)
-                    .strokeBorder(Theme.sheetEdge, lineWidth: 1)
-                    .padding(.bottom, -4)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false).accessibilityHidden(true)
-            }
-    }
+    func sheetChrome(grabber: Bool = true) -> some View { modifier(SheetChromeMod(grabber: grabber)) }
     /// A card that floats above the page with the page showing around it (D062): no full-height sheet, swipe down to close.
     func floatingCardSheet() -> some View {
         presentationDetents([.fraction(0.62), .large]).presentationBackground(.clear)
@@ -636,6 +650,9 @@ struct SheetScaffold<Content: View>: View {
     @State private var contentH: CGFloat = 0
     @ViewBuilder var content: () -> Content
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.jkBottomPad) private var hostPad
+    /// Fit sheets keep their PWA-sized bottom room; inside the host part of it is now the host's safe-area padding.
+    private var fitPad: CGFloat { max(0, SheetSpec.fitBottom - hostPad) }
     private var fitDetents: Set<PresentationDetent> {
         guard fit, contentH > 0 else { return detents }
         let chrome = SheetSpec.titleTop + SheetSpec.titleRow + 12 + 24
@@ -660,8 +677,8 @@ struct SheetScaffold<Content: View>: View {
             .padding(.horizontal, 20).padding(.top, plain ? SheetSpec.titleTop - 12 : SheetSpec.titleTop).padding(.bottom, plain ? 12 : 0)   // one sheet header spec (flag 12/19); the web profile modal has no grabber, title 12pt higher
             .zIndex(1)   // a title-row menu opens down over the list, never under it
             ScrollView {
-                VStack(spacing: 10) { content() }.padding(.horizontal, 20).padding(.bottom, fit ? SheetSpec.fitBottom : 24)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height - (fit ? SheetSpec.fitBottom : 24) } action: { contentH = $0 }
+                VStack(spacing: 10) { content() }.padding(.horizontal, 20).padding(.bottom, fit ? fitPad : 24)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height - (fit ? fitPad : 24) } action: { contentH = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
         }
@@ -724,6 +741,20 @@ enum SheetSpec {
     static let titleRow: CGFloat = 32
     /// PWA .md bottom padding: 40 + --navTop (62 nav + safe-area gap), so a fit sheet runs below its last control.
     static let fitBottom: CGFloat = 122
+    /// The one pull tab (SheetGrabberBar): size and distance from the sheet's top edge.
+    static let grabberW: CGFloat = 36
+    static let grabberH: CGFloat = 5
+    static let grabberTop: CGFloat = 17
+    /// Flag f1798142914 (12/24): breathing room between a sheet's last button and the home indicator, on top of the
+    /// home-indicator safe area. The custom host restores that safe area (it lays out edge to edge) plus this gap.
+    static let bottomGap: CGFloat = 16
+}
+
+private struct JKBottomPadKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
+extension EnvironmentValues {
+    /// Bottom safe-area room the custom sheet host already gives its content (home indicator + SheetSpec.bottomGap).
+    /// Fit-height sheets subtract it from their own tall bottom padding so their height does not change.
+    var jkBottomPad: CGFloat { get { self[JKBottomPadKey.self] } set { self[JKBottomPadKey.self] = newValue } }
 }
 
 struct SheetHeaderBar<Actions: View>: View {
@@ -800,17 +831,20 @@ private struct JKSheetHost<C: View>: View {
                 Color.black.opacity(shown ? 0.55 * Double(max(0, 1 - drag / 500)) : 0).ignoresSafeArea()
                     .background(.ultraThinMaterial.opacity(shown ? 0.5 : 0).blendMode(.normal), ignoresSafeAreaEdges: .all)   // PWA .mo blur(8px)
                     .onTapGesture { close() }
+                let bottomPad = geo.safeAreaInsets.bottom + SheetSpec.bottomGap
                 content
                     .environment(\.jkHosted, true)
+                    .environment(\.jkBottomPad, bottomPad)
+                    // Flag f1798142914 (12/24): the host lays out edge to edge (ignoresSafeArea below), so its content lost the
+                    // home-indicator inset and bottom buttons (badge sheet Train/Close) sat on the screen edge. Give it back plus a gap.
+                    .safeAreaPadding(.bottom, bottomPad)
                     .frame(maxWidth: .infinity)
                     .frame(height: fit.map { min($0, maxH) } ?? maxH)
                     .background(Theme.sheetBg.ignoresSafeArea(edges: .bottom))
                     .clipShape(UnevenRoundedRectangle(topLeadingRadius: Theme.sheetRadius, topTrailingRadius: Theme.sheetRadius))
                     .overlay(UnevenRoundedRectangle(topLeadingRadius: Theme.sheetRadius, topTrailingRadius: Theme.sheetRadius)
                         .strokeBorder(Theme.border, lineWidth: 1).allowsHitTesting(false))
-                    .overlay(alignment: .top) {
-                        Capsule().fill(Color.white.opacity(0.3)).frame(width: 36, height: 5).padding(.top, 17).allowsHitTesting(false)
-                    }
+                    .overlay(alignment: .top) { SheetGrabberBar() }
                     .onPreferenceChange(SheetFitHeightKey.self) { fit = $0 }
                     .offset(y: shown ? max(0, drag) : geo.size.height)
                     .simultaneousGesture(DragGesture(minimumDistance: 12)

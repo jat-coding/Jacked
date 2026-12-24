@@ -135,7 +135,7 @@ struct ActiveWorkoutView: View {
             }
             .navigationBarTitleDisplayMode(.inline)
         }
-        .padding(.top, 14)   // room between the sheet grabber and the title
+        .padding(.top, 22)   // flag f1798143001 (12/24): the shared pull tab (17pt down, 5pt tall) then the same 14pt gap to the title as the exercise info sheet
         .background(Theme.sheetBg.ignoresSafeArea())
         // Flag f1797908473 (12/21) drew a blank panel here once the workout ended, which read as a first close before the
         // slide (12/21 9:28 PM "closes twice"). Now the last workout stays drawn (lastShown) and only taps are blocked;
@@ -1342,7 +1342,7 @@ struct FinishSummarySheet: View {
         // iOS 26). No second card drawn inside it, and the height fits the content, capped below the
         // status bar, so the Done button never sits low or under the screen edge on any iPhone size.
         .presentationDetents([.height(fitHeight)])
-        .sheetChrome().presentationDragIndicator(.hidden)
+        .sheetChrome(grabber: false)   // the finish summary has no pull tab (fit card, Done closes)
         .task {
             if unlocks.isEmpty, let id = s.recId {
                 unlocks = MetricsMath.summaryUnlocks(raw: store.backup.raw, excluding: id, db: catalog.db)
