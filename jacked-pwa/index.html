@@ -839,7 +839,15 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 .eb .ebn{font-family:var(--fb);font-size:var(--fs-16);font-weight:var(--fw-semi);color:var(--text);line-height:1.25;text-shadow:none}
 .eb .eb-pr{font-size:var(--fs-11);color:var(--muted);margin-top:2px}
 .eb .rc-more{width:32px;height:32px;margin:0;border-radius:8px}
-.eb .eb-chips{display:flex;gap:6px}
+/* Badges (PR, tier, Go up to / Lighter) sit in the empty space right of the PR line, never on a row
+   of their own (Mr. Roni flag f1798140279, 12/24): one appearing must not push the Arm/Cable row, the
+   note or the sets down. The name keeps its full line (never wraps because of a badge); the badge strip
+   has zero height (draws centred on the PR line) and the PR text gives way with "..." only if needed. */
+.eb .eb-prrow{display:flex;align-items:center;gap:6px;min-width:0}
+.eb .eb-prrow>.eb-pr{flex:1 1 auto;min-width:0}
+.eb .eb-prrow>.eb-chips{flex:0 0 auto;margin-left:auto;height:0;display:flex;align-items:center;gap:4px;overflow:visible;margin-top:2px}
+.eb .eb-prrow:has(.eb-chips)>.eb-pr{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eb .eb-chips .progress-chip{padding-top:2px;padding-bottom:2px}
 .eb .progress-chip{padding:3px 8px;gap:3px;cursor:default}
 .eb .progress-chip[onclick]{cursor:pointer}
 .eb .progress-chip.up{background:rgba(32,211,194,.12);border-color:rgba(32,211,194,.4)}
@@ -5195,19 +5203,13 @@ function renderWS() {
       <div class="ebh">${ih}
         <div style="flex:1;min-width:0">
           <div class="ebn"><span onclick="openExInfo('${ex.exId}')" style="cursor:pointer">${esc(ex.name)}</span></div>
-          ${cardio?`<div class="eb-pr">${cprev&&cprev.time?`Best ${fmtPace(pacePerMile(cprev.dist,cprev.time))}${cprev.maxDist?` · Longest ${cprev.maxDist} mi`:''}`:'No cardio PR yet'}</div>`
+          <div class="eb-prrow">${cardio?`<div class="eb-pr">${cprev&&cprev.time?`Best ${fmtPace(pacePerMile(cprev.dist,cprev.time))}${cprev.maxDist?` · Longest ${cprev.maxDist} mi`:''}`:'No cardio PR yet'}</div>`
             :(()=>{const t=(pr?`PR: ${dW(pr.weight)}${uL()} × ${pr.reps}`:'No PR yet')+(isW&&sugStands(psug,pr)?` · Est. 1RM ${sugText(psug)}`:'');   // a one-rep max estimate, not a weight to load next (flag 12/19)
               // Plain PR / Suggested line: the plate calculator moved into the stats card (Mr. Roni flag 12/18).
-              return `<div class="eb-pr">${t}</div>`;})()}
+              return `<div class="eb-pr">${t}</div>`;})()}${(exGotPR||mTierBadge||progress.up||showDown)?`<div class="eb-chips">${exGotPR?`<span class="progress-chip" style="color:var(--gold);background:rgba(255,215,0,.12);border-color:rgba(255,215,0,.4)">★ PR</span>`:''}${mTierBadge?`<span class="progress-chip" style="color:${TIERC[mTierBadge.tier]};background:${TIERC[mTierBadge.tier]}1f;border-color:${TIERC[mTierBadge.tier]}66" onclick="${mBadgeOnclick}">${uic('trophy',TIERC[mTierBadge.tier],11)} ${capW(mTierBadge.tier)}</span>`:''}${progress.up?`<span class="progress-chip up" onclick="progressInfo('up',${progress.next})">▲ Go up to ${progress.next}${uL()}</span>`:showDown?`<span class="progress-chip down" onclick="progressInfo('down')">▼ Lighter</span>`:''}</div>`:''}</div>
         </div>
         <button class="btn bg ic xs rc-more" id="exMore${ei}" style="${pickRole==='src'?'color:var(--accent)':''}" onclick="openExMenu(${ei})" aria-label="Exercise options" aria-haspopup="dialog">${uic('dots','currentColor',18)}</button>
       </div>
-      ${(exGotPR||mTierBadge||progress.up||showDown)?`<div class="badge-row eb-chips">
-        ${exGotPR?`<span class="progress-chip" style="color:var(--gold);background:rgba(255,215,0,.12);border-color:rgba(255,215,0,.4)">★ PR</span>`:''}
-        ${mTierBadge?`<span class="progress-chip" style="color:${TIERC[mTierBadge.tier]};background:${TIERC[mTierBadge.tier]}1f;border-color:${TIERC[mTierBadge.tier]}66" onclick="${mBadgeOnclick}">${uic('trophy',TIERC[mTierBadge.tier],11)} ${capW(mTierBadge.tier)}</span>`:''}
-        ${progress.up?`<span class="progress-chip up" onclick="progressInfo('up',${progress.next})">▲ Go up to ${progress.next}${uL()}</span>`
-          :showDown?`<span class="progress-chip down" onclick="progressInfo('down')">▼ Lighter</span>`:''}
-      </div>`:''}
       ${sb?`<div class="cable-row sb-ex" style="padding-left:2px">
         <span class="cable-lbl">Arm</span>
         <button class="cab-opt ${exSingleUI(ex)?'on':''}" onclick="setSingleArmEx(${ei},true)">Single</button>
