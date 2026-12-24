@@ -62,4 +62,35 @@ final class DemoUITests: XCTestCase {
         if e.waitForExistence(timeout: 5) { e.tap(); sleep(4) }
         shot("workout"); dump("workout")
     }
+
+    /// Workout 3-dot menus (flag 12/24): real taps on the exercise menu at the top of a live workout (drops below
+    /// the dots), the bottom exercise (flips up, no room below), then the finished workout's options menu.
+    func dots() -> [XCUIElement] {
+        let q = app.buttons.matching(NSPredicate(format: "label == ''"))
+        return q.allElementsBoundByIndex.filter { $0.frame.minX > 320 && $0.frame.minY > 120 && $0.frame.maxY < 790 && $0.frame.width > 20 && $0.frame.width < 40 }
+            .sorted { $0.frame.minY < $1.frame.minY }
+    }
+    func testWorkoutMenus() throws {
+        let env = ProcessInfo.processInfo.environment
+        app = XCUIApplication(bundleIdentifier: env["JDEMO_BUNDLE"] ?? "com.inclineinstitute.jacked")
+        if let f = env["JDEMO_SESSION_FILE"], !f.isEmpty { app.launchEnvironment["JACKED_DEV_SESSION_FILE"] = f }
+        app.launchEnvironment["JACKED_DEV_CANCEL"] = "1"
+        app.launchEnvironment["JACKED_DEMO_TOUCHES"] = "1"
+        app.launchEnvironment["JACKED_DEV_LOG"] = "Barbell_Bench_Press_-_Medium_Grip=135x8,135x8;Barbell_Squat=185x5,185x5;Barbell_Deadlift=225x5;Barbell_Curl=65x10,65x10"
+        try? FileManager.default.removeItem(atPath: "/tmp/jdemo-dump.txt")
+        app.launch(); sleep(6)
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 4) { allow.tap(); sleep(2) }
+        shot("live")
+        tapAt(352, 227, wait: 3); shot("top-open"); tapAt(60, 110, wait: 2)   // bench 3 dots (frame 336,211 32x32)
+        scrollDown(500); scrollDown(500); sleep(1)
+        if let bottom = dots().last { bottom.tap(); sleep(3); shot("bottom-open"); dump("bottom-open"); tapAt(60, 110, wait: 2) }
+        app.terminate()
+        app.launchEnvironment.removeValue(forKey: "JACKED_DEV_LOG")
+        app.launchEnvironment["JACKED_DEV_OPEN"] = "workout:0"
+        app.launch(); sleep(7)
+        dump("detail")
+        let wo = app.buttons["Workout options"].firstMatch
+        if wo.waitForExistence(timeout: 5) { wo.tap(); sleep(3); shot("detail-open"); tapAt(60, 110, wait: 2) }
+    }
 }
