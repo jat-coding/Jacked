@@ -46,6 +46,12 @@ try {
       await page.locator('#exMore' + ei).tap(); await page.waitForTimeout(550);
       if (SHOT && w === 393 && hgt === 852 && ei === 0) await page.screenshot({ path: `${SHOT}/ex-under-header-393.png` });
       judge(`${T} exercise ${ei} menu`, await inspect(page, 'actMenu'));
+      // flags f1798139430 + f1798139470 (12/24): drops DOWN from the 3 dots when there is room, and sits on top of every card
+      { const d = await page.evaluate((ei) => { const b = document.getElementById('exMore' + ei).getBoundingClientRect(), md = document.querySelector('#actMenu .md'), m = md.getBoundingClientRect();
+          const room = innerHeight - b.bottom - 20; const bg = getComputedStyle(md).backgroundColor; const z = +getComputedStyle(document.getElementById('actMenu')).zIndex;
+          return { below: m.top >= b.bottom - 1, fits: m.height <= room, opaque: !/rgba\(.*,\s*0(\.\d+)?\)$/.test(bg), z, open: document.querySelectorAll('.mo.pop.open').length }; }, ei);
+        if (d.fits) check(`${T} exercise ${ei} menu drops below the 3 dots`, d.below, JSON.stringify(d));
+        check(`${T} exercise ${ei} menu opaque, top layer, only one open`, d.opaque && d.z >= 300 && d.open === 1, JSON.stringify(d)); }
       await page.evaluate(() => cm('actMenu')); await page.waitForTimeout(350);
     }
     // 2. exercise card at the very bottom of the screen

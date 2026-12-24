@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Reel animations (Mr. Roni 12/16), ported from the PWA block "Reel animations" in jacked-pwa/index.html.
 // Hold to confirm, skeleton loading, finish bar, origin-aware menus, search expand, toggle squash, tilt reorder.
@@ -277,33 +278,73 @@ private struct ReelRowPress: ButtonStyle {
     }
 }
 
+/// Holds the anchor's on-screen frame without re-rendering on every scroll tick.
+private final class OriginFrameBox { var rect: CGRect = .zero }
+
 private struct OriginPopover: ViewModifier {
     @Binding var isPresented: Bool
     let items: [OriginMenuItem]
     var leading = false
     var forceBelow = false
     /// Mr. Roni flag 12/22 (A): a menu opened inside a curtain was clipped by the sheet's edge (top and sides). It is now a
-    /// real system popover: it is hosted above the sheet (never clipped by it), kept fully on screen with the system margin,
-    /// and flips side by itself when there is no room. Same rows, same look; `leading` / `forceBelow` only pick the arrow edge.
+    /// real system popover: it is hosted above the sheet (never clipped by it, drawn over every card, opaque, one at a time).
+    /// Flags f1798139430 + f1798139470 (12/24): it must drop DOWN from the 3 dots, anchored to the button, and flip upward
+    /// only when there is no room below. The arrow edge used to be fixed (.bottom = the menu sat above the button over the
+    /// sets). Now it is picked at the moment the menu opens from the button's real frame: below if the whole menu fits
+    /// above the home bar, else above if it fits under the status bar, else the roomier side. Every origin menu shares this.
+    /// Edge mapping (seen on the simulator 12/22): .top = arrow on the menu's top edge = menu BELOW the button.
+    @State private var box = OriginFrameBox()
+    @State private var shown = false
+    @State private var edge: Edge = .top
+
+    private var menuHeight: CGFloat {
+        CGFloat(items.count) * 46 + CGFloat(max(0, items.count - 1)) * Theme.hairlineWidth + 8 + 13 + 12   // rows + hairlines + padding + arrow + margin
+    }
+    private func pickEdge() -> Edge {
+        let win = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows).first(where: \.isKeyWindow)
+        let screenH = win?.bounds.height ?? UIScreen.main.bounds.height
+        let r = box.rect
+        guard r.height > 0 else { return .top }
+        let below = screenH - (win?.safeAreaInsets.bottom ?? 0) - r.maxY
+        let above = r.minY - (win?.safeAreaInsets.top ?? 0)
+        if below >= menuHeight { return .top }        // room below: drop down
+        if above >= menuHeight { return .bottom }     // no room below, room above: flip up
+        return below >= above ? .top : .bottom        // neither fits: the roomier side
+    }
+    private func sync(_ open: Bool) {
+        if open { edge = pickEdge() }
+        if shown != open { shown = open }
+    }
+
     func body(content: Content) -> some View {
-        content.popover(isPresented: $isPresented, attachmentAnchor: .rect(.bounds), arrowEdge: forceBelow ? .top : .bottom) {
-            VStack(spacing: 0) {
-                ForEach(Array(items.enumerated()), id: \.element.id) { i, it in
-                    OriginMenuRow(item: it, index: i) { isPresented = false; it.action() }
-                    if i < items.count - 1 { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) }
+        content
+            .background(GeometryReader { g in
+                Color.clear
+                    .onAppear { box.rect = g.frame(in: .global) }
+                    .onChange(of: g.frame(in: .global)) { _, f in box.rect = f }
+            })
+            .onChange(of: isPresented) { _, v in sync(v) }
+            .onAppear { if isPresented { sync(true) } }
+            .popover(isPresented: Binding(get: { shown }, set: { v in shown = v; if !v && isPresented { isPresented = false } }),
+                     attachmentAnchor: .rect(.bounds), arrowEdge: edge) {
+                VStack(spacing: 0) {
+                    ForEach(Array(items.enumerated()), id: \.element.id) { i, it in
+                        OriginMenuRow(item: it, index: i) { isPresented = false; it.action() }
+                        if i < items.count - 1 { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) }
+                    }
                 }
+                .padding(.vertical, 4)
+                .frame(width: 214)
+                .background(Theme.bg3)
+                .presentationCompactAdaptation(.popover)
+                .presentationBackground(Theme.bg3)
             }
-            .padding(.vertical, 4)
-            .frame(width: 214)
-            .background(Theme.bg3)
-            .presentationCompactAdaptation(.popover)
-            .presentationBackground(Theme.bg3)
-        }
     }
 }
 
 extension View {
-    /// A popover that springs out of this view (anchored under it, or over it near the screen bottom).
+    /// A popover that drops down from this view, anchored to it; it flips above only when there is no room below.
     func originPopover(isPresented: Binding<Bool>, items: [OriginMenuItem], leading: Bool = false, forceBelow: Bool = false) -> some View {
         modifier(OriginPopover(isPresented: isPresented, items: items, leading: leading, forceBelow: forceBelow))
     }
