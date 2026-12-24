@@ -251,8 +251,7 @@ struct OriginMenuItem: Identifiable {
 }
 
 private struct OriginMenuRow: View {
-    let item: OriginMenuItem; let index: Int; let tap: () -> Void
-    @State private var shown = false
+    let item: OriginMenuItem; let tap: () -> Void
     var body: some View {
         Button(action: tap) {
             HStack(spacing: 12) {
@@ -268,8 +267,6 @@ private struct OriginMenuRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(ReelRowPress())
-        .opacity(shown ? 1 : 0).offset(y: shown ? 0 : -6)
-        .onAppear { withAnimation(.spring(response: 0.3, dampingFraction: 0.8).delay(0.03 + Double(index) * 0.035)) { shown = true } }
     }
 }
 private struct ReelRowPress: ButtonStyle {
@@ -278,73 +275,210 @@ private struct ReelRowPress: ButtonStyle {
     }
 }
 
-/// Holds the anchor's on-screen frame without re-rendering on every scroll tick.
-private final class OriginFrameBox { var rect: CGRect = .zero }
+/// Holds the anchor's UIKit view; its real on-screen frame is read at the moment the menu opens.
+/// (SwiftUI's .global frame inside a sheet is not screen space on every iOS version: the 12/24 simulator shot put the card
+/// in the top-left corner. UIKit's convert(_:to: screen) is.)
+private final class OriginFrameBox {
+    weak var view: UIView?
+    var rect: CGRect {
+        guard let v = view, let w = v.window else { return .zero }
+        return w.convert(v.convert(v.bounds, to: w), to: w.screen.coordinateSpace)
+    }
+}
+private struct OriginAnchorProbe: UIViewRepresentable {
+    let box: OriginFrameBox
+    func makeUIView(context: Context) -> UIView { let v = UIView(); v.isUserInteractionEnabled = false; v.backgroundColor = .clear; box.view = v; return v }
+    func updateUIView(_ v: UIView, context: Context) { box.view = v }
+}
+
+/// The menu card and its arrow as ONE path, so the fill, the hairline edge and the shadow have no seam at the arrow.
+/// `arrowX` is the arrow tip's x inside the card; `up` = arrow on the top edge (menu below the button).
+private struct OriginCalloutShape: Shape {
+    var arrowX: CGFloat; var up: Bool
+    let radius: CGFloat = 14, aw: CGFloat = 18, ah: CGFloat = 8
+    func path(in rect: CGRect) -> Path {
+        let body = up ? CGRect(x: rect.minX, y: rect.minY + ah, width: rect.width, height: rect.height - ah)
+                      : CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height - ah)
+        let ax = min(max(arrowX, radius + aw / 2), rect.width - radius - aw / 2)
+        var p = Path()
+        let r = radius
+        p.move(to: CGPoint(x: body.minX + r, y: body.minY))
+        if up {
+            p.addLine(to: CGPoint(x: ax - aw / 2, y: body.minY))
+            p.addQuadCurve(to: CGPoint(x: ax, y: rect.minY), control: CGPoint(x: ax - 2, y: rect.minY))
+            p.addQuadCurve(to: CGPoint(x: ax + aw / 2, y: body.minY), control: CGPoint(x: ax + 2, y: rect.minY))
+        }
+        p.addLine(to: CGPoint(x: body.maxX - r, y: body.minY))
+        p.addArc(center: CGPoint(x: body.maxX - r, y: body.minY + r), radius: r, startAngle: .degrees(-90), endAngle: .degrees(0), clockwise: false)
+        p.addLine(to: CGPoint(x: body.maxX, y: body.maxY - r))
+        p.addArc(center: CGPoint(x: body.maxX - r, y: body.maxY - r), radius: r, startAngle: .degrees(0), endAngle: .degrees(90), clockwise: false)
+        if !up {
+            p.addLine(to: CGPoint(x: ax + aw / 2, y: body.maxY))
+            p.addQuadCurve(to: CGPoint(x: ax, y: rect.maxY), control: CGPoint(x: ax + 2, y: rect.maxY))
+            p.addQuadCurve(to: CGPoint(x: ax - aw / 2, y: body.maxY), control: CGPoint(x: ax - 2, y: rect.maxY))
+        }
+        p.addLine(to: CGPoint(x: body.minX + r, y: body.maxY))
+        p.addArc(center: CGPoint(x: body.minX + r, y: body.maxY - r), radius: r, startAngle: .degrees(90), endAngle: .degrees(180), clockwise: false)
+        p.addLine(to: CGPoint(x: body.minX, y: body.minY + r))
+        p.addArc(center: CGPoint(x: body.minX + r, y: body.minY + r), radius: r, startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// What the overlay window is showing right now (one menu at a time, app-wide).
+@MainActor @Observable private final class OriginMenuModel {
+    var items: [OriginMenuItem] = []
+    var anchor: CGRect = .zero
+    var below = true
+    var visible = false
+    var token = 0
+    var onClose: (() -> Void)?
+}
+
+/// Flag f1798143558 (Mr. Roni 12/24): the system popover drew as see-through iOS 26 glass, the sheet showed through it
+/// and its arrow smeared while it morphed open. Every origin menu now draws its OWN card: solid Theme.bg3 (the web menu's
+/// --bg3), a hairline --border2 edge, a crisp shadow, a clean arrow on the button, and a short fade + scale from the arrow
+/// tip. It lives in a small overlay window above the app's own window, so it is still above every sheet and card, never
+/// clipped by a sheet edge, and only one is open at a time (flags 12/22 A, f1798139430, f1798139470 keep holding).
+@MainActor private enum OriginMenuWindow {
+    static let model = OriginMenuModel()
+    static var window: UIWindow?
+    static let width: CGFloat = 214
+    static let arrowH: CGFloat = 8
+
+    static func show(items: [OriginMenuItem], anchor: CGRect, below: Bool, onClose: @escaping () -> Void) {
+        if model.visible, let prev = model.onClose { model.onClose = nil; prev() }   // one menu at a time
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+                .first(where: { $0.activationState == .foregroundActive }) ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first
+        else { onClose(); return }
+        if window == nil || window?.windowScene !== scene {
+            let w = PassWindow(windowScene: scene)
+            w.windowLevel = .normal + 1          // above the app and its sheets, below the app-lock window (.alert + 1)
+            let host = UIHostingController(rootView: OriginMenuOverlay(model: model).preferredColorScheme(.dark))
+            host.view.backgroundColor = .clear
+            w.rootViewController = host
+            window = w
+        }
+        model.items = items; model.anchor = anchor; model.below = below; model.onClose = onClose
+        model.token &+= 1
+        window?.isHidden = false                 // shown but never key: the keyboard and focus stay where they were
+        withAnimation(.easeOut(duration: 0.16)) { model.visible = true }
+    }
+
+    static func close(token: Int? = nil) {
+        if let t = token, t != model.token { return }
+        guard model.visible else { return }
+        let cb = model.onClose; model.onClose = nil
+        let t = model.token
+        withAnimation(.easeIn(duration: 0.12)) { model.visible = false }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 140_000_000)
+            if t == model.token && !model.visible { window?.isHidden = true }
+        }
+        cb?()
+    }
+}
+
+private final class PassWindow: UIWindow {}
+
+private struct OriginMenuOverlay: View {
+    let model: OriginMenuModel
+    var body: some View {
+        GeometryReader { g in
+            let W = OriginMenuWindow.width
+            let screen = g.size
+            let a = model.anchor
+            // Button on the right half: card's right edge just past the button. Left half: card starts at the button.
+            let left = min(max(a.midX > screen.width / 2 ? a.midX - W + 30 : a.midX - 30, 10), screen.width - W - 10)
+            let arrowX = a.midX - left
+            Color.black.opacity(model.visible ? 0.22 : 0)
+                .contentShape(Rectangle())
+                .onTapGesture { OriginMenuWindow.close() }
+                .accessibilityLabel("Close menu").accessibilityAddTraits(.isButton)
+                .overlay(alignment: .topLeading) {
+                if model.visible {
+                    card(arrowX: arrowX)
+                        .frame(width: W)
+                        .fixedSize(horizontal: false, vertical: true)
+                        // Below: a box from the button's bottom edge down, card pinned to its top. Above: a box from the
+                        // screen top to the button, card pinned to its bottom. Plain offsets, no measured height needed.
+                        .frame(width: W, height: max(0, model.below ? screen.height - a.maxY - 2 : a.minY - 2), alignment: model.below ? .top : .bottom)
+                        .offset(x: left, y: model.below ? a.maxY + 2 : 0)
+                        .transition(.scale(scale: 0.9, anchor: UnitPoint(x: min(max(arrowX / W, 0), 1), y: model.below ? 0 : 1)).combined(with: .opacity))
+                }
+                }
+                .frame(width: screen.width, height: screen.height)
+        }
+        .ignoresSafeArea()
+    }
+
+    private func card(arrowX: CGFloat) -> some View {
+        let shape = OriginCalloutShape(arrowX: arrowX, up: model.below)
+        let items = model.items
+        return VStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { i, it in
+                OriginMenuRow(item: it) { OriginMenuWindow.close(); it.action() }
+                if i < items.count - 1 { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) }
+            }
+        }
+        .padding(.vertical, 4)
+        .padding(.top, model.below ? OriginMenuWindow.arrowH : 0)
+        .padding(.bottom, model.below ? 0 : OriginMenuWindow.arrowH)
+        .clipShape(shape)                                     // row press highlight stays inside the rounded card
+        .background(shape.fill(Theme.bg3).shadow(color: .black.opacity(0.55), radius: 16, x: 0, y: 10).shadow(color: .black.opacity(0.35), radius: 2, x: 0, y: 1))
+        .overlay(shape.stroke(Theme.border2, lineWidth: 1))
+    }
+}
 
 private struct OriginPopover: ViewModifier {
     @Binding var isPresented: Bool
     let items: [OriginMenuItem]
     var leading = false
     var forceBelow = false
-    /// Mr. Roni flag 12/22 (A): a menu opened inside a curtain was clipped by the sheet's edge (top and sides). It is now a
-    /// real system popover: it is hosted above the sheet (never clipped by it, drawn over every card, opaque, one at a time).
-    /// Flags f1798139430 + f1798139470 (12/24): it must drop DOWN from the 3 dots, anchored to the button, and flip upward
-    /// only when there is no room below. The arrow edge used to be fixed (.bottom = the menu sat above the button over the
-    /// sets). Now it is picked at the moment the menu opens from the button's real frame: below if the whole menu fits
-    /// above the home bar, else above if it fits under the status bar, else the roomier side. Every origin menu shares this.
-    /// Edge mapping (seen on the simulator 12/22): .top = arrow on the menu's top edge = menu BELOW the button.
+    /// Mr. Roni flag 12/22 (A): never clipped by a sheet edge, over every card, opaque, one at a time.
+    /// Flags f1798139430 + f1798139470 (12/24): it drops DOWN from the 3 dots and flips up only when there is no room below,
+    /// picked from the button's real frame when it opens. Flag f1798143558 (12/24): drawn by OriginMenuWindow, a solid card
+    /// (no system popover, so no iOS 26 glass show-through and no warped arrow).
     @State private var box = OriginFrameBox()
-    @State private var shown = false
-    @State private var edge: Edge = .top
 
     private var menuHeight: CGFloat {
-        CGFloat(items.count) * 46 + CGFloat(max(0, items.count - 1)) * Theme.hairlineWidth + 8 + 13 + 12   // rows + hairlines + padding + arrow + margin
+        CGFloat(items.count) * 46 + CGFloat(max(0, items.count - 1)) * Theme.hairlineWidth + 8 + OriginMenuWindow.arrowH + 12
     }
-    private func pickEdge() -> Edge {
+    private func pickBelow() -> Bool {
         let win = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .flatMap(\.windows).first(where: \.isKeyWindow)
         let screenH = win?.bounds.height ?? UIScreen.main.bounds.height
         let r = box.rect
-        guard r.height > 0 else { return .top }
+        guard r.height > 0 else { return true }
         let below = screenH - (win?.safeAreaInsets.bottom ?? 0) - r.maxY
         let above = r.minY - (win?.safeAreaInsets.top ?? 0)
-        if below >= menuHeight { return .top }        // room below: drop down
-        if above >= menuHeight { return .bottom }     // no room below, room above: flip up
-        return below >= above ? .top : .bottom        // neither fits: the roomier side
+        if below >= menuHeight { return true }       // room below: drop down
+        if above >= menuHeight { return false }      // no room below, room above: flip up
+        return below >= above                        // neither fits: the roomier side
     }
+    @State private var myToken: Int?
     private func sync(_ open: Bool) {
-        if open { edge = pickEdge() }
-        if shown != open { shown = open }
+        if open {
+            OriginMenuWindow.show(items: items, anchor: box.rect, below: pickBelow()) { if isPresented { isPresented = false } }
+            myToken = OriginMenuWindow.model.token
+        } else if let t = myToken {
+            myToken = nil
+            OriginMenuWindow.close(token: t)
+        }
     }
 
     func body(content: Content) -> some View {
         content
-            .background(GeometryReader { g in
-                Color.clear
-                    .onAppear { box.rect = g.frame(in: .global) }
-                    .onChange(of: g.frame(in: .global)) { _, f in box.rect = f }
-            })
+            .background(OriginAnchorProbe(box: box))
             .onChange(of: isPresented) { _, v in sync(v) }
             .onAppear { if isPresented { sync(true) } }
-            .popover(isPresented: Binding(get: { shown }, set: { v in shown = v; if !v && isPresented { isPresented = false } }),
-                     attachmentAnchor: .rect(.bounds), arrowEdge: edge) {
-                VStack(spacing: 0) {
-                    ForEach(Array(items.enumerated()), id: \.element.id) { i, it in
-                        OriginMenuRow(item: it, index: i) { isPresented = false; it.action() }
-                        if i < items.count - 1 { Rectangle().fill(Theme.hairline).frame(height: Theme.hairlineWidth) }
-                    }
-                }
-                .padding(.vertical, 4)
-                .frame(width: 214)
-                .background(Theme.bg3)
-                .presentationCompactAdaptation(.popover)
-                .presentationBackground(Theme.bg3)
-            }
+            .onDisappear { if let t = myToken { myToken = nil; OriginMenuWindow.close(token: t) } }
     }
 }
 
 extension View {
-    /// A popover that drops down from this view, anchored to it; it flips above only when there is no room below.
+    /// A solid menu card that drops down from this view, anchored to it; it flips above only when there is no room below.
     func originPopover(isPresented: Binding<Bool>, items: [OriginMenuItem], leading: Bool = false, forceBelow: Bool = false) -> some View {
         modifier(OriginPopover(isPresented: isPresented, items: items, leading: leading, forceBelow: forceBelow))
     }
