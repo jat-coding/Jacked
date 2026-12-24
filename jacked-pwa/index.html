@@ -508,8 +508,8 @@ body.wmini-on .ab{border-bottom-color:transparent}
 .aw-hd>#finBtn{justify-self:end}
 .aw-ti{text-align:center;min-width:0}
 /* Workout is a sheet (flag 12/19): grabber on top of the header; swipe down (or tap it) minimizes to the tabs, the workout keeps running behind the Return to workout bar. */
-.aw-grab{position:absolute;top:calc(var(--sat) + 14px);left:50%;transform:translateX(-50%);width:64px;height:13px;padding:0;margin:0;border:0;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.aw-grab::before{content:'';width:40px;height:5px;border-radius:3px;background:var(--border2)}
+.aw-grab{position:absolute;top:calc(var(--sat) + 18px);left:50%;transform:translateX(-50%);width:64px;height:13px;padding:0;margin:0;border:0;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.aw-grab::before{content:'';width:40px;height:5px;border-radius:3px;background:var(--border2)}   /* = .drag-handle (flag f1798143001 12/24): 18px below the sheet top like the exercise info sheet, 14px to the title row */
 /* Swipe-down sheet (fix 12/19): while dragged the WHOLE workout page lifts out of the scroll flow into one fixed sheet
    (header, stats strip and list together, rounded top corners) and only that sheet moves. The tab he came from is
    rendered underneath (.aw-under) with the tab bar, so pulling down reveals it. The page's transform makes it the
