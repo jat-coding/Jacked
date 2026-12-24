@@ -93,4 +93,30 @@ final class DemoUITests: XCTestCase {
         let wo = app.buttons["Workout options"].firstMatch
         if wo.waitForExistence(timeout: 5) { wo.tap(); sleep(3); shot("detail-open"); tapAt(60, 110, wait: 2) }
     }
+
+    /// Feature tour (chat ask 12/24): Home cards with badges, a workout 3-dot menu, the finish summary with
+    /// achievements, then the Profile screen. Real taps only; the touch overlay draws ripples.
+    func testFeatureTour() throws {
+        let env = ProcessInfo.processInfo.environment
+        app = XCUIApplication(bundleIdentifier: env["JDEMO_BUNDLE"] ?? "com.inclineinstitute.jacked")
+        if let f = env["JDEMO_SESSION_FILE"], !f.isEmpty { app.launchEnvironment["JACKED_DEV_SESSION_FILE"] = f }
+        app.launchEnvironment["JACKED_DEV_CANCEL"] = "1"
+        app.launchEnvironment["JACKED_DEMO_TOUCHES"] = "1"
+        try? FileManager.default.removeItem(atPath: "/tmp/jdemo-dump.txt")
+        app.launch(); sleep(6)
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 3) { allow.tap(); sleep(2) }
+        shot("t-home"); scrollDown(); scrollDown(); shot("t-home2"); scrollUp(380); scrollUp(380)
+        tapAt(371, 93, wait: 3); shot("t-profile"); scrollDown(400); shot("t-profile2"); scrollUp(400)
+        tapAt(360, 140, wait: 2)                                            // Close button
+        app.terminate()
+        app.launchEnvironment["JACKED_DEV_LOG"] = "Barbell_Bench_Press_-_Medium_Grip=135x8,135x8;Barbell_Squat=185x5,185x5;Barbell_Deadlift=225x5;Barbell_Curl=65x10,65x10"
+        app.launch(); sleep(6)
+        shot("t-live"); tapAt(352, 227, wait: 3); shot("t-menu"); tapAt(60, 110, wait: 2)
+        scrollDown(500); scrollDown(500); sleep(1); shot("t-bottom"); dump("t-bottom")
+        if !tapLike("Finish", wait: 4) { _ = tapLike("Complete", wait: 4) }
+        shot("t-finish1"); dump("t-finish1")
+        if !tapLike("Finish", wait: 4) { _ = tapLike("Save", wait: 4) }
+        sleep(3); shot("t-summary"); dump("t-summary"); scrollDown(400); shot("t-summary2"); scrollDown(400); shot("t-summary3")
+    }
 }
