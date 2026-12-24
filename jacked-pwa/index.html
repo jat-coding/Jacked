@@ -11143,6 +11143,11 @@ async function importWorkoutCsv(text) {
 // of the control that opened it. .pop ones are small popovers anchored under (or over) that control.
 let _tapO=null;
 document.addEventListener('pointerdown',e=>{ const t=e.target.closest&&e.target.closest('button,[onclick],a,.rc,.cdrag'); _tapO={el:t||e.target,x:e.clientX,y:e.clientY,t:performance.now()}; },true);
+function _safeInsets(){
+  let p=document.getElementById('_saProbe');
+  if(!p){ p=document.createElement('div'); p.id='_saProbe'; p.style.cssText='position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)'; document.body.appendChild(p); }
+  const cs=getComputedStyle(p); return {t:parseFloat(cs.paddingTop)||0,b:parseFloat(cs.paddingBottom)||0};
+}
 function _orgPlace(el){
   const md=el.querySelector('.md'); if(!md) return;
   const o=_tapO; el.style.removeProperty('--ox'); el.style.removeProperty('--oy'); md.style.removeProperty('left'); md.style.removeProperty('top');
@@ -11150,9 +11155,18 @@ function _orgPlace(el){
   const r=o.el.getBoundingClientRect(); if(!r.width) return;
   const cx=r.left+r.width/2, cy=r.top+r.height/2, W=el.clientWidth, H=el.clientHeight;
   if(el.classList.contains('pop')){
+    // Flag f1798139165 (12/24): no popover may ever be cut off. Keep it inside the safe area (under the notch/status bar,
+    // above the home bar), open below the control when it fits, else above, else on the roomier side capped to that room
+    // with its rows scrolling. Same rule for every .pop menu (exercise 3-dot, routine 3-dot, popup 3-dots).
+    md.style.removeProperty('max-height'); md.style.removeProperty('overflow-y');
+    const sa=_safeInsets(), minT=Math.max(12,sa.t+8), maxB=H-Math.max(12,sa.b+8);
     const w=md.offsetWidth, h=md.offsetHeight;
-    let left=Math.min(Math.max(r.right-w,12),W-w-12), top=r.bottom+6;
-    if(top+h>H-12) top=Math.max(12,r.top-h-6);
+    let left=Math.min(Math.max(r.right-w,12),W-w-12), top;
+    const below=maxB-(r.bottom+6), above=(r.top-6)-minT;
+    if(h<=below) top=r.bottom+6;
+    else if(h<=above) top=r.top-6-h;
+    else if(below>=above){ top=r.bottom+6; md.style.maxHeight=Math.max(120,below)+'px'; md.style.overflowY='auto'; }
+    else { const room=Math.max(120,above); top=Math.max(minT,r.top-6-room); md.style.maxHeight=room+'px'; md.style.overflowY='auto'; }
     md.style.left=left+'px'; md.style.top=top+'px';
     el.style.setProperty('--ox',(cx-left)+'px'); el.style.setProperty('--oy',(cy-top)+'px');
   } else {
