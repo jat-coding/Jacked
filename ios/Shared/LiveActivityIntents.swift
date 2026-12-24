@@ -15,6 +15,12 @@ enum LiveActivityBridge {
     @MainActor static func run(_ action: String) async { await handler?(action) }
 }
 
+/// Lock Screen unlock prompt (Mr. Roni 12/24: tapping the card made iOS ask for Face ID / passcode). Every card button
+/// that is safe to press on a locked phone states authenticationPolicy = .alwaysAllowed outright (AppIntent, iOS 16+, so
+/// no guard at our iOS 17 floor). Apple documents .alwaysAllowed as the default, so this pins it rather than changes it:
+/// log set, weight / reps steps, the locked check (does nothing) and the Dev probe (reads only). FinishWorkoutIntent
+/// does NOT: it ends and saves the workout and opens the app (openAppWhenRun), and opening an app from the Lock Screen
+/// always asks for an unlock, as does a tap on the card outside a button (iOS opens the app for that).
 /// The +/- weight and reps buttons (12/19, third round on slow Lock Screen buttons). A LiveActivityIntent always runs in
 /// the APP, so every press had to wait for iOS to wake (or cold launch) the app before the number moved: that wake was
 /// the delay the 12/11 and 12/16 fixes could not touch. This is a plain AppIntent, so iOS runs it in the WIDGET extension,
@@ -24,6 +30,7 @@ enum LiveActivityBridge {
 /// weight / reps (holds, distance) keep AdjustSetIntent through the app.
 struct CardStepIntent: AppIntent {
     static var title: LocalizedStringResource = "Step set"
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed   // no unlock prompt on the Lock Screen (12/24)
     static var description = IntentDescription("Nudges the current set's weight or reps on the card.")
     static var isDiscoverable: Bool = false
     @Parameter(title: "Action") var action: String
@@ -121,6 +128,7 @@ enum PressHaptic {
 /// wakes the app, so the check keeps its filled look until the app unlocks it.
 struct CheckLockedIntent: AppIntent {
     static var title: LocalizedStringResource = "Check locked"
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed   // no unlock prompt on the Lock Screen (12/24)
     static var isDiscoverable: Bool = false
     init() {}
     func perform() async throws -> some IntentResult { .result() }
@@ -132,6 +140,7 @@ struct CheckLockedIntent: AppIntent {
 /// meanwhile (ContentState.checkLocked). The lock always expires within CheckLock.cap seconds.
 struct CompleteSetIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Complete set"
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed   // no unlock prompt on the Lock Screen (12/24)
     static var description = IntentDescription("Marks the current set done and starts the rest timer.")
     init() {}
     // nonisolated (12/21 9:02 PM, build 51 follow-up): the buzz runs on the intent's own executor even if the SDK
@@ -147,6 +156,7 @@ struct CompleteSetIntent: LiveActivityIntent {
 /// action: "w+" / "w-" weight step, "r+" / "r-" one rep, on the current set.
 struct AdjustSetIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Adjust set"
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed   // no unlock prompt on the Lock Screen (12/24)
     static var description = IntentDescription("Nudges the current set's weight or reps.")
     @Parameter(title: "Action") var action: String
     init() { action = "" }
@@ -199,6 +209,7 @@ enum ProbeReport {
 
 struct LiveActivityProbeIntent: AppIntent {
     static var title: LocalizedStringResource = "Live Activity probe"
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed   // no unlock prompt on the Lock Screen (12/24)
     static var isDiscoverable: Bool = false
     init() {}
     func perform() async throws -> some IntentResult {
