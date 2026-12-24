@@ -372,32 +372,30 @@ struct ExerciseCard: View, Equatable {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.hapticPlain).accessibilityHint("Opens the exercise info")
-                    if let pr = prLine {
-                        // Plain PR / Suggested line again: the plate calculator moved into the stats card (Mr. Roni flag 12/18).
-                        Text(pr).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).multilineTextAlignment(.leading)
-                    }
-                }
-                Spacer()
-                OriginMenu(items: exerciseMenuItems, devKey: "ex\(ei)") { SFIcon("ellipsis").foregroundStyle(Theme.text2).frame(width: 32, height: 32).contentShape(Rectangle()) }
-            }
-            let chips = makeChips(prIdx: prIdx)
-            if !chips.isEmpty {
-                HStack(spacing: 6) {
-                    ForEach(chips, id: \.text) { c in
-                        Button { if let t = c.tier { liveTierInfo = t } else if let m = c.info { info = m } } label: {
-                            HStack(spacing: 3) {
-                                if c.tier != nil { JIcon("trophy", 11) }
-                                Text(c.text)
-                            }
-                            .font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(c.color)
-                                .padding(.horizontal, 8).padding(.vertical, 3)
-                                .background(c.color.opacity(0.12), in: Capsule())
-                                .overlay(Capsule().stroke(c.color.opacity(0.4), lineWidth: 1))
-                                .contentShape(Capsule())
+                    // Badges (PR, tier, Go up to / Lighter) sit in the empty space right of the PR line, never on a
+                    // row of their own (Mr. Roni flag f1798140279, 12/24): one appearing must not push the Arm/Cable
+                    // row, the note or the sets down. The name keeps its full line, so it never wraps because of a
+                    // badge; the badge strip's zero-height frame adds no height (it draws centred on the PR line), and
+                    // the PR text gives way with "..." only if the badges need its room.
+                    let chips = makeChips(prIdx: prIdx)
+                    if chips.isEmpty {
+                        if let pr = prLine {
+                            // Plain PR / Suggested line again: the plate calculator moved into the stats card (Mr. Roni flag 12/18).
+                            Text(pr).font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).multilineTextAlignment(.leading)
                         }
-                        .buttonStyle(.hapticPlain).allowsHitTesting(c.info != nil || c.tier != nil)   // not .disabled: that dimmed the gold PR chip to bronze
+                    } else {
+                        HStack(spacing: 6) {
+                            Text(prLine ?? " ").font(Theme.body(Theme.fs11)).foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.tail)
+                            Spacer(minLength: 0)
+                            HStack(spacing: 4) { ForEach(chips, id: \.text) { chipView($0) } }
+                                .fixedSize()
+                                .frame(height: 0)
+                                .layoutPriority(1)
+                        }
                     }
                 }
+                Spacer(minLength: 0)
+                OriginMenu(items: exerciseMenuItems, devKey: "ex\(ei)") { SFIcon("ellipsis").foregroundStyle(Theme.text2).frame(width: 32, height: 32).contentShape(Rectangle()) }
             }
             if ex.equip.lowercased().contains("cable") {
                 OptionRow(label: "Cable", options: [("Pulley", "pulley"), ("Single", "single")], selected: ex.cable ?? "pulley") { session.setCable(ei, $0, history: store.backup.raw["jk_hist"]?.array ?? []) }
@@ -499,6 +497,22 @@ struct ExerciseCard: View, Equatable {
     }
 
     private struct Chip { let text: String; let color: Color; let info: String?; var tier: LiveTier? = nil }
+
+    /// One exercise-card badge (PR, tier, Go up to / Lighter), sized to sit two rows high beside the name.
+    @ViewBuilder private func chipView(_ c: Chip) -> some View {
+        Button { if let t = c.tier { liveTierInfo = t } else if let m = c.info { info = m } } label: {
+            HStack(spacing: 3) {
+                if c.tier != nil { JIcon("trophy", 11) }
+                Text(c.text)
+            }
+            .font(Theme.body(Theme.fs11, .semibold)).foregroundStyle(c.color).lineLimit(1)
+                .padding(.horizontal, 8).padding(.vertical, 2)
+                .background(c.color.opacity(0.12), in: Capsule())
+                .overlay(Capsule().stroke(c.color.opacity(0.4), lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.hapticPlain).allowsHitTesting(c.info != nil || c.tier != nil)   // not .disabled: that dimmed the gold PR chip to bronze
+    }
 
     /// The badge row: ★ PR once a set beats the record, then Go up / Lighter from saved history
     /// (never tonight's numbers). A PR tonight hides Lighter, like the PWA.
