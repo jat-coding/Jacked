@@ -114,9 +114,7 @@ struct FriendsView: View {
                 .environmentObject(auth).environmentObject(store).environmentObject(friends)
                 .popup()
         }
-        .alert("Last month's winner", isPresented: $crownInfo) { Button("Got it", role: .cancel) {} } message: {
-            Text("The crown goes to whoever lifted the most total weight last calendar month, among the people on that leaderboard. It only counts last month's weight lifted, and it stays all month. Nobody who lifted nothing gets it.")
-        }
+        .noticeAlert("Last month's winner", message: "The crown goes to whoever lifted the most total weight last calendar month, among the people on that leaderboard. It only counts last month's weight lifted, and it stays all month. Nobody who lifted nothing gets it.", isPresented: $crownInfo)
         .task(id: auth.session?.code) {
             await friends.refresh(auth: auth)
             #if DEBUG

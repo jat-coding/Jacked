@@ -113,9 +113,7 @@ struct DaySheet: View {
             Button("+ Log a workout for this day") { onLog() }
                 .buttonStyle(AccentButtonStyle()).padding(.top, 10)
         }
-        .alert("Suggested PR", isPresented: $sugInfo) { Button("Got it", role: .cancel) {} } message: {
-            Text("Estimated PR from a higher-rep set. It won\u{2019}t count as a real PR until you lift this exact weight for this rep count.")
-        }
+        .noticeAlert("Suggested PR", message: "Estimated PR from a higher-rep set. It won\u{2019}t count as a real PR until you lift this exact weight for this rep count.", isPresented: $sugInfo)
     }
 
     private static let gold = Theme.gold
@@ -236,14 +234,8 @@ struct WorkoutDetailSheet: View {
             Button("Save as Routine") { routineName = workout.name; savingRoutine = true }
                 .buttonStyle(OutlinedButtonStyle(fontSize: Theme.fs13, vertical: 7))
         }
-        .alert("Suggested PR", isPresented: $sugInfo) { Button("Got it", role: .cancel) {} } message: {
-            Text("Estimated PR from a higher-rep set. It won\u{2019}t count as a real PR until you lift this exact weight for this rep count.")
-        }
-        .alert("Name this routine:", isPresented: $savingRoutine) {
-            TextField("Name", text: $routineName)
-            Button("Cancel", role: .cancel) {}
-            Button("Save") { Task { await saveAsRoutine(routineName) } }
-        }
+        .noticeAlert("Suggested PR", message: "Estimated PR from a higher-rep set. It won\u{2019}t count as a real PR until you lift this exact weight for this rep count.", isPresented: $sugInfo)
+        .textAsk("Name this routine:", placeholder: "Name", text: $routineName, isPresented: $savingRoutine) { Task { await saveAsRoutine(routineName) } }
         .task {
             #if DEBUG
             if let n = DevHooks.saveRoutine { try? await Task.sleep(nanoseconds: 800_000_000); await saveAsRoutine(n) }

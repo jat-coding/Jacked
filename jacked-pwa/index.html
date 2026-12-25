@@ -509,7 +509,7 @@ body.wmini-on .ab{border-bottom-color:transparent}
 .aw-ti{text-align:center;min-width:0}
 /* Workout is a sheet (flag 12/19): grabber on top of the header; swipe down (or tap it) minimizes to the tabs, the workout keeps running behind the Return to workout bar. */
 .aw-grab{position:absolute;top:calc(var(--sat) + 18px);left:50%;transform:translateX(-50%);width:64px;height:13px;padding:0;margin:0;border:0;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.aw-grab::before{content:'';width:40px;height:5px;border-radius:3px;background:var(--border2)}   /* = .drag-handle (flag f1798143001 12/24): 18px below the sheet top like the exercise info sheet, 14px to the title row */
+.aw-grab>.drag-handle{margin:0}   /* = .drag-handle (flag f1798143001 12/24): 18px below the sheet top like the exercise info sheet, 14px to the title row */
 /* Swipe-down sheet (fix 12/19): while dragged the WHOLE workout page lifts out of the scroll flow into one fixed sheet
    (header, stats strip and list together, rounded top corners) and only that sheet moves. The tab he came from is
    rendered underneath (.aw-under) with the tab bar, so pulling down reveals it. The page's transform makes it the
@@ -960,8 +960,6 @@ input:focus,select:focus,textarea:focus,.si:focus{border-color:var(--accent);box
 .mg-ed-hd{display:flex;align-items:center;gap:8px;margin-bottom:16px}.mg-ed-hd .blk-t{flex:1;min-width:0;margin:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mg-ed-hd .mg-back{margin:0;padding:8px 4px 8px 0}.mg-ed-hd .btn.sm{flex:none}
 .mg-more{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--border2);background:var(--bg3);color:var(--text);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
-.mg-menu{display:none;margin:-8px 0 14px auto;width:max-content;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;overflow:hidden}.mg-menu.open{display:block}
-.mg-menu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--text);font-family:var(--fb);font-size:var(--fs-13);padding:12px 16px;cursor:pointer}
 .mg-pics6{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:6px 0 0}
 .mg-strip{grid-column:1/6;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 32px)/5);gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.mg-strip::-webkit-scrollbar{display:none}
 .mg-strip .mg-pic{scroll-snap-align:start}
@@ -1306,7 +1304,7 @@ html:has(#page-active.active:not(.aw-lift)) body>nav,html:has(#page-active.activ
   <!-- Header = the iPhone app's (Mr. Roni picked it 12/18): round X on the left, the workout name centred with the
        small timer centred under it, Finish on the right. The grid's equal side columns keep the title truly centred. -->
   <div class="ab aw-hd">
-    <button class="aw-grab" onclick="awMinimize()" aria-label="Minimize workout (it keeps running)"></button>
+    <button class="aw-grab" onclick="awMinimize()" aria-label="Minimize workout (it keeps running)"><span class="drag-handle"></span></button>
     <button class="aw-x" onclick="cancelW()" aria-label="Cancel workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="aw-ti">
       <div class="aw-nm" id="awName">Workout</div>
@@ -4949,6 +4947,8 @@ function mgEditSave(c){ const m=MGS[c], name=document.getElementById('mgName-'+c
   if(id==='new'){ id='c'+Date.now().toString(36); d.custom.push(id); }
   d.meta[id]={name:name.slice(0,30), icon:m.draft.icon, img:m.draft.img||null}; mgSave(d);
   m.edit=null; m.sel=id; m.add=false; renderRoutines(); mgRender(c); mgTop(c); }
+// Group edit 3-dot: the shared popover (#actMenu), like every other 3-dot menu (flag f1798182720, was its own inline dropdown).
+function mgMoreMenu(c){ const pre=MG_ICONS.includes(MGS[c].edit); openActMenu('Group',[{id:'mgdrop',label:pre?'Reset name and picture':'Delete group',icon:'trash',del:true,fn:()=>mgEditDrop(c)}]); }
 function mgEditDrop(c){ const m=MGS[c], id=m.edit, d=mgData(), pre=MG_ICONS.includes(id);
   const go=()=>{ delete d.meta[id]; if(!pre){ d.custom=d.custom.filter(x=>x!==id); Object.keys(d.assign).forEach(k=>{ if(d.assign[k]===id) delete d.assign[k]; }); m.sel=null; }
     mgSave(d); m.edit=null; renderRoutines(); mgRender(c); mgTop(c); };
@@ -4974,9 +4974,9 @@ function mgRender(c){
     const icons=dr.img?MG_ICONS:[dr.icon,...MG_ICONS.filter(x=>x!==dr.icon)];
     // Edit Group (Mr. Roni 12/21): no Back button; the sheet closes with its swipe down / X like every curtain.
     html=`<div class="mg-ed-hd"><div class="blk-t">${isNew?'New group':'Edit group'}</div>`
-      +(isNew?'':`<button class="mg-more" aria-label="More options" onclick="document.getElementById('mgMenu-${c}').classList.toggle('open')"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`)
+      +(isNew?'':`<button class="mg-more" aria-label="More options" onclick="mgMoreMenu('${c}')"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>`)
       +`<button class="btn ba sm" onclick="mgEditSave('${c}')">${isNew?'Add':'Save'}</button></div>`
-      +(isNew?'':`<div class="mg-menu" id="mgMenu-${c}"><button onclick="mgEditDrop('${c}')">${pre?'Reset name and picture':'Delete group'}</button></div>`)
+      /* the Delete group / Reset choice opens in the shared popover (#actMenu), not its own inline dropdown (flag f1798182720) */
       +`<div class="fg"><label>Group name</label><input type="text" id="mgName-${c}" class="mg-name" maxlength="30" placeholder="e.g. Upper body" value="${esc(dr.name)}"></div>
     <div class="fg"><label>Picture</label><div class="mg-pics6"><div class="mg-strip">${icons.map(ic=>`<button class="mg-pic ${!dr.img&&dr.icon===ic?'on':''}" aria-label="${ic} icon" onclick="mgPickIcon('${c}','${ic}')"><img src="img/mg/${ic}.png" alt=""></button>`).join('')}</div>`
       +`<button class="mg-photo ${dr.img?'on':''}" aria-label="Choose from my photos" onclick="document.getElementById('mgFile-${c}').click()">${dr.img?`<img src="${esc(dr.img)}" alt="">`:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/></svg>Photos`}</button>`

@@ -248,11 +248,10 @@ struct ProfileSheet: View {
             Task { await importText(String(decoding: d, as: UTF8.self)) }
         }
         .holdConfirm("Replace all current data?", message: "Import will REPLACE all current data on this device.", button: "Hold to replace", isPresented: $confirmReplace) { if let b = pendingBundle { pendingBundle = nil; Task { await applyBackup(b) } } }
-        .alert("This file doesn't say whether its weights are in pounds or kilograms. Which are they?", isPresented: $askUnit) {
-            Button("Pounds (lb)") { if let p = pendingCSV { pendingCSV = nil; Task { await importCSV(p, unit: .lb) } } }
-            Button("Kilograms (kg)") { if let p = pendingCSV { pendingCSV = nil; Task { await importCSV(p, unit: .kg) } } }
-            Button("Cancel", role: .cancel) { pendingCSV = nil; message = ("Import cancelled", false) }
-        }
+        .choiceConfirm("Pounds or kilograms?", message: "This file doesn't say whether its weights are in pounds or kilograms. Which are they?", isPresented: $askUnit, choices: [
+            ChoiceButton(title: "Pounds (lb)") { if let p = pendingCSV { pendingCSV = nil; Task { await importCSV(p, unit: .lb) } } },
+            ChoiceButton(title: "Kilograms (kg)") { if let p = pendingCSV { pendingCSV = nil; Task { await importCSV(p, unit: .kg) } } },
+        ], onCancel: { pendingCSV = nil; message = ("Import cancelled", false) })
         .onAppear(perform: load)
         .task { await loadEmail() }
         .task(id: store.updatedAt) { exportURL = Self.writeExport(store.backup.raw) }

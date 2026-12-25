@@ -48,11 +48,8 @@ struct FriendProfileSheet: View {
         .overlay(alignment: .top) { ToastView(text: $friends.toast) }
         .jkSheet(isPresented: $showBadges) { FriendBadgesSheet(p: p, m: m).popup() }
         .jkSheet(isPresented: $showGymYears) { GymYearsView(who: p.isYou ? "You" : p.name, days: Set(p.days)).popup() }
-        .alert("Name this routine:", isPresented: Binding(get: { copying != nil }, set: { if !$0 { copying = nil } })) {
-            TextField("Name", text: $copyName)
-            Button("Cancel", role: .cancel) { copying = nil }
-            Button("Save") { if let w = copying { saveCopy(w, copyName) }; copying = nil }
-        }
+        .textAsk("Name this routine:", placeholder: "Name", text: $copyName, isPresented: Binding(get: { copying != nil }, set: { if !$0 { copying = nil } }),
+                 onCancel: { copying = nil }) { if let w = copying { saveCopy(w, copyName) }; copying = nil }
         .holdConfirm("Remove this friend?", button: "Hold to remove", isPresented: $confirmRemove) { let c = p.code; dismiss(); Task { await friends.remove(c, auth: auth, store: store) } }
         .task {
             #if DEBUG

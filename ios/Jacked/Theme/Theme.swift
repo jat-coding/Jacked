@@ -371,22 +371,36 @@ extension View {
 
 /// The app's own confirm card (PWA #confirm): dimmed backdrop, centred bg2 card, title, message, stacked buttons.
 /// Used instead of the grey system action sheet where a decision should look like the rest of the app.
+/// THE centred window (PWA `.mo.ctr .md`, flag f1798182720 12/25: one shared component per popup type): 0.55 dim,
+/// sheet fill, 20pt corners, border2 hairline, 24pt padding. ConfirmCard (alerts, confirms, text asks) and the
+/// Reorder Exercises window both draw through it; tests/popup-guard.py fails if a window draws its own card.
+struct WindowCard<Content: View>: View {
+    var maxWidth: CGFloat = 400
+    var onBackdrop: (() -> Void)? = nil
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.55).ignoresSafeArea().onTapGesture { onBackdrop?() }
+            content()
+                .padding(24).frame(maxWidth: maxWidth)
+                .background(Theme.sheetBg, in: RoundedRectangle(cornerRadius: Theme.radiusCard))
+                .overlay(RoundedRectangle(cornerRadius: Theme.radiusCard).stroke(Theme.border2, lineWidth: 1))
+                .padding(.horizontal, 20)
+        }
+    }
+}
+
 struct ConfirmCard<Buttons: View>: View {
     let title: String
     var message: String? = nil
     @ViewBuilder var buttons: () -> Buttons
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.55).ignoresSafeArea()
+        WindowCard(maxWidth: 340) {
             VStack(spacing: 14) {
                 Text(title).font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text).multilineTextAlignment(.center)
                 if let message { Text(message).font(Theme.body(Theme.fs13)).foregroundStyle(Theme.text2).multilineTextAlignment(.center) }
                 VStack(spacing: 8) { buttons() }.padding(.top, 2)
             }
-            .padding(22).frame(maxWidth: 320)
-            .background(Theme.cardFill, in: RoundedRectangle(cornerRadius: Theme.radiusCard))
-            .overlay(RoundedRectangle(cornerRadius: Theme.radiusCard).stroke(Theme.border2, lineWidth: 1))
-            .padding(.horizontal, 28)
         }
         .transition(.opacity)
     }

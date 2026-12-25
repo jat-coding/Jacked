@@ -153,9 +153,7 @@ struct ActiveWorkoutView: View {
         #if DEBUG
         .task { if DevHooks.picker == "add" { try? await Task.sleep(nanoseconds: 1_200_000_000); showAdd = true } }
         #endif
-        .alert(session.notice ?? "", isPresented: Binding(get: { session.notice != nil }, set: { if !$0 { session.notice = nil } })) {
-            Button("OK", role: .cancel) {}
-        }
+        .noticeAlert(session.notice ?? "", button: "OK", isPresented: Binding(get: { session.notice != nil }, set: { if !$0 { session.notice = nil } }))
         .choiceConfirm(finishPrompt, cancel: "Keep going", isPresented: $confirmFinish, choices: [ChoiceButton(title: "Finish and save") { runFinish() }])
         .holdConfirm("Cancel workout?", message: "All progress will be lost.", button: "Hold to cancel workout", endsHost: true, isPresented: $confirmCancel) { Haptics.warning(); session.cancel() }
     }
@@ -460,9 +458,7 @@ struct ExerciseCard: View, Equatable {
         .task { await DevHooks.driveSetButtons(ei: ei, add: tapAddSet, remove: tapRemoveSet) }
         #endif
         .holdConfirm(removePrompt, button: "Hold to remove", isPresented: $confirmRemove) { Haptics.warning(); session.removeExercise(ei) }
-        .alert(info ?? "", isPresented: Binding(get: { info != nil }, set: { if !$0 { info = nil } })) {
-            Button("Got it", role: .cancel) {}
-        }
+        .noticeAlert(info ?? "", isPresented: Binding(get: { info != nil }, set: { if !$0 { info = nil } }))
         .sheet(isPresented: $showSwitch) { AddExerciseSheet(replacing: ei).presentationDetents([.large]).popup() }
         #if DEBUG
         .task { if DevHooks.picker == "switch" && ei == 0 { try? await Task.sleep(nanoseconds: 1_200_000_000); showSwitch = true } }
@@ -851,8 +847,7 @@ struct ReorderSheet: View {
     @EnvironmentObject private var session: WorkoutSession
     @State private var shown = false
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.55).ignoresSafeArea().onTapGesture { close() }
+        WindowCard(onBackdrop: close) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Reorder Exercises").font(Theme.heading(Theme.fs24, .extraBold)).foregroundStyle(Theme.text)
                 Text("Drag the grip to set the order.").font(Theme.body(Theme.fs13)).foregroundStyle(Theme.muted)
@@ -865,13 +860,9 @@ struct ReorderSheet: View {
                 .frame(maxHeight: 420).fixedSize(horizontal: false, vertical: true)
                 Button("Done") { close() }.buttonStyle(AccentButtonStyle())
             }
-            .padding(24).frame(maxWidth: 400)
-            .background(Theme.sheetBg, in: RoundedRectangle(cornerRadius: Theme.radiusCard))
-            .overlay(RoundedRectangle(cornerRadius: Theme.radiusCard).stroke(Theme.border2, lineWidth: 1))
-            .padding(.horizontal, 20)
-            .scaleEffect(shown ? 1 : 0.92).opacity(shown ? 1 : 0)
-            .onAppear { withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { shown = true } }
         }
+        .scaleEffect(shown ? 1 : 0.92).opacity(shown ? 1 : 0)
+        .onAppear { withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) { shown = true } }
         .presentationBackground(.clear)
         .interactiveDismissDisabled()
     }
@@ -964,7 +955,7 @@ struct AddExerciseSheet: View {
                     .frame(maxWidth: .infinity).background(Theme.sheetBg)
             }
             .sheetScreen(replacing == nil ? "Add Exercise" : "Switch Exercise") { EmptyView() }   // no Close, no X: swipe down (standing rule 11/30)
-            .alert("Already in workout", isPresented: $already) { Button("OK", role: .cancel) {} }
+            .noticeAlert("Already in workout", button: "OK", isPresented: $already)
             .overlay { if all.count <= PWATables.builtIns.count { ProgressView().tint(Theme.accent) } }
         }.sheetNavBar()
         .onAppear {
@@ -1352,15 +1343,11 @@ struct FinishSummarySheet: View {
             // New-PR moment: a second, distinct success tap just after the finish one.
             if !s.prs.isEmpty { DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { Haptics.success() } }
         }
-        .alert("Name this routine:", isPresented: $naming) {
-            TextField("My Routine", text: $routineName)
-            Button("Save") {
-                Task {
-                    await session.saveAsRoutine(name: routineName, ids: s.exerciseIds, store: store, auth: auth)
-                    done = "Routine \"\(routineName.isEmpty ? "My Routine" : routineName)\" saved"
-                }
+        .textAsk("Name this routine:", placeholder: "My Routine", text: $routineName, isPresented: $naming) {
+            Task {
+                await session.saveAsRoutine(name: routineName, ids: s.exerciseIds, store: store, auth: auth)
+                done = "Routine \"\(routineName.isEmpty ? "My Routine" : routineName)\" saved"
             }
-            Button("Cancel", role: .cancel) {}
         }
     }
 

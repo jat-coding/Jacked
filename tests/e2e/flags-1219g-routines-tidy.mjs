@@ -35,12 +35,13 @@ for (const width of [375, 393, 402, 420, 440]) {
     const shown = [...L.querySelectorAll('.mg-strip .mg-pic')].filter(p => { const r = p.getBoundingClientRect(); return r.left >= strip.left - 1 && r.right <= strip.right + 1; }).length;
     const sh = document.getElementById('curatedShow'), mg = pg.querySelector('.mg-sec');
     return { back: !!hd.querySelector('.mg-back'), save: /Save/.test(hd.innerText), name: !!L.querySelector('.mg-name'), shown, photo: vis(L.querySelector('.mg-photo')),
-      resetHidden: !vis(L.querySelector('.mg-menu button')), bigBtns: L.querySelectorAll('.btn.wf').length, myHdr: vis(mg.querySelector('.blk-head')), trTop: vis(document.getElementById('curatedWrap')),
+      resetHidden: !document.getElementById('actMenu').classList.contains('open'), bigBtns: L.querySelectorAll('.btn.wf').length, myHdr: vis(mg.querySelector('.blk-head')), trTop: vis(document.getElementById('curatedWrap')),
       trBottom: vis(sh) && sh.getBoundingClientRect().top > mg.getBoundingClientRect().bottom - 1, first: L.querySelector('.mg-strip .mg-pic').classList.contains('on') }; });
   check(`${width}: edit group slim layout`, e.back && e.save && e.name && e.shown === 5 && e.photo && e.resetHidden && e.bigBtns === 0 && !e.myHdr && !e.trTop && e.trBottom && e.first, JSON.stringify(e));
   await page.screenshot({ path: `${OUT}/edit-${width}.png` });
   await page.evaluate(() => document.querySelector('#routinesList .mg-more').click()); await page.waitForTimeout(100);
-  const menu = await page.evaluate(() => document.querySelector('#routinesList .mg-menu button').offsetParent !== null && document.querySelector('#routinesList .mg-menu button').textContent);
+  const menu = await page.evaluate(() => document.getElementById('actMenu').classList.contains('open') && document.getElementById('actMenu-mgdrop').textContent.trim());   // shared popover (flag f1798182720)
+  await page.evaluate(() => cm('actMenu')); await page.waitForTimeout(100);
   check(`${width}: ... menu shows Reset name and picture`, menu === 'Reset name and picture', String(menu));
   await page.screenshot({ path: `${OUT}/edit-menu-${width}.png` });
   await page.evaluate(() => mgBack('rt')); await page.waitForTimeout(150);

@@ -663,9 +663,9 @@ final class LiveSync: ObservableObject {
 struct LivePromptModifier: ViewModifier {
     @ObservedObject var live: LiveSync
     func body(content: Content) -> some View {
-        content.alert(live.prompt?.message ?? "", isPresented: Binding(get: { live.prompt != nil }, set: { if !$0 && live.prompt != nil { live.answer(false) } })) {
-            Button(live.prompt?.ok ?? "OK") { live.answer(true) }
-            Button(live.prompt?.cancel ?? "Cancel", role: .cancel) { live.answer(false) }
-        }
+        content.choiceConfirm(live.prompt?.message ?? "", cancel: live.prompt?.cancel ?? "Cancel",
+                              isPresented: Binding(get: { live.prompt != nil }, set: { if !$0 && live.prompt != nil { live.answer(false) } }),
+                              choices: [ChoiceButton(title: live.prompt?.ok ?? "OK") { live.answer(true) }],
+                              onCancel: { live.answer(false) })
     }
 }

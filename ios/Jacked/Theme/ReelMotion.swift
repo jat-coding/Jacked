@@ -135,6 +135,7 @@ private struct ChoiceConfirmCard: View {
 private struct ChoiceConfirmModifier: ViewModifier {
     @Binding var isPresented: Bool
     let title: String; let message: String?; let choices: [ChoiceButton]; let cancelTitle: String
+    var onCancel: (() -> Void)? = nil
     @State private var cover = false
     private func set(_ v: Bool) { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { cover = v } }
     func body(content: Content) -> some View {
@@ -142,14 +143,89 @@ private struct ChoiceConfirmModifier: ViewModifier {
             .onChange(of: isPresented) { _, v in if v != cover { set(v) } }
             .fullScreenCover(isPresented: $cover, onDismiss: { isPresented = false }) {
                 ChoiceConfirmCard(title: title, message: message, choices: choices, cancelTitle: cancelTitle,
-                                  pick: { c in set(false); c.action() }, cancel: { set(false) })
+                                  pick: { c in set(false); c.action() }, cancel: { set(false); onCancel?() })
                     .presentationBackground(.clear)
             }
     }
 }
 extension View {
-    func choiceConfirm(_ title: String, message: String? = nil, cancel: String = "Cancel", isPresented: Binding<Bool>, choices: [ChoiceButton]) -> some View {
-        modifier(ChoiceConfirmModifier(isPresented: isPresented, title: title, message: message, choices: choices, cancelTitle: cancel))
+    func choiceConfirm(_ title: String, message: String? = nil, cancel: String = "Cancel", isPresented: Binding<Bool>, choices: [ChoiceButton],
+                       onCancel: (() -> Void)? = nil) -> some View {
+        modifier(ChoiceConfirmModifier(isPresented: isPresented, title: title, message: message, choices: choices, cancelTitle: cancel, onCancel: onCancel))
+    }
+}
+
+// MARK: - Shared alert + text ask (flag f1798182720, 12/25: "Standardize ALL popup types ... one shared component")
+// No system .alert anywhere: every info alert and every "Name this routine:" style ask is the same ConfirmCard the
+// confirms use (card fill, radiusCard corners, border2 edge, 22pt padding, heading title, 0.55 dim, spring in).
+// tests/popup-guard.sh fails the build check if a system .alert / .confirmationDialog / .popover / Menu comes back.
+private struct NoticeCard: View {
+    let title: String; let message: String?; let button: String; let close: () -> Void
+    @State private var shown = false
+    var body: some View {
+        ConfirmCard(title: title, message: message) {
+            Button(button, action: close).buttonStyle(AccentButtonStyle())
+        }
+        .scaleEffect(shown ? 1 : 0.92).opacity(shown ? 1 : 0)
+        .onAppear { withAnimation(reelSpring) { shown = true } }
+    }
+}
+private struct NoticeModifier: ViewModifier {
+    @Binding var isPresented: Bool
+    let title: String; let message: String?; let button: String
+    @State private var cover = false
+    private func set(_ v: Bool) { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { cover = v } }
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: isPresented) { _, v in if v != cover { set(v) } }
+            .onAppear { if isPresented && !cover { set(true) } }
+            .fullScreenCover(isPresented: $cover, onDismiss: { isPresented = false }) {
+                NoticeCard(title: title, message: message, button: button, close: { set(false) })
+                    .presentationBackground(.clear)
+            }
+    }
+}
+private struct TextAskCard: View {
+    let title: String; let placeholder: String; @Binding var text: String; let confirm: String
+    let save: () -> Void; let cancel: () -> Void
+    @State private var shown = false
+    @FocusState private var focused: Bool
+    var body: some View {
+        ConfirmCard(title: title) {
+            TextField(placeholder, text: $text).modifier(JackedFieldStyle(focused: focused)).focused($focused)
+                .submitLabel(.done).onSubmit(save).padding(.bottom, 4)
+            Button(confirm, action: save).buttonStyle(AccentButtonStyle())
+            Button("Cancel", action: cancel).buttonStyle(GhostButtonStyle())
+        }
+        .scaleEffect(shown ? 1 : 0.92).opacity(shown ? 1 : 0)
+        .onAppear { withAnimation(reelSpring) { shown = true }; DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { focused = true } }
+    }
+}
+private struct TextAskModifier: ViewModifier {
+    @Binding var isPresented: Bool
+    let title: String; let placeholder: String; let text: Binding<String>; let confirm: String
+    let onConfirm: () -> Void; let onCancel: (() -> Void)?
+    @State private var cover = false
+    private func set(_ v: Bool) { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { cover = v } }
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: isPresented) { _, v in if v != cover { set(v) } }
+            .fullScreenCover(isPresented: $cover, onDismiss: { isPresented = false }) {
+                TextAskCard(title: title, placeholder: placeholder, text: text, confirm: confirm,
+                            save: { set(false); onConfirm() }, cancel: { set(false); onCancel?() })
+                    .presentationBackground(.clear)
+            }
+    }
+}
+extension View {
+    /// The one info alert (replaces `.alert` with a single OK / Got it button).
+    func noticeAlert(_ title: String, message: String? = nil, button: String = "Got it", isPresented: Binding<Bool>) -> some View {
+        modifier(NoticeModifier(isPresented: isPresented, title: title, message: message, button: button))
+    }
+    /// The one text ask (replaces `.alert` + TextField): title, one field, accent confirm, ghost Cancel.
+    func textAsk(_ title: String, placeholder: String, text: Binding<String>, confirm: String = "Save", isPresented: Binding<Bool>,
+                 onCancel: (() -> Void)? = nil, onConfirm: @escaping () -> Void) -> some View {
+        modifier(TextAskModifier(isPresented: isPresented, title: title, placeholder: placeholder, text: text, confirm: confirm, onConfirm: onConfirm, onCancel: onCancel))
     }
 }
 

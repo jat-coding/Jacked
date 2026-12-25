@@ -78,11 +78,8 @@ struct RoutinesView: View {
         .background(Theme.bg.ignoresSafeArea())
         .sheet(item: $editing) { RoutineEditorSheet(draft: $0) }
         .sheet(item: $groupEdit) { StartWorkoutSheet(initialEdit: $0.id).presentationDetents([.large]).popup() }
-        .alert("Rename section", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField("Section name", text: $renameDraft)
-            Button("Save") { if let b = renaming { rename(b.id, renameDraft) }; renaming = nil }
-            Button("Cancel", role: .cancel) { renaming = nil }
-        }
+        .textAsk("Rename section", placeholder: "Section name", text: $renameDraft, isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
+                 onCancel: { renaming = nil }) { if let b = renaming { rename(b.id, renameDraft) }; renaming = nil }
         .overlay(alignment: .top) { ToastView(text: $toast) }
         .sheet(isPresented: $showOrder) { RoutineOrderSheet().popup() }
         .task {
@@ -698,11 +695,7 @@ struct RoutineEditorSheet: View {
                     initial = draft
                 }
             }
-            .alert("New section name:", isPresented: $newSectionAsk) {
-                TextField("Name", text: $newSectionName)
-                Button("Cancel", role: .cancel) {}
-                Button("Add") { Task { await findOrCreateSection(newSectionName) } }
-            }
+            .textAsk("New section name:", placeholder: "Name", text: $newSectionName, confirm: "Add", isPresented: $newSectionAsk) { Task { await findOrCreateSection(newSectionName) } }
             .popup(dirty: initial != nil && initial != draft && !saving)
             .sheet(item: $infoEx) { ExerciseInfoSheet(ex: $0).popup() }
             .sheet(item: Binding(get: { picking.map { PickSlot(i: $0) } }, set: { picking = $0?.i })) { slot in
@@ -1044,10 +1037,8 @@ struct StartWorkoutSheet: View {
                 if let data = try? await item?.loadTransferable(type: Data.self), let img = UIImage(data: data), let u = MGMath.dataURL(img) { draftImg = u }
             }
         }
-        .alert("Delete this group?", isPresented: $confirmDelete) {
-            Button("Delete", role: .destructive) { dropGroup() }
-            Button("Cancel", role: .cancel) {}
-        } message: { Text("Its routines go back to their usual groups.") }
+        .choiceConfirm("Delete this group?", message: "Its routines go back to their usual groups.", isPresented: $confirmDelete,
+                       choices: [ChoiceButton(title: "Delete", destructive: true) { dropGroup() }])
     }
 
     // MARK: grid
@@ -1511,11 +1502,7 @@ struct RoutineOrderSheet: View {
                 SheetButton(title: "+ Section") { newName = ""; adding = true }
                 SheetButton(title: "Done", primary: true) { dismiss() }
             }
-            .alert("New section name:", isPresented: $adding) {
-                TextField("Section name", text: $newName)
-                Button("Add") { let n = newName; Task { await RoutineMath.addSection(n, store: store, auth: auth) } }
-                Button("Cancel", role: .cancel) {}
-            }
+            .textAsk("New section name:", placeholder: "Section name", text: $newName, confirm: "Add", isPresented: $adding) { let n = newName; Task { await RoutineMath.addSection(n, store: store, auth: auth) } }
         }.sheetNavBar()
         .tint(Theme.accent)
         .preferredColorScheme(.dark)

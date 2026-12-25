@@ -178,5 +178,6 @@ struct DeviceBenchReportSheet: View {
                 }
         }.blackNavBar()
         .preferredColorScheme(.dark)
+        .popup()
     }
 }
