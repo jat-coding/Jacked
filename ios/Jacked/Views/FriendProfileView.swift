@@ -39,10 +39,12 @@ struct FriendProfileSheet: View {
                 .padding(.bottom, 16)
                 if let i = workout, i < Self.shown, p.wd.indices.contains(i) { workoutDetail(p.wd[i]) } else { overview }
             }
-            .padding(20)
+            // Flag f1798182622 (12/25): the pull tab here was the system one (60pt, 8pt down). It is now the shared
+            // SheetGrabberBar (sheetChrome via .popup()), so the name row starts SheetSpec.titleTop down like every sheet.
+            .padding(.horizontal, 20).padding(.bottom, 20).padding(.top, SheetSpec.titleTop)
         }
         .background(Theme.sheetBg.ignoresSafeArea())
-        .jkSheet(isPresented: $lightbox) { AvatarLightbox(url: URL(string: p.avatarUrl)).presentationDragIndicator(.visible) }
+        .jkSheet(isPresented: $lightbox) { AvatarLightbox(url: URL(string: p.avatarUrl)) }
         .overlay(alignment: .top) { ToastView(text: $friends.toast) }
         .jkSheet(isPresented: $showBadges) { FriendBadgesSheet(p: p, m: m).popup() }
         .jkSheet(isPresented: $showGymYears) { GymYearsView(who: p.isYou ? "You" : p.name, days: Set(p.days)).popup() }
