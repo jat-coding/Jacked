@@ -518,10 +518,8 @@ struct NavCapsule: View {
             }
         }
         .padding(5)
-        // Flag 12/16: translucent black like the PWA (rgba(8,8,12,.6) + blur(8px)): content scrolls faintly
-        // through. No system material: its own tint picked up warm content and read brownish (Mr. Roni,
-        // 2026-11-30), so this is a plain Gaussian blur of what is behind plus the same dark tint as the web.
-        .background { ZStack { NavBackdropBlur(radius: 8); Theme.navTint }.clipShape(Capsule()) }
+        // Flag f1798166502 (12/24): no frosted blur anywhere. Solid #08080c like the PWA nav, nothing shows through.
+        .background { Theme.navTint.clipShape(Capsule()) }
         .environment(\.colorScheme, .dark)
         .overlay(Capsule().strokeBorder(gold.held ? Theme.gold.opacity(0.5) : Theme.glassBorder, lineWidth: 1))
         .shadow(color: .black.opacity(0.6), radius: 15, x: 0, y: 10)
@@ -631,30 +629,6 @@ extension MainTabView {
 
 /// fullScreenCover item for the ob3 "You're all set" step.
 private struct WelcomeID: Identifiable { let id: String }
-
-/// A tint-free backdrop blur: UIVisualEffectView's blur with its colour/saturation filter layers removed,
-/// so only the Gaussian blur of what is behind remains (the system materials add a grey/saturated wash).
-struct NavBackdropBlur: UIViewRepresentable {
-    var radius: CGFloat
-    func makeUIView(context: Context) -> UIVisualEffectView {
-        let v = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterialDark))
-        v.isUserInteractionEnabled = false
-        strip(v); return v
-    }
-    func updateUIView(_ v: UIVisualEffectView, context: Context) { strip(v) }
-    private func strip(_ v: UIVisualEffectView) {
-        DispatchQueue.main.async {
-            for sub in v.subviews {
-                let n = String(describing: type(of: sub))
-                if n.contains("VisualEffectSubview") { sub.backgroundColor = .clear; sub.isHidden = true }
-                if n.contains("Backdrop") {
-                    sub.layer.filters = (sub.layer.filters ?? []).filter { "\($0)".contains("gaussianBlur") }
-                    if let f = sub.layer.filters, !f.isEmpty { sub.layer.setValue(radius, forKeyPath: "filters.gaussianBlur.inputRadius") }
-                }
-            }
-        }
-    }
-}
 
 #if DEBUG
 import ActivityKit

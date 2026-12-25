@@ -600,6 +600,7 @@ extension View {
     /// swipe-down (follows the finger, animates out on drag, X, Finish and backdrop tap). Never set a sheet fill elsewhere.
     func sheetChrome() -> some View {
         presentationDragIndicator(.visible).presentationBackground(Theme.sheetBg).presentationCornerRadius(Theme.sheetRadius)
+            .noTopEdgeBlur()   // flag f1798166502: sheets are their own presentation, hide the iOS 26 top blur band here too
             // Flag f1797908539 (12/21): the PWA curtain (.md) has a 1px --sheet-edge (border2) on its top and sides;
             // iOS sheets had none. Drawn as an overlay on top of the content (content like the active workout paints
             // its own full background, which would hide an edge in the presentation background). The bottom line is
@@ -797,10 +798,11 @@ private struct JKSheetHost<C: View>: View {
         GeometryReader { geo in
             let maxH = (geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom) * 0.92   // 92% of the full screen like the PWA .md
             ZStack(alignment: .bottom) {
-                Color.black.opacity(shown ? 0.55 * Double(max(0, 1 - drag / 500)) : 0).ignoresSafeArea()
-                    .background(.ultraThinMaterial.opacity(shown ? 0.5 : 0).blendMode(.normal), ignoresSafeAreaEdges: .all)   // PWA .mo blur(8px)
+                // Flag f1798166502 (12/24): plain dim, no frosted blur. Same as the PWA .mo --sheet-backdrop rgba(0,0,0,.82).
+                Color.black.opacity(shown ? 0.82 * Double(max(0, 1 - drag / 500)) : 0).ignoresSafeArea()
                     .onTapGesture { close() }
                 content
+                    .noTopEdgeBlur()   // own UIHostingController: the root's no-blur setting does not reach it
                     .environment(\.jkHosted, true)
                     .frame(maxWidth: .infinity)
                     .frame(height: fit.map { min($0, maxH) } ?? maxH)

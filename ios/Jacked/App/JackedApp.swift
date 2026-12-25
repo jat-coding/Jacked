@@ -72,7 +72,7 @@ struct RootView: View {
 extension View {
     @ViewBuilder func noTopEdgeBlur() -> some View {
         #if compiler(>=6.2)
-        if #available(iOS 26.0, *) { self.scrollEdgeEffectHidden(true, for: .top) } else { self }
+        if #available(iOS 26.0, *) { self.scrollEdgeEffectHidden(true, for: .all) } else { self }   // top and bottom (under the nav), flag f1798166502
         #else
         self
         #endif

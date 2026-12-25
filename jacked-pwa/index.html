@@ -228,7 +228,7 @@ label{font-size:var(--fs-13);font-weight:var(--fw-semi);color:var(--text2);margi
 .mo.sheet-out:not(.ctr) .md{transform:translateY(calc(100% + 40px))!important;transition:transform var(--sheet-out)!important;animation:none!important}
 .mo.ctr.sheet-out .md{transform:scale(.94)!important;opacity:0;transition:transform var(--sheet-out),opacity var(--sheet-out)!important;animation:none!important}
 .mo.sheet-out{pointer-events:none}
-.mo{position:fixed;inset:0;bottom:var(--fixedBottom);background:var(--sheet-backdrop);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:200;display:none;align-items:flex-end;justify-content:center}
+.mo{position:fixed;inset:0;bottom:var(--fixedBottom);background:var(--sheet-backdrop);backdrop-filter:none;-webkit-backdrop-filter:none;z-index:200;display:none;align-items:flex-end;justify-content:center}
 .mo.open{display:flex}
 html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 .mo,.mo .md,#achFull,#badgeFull,#recapFull,#gymYears{overscroll-behavior:contain}
@@ -474,14 +474,14 @@ html.popup-lock,html.popup-lock body{overscroll-behavior:none}
 .esr.selected .esr-check{background:var(--accent);border-color:var(--accent)}
 
 /* ACTIVE WORKOUT */
-.ab{position:fixed;top:0;left:0;right:0;background:var(--wk);border-bottom:1px solid var(--border2);padding:calc(10px + var(--sat)) 16px 10px;z-index:90;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ab{position:fixed;top:0;left:0;right:0;background:var(--wk);border-bottom:1px solid var(--border2);padding:calc(10px + var(--sat)) 16px 10px;z-index:90;display:flex;align-items:center;justify-content:space-between;backdrop-filter:none;-webkit-backdrop-filter:none}
 .td{font-family:var(--fh);font-size:var(--fs-34);font-weight:var(--fw-xbold);color:var(--accent);letter-spacing:2px;line-height:1}
 .ws{padding-top:calc(76px + var(--sat) + 26px)}   /* refined live by _wMiniSync */
 .wstats{display:flex;align-items:center;justify-content:center;gap:0;background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:12px;margin-bottom:14px;text-align:center}
 /* Mini stat bar, just below the fixed .ab header -- shown only once the big .wstats tile has
    scrolled out of view (Mr. Roni, 2026-10-05 9:46pm: lost sight of weight/sets once scrolled
    into the exercise list). Low-profile on purpose -- a thin line, not a second big tile. */
-.wmini{position:fixed;top:calc(76px + var(--sat));left:0;right:0;z-index:89;background:var(--wk);border-bottom:1px solid var(--border2);border-radius:0;padding:7px 16px 8px;display:flex;align-items:center;justify-content:center;gap:14px;font-size:var(--fs-13);color:var(--muted);opacity:0;transform:translateY(-100%);pointer-events:none;transition:opacity .15s,transform .15s;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.wmini{position:fixed;top:calc(76px + var(--sat));left:0;right:0;z-index:89;background:var(--wk);border-bottom:1px solid var(--border2);border-radius:0;padding:7px 16px 8px;display:flex;align-items:center;justify-content:center;gap:14px;font-size:var(--fs-13);color:var(--muted);opacity:0;transform:translateY(-100%);pointer-events:none;transition:opacity .15s,transform .15s;backdrop-filter:none;-webkit-backdrop-filter:none}
 /* Attached strip (Mr. Roni, 2026-12-01, mockup A): flush under .ab, same fill, no card. The header's own bottom hairline drops while the strip is out so the two read as one block with a single line underneath. */
 body.wmini-on .ab{border-bottom-color:transparent}
 .wmini.show{opacity:1;transform:translateY(0);pointer-events:auto}
@@ -753,7 +753,7 @@ html:has(#page-active.active:not(.aw-lift)),body:has(#page-active.active:not(.aw
 .wstats{background:linear-gradient(165deg,var(--bg3),var(--bg2))}
 /* Floating capsule bottom nav, frosted glass (Mr. Roni 2026-09-20), sitting low above the home line. */
 /* Flag 12/16: translucent black, content shows faintly through (light blur, no saturate so warm photos don't tint it brown). */
-nav{background:rgba(8,8,12,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 30px -8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
+nav{background:#08080c;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 30px -8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
 .nb.active svg{filter:drop-shadow(0 0 9px rgba(32,211,194,.7))}
 .frdot{display:inline-block;min-width:16px;height:16px;line-height:16px;padding:0 4px;margin-left:4px;border-radius:8px;background:var(--red);color:var(--text);font-size:var(--fs-10);font-weight:var(--fw-semi);text-align:center;vertical-align:1px}
 .nb.has-req::after{content:attr(data-req);position:absolute;top:2px;left:calc(50% + 4px);min-width:16px;height:16px;line-height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--red);color:var(--text);font-size:var(--fs-10);font-weight:var(--fw-semi);text-align:center;box-shadow:0 0 0 2px var(--bg,#0a0a0b)}
