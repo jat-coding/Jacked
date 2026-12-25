@@ -119,4 +119,54 @@ final class DemoUITests: XCTestCase {
         if !tapLike("Finish", wait: 4) { _ = tapLike("Save", wait: 4) }
         sleep(3); shot("t-summary"); dump("t-summary"); scrollDown(400); shot("t-summary2"); scrollDown(400); shot("t-summary3")
     }
+    /// All changes since 12/24 (chat ask 12/25): Profile restyle, friend profile sheet + locked Challenge-Maxing badge sheet
+    /// (shared pull tab, bottom room), shared alert and confirm cards, exercise card badges, the solid 3-dot menu card,
+    /// exercise info sheet, finish confirm and the finish summary achievements. Real taps; the overlay draws ripples.
+    func relaunch(_ env: [String: String]) {
+        app.terminate()
+        for k in ["JACKED_DEV_LOG", "JACKED_DEV_OPEN", "JACKED_DEV_TAB"] { app.launchEnvironment.removeValue(forKey: k) }
+        for (k, v) in env { app.launchEnvironment[k] = v }
+        app.launch(); sleep(6)
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 2) { allow.tap(); sleep(1) }
+    }
+    func closeSheet() { drag(201, 110, 201, 820, hold: 0.05, wait: 2) }
+    func testAllChanges() throws {
+        let env = ProcessInfo.processInfo.environment
+        app = XCUIApplication(bundleIdentifier: env["JDEMO_BUNDLE"] ?? "com.inclineinstitute.jacked")
+        if let f = env["JDEMO_SESSION_FILE"], !f.isEmpty { app.launchEnvironment["JACKED_DEV_SESSION_FILE"] = f }
+        app.launchEnvironment["JACKED_DEV_CANCEL"] = "1"
+        app.launchEnvironment["JACKED_DEMO_TOUCHES"] = "1"
+        try? FileManager.default.removeItem(atPath: "/tmp/jdemo-dump.txt")
+        app.launch(); sleep(6)
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 3) { allow.tap(); sleep(2) }
+        shot("a-home")
+        // 1. Profile restyle
+        tapAt(371, 93, wait: 3); shot("a-profile"); scrollDown(400); shot("a-profile2"); scrollUp(400); dump("a-profile")
+        if !tap("Close", wait: 2) { tapAt(360, 140, wait: 2) }
+        // 2. Friends: shared alert card (Last month's winner), then the friend profile sheet with the shared pull tab
+        tapAt(348, 820, wait: 3); shot("a-friends")
+        tapAt(297, 178, wait: 3); shot("a-alert"); dump("a-alert")
+        if !tap("OK", wait: 2) { if !tap("Got it", wait: 2) { tapAt(201, 120, wait: 2) } }
+        tapAt(201, 458, wait: 4); shot("a-friend"); dump("a-friend"); scrollDown(300); scrollUp(300); closeSheet()
+        // 3. Locked Challenge-Maxing badge sheet: pull tab on top, Train / Close clear of the bottom edge
+        relaunch(["JACKED_DEV_TAB": "metrics", "JACKED_DEV_OPEN": "badge:Challenge-Maxing"])
+        sleep(2); shot("a-badge"); dump("a-badge"); scrollDown(300); sleep(1); shot("a-badge2")
+        if !tap("Close", wait: 2) { closeSheet() }
+        // 4. Live workout: card badges, solid 3-dot menu card, exercise info sheet, cancel confirm card
+        relaunch(["JACKED_DEV_LOG": "Barbell_Bench_Press_-_Medium_Grip=135x8,135x8;Barbell_Squat=185x5,185x5;Barbell_Deadlift=225x5;Barbell_Curl=65x10,65x10"])
+        shot("a-live"); dump("a-live")
+        tapAt(352, 227, wait: 3); shot("a-menu"); tapAt(60, 110, wait: 2)
+        tapAt(130, 214, wait: 3); shot("a-info"); scrollDown(300); closeSheet()
+        tapAt(38, 114, wait: 3); shot("a-cancel"); dump("a-cancel")
+        if !tap("Cancel", wait: 2) { tapAt(201, 968 / 2, wait: 2) }   // confirm card: "Hold to cancel workout" / "Cancel"
+        scrollDown(500); scrollDown(500); sleep(1); shot("a-bottom")
+        // 5. Finish confirm card, then the summary with the achievements drop-down
+        tapAt(346, 113, wait: 3); shot("a-finish"); dump("a-finish")
+        if !tap("Finish and save", wait: 5) { _ = tapLike("Finish and", wait: 5) }
+        sleep(3); shot("a-summary"); dump("a-summary")
+        if tapLike("chievement", wait: 3) { shot("a-ach") }
+        scrollDown(400); shot("a-summary2"); scrollDown(400); shot("a-summary3")
+    }
 }
