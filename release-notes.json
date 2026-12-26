@@ -3,6 +3,18 @@
     {
       "date": "2026-12-25",
       "pwa": null,
+      "ios": "0.3.8",
+      "commit": "2b06af5",
+      "since": "efb955e",
+      "auto": true,
+      "notes": [
+        "Fixed new routine sections not showing in workouts.",
+        "They now appear on the Routines tab and Start Workout."
+      ]
+    },
+    {
+      "date": "2026-12-25",
+      "pwa": null,
       "ios": "0.3.7",
       "commit": "efb955e",
       "notes": [

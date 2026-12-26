@@ -5,6 +5,7 @@ struct ReleaseNote { let date: String; let pwa: String?; let ios: String?; let n
 
 enum ReleaseNotes {
     static let all: [ReleaseNote] = [
+        ReleaseNote(date: "2026-12-25", pwa: nil, ios: "0.3.8", notes: ["Fixed new routine sections not showing in workouts.", "They now appear on the Routines tab and Start Workout."]),
         ReleaseNote(date: "2026-12-25", pwa: nil, ios: "0.3.7", notes: ["Every sheet has one pull tab and room at the bottom.", "Friend profiles open with the same pull tab."]),
         ReleaseNote(date: "2026-12-24", pwa: nil, ios: "0.3.6", notes: ["Every 3 dot menu is a solid card that drops down.", "Menus are never cut off at the screen edges.", "Exercise badges sit beside the PR line."]),
         ReleaseNote(date: "2026-12-23", pwa: nil, ios: "0.3.5", notes: ["The finish summary shows every achievement you unlock.", "Profile now matches the rest of the app.", "Finish on the Lock Screen saves right away."]),
