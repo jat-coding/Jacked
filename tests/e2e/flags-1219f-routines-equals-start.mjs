@@ -79,11 +79,11 @@ try {
       await page.click(`${SEL[c]} .mg-ed-hd button:text-is("Add")`); await page.waitForTimeout(150);
       const made = await page.evaluate((s) => ({ hd: document.querySelector(s + ' .mg-hd .blk-t')?.textContent, n: mgData().custom.length }), SEL[c]);
       check(`${tag} ${c}: Create your own group saves and opens it`, made.hd === 'Upper ' + c && made.n === 1, JSON.stringify(made));
-      await holdGroup(c, 'Upper ' + c, true);
+      await holdGroup(c, 'Upper ' + c, false);   // flag f1798245456 12/25: his own groups show on the grid even while empty
       await page.fill(`${SEL[c]} .mg-name`, 'Renamed ' + c);
       await page.click(`${SEL[c]} button:text-is("Save")`); await page.waitForTimeout(150);
       check(`${tag} ${c}: rename custom group`, await page.evaluate((s) => document.querySelector(s + ' .mg-hd .blk-t')?.textContent, SEL[c]) === 'Renamed ' + c);
-      await holdGroup(c, 'Renamed ' + c, true);
+      await holdGroup(c, 'Renamed ' + c, false);
       await page.click(`${SEL[c]} .mg-more`); await page.click(`${SEL[c]} button:text-is("Delete group")`); await page.waitForTimeout(200);
       await page.evaluate(() => _cfDone(true)); await page.waitForTimeout(200);
       check(`${tag} ${c}: delete custom group returns to tiles`, await page.evaluate((s) => mgData().custom.length === 0 && !!document.querySelector(s + ' .mgg'), SEL[c]));

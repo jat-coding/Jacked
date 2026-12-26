@@ -3850,16 +3850,34 @@ function renderRSectionOptions(selectedId){
   sel.value=selectedId&&secs.some(s=>s.id===selectedId)?selectedId:'';
   _rSectionPrev=sel.value;
 }
+// Flag f1798245456 (12/25): a section made here is also a group on the Routines page and Start Workout (one jk_mgroups
+// list). "+ New section…" finds or makes the group of that name (pinned, so it shows even while empty) and picks it in
+// the Muscle group field; choosing an existing section picks its same-named group while that field is still on Auto.
 function handleRSectionChange(){
   const sel=document.getElementById('rSection');
-  if(sel.value!=='__new__'){ _rSectionPrev=sel.value; return; }
+  if(sel.value!=='__new__'){ _rSectionPrev=sel.value; mgPickForSection(sel.options[sel.selectedIndex]?.text,false); return; }
   const prev=_rSectionPrev;
   showConfirm('New section name:',{isPrompt:true}).then(nm=>{
     const name=(nm||'').trim();
     if(!name){ renderRSectionOptions(prev); return; }
     const id=findOrCreateSection(name);
     renderRSectionOptions(id);
+    mgPickForSection(name,true);
   });
+}
+function mgPickForSection(name,create){
+  const el=document.getElementById('rGroup'); if(!el||!name) return;
+  if(!create&&el.value) return;
+  const gid=create?mgEnsureNamed(name):mgFindNamed(name); if(!gid) return;
+  mgFillSel(null); el.value=gid; renderRoutines();
+}
+const mgKey=n=>String(n||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function mgFindNamed(name){ const k=mgKey(name), g=mgGroups().find(x=>mgKey(x.name)===k||mgKey(x.id)===k); return g?g.id:null; }
+// The group of that name (any case, spaces or dashes: 'Warm up' = the Warm-up preset), made if missing; always pinned.
+function mgEnsureNamed(name){
+  const d=mgData(); let id=mgFindNamed(name);
+  if(!id){ id='c'+Date.now().toString(36); d.custom.push(id); d.meta[id]={name:name.slice(0,30), icon:MG_ICONS.includes(mgKey(name))?mgKey(name):'chest', img:null}; }
+  d.meta[id]={...(d.meta[id]||{}), pin:true}; mgSave(d); return id;
 }
 function openCR() {
   eRid=null; _dupSrc=null; rExs=[];
@@ -4947,7 +4965,7 @@ function mgPhoto(c,inp){ const f=inp.files&&inp.files[0]; if(!f) return; const m
 function mgEditSave(c){ const m=MGS[c], name=document.getElementById('mgName-'+c).value.trim(); if(!name){ toast('Give the group a name','err'); return; }
   const d=mgData(); let id=m.edit;
   if(id==='new'){ id='c'+Date.now().toString(36); d.custom.push(id); }
-  d.meta[id]={name:name.slice(0,30), icon:m.draft.icon, img:m.draft.img||null}; mgSave(d);
+  d.meta[id]={...(d.meta[id]&&d.meta[id].pin?{pin:true}:{}), name:name.slice(0,30), icon:m.draft.icon, img:m.draft.img||null}; mgSave(d);
   m.edit=null; m.sel=id; m.add=false; renderRoutines(); mgRender(c); mgTop(c); }
 function mgEditDrop(c){ const m=MGS[c], id=m.edit, d=mgData(), pre=MG_ICONS.includes(id);
   const go=()=>{ delete d.meta[id]; if(!pre){ d.custom=d.custom.filter(x=>x!==id); Object.keys(d.assign).forEach(k=>{ if(d.assign[k]===id) delete d.assign[k]; }); m.sel=null; }
@@ -4983,16 +5001,17 @@ function mgRender(c){
       +`</div><input id="mgFile-${c}" type="file" accept="image/*" style="display:none" onchange="mgPhoto('${c}',this)"></div>`;
   } else if(!m.sel){
     // Only groups that hold at least one routine show (Mr. Roni 12/17 10:23 PM); the rest wait behind Add group.
-    html=`<div class="blk-t">Pick a muscle group</div><div class="mgg">`+groups.map(g=>({g,n:rs.filter(r=>of.get(r)===g.id).length})).filter(x=>x.n>0).map(({g,n})=>
+    // His own groups and any group made from a routine's "+ New section…" show even while empty (flag f1798245456, 12/25).
+    html=`<div class="blk-t">Pick a muscle group</div><div class="mgg">`+groups.map(g=>({g,n:rs.filter(r=>of.get(r)===g.id).length})).filter(x=>x.n>0||!x.g.pre||x.g.m.pin).map(({g,n})=>
       `<button class="mgt tile" data-mgc="${c}" data-mgg="${g.id}" onclick="mgTileTap(event,'${c}','${g.id}')">${mgIcon(g)}<div class="gn">${esc(g.name)}</div><div class="gc">${mgCnt(n)}</div></button>`).join('')
       +`<button class="mgt add tile" onclick="mgOpen('${c}','pick')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><div class="gn">Add group</div><div class="gc">Cardio, more, or your own</div></button>`
       +`<button class="mgt all tile" onclick="mgOpen('${c}','all')"><svg class="mgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><div><div class="gn">All routines</div><div class="gc">${mgCnt(rs.length)}</div></div></button></div>`;
   } else if(m.sel==='pick'){
-    // Add group: every group with no routines yet (unused presets like Cardio, empty custom groups), then make your own.
-    const empty=groups.filter(g=>!rs.some(r=>of.get(r)===g.id));
+    // Add group: every preset with no routines yet (unused presets like Cardio), then make your own.
+    const empty=groups.filter(g=>g.pre&&!g.m.pin&&!rs.some(r=>of.get(r)===g.id));   // empty own / pinned groups already show on the grid
     html=back+`<div class="blk-t">Add a group</div>`+(empty.length?`<div class="mgg">`+empty.map(g=>
       `<button class="mgt tile" data-mgc="${c}" data-mgg="${g.id}" onclick="mgTileTap(event,'${c}','${g.id}')">${mgIcon(g)}<div class="gn">${esc(g.name)}</div><div class="gc">Tap to add routines</div></button>`).join('')+`</div>`
-      :'<div style="color:var(--muted);font-size:var(--fs-13);padding:8px 0 12px">Every group already has routines.</div>')
+      :'<div style="color:var(--muted);font-size:var(--fs-13);padding:8px 0 12px">Every group is already on your page.</div>')
       +`<button class="btn ba wf" style="margin-top:6px" onclick="mgEditOpen('${c}','new')">Create your own group</button>`;
   } else if(m.sel==='all'){
     html=back+`<div class="blk-t">All routines</div>`+(rs.map(mgCard).join('')||muted('No routines yet. Create one first.'));

@@ -585,14 +585,21 @@ struct RoutineEditorSheet: View {
         let name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return }
         let secs = (store.backup.raw["jk_routineSections"]?.array ?? []).compactMap(\.object)
-        if let hit = secs.first(where: { ($0["name"]?.string ?? "").lowercased() == name.lowercased() })?["id"]?.string { draft.sectionId = hit; return }
-        let id = "sec\(Int(Date().timeIntervalSince1970 * 1000))" + String(UUID().uuidString.prefix(5)).lowercased()
+        let hit = secs.first(where: { ($0["name"]?.string ?? "").lowercased() == name.lowercased() })?["id"]?.string
+        let id = hit ?? "sec\(Int(Date().timeIntervalSince1970 * 1000))" + String(UUID().uuidString.prefix(5)).lowercased()
+        // Flag f1798245456 (12/25): the section is also a group on the Routines tab and Start Workout (jk_mgroups),
+        // shown right away even while empty, and picked in the Muscle group field so the routine saves into it.
+        var gid = ""
         _ = await store.edit(auth: auth) { r in
-            var a = r["jk_routineSections"]?.array ?? []
-            a.append(.object(["id": .string(id), "name": .string(name), "order": .null]))
-            r["jk_routineSections"] = .array(a)
+            if hit == nil {
+                var a = r["jk_routineSections"]?.array ?? []
+                a.append(.object(["id": .string(id), "name": .string(name), "order": .null]))
+                r["jk_routineSections"] = .array(a)
+            }
+            var s = MGMath.data(r); gid = MGMath.ensure(named: name, in: &s); r["jk_mgroups"] = MGMath.encode(s)
         }
         draft.sectionId = id
+        if !gid.isEmpty { draft.group = gid }
     }
 
     var body: some View {
@@ -623,7 +630,10 @@ struct RoutineEditorSheet: View {
                         .background(Theme.bg3, in: RoundedRectangle(cornerRadius: Theme.radius))
                         .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 1))
                         .onChange(of: draft.sectionId) { old, new in
-                            if new == "__new__" { draft.sectionId = old; newSectionName = ""; newSectionAsk = true }
+                            if new == "__new__" { draft.sectionId = old; newSectionName = ""; newSectionAsk = true; return }
+                            // An existing section picks its same-named group while Muscle group is still on Auto.
+                            if (draft.group ?? "").isEmpty, let nm = secs.first(where: { $0["id"]?.string == new })?["name"]?.string,
+                               let g = MGMath.find(named: nm, in: MGMath.data(store.backup.raw)) { draft.group = g }
                         }
                     }
                     VStack(spacing: 5) {
@@ -890,7 +900,12 @@ enum QSMath {
 enum MGMath {
     static let pre = LibraryMath.chipCats
     static let icons = pre.map(\.0)
-    struct Group: Identifiable, Equatable { let id: String; let name: String; let pre: Bool; let icon: String; let img: String? }
+    struct Group: Identifiable, Equatable {
+        let id: String; let name: String; let pre: Bool; let icon: String; let img: String?; var pin: Bool = false
+        /// On the tile grid even with no routines: his own groups, and any group a routine's "+ New section…" made
+        /// (meta pin, flag f1798245456 12/25). Unused presets still wait behind Add group (Mr. Roni 12/17).
+        var showsEmpty: Bool { !pre || pin }
+    }
     struct Store { var assign: [String: String] = [:]; var meta: [String: [String: JSONValue]] = [:]; var custom: [String] = [] }
 
     static func data(_ raw: [String: JSONValue]) -> Store {
@@ -910,9 +925,26 @@ enum MGMath {
             let m = s.meta[id] ?? [:]
             let ic = m["icon"]?.string.flatMap { icons.contains($0) ? $0 : nil } ?? (icons.contains(id) ? id : "chest")
             let nm = m["name"]?.string ?? ""
-            return Group(id: id, name: nm.isEmpty ? def : nm, pre: pre, icon: ic, img: m["img"]?.string)
+            return Group(id: id, name: nm.isEmpty ? def : nm, pre: pre, icon: ic, img: m["img"]?.string, pin: m["pin"]?.bool ?? false)
         }
         return pre.map { mk($0.0, $0.1, true) } + s.custom.filter { s.meta[$0] != nil }.map { mk($0, "My group", false) }
+    }
+    /// Name match for sections and groups: any case, spaces or dashes ignored, so "Warm up" is the Warm-up preset.
+    static func key(_ n: String) -> String { n.lowercased().filter { $0.isLetter || $0.isNumber } }
+    static func find(named name: String, in s: Store) -> String? {
+        let k = key(name); guard !k.isEmpty else { return nil }
+        return groups(s).first { key($0.name) == k || key($0.id) == k }?.id
+    }
+    /// mgEnsureNamed (PWA): the group of that name, made if missing, and pinned so it shows on the grid while empty.
+    static func ensure(named name: String, in s: inout Store) -> String {
+        let id: String
+        if let hit = find(named: name, in: s) { id = hit } else {
+            id = "c" + String(Int(Date().timeIntervalSince1970 * 1000), radix: 36)
+            s.custom.append(id)
+            s.meta[id] = ["name": .string(String(name.prefix(30))), "icon": .string(icons.contains(key(name)) ? key(name) : "chest"), "img": .null]
+        }
+        var m = s.meta[id] ?? [:]; m["pin"] = .bool(true); s.meta[id] = m
+        return id
     }
     /// mgDefault: all warm-up lifts -> warmup; otherwise the preset most of its lifts train (first one wins a tie).
     static func defaultGroup(_ r: [String: JSONValue], catalog: ExerciseCatalog, raw: [String: JSONValue]) -> String? {
@@ -1057,7 +1089,7 @@ struct StartWorkoutSheet: View {
             BlockTitle(text: "Pick a muscle group").padding(.bottom, 12)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 // Only groups that hold at least one routine (Mr. Roni 12/17 10:23 PM); the rest wait behind Add group.
-                ForEach(groups.filter { g in of.contains(g.id) }) { g in
+                ForEach(groups.filter { g in of.contains(g.id) || g.showsEmpty }) { g in
                     MGHoldTile(tap: { open(g.id) }, hold: { openEditor(g.id, groups: groups) }) {
                         tile(MGIcon(icon: g.icon, img: g.img), g.name, MGMath.count(of.filter { $0 == g.id }.count))
                     }
@@ -1083,10 +1115,10 @@ struct StartWorkoutSheet: View {
     /// Add group (PWA mgSel 'pick'): every group with no routines yet, then Create your own group.
     @ViewBuilder
     private func pickView(of: [String?], groups: [MGMath.Group]) -> some View {
-        let empty = groups.filter { g in !of.contains(g.id) }
+        let empty = groups.filter { g in !of.contains(g.id) && !g.showsEmpty }
         back
         BlockTitle(text: "Add a group").padding(.bottom, 12)
-        if empty.isEmpty { emptyLine("Every group already has routines.").padding(.bottom, 4) }
+        if empty.isEmpty { emptyLine("Every group is already on your page.").padding(.bottom, 4) }
         else {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 ForEach(empty) { g in
@@ -1234,7 +1266,9 @@ struct StartWorkoutSheet: View {
         let icon = draftIcon, img = draftImg
         save { s in
             if e == "new" { s.custom.append(id) }
+            let pin = s.meta[id]?["pin"]?.bool ?? false
             s.meta[id] = ["name": .string(name), "icon": .string(icon), "img": img.map(JSONValue.string) ?? .null]
+            if pin { s.meta[id]?["pin"] = .bool(true) }
         }
         edit = nil; sel = id; adding = false
     }
@@ -1307,7 +1341,7 @@ struct MyRoutinesTiles: View {
         VStack(alignment: .leading, spacing: 0) {
             if sel == nil {
                 LazyVGrid(columns: cols, spacing: 10) {
-                    ForEach(groups.filter { g in of.contains(g.id) }) { g in
+                    ForEach(groups.filter { g in of.contains(g.id) || g.showsEmpty }) { g in
                         MGHoldTile(outlined: false, tap: { open(g.id) }, hold: { onGroupEdit(g.id) }) {
                             MGTileLabel(icon: MGIcon(icon: g.icon, img: g.img), name: g.name, sub: MGMath.count(of.filter { $0 == g.id }.count))
                         }
@@ -1328,10 +1362,10 @@ struct MyRoutinesTiles: View {
                     .padding(.vertical, 16).padding(.horizontal, 12)
                 }.buttonStyle(MGTileStyle(outlined: false)).padding(.top, 10)
             } else if sel == "pick" {
-                let empty = groups.filter { g in !of.contains(g.id) }
+                let empty = groups.filter { g in !of.contains(g.id) && !g.showsEmpty }
                 back
                 BlockTitle(text: "Add a group").padding(.bottom, 12)
-                if empty.isEmpty { line("Every group already has routines.") }
+                if empty.isEmpty { line("Every group is already on your page.") }
                 else {
                     LazyVGrid(columns: cols, spacing: 10) {
                         ForEach(empty) { g in
