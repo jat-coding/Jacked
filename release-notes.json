@@ -1,6 +1,38 @@
 {
   "entries": [
     {
+      "date": "2026-12-25",
+      "pwa": null,
+      "ios": "0.3.7",
+      "commit": "efb955e",
+      "notes": [
+        "Every sheet has one pull tab and room at the bottom.",
+        "Friend profiles open with the same pull tab."
+      ]
+    },
+    {
+      "date": "2026-12-24",
+      "pwa": null,
+      "ios": "0.3.6",
+      "commit": "dd43638",
+      "notes": [
+        "Every 3 dot menu is a solid card that drops down.",
+        "Menus are never cut off at the screen edges.",
+        "Exercise badges sit beside the PR line."
+      ]
+    },
+    {
+      "date": "2026-12-23",
+      "pwa": null,
+      "ios": "0.3.5",
+      "commit": "706314b",
+      "notes": [
+        "The finish summary shows every achievement you unlock.",
+        "Profile now matches the rest of the app.",
+        "Finish on the Lock Screen saves right away."
+      ]
+    },
+    {
       "date": "2026-12-22",
       "pwa": null,
       "ios": "0.3.4",

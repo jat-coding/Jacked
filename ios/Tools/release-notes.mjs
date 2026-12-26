@@ -4,6 +4,15 @@
 //   node ios/Tools/release-notes.mjs check   exit 1 unless (a) both copies match the json, (b) the PWA BUILD and the iOS
 //                                            MARKETING_VERSION each have an entry with 2 or 3 short plain lines (Mr. Roni 12/21: high level, simple), (c) no dashes or semicolons
 //   node ios/Tools/release-notes.mjs draft   print a draft entry for the current versions from commits since the last noted one
+//   node ios/Tools/release-notes.mjs pending prints "MODE new|update <version>" then the app commits (ios/, jacked-pwa/) not yet
+//                                            covered by a note, one subject per line. Prints nothing when every build is noted.
+//   node ios/Tools/release-notes.mjs auto --notes-file F   writes the pending entry: "new" bumps the iPhone patch version
+//                                            (every MARKETING_VERSION) and adds today's entry at the top, "update" rewrites
+//                                            today's automatic entry to cover the day's later builds. Then syncs both copies.
+// Mr. Roni flag 12/25: ten Jacked Dev builds shipped 12/23 to 12/25 while CURRENT stayed 0.3.4, because the check only
+// looked for an entry for MARKETING_VERSION and nothing ever bumped it. scripts/jacked-version-notes.sh (run by the
+// Jacked Dev autobuild before every build) now calls pending/auto, so each day that ships app changes gets its own
+// version and entry. Each entry records "commit" = the newest app commit it covers ("since" = where an auto entry starts).
 import fs from 'fs'; import path from 'path'; import { execSync } from 'child_process';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const J = path.join(root, 'release-notes.json'), PWA = path.join(root, 'jacked-pwa/index.html');
@@ -43,4 +52,37 @@ if (cmd === 'sync') {
     .filter(s => !/^auto: snapshot|\[docs only\]|^board:|^BOARD/.test(s));
   console.log(JSON.stringify({ date: new Date().toISOString().slice(0, 10), pwa: build, ios, notes: ['DRAFT, rewrite as 2 or 3 short high level lines (60 characters max) for the user:', ...log.slice(0, 6).map(s => s.replace(/\(PWA \+ iOS.*?\)|PARITY.*$|, test.*$/g, '').slice(0, 160))] }, null, 2));
   console.log('\nAdd this at the top of "entries" in release-notes.json, rewrite the bullets, then run sync.');
-} else { console.error('usage: sync | check | draft'); process.exit(2); }
+} else if (cmd === 'pending' || cmd === 'auto') {
+  const today = new Date().toLocaleDateString('en-CA');   // local calendar day, YYYY-MM-DD
+  const top = data.entries[0];
+  const update = !!(top.auto && top.date === today && top.since);
+  const git = a => execSync(`git -C ${root} ${a}`).toString();
+  let base = update ? top.since : top.commit;
+  if (!base) base = git(`rev-list -1 --before="${top.date} 23:59:59" HEAD`).trim();
+  const subj = git(`log ${base}..HEAD --no-merges --format=%s -- ios jacked-pwa`).split('\n').filter(Boolean)
+    .filter(s => !/^Version notes:|^auto: snapshot|\[docs only\]|^board:|^BOARD|^Demo driver:|^Probe |Dev builds only|Dev-only/.test(s));
+  const fresh = update ? git(`log ${top.commit}..HEAD --no-merges --format=%s -- ios jacked-pwa`).split('\n').filter(Boolean).filter(s => !/^Version notes:/.test(s)) : subj;
+  const bump = v => v.replace(/(\d+)$/, n => String(+n + 1));
+  const ver = update ? top.ios : bump(ios);
+  if (cmd === 'pending') {
+    if (!subj.length || (!fresh.length && top.auto !== 'fallback')) process.exit(0);
+    console.log(`MODE ${update ? 'update' : 'new'} ${ver}`); subj.forEach(s => console.log(s.slice(0, 300))); process.exit(0);
+  }
+  const fi = process.argv.indexOf('--notes-file');
+  const lines = fs.readFileSync(process.argv[fi + 1], 'utf8').split('\n').map(s => s.replace(/^[-*\u2022\d.)\s]+/, '').trim()).filter(Boolean);
+  const fallback = process.argv.includes('--fallback');
+  if (lines.length < 2 || lines.length > 3 || lines.some(n => n.length > 60 || /[\u2014\u2013;`]/.test(n))) { console.error('notes must be 2 or 3 plain lines of 60 characters or less'); process.exit(1); }
+  const head = git('rev-parse --short HEAD').trim();
+  const pwaNoted = data.entries.some(x => x.pwa === build);
+  const e = { date: today, pwa: update ? top.pwa : (pwaNoted ? null : build), ios: ver, commit: head, since: base, auto: fallback ? 'fallback' : true, notes: lines };
+  if (update) data.entries[0] = e; else {
+    data.entries.unshift(e);
+    fs.writeFileSync(PBX, fs.readFileSync(PBX, 'utf8').replace(/MARKETING_VERSION = [0-9.]+;/g, `MARKETING_VERSION = ${ver};`));
+  }
+  fs.writeFileSync(J, JSON.stringify(data, null, 2) + '\n');
+  const p2 = data.entries.map(x => ({ date: x.date, pwa: x.pwa, ios: x.ios, notes: x.notes }));
+  const js2 = `/*RN:BEGIN*/const RELEASE_NOTES=${JSON.stringify(p2)};/*RN:END*/`;
+  const sw2 = swift.replace(/(static let all: \[ReleaseNote\] = \[\n)[\s\S]*?(\n    \]\n)/, (m, a, b) => a + p2.map(x => `        ReleaseNote(date: ${q(x.date)}, pwa: ${q(x.pwa)}, ios: ${q(x.ios)}, notes: [${x.notes.map(q).join(', ')}]),`).join('\n') + b);
+  fs.writeFileSync(PWA, html.replace(/\/\*RN:BEGIN\*\/[\s\S]*?\/\*RN:END\*\//, () => js2)); fs.writeFileSync(SW, sw2);
+  console.log(`${update ? 'updated' : 'added'} iPhone ${ver} (${today}) covering ${subj.length} commits`);
+} else { console.error('usage: sync | check | draft | pending | auto --notes-file F'); process.exit(2); }

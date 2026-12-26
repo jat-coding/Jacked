@@ -5,6 +5,9 @@ struct ReleaseNote { let date: String; let pwa: String?; let ios: String?; let n
 
 enum ReleaseNotes {
     static let all: [ReleaseNote] = [
+        ReleaseNote(date: "2026-12-25", pwa: nil, ios: "0.3.7", notes: ["Every sheet has one pull tab and room at the bottom.", "Friend profiles open with the same pull tab."]),
+        ReleaseNote(date: "2026-12-24", pwa: nil, ios: "0.3.6", notes: ["Every 3 dot menu is a solid card that drops down.", "Menus are never cut off at the screen edges.", "Exercise badges sit beside the PR line."]),
+        ReleaseNote(date: "2026-12-23", pwa: nil, ios: "0.3.5", notes: ["The finish summary shows every achievement you unlock.", "Profile now matches the rest of the app.", "Finish on the Lock Screen saves right away."]),
         ReleaseNote(date: "2026-12-22", pwa: nil, ios: "0.3.4", notes: ["Reorder Exercises stays put while you drag.", "Cancelling or finishing a workout closes it just once.", "The iPhone app now looks like the web app."]),
         ReleaseNote(date: "2026-12-22", pwa: nil, ios: "0.3.3", notes: ["Every pull down window is now the same soft grey.", "Edit Group drops the extra Back button and title.", "The rest check on your Lock Screen fades back cleanly."]),
         ReleaseNote(date: "2026-12-20", pwa: "v1.12.2", ios: "0.3.2", notes: ["Every sheet now looks and moves the same.", "Your workout is a sheet you can swipe down and reopen.", "Cleaner cards and tiles on every tab."]),
